@@ -12,7 +12,7 @@ Risk:item2 (personal data access and secret exclusion).
 ## Tasks
 T1 | S1-S3 | parent | done | RED observed default route absent; GREEN54 HTTP/16 Apache/4 config,3 changed PHP lint; MySQL public model query passed and PIN SELECT denied. Test handle cleanup warning fixed; rerun clean. Commit none.
 T2 | S1-S3 | independent verify | done | New human-authorized attempt mwayrilj-h-xiug passed54 HTTP/16 Apache/4 config/3 lint exits0, stderr empty, S1-S3 MET. Parent HTTP spot-check54 PASS. Previous failed setup retained as history, exact secret-bearing scratch removed. Baseline differential not applicable: only new action branches/route entries, no shared parser/helper behavior changed. Commit none.
-T3 | S1-S3 | parent | in_progress | Native review-e01ffa93d1775f1b approved risk/readability/reliability, exact acknowledgement burned revision sha256:7e03bd443f0da56e20190f919e77e5a890cc8ef768e4a21fbc5676420889d7e1 before staging. Local commit next; no push.
+T3 | S1-S3 | parent | done | Commit a18c3fb. Native review-e01ffa93d1775f1b approved risk/readability/reliability, exact acknowledgement burned revision sha256:7e03bd443f0da56e20190f919e77e5a890cc8ef768e4a21fbc5676420889d7e1 before staging. No push.
 
 ## Log
 L4. "Te autorizo, continua" — authorizes exact scratch cleanup and one new bounded independent verification. Parent removed /tmp/tmp.eMSeBrzOxM, prepared minimal27-file payload excluding local.php/.env, confirmed no active child. New verifier passed all74 checks; parent rerun54 HTTP passed. No live row changes. Engram contract still incompatible, no summary saved.
