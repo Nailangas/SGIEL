@@ -3,6 +3,10 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## CU-10 availability management
+
+Authenticated `Personal Pedagogico` manages their recurring weekly availability at `GET/POST /disponibilidad`. Grid covers Monday–Friday (morning/afternoon). Unchecking an assigned room releases the assignment to `Requiere Suplente` and emits a `Sala Descubierta` alert if anticipation is greater than or equal to `disponibilidad_horas`. If anticipation is less than the configured hours, modification is blocked with a 409 conflict and asks for absence notice. If shift times are unconfigured, release is blocked until configured in system settings.
+
 ## Windows startup
 
 See [boot services, Engram task and verification limits](docs/windows-startup.md). MySQL is an automatic LocalService Windows service; Engram runs through a boot-trigger S4U task. Apache service registration exists but its transition is pending a clean stop from Laragon. A real reboot/pre-login check has NOT been performed. Do not launch duplicate Laragon processes or promise connectivity through power loss.

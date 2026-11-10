@@ -51,6 +51,8 @@ try {
         'login' => $auth->login(),
         'logout' => $auth->logout($user),
         'dashboard' => (new DashboardController())->show($user),
+        'availability' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user),
+        'availabilitySave' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user,true),
         'personnel' => (new PersonnelController(new PersonalVoluntario($db)))->index(),
         'personnelCreate' => (new PersonnelRegistrationController(new PersonnelRegistration($db)))->show(),
         'personnelSave' => (new PersonnelRegistrationController(new PersonnelRegistration($db)))->save($user),

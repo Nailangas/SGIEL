@@ -244,6 +244,31 @@ try {
     check(request('GET','/')[0]===303 && request('GET','/auditoria')[0]===303,'inactive account loses existing session and audit access');
     $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
     check(request('GET','/admin')[0]===403,'pedagogical user denied admin');
+    check(request('GET','/disponibilidad')[0]===403,'unlinked pedagogical account cannot manage availability');
+    $fixture->exec('UPDATE personal_voluntario SET id_usuario=2 WHERE id_voluntario=1');
+    [$as,$ab]=request('GET','/disponibilidad');preg_match('/name="snapshot" value="([a-f0-9]+)"/',$ab,$avSnap);
+    check($as===200&&substr_count($ab,'type="checkbox"')===10&&str_contains($ab,'Sala &lt;script&gt;'),'own availability ten slots and escaped assignments');
+    $av=['csrf'=>token(),'snapshot'=>$avSnap[1],'slots'=>['Lunes_Manana','Martes_Manana','Viernes_Tarde']];$avAudit=auditCount();
+    $avState=fn()=>[$fixture->query('SELECT * FROM disponibilidad_auxiliar')->fetchAll(),$fixture->query('SELECT * FROM asignacion_sala_turno')->fetchAll(),$fixture->query('SELECT * FROM alerta_sistema')->fetchAll()];$avBefore=$avState();
+    $badAv=$av;$badAv['csrf']='bad';check(request('POST','/disponibilidad',$badAv)[0]===403&&$avState()===$avBefore&&auditCount()===$avAudit,'availability CSRF zero changes');
+    $badAv=$av;$badAv['slots']=['invalid'];check(request('POST','/disponibilidad',$badAv)[0]===422&&$avState()===$avBefore&&auditCount()===$avAudit,'availability invalid slot zero changes');
+    // Future Monday allows deterministic HTTP release independently of current weekday.
+    $future=(new DateTimeImmutable('next monday'))->modify('+7 days')->format('Y-m-d');$fixture->exec("UPDATE asignacion_sala_turno SET fecha_asignacion='$future' WHERE id_asignacion=1");
+    preg_match('/name="snapshot" value="([a-f0-9]+)"/',request('GET','/disponibilidad')[1],$avSnap);$av['snapshot']=$avSnap[1];
+    check(request('POST','/disponibilidad',$av)[0]===303&&auditCount()===$avAudit+1,'availability own grid save');
+    check(request('POST','/disponibilidad',$av)[0]===409&&auditCount()===$avAudit+1,'availability stale request no audit');
+    preg_match('/name="snapshot" value="([a-f0-9]+)"/',request('GET','/disponibilidad')[1],$avSnap);$av['snapshot']=$avSnap[1];
+    check(request('POST','/disponibilidad',$av)[0]===303&&auditCount()===$avAudit+1,'availability unchanged no audit');
+    $fixture->exec('UPDATE parametro_sistema SET manana_inicio=NULL');
+    preg_match('/name="snapshot" value="([a-f0-9]+)"/',request('GET','/disponibilidad')[1],$avSnap);$av['snapshot']=$avSnap[1];$av['slots']=['Martes_Manana','Viernes_Tarde'];$avBefore=$avState();
+    [$as,$ab]=request('POST','/disponibilidad',$av);check($as===409&&str_contains($ab,'Configurá el horario')&&$avState()===$avBefore&&auditCount()===$avAudit+1,'missing shift blocks only affected release');
+    $fixture->exec("UPDATE parametro_sistema SET manana_inicio='08:00'");
+    preg_match('/name="snapshot" value="([a-f0-9]+)"/',request('GET','/disponibilidad')[1],$avSnap);$av['snapshot']=$avSnap[1];
+    $fixture->exec("CREATE TRIGGER reject_av_audit BEFORE INSERT ON log_auditoria WHEN NEW.accion='Modificar Disponibilidad' BEGIN SELECT RAISE(ABORT,'fixture'); END");$avBefore=$avState();
+    check(request('POST','/disponibilidad',$av)[0]===503&&$avState()===$avBefore&&auditCount()===$avAudit+1,'availability audit failure rolls back grid coverage alerts');$fixture->exec('DROP TRIGGER reject_av_audit');
+    check(request('POST','/disponibilidad',$av)[0]===303&&$fixture->query('SELECT estado_cobertura FROM asignacion_sala_turno WHERE id_asignacion=1')->fetchColumn()==='Requiere Suplente'&&auditCount()===$avAudit+2,'availability release coverage and audit atomic');
+    $fixture->exec('UPDATE personal_voluntario SET activo=0 WHERE id_voluntario=1');check(request('GET','/disponibilidad')[0]===403&&request('POST','/disponibilidad',$av)[0]===403,'inactive legajo availability denied');
+    $fixture->exec('UPDATE personal_voluntario SET activo=1 WHERE id_voluntario=1');
     [$s,$body]=request('GET','/'); preg_match('/name="csrf" value="([a-f0-9]+)"/',$body,$m); $csrf=$m[1]??'';
     $before=auditCount();
     check(request('POST','/logout',['csrf'=>'bad'])[0]===403 && request('GET','/')[0]===200 && auditCount()===$before,'logout CSRF rejection preserves active session');
@@ -266,6 +291,7 @@ try {
     proc_terminate($process); proc_close($process);
     $stmt=null;
     $personnelSeed=null;
+    $avState=null;
     $state=null;
     $fixture=null;
     if (!isset($failed)) {

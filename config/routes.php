@@ -3,6 +3,7 @@ return [
     '/login' => ['GET' => ['loginForm', []], 'POST' => ['login', []]],
     '/logout' => ['POST' => ['logout', ['SuperAdmin', 'Personal Pedagogico']]],
     '/' => ['GET' => ['dashboard', ['SuperAdmin', 'Personal Pedagogico']]],
+    '/disponibilidad' => ['GET' => ['availability', ['Personal Pedagogico']], 'POST' => ['availabilitySave', ['Personal Pedagogico']]],
     '/personal' => ['GET' => ['personnel', ['SuperAdmin']]],
     '/personal/alta' => ['GET' => ['personnelCreate', ['SuperAdmin']], 'POST' => ['personnelSave', ['SuperAdmin']]],
     '/personal/baja' => ['GET' => ['personnelDeactivate', ['SuperAdmin']], 'POST' => ['personnelDeactivateSave', ['SuperAdmin']]],

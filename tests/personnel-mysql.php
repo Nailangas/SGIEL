@@ -9,6 +9,8 @@ require $root . '/models/PersonalVoluntario.php';
 require $root . '/models/PersonnelRegistration.php';
 require $root . '/models/PersonnelEditing.php';
 require $root . '/models/PersonnelDeactivation.php';
+require $root . '/models/ParametroSistema.php';
+require $root . '/models/AuxiliaryAvailability.php';
 $admin = new PDO('mysql:host=127.0.0.1;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $name = 'sgiel_personnel_' . bin2hex(random_bytes(8));
 $admin->exec("CREATE DATABASE `$name`");
@@ -17,7 +19,7 @@ try {
     $schema = file_get_contents($root . '/database/schema.sql');
     // PDO does not understand mysql-client DELIMITER directives; use only needed original CREATE TABLE statements.
     $admin->exec('SET FOREIGN_KEY_CHECKS=0');
-    foreach (['rol','usuario','personal_voluntario','auxiliar_sala','log_auditoria','jornada','liquidacion','alerta_sistema','espacio_formativo','asignacion_sala_turno'] as $table) {
+    foreach (['rol','usuario','personal_voluntario','auxiliar_sala','log_auditoria','jornada','liquidacion','alerta_sistema','espacio_formativo','asignacion_sala_turno','disponibilidad_auxiliar'] as $table) {
         if (!preg_match('/CREATE TABLE `'. $table .'` \\(.*?ENGINE=InnoDB[^;]*;/s', $schema, $match)) throw new RuntimeException('Fixture table missing');
         $admin->exec($match[0]);
     }
@@ -72,7 +74,30 @@ try {
     $after=$admin->query('SELECT * FROM personal_voluntario WHERE id_voluntario='.$id)->fetch(PDO::FETCH_ASSOC);
     if((int)$after['activo']!==0||$after['pin_fichaje']!==$row['pin_fichaje']||(int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()!==3)throw new RuntimeException('Baja invariant failed');
     try{$baja->deactivate($id,['motivo'=>'Synthetic test','confirmar'=>'1','snapshot'=>PersonnelDeactivation::snapshot($preview)],$userId);throw new RuntimeException('Repeated baja accepted');}catch(UnexpectedValueException){}
-    echo "PASS: MySQL deactivation preserves hash/history; repeated request rejected; last-admin rejection unchanged; concurrent auxiliary lock timeout1205 observed.\n";
+    $admin->exec(file_get_contents($root . '/database/migrations/001_system_settings.sql'));
+    $avUser = $userId;
+    $admin->exec("UPDATE personal_voluntario SET id_usuario=$avUser, activo=1, funcion_operativa='Auxiliar de Sala' WHERE id_voluntario=$id");
+    $auxRow = $admin->query("SELECT id_auxiliar FROM auxiliar_sala WHERE id_voluntario=$id")->fetch(PDO::FETCH_ASSOC);
+    $auxId = (int)$auxRow['id_auxiliar'];
+    $admin->exec("INSERT INTO espacio_formativo(nombre_espacio,cupo_maximo,cupo_disponible) VALUES('Sala Prueba', 20, 20)");
+    $espacioId = (int)$admin->lastInsertId();
+    $admin->exec("UPDATE parametro_sistema SET disponibilidad_horas=12, manana_inicio='08:00', manana_fin='12:00'");
+    $fixedClock = new DateTimeImmutable('2026-11-10 10:00:00', new DateTimeZone('America/Argentina/Buenos_Aires'));
+    $avModel = new AuxiliaryAvailability($admin, static fn() => $fixedClock);
+    $avData = $avModel->forUser($avUser);
+    if (!$avData || $avData['id_auxiliar'] !== $auxId) throw new RuntimeException('Availability user resolution failed');
+    $avModel->save($avUser, ['slots' => ['Lunes_Manana', 'Viernes_Tarde'], 'snapshot' => AuxiliaryAvailability::snapshot($avData)]);
+    $gridCount = (int)$admin->query("SELECT COUNT(*) FROM disponibilidad_auxiliar WHERE id_auxiliar=$auxId AND disponible=1")->fetchColumn();
+    if ($gridCount !== 2) throw new RuntimeException('Availability grid save failed');
+    $admin->exec("INSERT INTO asignacion_sala_turno(id_auxiliar, id_espacio, fecha_asignacion, turno, estado_cobertura, asignado_por_directora) VALUES($auxId, $espacioId, '2026-11-16', 'Manana', 'Activa', $userId)");
+    $asigId = (int)$admin->lastInsertId();
+    $avData2 = $avModel->forUser($avUser);
+    $avModel->save($avUser, ['slots' => ['Viernes_Tarde'], 'snapshot' => AuxiliaryAvailability::snapshot($avData2)]);
+    $asigStatus = $admin->query("SELECT estado_cobertura FROM asignacion_sala_turno WHERE id_asignacion=$asigId")->fetchColumn();
+    $alertCount = (int)$admin->query("SELECT COUNT(*) FROM alerta_sistema WHERE tipo_alerta='Sala Descubierta'")->fetchColumn();
+    if ($asigStatus !== 'Requiere Suplente' || $alertCount !== 1) throw new RuntimeException('Availability release/alert invariant failed');
+    $admin->exec("UPDATE personal_voluntario SET id_usuario=NULL WHERE id_voluntario=$id");
+    echo "PASS: MySQL availability grid save, assignment release with threshold, alert generation and audit invariant.\n";
     echo "PASS: MySQL edit identity/hash preservation, stale rejection, duplicate rollback and no-op audit.\n";
     echo "PASS: MySQL migration twice preserves legacy records; hash capacity; atomic registration; no web account; duplicate has no rows/audit.\n";
 } finally {
