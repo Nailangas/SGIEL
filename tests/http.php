@@ -16,6 +16,7 @@ copyTree($root, $tmp);
 $fixture = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
 $fixture->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $fixture->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP)');
+$fixture->exec(file_get_contents($root . '/database/migrations/001_system_settings.sql'));
 $fixture->exec("INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala'),(3,'Personal Voluntario')");
 $stmt = $fixture->prepare('INSERT INTO usuario VALUES(?,?,?,?,?)');
 foreach ([[1,1,'director',1],[2,2,'auxiliar',1],[3,1,'inactivo',0],[4,3,'operativo',1]] as [$id,$role,$name,$active]) {
@@ -94,8 +95,30 @@ try {
     check($auditStatus===200 && str_contains($auditBody,'Total: 0'), 'audit unmatched filter is empty');
     check(request('GET','/auditoria?desde=2026-02-30')[0]===400 && request('GET','/auditoria?pagina=0')[0]===400 && request('GET','/auditoria?desde=2026-02-01&hasta=2026-01-01')[0]===400 && request('GET','/auditoria?usuario[]=director')[0]===400 && auditCount()===$auditBefore, 'invalid audit filters reject without writes');
     check(request('POST','/auditoria')[0]===405 && auditCount()===$auditBefore, 'audit rejects mutation methods');
+    [$settingsStatus,$settingsBody]=request('GET','/configuracion');
+    check($settingsStatus===200 && str_contains($settingsBody,'value="72"') && str_contains($settingsBody,'Sin configurar'), 'settings documented defaults and unset optional values');
+    $settings=['csrf'=>token(),'version'=>'1','vacante_horas'=>'72','disponibilidad_horas'=>'12','manana_inicio'=>'08:00','manana_fin'=>'12:00','tarde_inicio'=>'13:00','tarde_fin'=>'17:00','faltas_limite'=>'3','tarifa_hora'=>'1500.50'];
+    $settingsAudit=auditCount();
+    $badSettings=$settings; $badSettings['csrf']='bad';
+    check(request('POST','/configuracion',$badSettings)[0]===403 && auditCount()===$settingsAudit, 'settings CSRF rejection leaves audit unchanged');
+    foreach (['vacante_horas'=>'0','tarifa_hora'=>'1e3','manana_inicio'=>'25:00','tarde_inicio'=>'10:00','faltas_limite'=>['3']] as $key=>$value) {
+        $badSettings=$settings; $badSettings[$key]=$value;
+        check(request('POST','/configuracion',$badSettings)[0]===422 && auditCount()===$settingsAudit, 'invalid settings rejected without audit: '.$key);
+    }
+    check(request('POST','/configuracion',$settings)[0]===303 && auditCount()===$settingsAudit+1, 'valid settings save and audit atomically');
+    [$settingsStatus,$settingsBody]=request('GET','/configuracion');
+    check($settingsStatus===200 && str_contains($settingsBody,'value="1500.50"') && str_contains($settingsBody,'name="version" value="2"'), 'settings persist and increment version');
+    check(request('POST','/configuracion',$settings)[0]===409 && auditCount()===$settingsAudit+1, 'stale settings version rejected');
+    $settings['version']='2';
+    check(request('POST','/configuracion',$settings)[0]===303 && auditCount()===$settingsAudit+1, 'unchanged settings do not increment or audit');
+    $fixture->exec("CREATE TRIGGER reject_settings_audit BEFORE INSERT ON log_auditoria WHEN NEW.accion='Modificar Parametros' BEGIN SELECT RAISE(ABORT,'fixture'); END");
+    $badSettings=$settings; $badSettings['vacante_horas']='48';
+    check(request('POST','/configuracion',$badSettings)[0]===503 && auditCount()===$settingsAudit+1, 'settings audit failure rejects save');
+    [$settingsStatus,$settingsBody]=request('GET','/configuracion');
+    check(str_contains($settingsBody,'name="vacante_horas" value="72"') && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');
+    $fixture->exec('DROP TRIGGER reject_settings_audit');
     $fixture->exec('UPDATE usuario SET id_rol=2 WHERE id_usuario=1');
-    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403,'current role revocation denies admin and audit');
+    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403,'current role revocation denies admin audit and settings');
     $fixture->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
     check(request('GET','/')[0]===303 && request('GET','/auditoria')[0]===303,'inactive account loses existing session and audit access');
     $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);

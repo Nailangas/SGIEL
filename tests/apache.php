@@ -78,6 +78,7 @@ try {
     file_put_contents($fixturePath . '/config/Database.php', '<?php class Database { public static function getConexion(): PDO { static $pdo; return $pdo ??= new PDO("sqlite:" . dirname(__DIR__) . "/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]); }}');
     $pdo = new PDO('sqlite:' . $fixturePath . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $pdo->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP)');
+    $pdo->exec(file_get_contents($root . '/database/migrations/001_system_settings.sql'));
     $pdo->exec("INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala')");
     $password = bin2hex(random_bytes(20));
     $insert = $pdo->prepare('INSERT INTO usuario VALUES(?,?,?,?,1)');
@@ -97,6 +98,8 @@ try {
     apacheCheck(apacheRequest('GET', '/admin')[0] === 200, 'director reaches admin');
     [$auditStatus, $auditBody] = apacheRequest('GET', '/auditoria');
     apacheCheck($auditStatus === 200 && str_contains($auditBody, 'Total: 1') && str_contains($auditBody, '/' . $slug . '/auditoria'), 'director views mounted read-only audit history');
+    [$settingsStatus, $settingsBody] = apacheRequest('GET', '/configuracion');
+    apacheCheck($settingsStatus === 200 && str_contains($settingsBody, 'value="72"') && str_contains($settingsBody, '/' . $slug . '/configuracion'), 'director reads mounted system settings');
     apacheCheck(apacheRequest('GET', '/logout')[0] === 405, 'GET cannot log out');
     $activeCookies = $cookies;
     [$status, , $headers] = apacheRequest('POST', '/logout', ['csrf' => apacheToken($body)]);
@@ -105,7 +108,7 @@ try {
     apacheCheck(apacheRequest('GET', '/')[0] === 303, 'logged-out session cannot be replayed');
     [$status, $body] = apacheRequest('GET', '/login');
     apacheCheck(apacheRequest('POST', '/login', ['username' => 'auxiliar', 'password' => $password, 'csrf' => apacheToken($body)])[0] === 303, 'pedagogical user logs in');
-    apacheCheck(apacheRequest('GET', '/')[0] === 200 && apacheRequest('GET', '/admin')[0] === 403 && apacheRequest('GET', '/auditoria')[0] === 403, 'pedagogical user reaches dashboard but not admin or audit');
+    apacheCheck(apacheRequest('GET', '/')[0] === 200 && apacheRequest('GET', '/admin')[0] === 403 && apacheRequest('GET', '/auditoria')[0] === 403 && apacheRequest('GET', '/configuracion')[0] === 403, 'pedagogical user denied admin audit and settings');
     [$status, $body] = apacheRequest('GET', '/');
     apacheCheck(apacheRequest('POST', '/logout', ['csrf' => apacheToken($body)])[0] === 303 && apacheRequest('GET', '/')[0] === 303, 'pedagogical logout revokes session');
     apacheCheck((int) $pdo->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn() === 4, 'two logins and two logouts produce exactly four audit records');

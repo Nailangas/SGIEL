@@ -20,7 +20,7 @@ The root Laragon landing page at `../index.php` is not changed. `SGIEL/index.php
 
 `config/Database.php` reads `SGIEL_DB_HOST`, `SGIEL_DB_PORT`, `SGIEL_DB_NAME`, `SGIEL_DB_USER`, and `SGIEL_DB_PASSWORD` from the process environment. Missing environment values fall back to an optional ignored `config/local.php` returning an array with the same keys. Explicit environment values take precedence, including empty values. Host/port/database default to `127.0.0.1`/`3306`/`SGIEL`; credentials have no defaults. Missing users, root, and empty passwords are rejected before connecting. Configuration exceptions never contain credentials.
 
-For this local installation, a separate password-protected runtime account has been provisioned, with credentials stored only in ignored `config/local.php`. It has SELECT on `SGIEL.usuario` and `SGIEL.rol`, and SELECT/INSERT on `SGIEL.log_auditoria`; no UPDATE, DELETE, schema, or other-table privileges. Never commit or display the local password. For another installation, an administrator must create a dedicated account with those table-scoped grants and configure credentials privately; no default account/password is shipped. Adding business modules requires explicitly reviewing their minimum grants, not granting access to the whole database. In production use HTTPS, secure filesystem permissions, and environment-managed secrets.
+For this local installation, a separate password-protected runtime account has been provisioned, with credentials stored only in ignored `config/local.php`. It has SELECT on `SGIEL.usuario` and `SGIEL.rol`, and SELECT/INSERT on `SGIEL.log_auditoria`; no DELETE or schema privileges. CU-04 additionally grants SELECT/UPDATE only on `SGIEL.parametro_sistema`; other tables remain inaccessible. Never commit or display the local password. For another installation, an administrator must create a dedicated account with those table-scoped grants and configure credentials privately; no default account/password is shipped. Adding business modules requires explicitly reviewing their minimum grants, not granting access to the whole database. In production use HTTPS, secure filesystem permissions, and environment-managed secrets.
 
 The existing database already contains 25 tables and an account. Its data and password hashes are preserved. No default password or account is created. Use the credentials already associated with that account; do not edit hashes manually.
 
@@ -45,6 +45,7 @@ A private pre-change backup is retained in `storage/backups/`, with the two orig
 | GET | `/admin` | SuperAdmin only; minimal verification page |
 | POST | `/logout` | Active account and CSRF |
 | GET | `/auditoria` | SuperAdmin only; read-only history |
+| GET / POST | `/configuracion` | SuperAdmin only; POST requires CSRF |
 
 There is no GET logout. Unknown paths return 404; unsupported methods return 405. Every protected request reloads account state and role from the database. Sessions use strict mode, HttpOnly and SameSite cookies, Secure under real HTTPS, session ID rotation at login, and complete local revocation at logout. Login requires a successful audit insert; logout revokes the session even when audit storage fails and returns a generic 503. The login form remains accessible during a database outage.
 
@@ -55,6 +56,20 @@ No JWT, persistent login, password recovery, PIN, or business modules are implem
 Directora/SuperAdmin can open `/auditoria` from the dashboard. Optional exact `usuario` and `accion` filters and inclusive `desde`/`hasta` dates (`YYYY-MM-DD`) combine with AND. Results show 20 entries per page, newest timestamp/ID first; `pagina` is a positive integer (maximum 1000000). Invalid dates, reversed ranges, arrays or oversized filters return 400. The view escapes all event fields and preserves filters in pagination links. There are no edit/delete actions; POST returns 405, pedagogical accounts get 403, and guests redirect to login. Reading does not add audit rows.
 
 The runtime account additionally needs SELECT on `SGIEL.log_auditoria`; INSERT remains for login/logout. UPDATE and DELETE remain denied. This grant is applied locally; no schema migration or stored-record rewrite is required.
+
+## System settings (CU-04)
+
+Apply `database/migrations/001_system_settings.sql` with an administrative database connection after a verified private backup. It adds one singleton settings table and initializes only documented defaults (72-hour vacancy window, 12-hour availability notice); rerunning it preserves existing values. Fresh installs import `database/schema.sql` first, then migrations in numeric order. The local installation already has migration 001 applied. Runtime needs SELECT and UPDATE on `SGIEL.parametro_sistema`, not DELETE/INSERT/schema privileges.
+
+Directora can open `/configuracion`, edit the two hour windows, morning/afternoon start/end, consecutive-absence threshold and global hourly rate. Optional empty fields mean unconfigured. Integer values are 1–9999; rates must be positive plain decimals with at most two places and maximum 99999999.99. Times use HH:MM, start precedes end, shifts cannot overlap. POST with bad CSRF returns403, invalid values422, stale form version409. Reload a stale form rather than overwriting someone else's change. Updates and their before/after audit entry commit together or both roll back; unchanged submissions produce no audit/version change. These settings do not retroactively modify existing records, individual rates or unimplemented business modules.
+
+The old waitlist column names referring to120 hours contradict the documented72-hour policy. They are not renamed in this additive migration; resolve their contract in the future waitlist unit.
+
+## Browser and concurrency verification
+
+Node.js tooling is development-only. Run `npm ci`, then set `PLAYWRIGHT_BROWSERS_PATH` to this repository's ignored `storage/playwright-browsers` directory and run `npx playwright install chromium`. Run `npm run test:browser` against local Apache. The browser smoke checks guest redirects, login controls, CSRF presence and scoped cookies; it deliberately does not enter real credentials or modify live data. Authenticated flows remain covered by disposable HTTP/Apache fixtures. Browser binaries and node_modules are not committed.
+
+`tests/concurrency.php` is a CLI-only local MySQL integration probe requiring administrative scratch-database access (local root with empty password, development only). It creates a randomly named database, runs two independent PHP saves against one settings version, asserts one save/one conflict/version2/one audit, and drops the scratch DB. It never targets the SGIEL database. Invoke with an absolute script path when the runner uses a different working directory; do not copy the entire web root to run it.
 
 ## Verify
 
