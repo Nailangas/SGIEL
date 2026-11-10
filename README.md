@@ -3,6 +3,15 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## CU-12 room and shift assignment
+
+Directora/SuperAdmin manages room and shift assignment board at `GET /asignaciones` and direct assignment at `POST /asignaciones/asignar`. Enforces:
+- Inactive personnel rejection (must be active `Auxiliar de Sala`).
+- Weekly availability inspection: unchecking blocks assignment unless explicit direct force flag (`forzar=1`) is confirmed by Directora.
+- Hourly collision protection: an auxiliary cannot be assigned to two different rooms simultaneously on the same date and shift.
+- Atomic updates: creates or updates assignment in `asignacion_sala_turno`, sets `estado_cobertura = 'Activa'`, marks matching `alerta_sistema` ('Sala Descubierta') as resolved (`leida = 1`), and writes audit entry to `log_auditoria`.
+- Access restricted exclusively to `SuperAdmin`.
+
 ## CU-10 availability management
 
 Authenticated `Personal Pedagogico` manages their recurring weekly availability at `GET/POST /disponibilidad`. Grid covers Monday–Friday (morning/afternoon). Unchecking an assigned room releases the assignment to `Requiere Suplente` and emits a `Sala Descubierta` alert if anticipation is greater than or equal to `disponibilidad_horas`. If anticipation is less than the configured hours, modification is blocked with a 409 conflict and asks for absence notice. If shift times are unconfigured, release is blocked until configured in system settings.

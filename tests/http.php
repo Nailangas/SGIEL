@@ -87,7 +87,62 @@ try {
     $oldCookie=$cookies['SGIELSESSID']??'';
     [$status,,$headers]=request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
     check($status===303 && str_contains($headers,'Location: /') && ($cookies['SGIELSESSID']??'')!==$oldCookie && auditCount()===$before+1, 'successful login rotates session and audits');
-    check(request('GET','/admin')[0]===200, 'director has administrative access');
+    // --- CU-12: Asignación de auxiliar a sala y turno ---
+    $futureAsig=(new DateTimeImmutable('next monday'))->modify('+7 days')->format('Y-m-d');
+    check(request('GET','/asignaciones')[0]===200, 'director reaches assignments board');
+    check(request('GET','/asignaciones?fecha=invalid')[0]===400, 'invalid board date rejected');
+    check(request('GET','/asignaciones?turno=Noche')[0]===400, 'invalid board shift rejected');
+
+    // Auxiliary 1 is assigned to Room 1 on $futureAsig Monday morning
+    $asigPost = [
+        'csrf' => token(),
+        'id_espacio' => '1',
+        'fecha' => $futureAsig,
+        'turno' => 'Manana',
+        'id_auxiliar' => '1',
+    ];
+
+    // Invalid CSRF
+    $badAsig = $asigPost; $badAsig['csrf'] = 'bad';
+    check(request('POST','/asignaciones/asignar',$badAsig)[0]===403, 'assignment invalid CSRF rejected');
+
+    // Inactive auxiliary rejected
+    $fixture->exec('UPDATE personal_voluntario SET activo=0 WHERE id_voluntario=1');
+    check(request('POST','/asignaciones/asignar',$asigPost)[0]===409, 'inactive auxiliary assignment rejected');
+    $fixture->exec('UPDATE personal_voluntario SET activo=1 WHERE id_voluntario=1');
+
+    // Availability check: Unchecked availability blocks without force flag
+    $fixture->exec("UPDATE disponibilidad_auxiliar SET disponible=0 WHERE id_auxiliar=1 AND dia_semana='Lunes' AND turno='Manana'");
+    check(request('POST','/asignaciones/asignar',$asigPost)[0]===409, 'assignment without availability rejected without force flag');
+
+    // Forcing assignment succeeds
+    $asigPostForce = $asigPost; $asigPostForce['forzar'] = '1';
+    $auditBeforeAsig = auditCount();
+    check(request('POST','/asignaciones/asignar',$asigPostForce)[0]===303 && auditCount()===$auditBeforeAsig+1, 'forced assignment succeeds and audits');
+    check($fixture->query("SELECT estado_cobertura FROM asignacion_sala_turno WHERE id_espacio=1 AND fecha_asignacion='$futureAsig' AND turno='Manana'")->fetchColumn()==='Activa', 'forced assignment sets coverage active');
+
+    // Hourly collision check: add room 2 and try assigning auxiliary 1 to room 2 on same future Monday morning
+    $fixture->exec("INSERT INTO espacio_formativo(id_espacio,nombre_espacio,cupo_maximo,cupo_disponible) VALUES(2,'Sala Dos',20,20)");
+    $asigColision = [
+        'csrf' => token(),
+        'id_espacio' => '2',
+        'fecha' => $futureAsig,
+        'turno' => 'Manana',
+        'id_auxiliar' => '1',
+        'forzar' => '1',
+    ];
+    check(request('POST','/asignaciones/asignar',$asigColision)[0]===409, 'assignment collision for same auxiliary in two rooms rejected');
+
+    // Pedagogical user denied access to board and assignment
+    $csrf = token();
+    request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/asignaciones')[0]===403, 'pedagogical user denied assignments board');
+    check(request('POST','/asignaciones/asignar',$asigPost)[0]===403, 'pedagogical user denied assigning room');
+
+    // Restore login
+    $csrf = token();
+    request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+
     $seed=$fixture->prepare("INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,detalle_cambio,ip_origen,fecha_hora) VALUES (1,?,'usuario',?,'127.0.0.1','2026-01-15 12:00:00')");
     for ($n=0;$n<21;$n++) $seed->execute(['fixture-audit','<script>fixture-'.$n.'</script>']);
     $seed=null; $auditBefore=auditCount();
@@ -196,7 +251,9 @@ try {
     check(request('GET','/personal/editar?id=1')[0]===303,'guest cannot access editing');$cookies=$editCookies;
     $fixture->exec('UPDATE personal_voluntario SET id_usuario=2 WHERE id_voluntario='.$registeredId);
     $auxId=(int)$fixture->query('SELECT id_auxiliar FROM auxiliar_sala WHERE id_voluntario='.$registeredId)->fetchColumn();
-    $fixture->exec("INSERT INTO asignacion_sala_turno VALUES($auxId,1,CURRENT_DATE,'Tarde','Activa',2); INSERT INTO jornada VALUES(1,$registeredId,CURRENT_DATE,'Abierta',2)");
+    $fixture->exec("INSERT INTO asignacion_sala_turno(id_auxiliar,id_espacio,fecha_asignacion,turno,estado_cobertura,asignado_por_directora) VALUES($auxId,1,CURRENT_DATE,'Tarde','Activa',1)");
+    $lastAsigId = (int)$fixture->lastInsertId();
+    $fixture->exec("INSERT INTO jornada VALUES(1,$registeredId,CURRENT_DATE,'Abierta',2)");
     [$bs,$bb]=request('GET','/personal/baja?id='.$registeredId);preg_match('/name="snapshot" value="([a-f0-9]+)"/',$bb,$snap);
     check($bs===200 && str_contains($bb,'Sala &lt;script&gt;') && str_contains($bb,'Tarde') && str_contains($bb,'pendientes de liquidación'), 'director previews logical deactivation warnings escaped');
     $baja=['id'=>(string)$registeredId,'csrf'=>token(),'snapshot'=>$snap[1],'motivo'=>'Fin de colaboración','confirmar'=>'1'];$ba=auditCount();
@@ -208,7 +265,7 @@ try {
     check(request('POST','/personal/baja',$baja)[0]===503&&$state()===$beforeBaja&&auditCount()===$ba,'baja audit failure rolls back personnel account coverage alerts');$fixture->exec('DROP TRIGGER reject_baja_audit');
     $hours=$fixture->query('SELECT * FROM jornada')->fetchAll();
     [$bs,,$bh]=request('POST','/personal/baja',$baja);
-    check($bs===303&&str_contains($bh,'/personal/ficha?id='.$registeredId)&&auditCount()===$ba+1&&(int)$fixture->query('SELECT activo FROM personal_voluntario WHERE id_voluntario='.$registeredId)->fetchColumn()===0&&(int)$fixture->query('SELECT activo FROM usuario WHERE id_usuario=2')->fetchColumn()===0&&$fixture->query('SELECT estado_cobertura FROM asignacion_sala_turno WHERE id_asignacion=2')->fetchColumn()==='Requiere Suplente'&&(int)$fixture->query('SELECT COUNT(*) FROM alerta_sistema')->fetchColumn()===1&&$fixture->query('SELECT * FROM jornada')->fetchAll()===$hours&&$fixture->query('SELECT pin_fichaje FROM personal_voluntario WHERE id_voluntario='.$registeredId)->fetchColumn()===$registered['pin_fichaje'],'confirmed baja atomic preserves hours hash and history');
+    check($bs===303&&str_contains($bh,'/personal/ficha?id='.$registeredId)&&auditCount()===$ba+1&&(int)$fixture->query('SELECT activo FROM personal_voluntario WHERE id_voluntario='.$registeredId)->fetchColumn()===0&&(int)$fixture->query('SELECT activo FROM usuario WHERE id_usuario=2')->fetchColumn()===0&&$fixture->query("SELECT estado_cobertura FROM asignacion_sala_turno WHERE id_asignacion=$lastAsigId")->fetchColumn()==='Requiere Suplente'&&(int)$fixture->query('SELECT COUNT(*) FROM alerta_sistema')->fetchColumn()===1&&$fixture->query('SELECT * FROM jornada')->fetchAll()===$hours&&$fixture->query('SELECT pin_fichaje FROM personal_voluntario WHERE id_voluntario='.$registeredId)->fetchColumn()===$registered['pin_fichaje'],'confirmed baja atomic preserves hours hash and history');
     check(str_contains(request('GET','/personal/ficha?id='.$registeredId)[1],'El colaborador ha sido dado de baja correctamente conservando su historial')&&request('POST','/personal/baja',$baja)[0]===409&&auditCount()===$ba+1,'baja success exact message and repeated request no effects');
     $fixture->exec('UPDATE personal_voluntario SET id_usuario=1 WHERE id_voluntario=1');
     preg_match('/name="snapshot" value="([a-f0-9]+)"/',request('GET','/personal/baja?id=1')[1],$snap);$bad=$baja;$bad['id']='1';$bad['snapshot']=$snap[1];

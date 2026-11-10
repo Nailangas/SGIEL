@@ -53,6 +53,8 @@ try {
         'dashboard' => (new DashboardController())->show($user),
         'availability' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user),
         'availabilitySave' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user,true),
+        'assignmentBoard' => (new AssignmentController(new RoomShiftAssignment($db)))->board($user),
+        'assignmentSave' => (new AssignmentController(new RoomShiftAssignment($db)))->assign($user),
         'personnel' => (new PersonnelController(new PersonalVoluntario($db)))->index(),
         'personnelCreate' => (new PersonnelRegistrationController(new PersonnelRegistration($db)))->show(),
         'personnelSave' => (new PersonnelRegistrationController(new PersonnelRegistration($db)))->save($user),

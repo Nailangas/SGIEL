@@ -11,7 +11,7 @@ Purpose: durable local continuity while Engram is unavailable. This is a priorit
 5. Child/guardian registration, room placement and attendance (CU-18 onward), then minimum health/allergy/dining restrictions.
 6. Minimum liquidation/receipt and insurance flows according to actual course acceptance criteria. Re-evaluate order after each working vertical slice; do not build empty endpoints as completed modules.
 
-CU-10 implementado: grilla semanal de disponibilidad de auxiliares parametrizable y ligada a la sesión. Próximo slice: CU-12 asignación de auxiliares a sala y turno.
+CU-12 implementado: tablero y asignación directiva de salas/turnos con cadena de custodia ex-ante. Próximo slice: CU-13/14/15 kiosk fichaje y jornadas.
 
 ## Deferred enhancements
 - Parametrización avanzada de horarios y límites de turnos: expandir `parametro_sistema` para permitir franjas horarias personalizadas, múltiples turnos configurables y reglas de anticipación dinámicas por rol o temporada (post-esqueleto).

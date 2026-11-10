@@ -21,6 +21,8 @@ CU-09 delivered in `1a38855`: logical personnel/account deactivation, explicit r
 
 CU-10 implementado localmente: grilla recurrente de disponibilidad para Auxiliar de Sala vinculada a la sesión (`GET/POST /disponibilidad`), regla de anticipación configurable (`parametro_sistema.disponibilidad_horas`) que libera asignaciones a `Requiere Suplente` y genera alerta `Sala Descubierta`. Exigencia de horarios configurados para liberar turnos asignados (sin inventar horas por defecto). Pruebas deterministas de umbrales exactos y desfase temporal aprobadas (120 checks HTTP + pruebas MySQL scratch). La revisión nativa automatizada (`review-risk`) reportó límite de cuota temporal en el proveedor upstream de revisión (`codex-auto-review` cooldown). Código, pruebas y configuración completamente verificados y funcionales.
 
+CU-12 implementado: tablero directivo de asignación de salas y turnos (`GET /asignaciones`) y asignación directiva (`POST /asignaciones/asignar`). Validación de estado activo de la auxiliar, control estricto de colisión horaria (misma auxiliar en 2 salas el mismo turno/fecha), advertencia configurable de disponibilidad con posibilidad de forzado directivo excepcional (`forzar=1`), y resolución atómica de alertas de sala descubierta junto con auditoría. 130 checks HTTP, pruebas MySQL scratch y Apache PASS. Próximo slice: CU-13/14/15 Fichaje Kiosk (entrada/salida y resolución de jornada inconclusa).
+
 ## Changes to reconcile into the next specification
 
 - Administrative CSV is an explicitly accepted extension, not a replacement for institutional PDF reports. Preserve access restrictions, permitted fields, limits and spreadsheet-import caveat.
