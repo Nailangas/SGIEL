@@ -5,11 +5,13 @@ Purpose: durable local continuity while Engram is unavailable. This is a priorit
 ## Current MVP sequence
 
 1. CU-07 registration delivered in09b1931; hash storage and migration verified. Continue with the following slices.
-2. CU-08 edit delivered79e4945, including audited DNI correction. Next: CU-09 logical deactivation with assignment/shift warnings and explicit confirmation.
+2. CU-08 edit delivered79e4945, including audited DNI correction. CU-09 delivered1a38855: guarded logical deactivation with assignment/shift warnings and explicit confirmation.
 3. CU-10/12 minimal availability and room/shift assignment.
 4. CU-13/14/15 kiosk entry/exit and unfinished-day resolution; define legacy-PIN transition before implementing authentication.
 5. Child/guardian registration, room placement and attendance (CU-18 onward), then minimum health/allergy/dining restrictions.
 6. Minimum liquidation/receipt and insurance flows according to actual course acceptance criteria. Re-evaluate order after each working vertical slice; do not build empty endpoints as completed modules.
+
+Next implementation: CU-10 availability and CU-12 assignment. Assignment creation must lock/recheck active personnel eligibility; CU09 lock proof does not authorize assigning inactive personnel.
 
 ## Deferred enhancements
 
