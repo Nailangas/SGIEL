@@ -1,0 +1,43 @@
+<?php
+declare(strict_types=1);
+// Synthetic scratch database only. Never imports or queries live personnel.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+$root = dirname(__DIR__);
+require $root . '/vendor/autoload.php';
+require $root . '/models/WhatsAppContact.php';
+require $root . '/models/PersonalVoluntario.php';
+require $root . '/models/PersonnelRegistration.php';
+$admin = new PDO('mysql:host=127.0.0.1;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$name = 'sgiel_personnel_' . bin2hex(random_bytes(8));
+$admin->exec("CREATE DATABASE `$name`");
+try {
+    $admin->exec("USE `$name`");
+    $schema = file_get_contents($root . '/database/schema.sql');
+    // PDO does not understand mysql-client DELIMITER directives; use only needed original CREATE TABLE statements.
+    $admin->exec('SET FOREIGN_KEY_CHECKS=0');
+    foreach (['rol','usuario','personal_voluntario','auxiliar_sala','log_auditoria'] as $table) {
+        if (!preg_match('/CREATE TABLE `'. $table .'` \\(.*?ENGINE=InnoDB[^;]*;/s', $schema, $match)) throw new RuntimeException('Fixture table missing');
+        $admin->exec($match[0]);
+    }
+    $admin->exec('SET FOREIGN_KEY_CHECKS=1');
+    $admin->exec("INSERT INTO personal_voluntario(dni,nombre,apellido,telefono_whatsapp,funcion_operativa,pin_fichaje,valor_hora) VALUES('12345678','Legacy','Fixture','123','Cocina y Comedor','0123',0)");
+    $legacy = $admin->query('SELECT * FROM personal_voluntario')->fetchAll(PDO::FETCH_ASSOC);
+    for ($i=0;$i<2;$i++) $admin->exec(file_get_contents($root . '/database/migrations/002_personnel_pin_hash.sql'));
+    if ($legacy !== $admin->query('SELECT * FROM personal_voluntario')->fetchAll(PDO::FETCH_ASSOC)) throw new RuntimeException('Migration changed legacy records');
+    $type = $admin->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='personal_voluntario' AND COLUMN_NAME='pin_fichaje'")->fetchColumn();
+    if ($type !== 'varchar(255)') throw new RuntimeException('PIN hash capacity missing');
+    $admin->exec("INSERT INTO rol(nombre_rol,descripcion) VALUES('Directora','Synthetic test role')");
+    $role = $admin->lastInsertId();
+    $user = $admin->prepare('INSERT INTO usuario(id_rol,username,email,password_hash,activo) VALUES(?,?,?, ?,1)');
+    $user->execute([$role,'fixture','fixture@example.invalid',password_hash('Fixture-password',PASSWORD_DEFAULT)]);
+    $userId = (int)$admin->lastInsertId();
+    $values = PersonnelRegistration::validate(['dni'=>'30000001','nombre'=>'Nueva','apellido'=>'Persona','telefono_whatsapp'=>'+54 9 11 2345-6789','funcion_operativa'=>'Auxiliar de Sala','valor_hora'=>'0.00','pin'=>'0456']);
+    $id = (new PersonnelRegistration($admin))->create($values,$userId);
+    $row = $admin->query('SELECT * FROM personal_voluntario WHERE id_voluntario='.$id)->fetch(PDO::FETCH_ASSOC);
+    if (!password_verify('0456',$row['pin_fichaje']) || $row['id_usuario'] !== null || (int)$admin->query('SELECT COUNT(*) FROM auxiliar_sala')->fetchColumn() !== 1 || (int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn() !== 1) throw new RuntimeException('Registration invariant failed');
+    try { (new PersonnelRegistration($admin))->create($values,$userId); throw new RuntimeException('Duplicate accepted'); } catch (DomainException) {}
+    if ((int)$admin->query('SELECT COUNT(*) FROM personal_voluntario')->fetchColumn() !== 2 || (int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn() !== 1) throw new RuntimeException('Duplicate side effect');
+    echo "PASS: MySQL migration twice preserves legacy records; hash capacity; atomic registration; no web account; duplicate has no rows/audit.\n";
+} finally {
+    $admin->exec("DROP DATABASE `$name`");
+}

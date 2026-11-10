@@ -4,6 +4,7 @@ return [
     '/logout' => ['POST' => ['logout', ['SuperAdmin', 'Personal Pedagogico']]],
     '/' => ['GET' => ['dashboard', ['SuperAdmin', 'Personal Pedagogico']]],
     '/personal' => ['GET' => ['personnel', ['SuperAdmin']]],
+    '/personal/alta' => ['GET' => ['personnelCreate', ['SuperAdmin']], 'POST' => ['personnelSave', ['SuperAdmin']]],
     '/personal/exportar' => ['GET' => ['personnelExport', ['SuperAdmin']]],
     '/personal/ficha' => ['GET' => ['personnelDetail', ['SuperAdmin']]],
     '/configuracion' => ['GET' => ['settings', ['SuperAdmin']], 'POST' => ['saveSettings', ['SuperAdmin']]],

@@ -146,6 +146,28 @@ try {
     check($csvStatus===413 && $csvBody==='Demasiados resultados. Aplicá filtros para exportar hasta 1000 registros.' && !str_contains($csvHeaders,'Content-Disposition:'), 'CSV oversized export rejects rather than truncates');
     $fixture->exec('DELETE FROM personal_voluntario WHERE id_voluntario>=3');
     check($fixture->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll()===$personnelBefore && auditCount()===$auditBefore, 'personnel reads and rejected requests preserve records and audit');
+    check(request('GET','/personal/alta')[0]===200, 'director accesses personnel registration');
+    $registration=['csrf'=>token(),'dni'=>'30000001','nombre'=>'Nueva','apellido'=>'Persona','telefono_whatsapp'=>'+54 9 11 2345-6789','funcion_operativa'=>'Auxiliar de Sala','valor_hora'=>'1500.50','pin'=>'0456'];
+    $registrationAudit=auditCount();
+    $badRegistration=$registration;$badRegistration['csrf']='bad';
+    check(request('POST','/personal/alta',$badRegistration)[0]===403 && auditCount()===$registrationAudit, 'registration CSRF rejects without writes');
+    foreach(['dni'=>'abc','nombre'=>'','telefono_whatsapp'=>'123','funcion_operativa'=>'invalid','valor_hora'=>'-1','pin'=>'12345'] as $key=>$value) {
+        $badRegistration=$registration;$badRegistration[$key]=$value;
+        [$rs,$rb]=request('POST','/personal/alta',$badRegistration);
+        check($rs===422 && !str_contains($rb,'0456') && auditCount()===$registrationAudit && (int)$fixture->query('SELECT COUNT(*) FROM personal_voluntario')->fetchColumn()===2,'registration invalid field without side effects: '.$key);
+    }
+    [$rs,,$rh]=request('POST','/personal/alta',$registration);
+    $registered=$fixture->query("SELECT * FROM personal_voluntario WHERE dni='30000001'")->fetch();
+    $registeredId=(int)$registered['id_voluntario'];
+    check($rs===303 && str_contains($rh,'/personal/ficha?id='.$registeredId) && password_verify('0456',$registered['pin_fichaje']) && $registered['pin_fichaje']!=='0456' && (int)$registered['activo']===1 && (int)$fixture->query('SELECT COUNT(*) FROM auxiliar_sala WHERE id_voluntario='.$registeredId)->fetchColumn()===1 && auditCount()===$registrationAudit+1, 'registration stores hash and auxiliary plus audit atomically');
+    check(!str_contains(request('GET','/personal/ficha?id='.$registeredId)[1],$registered['pin_fichaje']) && !str_contains($fixture->query('SELECT detalle_cambio FROM log_auditoria ORDER BY id_log DESC LIMIT 1')->fetchColumn(),'0456'), 'registration PIN absent from public detail and audit');
+    check(request('POST','/personal/alta',$registration)[0]===422 && auditCount()===$registrationAudit+1, 'duplicate DNI does not create audit or personnel');
+    $fixture->exec("CREATE TRIGGER reject_personnel_audit BEFORE INSERT ON log_auditoria WHEN NEW.accion='Registrar Personal' BEGIN SELECT RAISE(ABORT,'fixture'); END");
+    $registration['dni']='30000002';
+    check(request('POST','/personal/alta',$registration)[0]===503 && (int)$fixture->query("SELECT COUNT(*) FROM personal_voluntario WHERE dni='30000002'")->fetchColumn()===0 && auditCount()===$registrationAudit+1, 'registration audit failure rolls back personnel and auxiliary');
+    $fixture->exec('DROP TRIGGER reject_personnel_audit');
+    $registration['funcion_operativa']='Cocina y Comedor';
+    check(request('POST','/personal/alta',$registration)[0]===303 && (int)$fixture->query("SELECT COUNT(*) FROM auxiliar_sala a JOIN personal_voluntario p ON p.id_voluntario=a.id_voluntario WHERE p.dni='30000002'")->fetchColumn()===0, 'operational registration creates no auxiliary');
     [$settingsStatus,$settingsBody]=request('GET','/configuracion');
     check($settingsStatus===200 && str_contains($settingsBody,'value="72"') && str_contains($settingsBody,'Sin configurar'), 'settings documented defaults and unset optional values');
     $settings=['csrf'=>token(),'version'=>'1','vacante_horas'=>'72','disponibilidad_horas'=>'12','manana_inicio'=>'08:00','manana_fin'=>'12:00','tarde_inicio'=>'13:00','tarde_fin'=>'17:00','faltas_limite'=>'3','tarifa_hora'=>'1500.50'];
@@ -169,7 +191,7 @@ try {
     check(str_contains($settingsBody,'name="vacante_horas" value="72"') && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');
     $fixture->exec('DROP TRIGGER reject_settings_audit');
     $fixture->exec('UPDATE usuario SET id_rol=2 WHERE id_usuario=1');
-    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403 && request('GET','/personal')[0]===403 && request('GET','/personal/ficha?id=1')[0]===403 && request('GET','/personal/exportar')[0]===403,'current role revocation denies admin audit settings and personnel');
+    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403 && request('GET','/personal')[0]===403 && request('GET','/personal/ficha?id=1')[0]===403 && request('GET','/personal/exportar')[0]===403 && request('GET','/personal/alta')[0]===403 && request('POST','/personal/alta',$registration)[0]===403,'current role revocation denies admin audit settings and personnel');
     $fixture->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
     check(request('GET','/')[0]===303 && request('GET','/auditoria')[0]===303,'inactive account loses existing session and audit access');
     $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);

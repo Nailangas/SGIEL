@@ -14,6 +14,8 @@ require_once dirname(__DIR__) . '/models/ParametroSistema.php';
 require_once dirname(__DIR__) . '/controllers/SettingsController.php';
 require_once dirname(__DIR__) . '/models/PersonalVoluntario.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelController.php';
+require_once dirname(__DIR__) . '/models/PersonnelRegistration.php';
+require_once dirname(__DIR__) . '/controllers/PersonnelRegistrationController.php';
 
 function escape(string $value): string
 {
