@@ -20,7 +20,7 @@ The root Laragon landing page at `../index.php` is not changed. `SGIEL/index.php
 
 `config/Database.php` reads `SGIEL_DB_HOST`, `SGIEL_DB_PORT`, `SGIEL_DB_NAME`, `SGIEL_DB_USER`, and `SGIEL_DB_PASSWORD` from the process environment. Missing environment values fall back to an optional ignored `config/local.php` returning an array with the same keys. Explicit environment values take precedence, including empty values. Host/port/database default to `127.0.0.1`/`3306`/`SGIEL`; credentials have no defaults. Missing users, root, and empty passwords are rejected before connecting. Configuration exceptions never contain credentials.
 
-For this local installation, a separate password-protected runtime account has been provisioned, with credentials stored only in ignored `config/local.php`. It has SELECT on `SGIEL.usuario` and `SGIEL.rol`, and SELECT/INSERT on `SGIEL.log_auditoria`; no DELETE or schema privileges. CU-04 additionally grants SELECT/UPDATE only on `SGIEL.parametro_sistema`; other tables remain inaccessible. Never commit or display the local password. For another installation, an administrator must create a dedicated account with those table-scoped grants and configure credentials privately; no default account/password is shipped. Adding business modules requires explicitly reviewing their minimum grants, not granting access to the whole database. In production use HTTPS, secure filesystem permissions, and environment-managed secrets.
+For this local installation, a separate password-protected runtime account has been provisioned, with credentials stored only in ignored `config/local.php`. It has SELECT on `SGIEL.usuario` and `SGIEL.rol`, and SELECT/INSERT on `SGIEL.log_auditoria`; no DELETE or schema privileges. CU-04 additionally grants SELECT/UPDATE only on `SGIEL.parametro_sistema`; CU-06 additionally has column-scoped SELECT on `personal_voluntario(id_voluntario,dni,nombre,apellido,telefono_whatsapp,funcion_operativa,activo)` and SELECT on `auxiliar_sala`, `disponibilidad_auxiliar`, `asignacion_sala_turno`, `espacio_formativo`. PIN SELECT remains denied; other tables remain inaccessible. Never commit or display the local password. For another installation, an administrator must create a dedicated account with those table-scoped grants and configure credentials privately; no default account/password is shipped. Adding business modules requires explicitly reviewing their minimum grants, not granting access to the whole database. In production use HTTPS, secure filesystem permissions, and environment-managed secrets.
 
 The existing database already contains 25 tables and an account. Its data and password hashes are preserved. No default password or account is created. Use the credentials already associated with that account; do not edit hashes manually.
 
@@ -46,6 +46,7 @@ A private pre-change backup is retained in `storage/backups/`, with the two orig
 | POST | `/logout` | Active account and CSRF |
 | GET | `/auditoria` | SuperAdmin only; read-only history |
 | GET / POST | `/configuracion` | SuperAdmin only; POST requires CSRF |
+| GET | `/personal`, `/personal/ficha?id=N` | SuperAdmin only; read-only search/detail |
 
 There is no GET logout. Unknown paths return 404; unsupported methods return 405. Every protected request reloads account state and role from the database. Sessions use strict mode, HttpOnly and SameSite cookies, Secure under real HTTPS, session ID rotation at login, and complete local revocation at logout. Login requires a successful audit insert; logout revokes the session even when audit storage fails and returns a generic 503. The login form remains accessible during a database outage.
 
@@ -64,6 +65,12 @@ Apply `database/migrations/001_system_settings.sql` with an administrative datab
 Directora can open `/configuracion`, edit the two hour windows, morning/afternoon start/end, consecutive-absence threshold and global hourly rate. Optional empty fields mean unconfigured. Integer values are 1–9999; rates must be positive plain decimals with at most two places and maximum 99999999.99. Times use HH:MM, start precedes end, shifts cannot overlap. POST with bad CSRF returns403, invalid values422, stale form version409. Reload a stale form rather than overwriting someone else's change. Updates and their before/after audit entry commit together or both roll back; unchanged submissions produce no audit/version change. These settings do not retroactively modify existing records, individual rates or unimplemented business modules.
 
 The old waitlist column names referring to120 hours contradict the documented72-hour policy. They are not renamed in this additive migration; resolve their contract in the future waitlist unit.
+
+## Personnel search (CU-06)
+
+`/personal` lists active personnel alphabetically by surname/name/ID, 20 per page. Combine exact numeric `dni`, literal partial `nombre` (name or surname), exact `rol`, `turno=Manana|Tarde` and `estado=1|0`; pagination uses `pagina=1..1000000`. Turn matches declared weekly availability, not guaranteed unassigned capacity. The list shows today's active room assignments and weekly available slots. `/personal/ficha?id=N` identifies one record, including inactive personnel; missing records return404. Invalid inputs return400, POST405. Guests redirect to login; pedagogical accounts receive403. No PIN, password, JWT, rate or account linkage is fetched into the view. Queries and rejected requests do not write records or audit entries. The empty-state message is `No se encontraron voluntarios con los criterios especificados`.
+
+Registration/edit/deactivation are not implemented here. Before registration, reconcile the existing `pin_fichaje CHAR(4)` with the specification's hashed-PIN requirement through a separately backed-up, verified migration; never introduce new plaintext PINs.
 
 ## Browser and concurrency verification
 

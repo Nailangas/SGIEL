@@ -1,0 +1,10 @@
+CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY,dni TEXT,nombre TEXT,apellido TEXT,telefono_whatsapp TEXT,funcion_operativa TEXT,pin_fichaje TEXT,valor_hora NUMERIC,activo INTEGER);
+CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY,id_voluntario INTEGER);
+CREATE TABLE disponibilidad_auxiliar(id_auxiliar INTEGER,dia_semana TEXT,turno TEXT,disponible INTEGER);
+CREATE TABLE espacio_formativo(id_espacio INTEGER PRIMARY KEY,nombre_espacio TEXT);
+CREATE TABLE asignacion_sala_turno(id_auxiliar INTEGER,id_espacio INTEGER,fecha_asignacion TEXT,turno TEXT,estado_cobertura TEXT);
+INSERT INTO personal_voluntario VALUES(1,'12345678','Ana','Alvarez','123','Auxiliar de Sala','9876',100,1),(2,'23456789','Bea','Bravo','456','Cocina y Comedor','9876',100,0);
+INSERT INTO auxiliar_sala VALUES(1,1);
+INSERT INTO disponibilidad_auxiliar VALUES(1,'Lunes','Manana',1),(1,'Martes','Manana',1);
+INSERT INTO espacio_formativo VALUES(1,'Sala <script>');
+INSERT INTO asignacion_sala_turno VALUES(1,1,CURRENT_DATE,'Manana','Activa');

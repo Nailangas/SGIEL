@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Personal — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<body><main><h1><?= $detail?'Ficha de personal':'Buscar personal voluntario' ?></h1><nav><a href="<?= escape(BASE_PATH) ?>/">Inicio</a> <a href="<?= escape(BASE_PATH) ?>/personal">Personal</a></nav>
+<?php if(!$detail): ?><form method="get" action="<?= escape(BASE_PATH) ?>/personal">
+<?php foreach(['dni'=>'DNI exacto','nombre'=>'Nombre o apellido'] as $key=>$label): ?><label><?= $label ?><input name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" maxlength="100"></label><?php endforeach; ?>
+<?php foreach(['rol'=>array_combine(PersonalVoluntario::ROLES,PersonalVoluntario::ROLES),'turno'=>['Manana'=>'Mañana','Tarde'=>'Tarde'],'estado'=>['1'=>'Activo','0'=>'Inactivo']] as $key=>$options): ?><label><?= escape(ucfirst($key)) ?><select name="<?= $key ?>"><?php if($key!=='estado'): ?><option value="">Todos</option><?php endif; ?><?php foreach($options as $value=>$label): ?><option value="<?= escape((string)$value) ?>" <?= $filters[$key]===(string)$value?'selected':'' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label><?php endforeach; ?>
+<button>Buscar</button><a href="<?= escape(BASE_PATH) ?>/personal">Limpiar filtros</a></form><?php endif; ?>
+<p>Total: <?= $result['total'] ?></p><table><thead><tr><th>DNI</th><th>Apellido y nombre</th><th>Función</th><th>Teléfono</th><th>Sala/turno hoy</th><th>Disponibilidad semanal</th><th>Estado</th><th>Ficha</th></tr></thead><tbody>
+<?php foreach($result['rows'] as $row): ?><tr data-personnel-row>
+<?php foreach(['dni','apellido','funcion_operativa','telefono_whatsapp','asignaciones','disponibilidad'] as $key): ?><td><?= escape((string)$row[$key].($key==='apellido'?', '.$row['nombre']:'')) ?></td><?php endforeach; ?>
+<td><?= (int)$row['activo']===1?'Activo':'Inactivo' ?></td><td><a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>">Ver ficha</a></td></tr><?php endforeach; ?></tbody></table>
+<?php if(!$result['rows']): ?><p>No se encontraron voluntarios con los criterios especificados</p><?php endif; ?>
+<?php if(!$detail): ?><nav aria-label="Paginación"><?php foreach(['Anterior'=>$page-1,'Siguiente'=>$page+1] as $label=>$target): if($target<1||$target>ceil($result['total']/20))continue; ?><a href="<?= escape(BASE_PATH.'/personal?'.http_build_query(array_merge($filters,['pagina'=>$target]))) ?>"><?= $label ?></a><?php endforeach; ?></nav><?php endif; ?>
+</main></body></html>

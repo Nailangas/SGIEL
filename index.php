@@ -51,6 +51,8 @@ try {
         'login' => $auth->login(),
         'logout' => $auth->logout($user),
         'dashboard' => (new DashboardController())->show($user),
+        'personnel' => (new PersonnelController(new PersonalVoluntario($db)))->index(),
+        'personnelDetail' => (new PersonnelController(new PersonalVoluntario($db)))->detail(),
         'settings' => (new SettingsController(new ParametroSistema($db)))->show(),
         'saveSettings' => (new SettingsController(new ParametroSistema($db)))->save($user),
         'audit' => (new AuditController(new LogAuditoria($db)))->index($user),

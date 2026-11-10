@@ -1,0 +1,44 @@
+<?php
+declare(strict_types=1);
+
+final class PersonalVoluntario
+{
+    public const ROLES = ['Directora','Auxiliar de Sala','Cocina y Comedor','Mantenimiento y Limpieza','Gabinete Profesional'];
+    private const COLUMNS = 'p.id_voluntario,p.dni,p.nombre,p.apellido,p.telefono_whatsapp,p.funcion_operativa,p.activo';
+    public function __construct(private PDO $db) {}
+    public function search(array $filters, int $page): array
+    {
+        $where=['p.activo=:estado']; $params=['estado'=>$filters['estado']];
+        foreach(['dni','rol'] as $key) if($filters[$key]!=='') { $column=$key==='rol'?'funcion_operativa':'dni'; $where[]="p.$column=:$key"; $params[$key]=$filters[$key]; }
+        if($filters['nombre']!=='') {
+            $where[]="(p.nombre LIKE :nombre ESCAPE '!' OR p.apellido LIKE :apellido ESCAPE '!')";
+            $value='%'.str_replace(['!','%','_'],['!!','!%','!_'],$filters['nombre']).'%';
+            $params['nombre']=$value; $params['apellido']=$value;
+        }
+        if($filters['turno']!=='') {
+            $where[]='EXISTS (SELECT 1 FROM auxiliar_sala a JOIN disponibilidad_auxiliar d ON d.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=p.id_voluntario AND d.disponible=1 AND d.turno=:turno)';
+            $params['turno']=$filters['turno'];
+        }
+        $from=' FROM personal_voluntario p WHERE '.implode(' AND ',$where);
+        $count=$this->db->prepare('SELECT COUNT(*)'.$from); $count->execute($params);
+        $query=$this->db->prepare('SELECT '.self::COLUMNS.$from.' ORDER BY p.apellido,p.nombre,p.id_voluntario LIMIT 20 OFFSET '.(($page-1)*20));
+        $query->execute($params);
+        return ['total'=>(int)$count->fetchColumn(),'rows'=>array_map(fn($row)=>$this->enrich($row),$query->fetchAll(PDO::FETCH_ASSOC))];
+    }
+    public function byId(int $id): ?array
+    {
+        $query=$this->db->prepare('SELECT '.self::COLUMNS.' FROM personal_voluntario p WHERE p.id_voluntario=?');
+        $query->execute([$id]); $row=$query->fetch(PDO::FETCH_ASSOC);
+        return $row?$this->enrich($row):null;
+    }
+    private function enrich(array $row): array
+    {
+        $query=$this->db->prepare('SELECT d.dia_semana,d.turno FROM auxiliar_sala a JOIN disponibilidad_auxiliar d ON d.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=? AND d.disponible=1 ORDER BY d.dia_semana,d.turno');
+        $query->execute([$row['id_voluntario']]);
+        $row['disponibilidad']=implode(', ',array_map(fn($r)=>$r['dia_semana'].' '.$r['turno'],$query->fetchAll(PDO::FETCH_ASSOC)));
+        $query=$this->db->prepare("SELECT e.nombre_espacio,s.turno FROM auxiliar_sala a JOIN asignacion_sala_turno s ON s.id_auxiliar=a.id_auxiliar JOIN espacio_formativo e ON e.id_espacio=s.id_espacio WHERE a.id_voluntario=? AND s.fecha_asignacion=? AND s.estado_cobertura='Activa' ORDER BY e.nombre_espacio,s.turno");
+        $query->execute([$row['id_voluntario'],date('Y-m-d')]);
+        $row['asignaciones']=implode(', ',array_map(fn($r)=>$r['nombre_espacio'].' '.$r['turno'],$query->fetchAll(PDO::FETCH_ASSOC)));
+        return $row;
+    }
+}

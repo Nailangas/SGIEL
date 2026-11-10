@@ -10,6 +10,8 @@ require_once dirname(__DIR__) . '/controllers/DashboardController.php';
 require_once dirname(__DIR__) . '/controllers/AuditController.php';
 require_once dirname(__DIR__) . '/models/ParametroSistema.php';
 require_once dirname(__DIR__) . '/controllers/SettingsController.php';
+require_once dirname(__DIR__) . '/models/PersonalVoluntario.php';
+require_once dirname(__DIR__) . '/controllers/PersonnelController.php';
 
 function escape(string $value): string
 {

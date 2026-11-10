@@ -17,6 +17,7 @@ $fixture = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
 $fixture->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $fixture->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP)');
 $fixture->exec(file_get_contents($root . '/database/migrations/001_system_settings.sql'));
+$fixture->exec(file_get_contents(__DIR__ . '/personnel-fixture.sql'));
 $fixture->exec("INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala'),(3,'Personal Voluntario')");
 $stmt = $fixture->prepare('INSERT INTO usuario VALUES(?,?,?,?,?)');
 foreach ([[1,1,'director',1],[2,2,'auxiliar',1],[3,1,'inactivo',0],[4,3,'operativo',1]] as [$id,$role,$name,$active]) {
@@ -95,6 +96,27 @@ try {
     check($auditStatus===200 && str_contains($auditBody,'Total: 0'), 'audit unmatched filter is empty');
     check(request('GET','/auditoria?desde=2026-02-30')[0]===400 && request('GET','/auditoria?pagina=0')[0]===400 && request('GET','/auditoria?desde=2026-02-01&hasta=2026-01-01')[0]===400 && request('GET','/auditoria?usuario[]=director')[0]===400 && auditCount()===$auditBefore, 'invalid audit filters reject without writes');
     check(request('POST','/auditoria')[0]===405 && auditCount()===$auditBefore, 'audit rejects mutation methods');
+    $personnelBefore=$fixture->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll();
+    [$personnelStatus,$personnelBody]=request('GET','/personal');
+    check($personnelStatus===200 && str_contains($personnelBody,'Ana') && !str_contains($personnelBody,'Bea') && !str_contains($personnelBody,'9876') && str_contains($personnelBody,'Sala &lt;script&gt;'), 'personnel defaults active and excludes PIN, escapes rooms');
+    [$personnelStatus,$personnelBody]=request('GET','/personal?turno=Manana&nombre=Ana');
+    check($personnelStatus===200 && substr_count($personnelBody,'data-personnel-row')===1, 'personnel availability filters do not duplicate rows');
+    [$personnelStatus,$personnelBody]=request('GET','/personal?estado=0&dni=23456789');
+    check($personnelStatus===200 && str_contains($personnelBody,'Bea'), 'personnel exact DNI and inactive filter');
+    check(str_contains(request('GET','/personal?nombre=missing')[1],'No se encontraron voluntarios con los criterios especificados'), 'personnel exact empty-state message');
+    check(request('GET','/personal?estado[]=1')[0]===400 && request('GET','/personal?turno=invalid')[0]===400 && request('GET','/personal?pagina=0')[0]===400, 'invalid personnel filters rejected');
+    check(request('GET','/personal/ficha?id=1')[0]===200 && !str_contains(request('GET','/personal/ficha?id=1')[1],'9876') && request('GET','/personal/ficha?id=999')[0]===404, 'personnel detail is unambiguous without PIN');
+    check(request('GET','/personal?rol=Cocina%20y%20Comedor')[0]===200 && substr_count(request('GET','/personal?rol=Cocina%20y%20Comedor')[1],'data-personnel-row')===0, 'personnel valid role combines with active default');
+    check(request('GET','/personal?rol=invalid')[0]===400 && request('GET','/personal/ficha?id[]=1')[0]===400 && request('POST','/personal')[0]===405, 'personnel rejects invalid role detail and mutation');
+    check(substr_count(request('GET','/personal?nombre=%25')[1],'data-personnel-row')===0, 'personnel wildcard input is literal');
+    $personnelSeed=$fixture->prepare('INSERT INTO personal_voluntario VALUES(?,?,?,?,?,?,?,?,?)');
+    for($n=3;$n<=23;$n++) $personnelSeed->execute([$n,(string)(10000000+$n),'Fixture','Zulu'.sprintf('%02d',$n),'123','Cocina y Comedor','9876',100,1]);
+    [$personnelStatus,$personnelBody]=request('GET','/personal');
+    check($personnelStatus===200 && substr_count($personnelBody,'data-personnel-row')===20 && strpos($personnelBody,'Alvarez')<strpos($personnelBody,'Zulu03') && str_contains($personnelBody,'Total: 22'), 'personnel first page is bounded and sorted');
+    [$personnelStatus,$personnelBody]=request('GET','/personal?pagina=2');
+    check($personnelStatus===200 && substr_count($personnelBody,'data-personnel-row')===2 && str_contains($personnelBody,'Zulu23'), 'personnel second page retains remaining rows');
+    $fixture->exec('DELETE FROM personal_voluntario WHERE id_voluntario>=3');
+    check($fixture->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll()===$personnelBefore && auditCount()===$auditBefore, 'personnel reads and rejected requests preserve records and audit');
     [$settingsStatus,$settingsBody]=request('GET','/configuracion');
     check($settingsStatus===200 && str_contains($settingsBody,'value="72"') && str_contains($settingsBody,'Sin configurar'), 'settings documented defaults and unset optional values');
     $settings=['csrf'=>token(),'version'=>'1','vacante_horas'=>'72','disponibilidad_horas'=>'12','manana_inicio'=>'08:00','manana_fin'=>'12:00','tarde_inicio'=>'13:00','tarde_fin'=>'17:00','faltas_limite'=>'3','tarifa_hora'=>'1500.50'];
@@ -118,7 +140,7 @@ try {
     check(str_contains($settingsBody,'name="vacante_horas" value="72"') && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');
     $fixture->exec('DROP TRIGGER reject_settings_audit');
     $fixture->exec('UPDATE usuario SET id_rol=2 WHERE id_usuario=1');
-    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403,'current role revocation denies admin audit and settings');
+    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403 && request('GET','/personal')[0]===403 && request('GET','/personal/ficha?id=1')[0]===403,'current role revocation denies admin audit settings and personnel');
     $fixture->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
     check(request('GET','/')[0]===303 && request('GET','/auditoria')[0]===303,'inactive account loses existing session and audit access');
     $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
@@ -144,6 +166,7 @@ try {
 } finally {
     proc_terminate($process); proc_close($process);
     $stmt=null;
+    $personnelSeed=null;
     $fixture=null;
     if (!isset($failed)) {
         $items=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
