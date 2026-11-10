@@ -11,7 +11,7 @@ Risk: item2 (access control and audit data visibility); shared router must prese
 ## Tasks
 T1 | S1-S2 | route: parent | done | RED HTTP exit1 missing audit route; GREEN29 HTTP,14 Apache,4 configuration checks exit0. Real MySQL history query succeeded; DELETE still denied. SELECT audit grant added only; no schema/row changes. Docs and minimal model/controller/view complete; commit pending.
 T2 | S1-S2 | route: parent repair + independent gentle-ai-verify | done | New authorized run mwat9s9k-a-l456: Apache14/HTTP29/config4/lint16 exit0, empty stderr, no extra scratch/artifacts. Explicit SGIEL_TEST_WEB_ROOT repairs nested-source mapping; both fixture copies exclude local.php/.env; prior failure preserved; commit pending.
-T3 | S1 | route: parent | done | Native review-b50cb6031af8569c approved3 lenses, exact acknowledgement completed authority burned, consumed revision sha256:008455be623a70ee1cd1dace0c3e0c2485f860d986677c78b9b66a26eb6ee3e5. Functional proof complete. Commit: CU05 work-unit commit (resolve from Git log). Original initial-review incident remains separate.
+T3 | S1 | route: parent | done | Native review-b50cb6031af8569c approved3 lenses, exact acknowledgement completed authority burned, consumed revision sha256:008455be623a70ee1cd1dace0c3e0c2485f860d986677c78b9b66a26eb6ee3e5. Functional proof complete. Commit: 24b4398. Original initial-review incident remains separate.
 
 ## Log
 L8. Human authorization: si, utiliza las funcionalidades de git para registrar el avance de todo el proyecto.
