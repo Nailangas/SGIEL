@@ -4,7 +4,7 @@ Purpose: durable local continuity while Engram is unavailable. This is a priorit
 
 ## Current MVP sequence
 
-1. CU-07 minimal personnel registration: explicit valid fields, atomic auxiliary specialization/audit, no automatic web account; secure PIN schema prerequisite preserving existing records.
+1. CU-07 registration delivered in09b1931; hash storage and migration verified. Continue with the following slices.
 2. CU-08/09 minimal personnel edit/logical deactivation with documented assignment guards.
 3. CU-10/12 minimal availability and room/shift assignment.
 4. CU-13/14/15 kiosk entry/exit and unfinished-day resolution; define legacy-PIN transition before implementing authentication.
@@ -28,7 +28,8 @@ Purpose: durable local continuity while Engram is unavailable. This is a priorit
 
 ## Unresolved items, not silently deferred decisions
 
-- PIN schema: legacy CHAR(4) vs required hash. Preserve old records. Migration needs backup and isolated validation. Do not decide legacy fallback/reset until kiosk requirements require that choice.
+- PIN storage widening completed with backup/scratch validation, preserving legacy values. Define reset/transition before kiosk authentication; no legacy fallback inferred.
+- Native review nonblocking suggestion R2-duplicate-sql-error-handling at models/PersonnelRegistration.php:44-45: readability cleanup in separate later work; approved review stands.
 - Historical first-review authority incident: no supported repair currently offered; do not reset or erase it.
 - Engram contract mismatch: do not upgrade/reset user tooling as part of application work without scoped authorization; local documents remain usable.
 - University ownership/submission policies: human confirms before any public license/publication. Private project licensing has no software-license fee; third-party licenses remain in force.

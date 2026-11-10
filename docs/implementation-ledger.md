@@ -13,6 +13,8 @@ This ledger complements, but does not replace, `project-specification.md`. Prese
 | Reused libraries | Composer lock/autoload, phone-lite WhatsApp links, PHPStan dev-only; Playwright already available | `8c9cdbd`, `06e7192` | `reusable-libraries.md`, `../odd/tasks/reusable-libraries.md` |
 | Administrative CSV and private licensing | Filtered personnel export, formula-prefix escaping,1000-row cap; private academic proprietary notice without a fee or invented owner | `7f1795d`, `be619b9` | `../odd/tasks/personnel-csv.md`, `../LICENSE.md` |
 
+CU-07 delivered in `09b1931`: protected registration, native PIN hashes, atomic specialization/audit, no web account. Migration002 widened PIN storage preserving legacy values; private backup restored/validated before live DDL. Independent85 HTTP19 Apache4 config8 phone/MySQL/lint passed; separately authorized corrected PHPStan exit0 covers phone service only. Prior static invocation failures127 and1 remain recorded. Four-lens review `review-81dfae41d2d5a866` approved and exact acknowledgement burned before staging. See `../odd/tasks/personnel-registration.md` and `engram-compatibility.md`.
+
 ## Changes to reconcile into the next specification
 
 - Administrative CSV is an explicitly accepted extension, not a replacement for institutional PDF reports. Preserve access restrictions, permitted fields, limits and spreadsheet-import caveat.
@@ -20,7 +22,7 @@ This ledger complements, but does not replace, `project-specification.md`. Prese
 - The authoritative vacancy deadline is72h. Legacy physical identifiers mentioning120h remain unchanged until the waitlist module coordinates a safe migration.
 - Settings do not retroactively rewrite individual personnel rates or existing business records.
 - Private academic licensing and third-party notices are now explicit. University ownership/submission rules still need confirmation by the human; no publication permission is implied.
-- Existing schema stores legacy PINs in CHAR(4), while the specification requires hashes. Registration and kiosk changes must reconcile this safely; neither plaintext new PIN storage nor a legacy login fallback is approved by this ledger.
+- Migration002 widened PIN storage to VARCHAR(255); new registrations use native hashes. Legacy values remain unchanged. Kiosk transition/reset remains unresolved; no legacy authentication fallback was added.
 
 ## Evidence and limitations
 
