@@ -20,7 +20,7 @@ The root Laragon landing page at `../index.php` is not changed. `SGIEL/index.php
 
 `config/Database.php` reads `SGIEL_DB_HOST`, `SGIEL_DB_PORT`, `SGIEL_DB_NAME`, `SGIEL_DB_USER`, and `SGIEL_DB_PASSWORD` from the process environment. Missing environment values fall back to an optional ignored `config/local.php` returning an array with the same keys. Explicit environment values take precedence, including empty values. Host/port/database default to `127.0.0.1`/`3306`/`SGIEL`; credentials have no defaults. Missing users, root, and empty passwords are rejected before connecting. Configuration exceptions never contain credentials.
 
-For this local installation, a separate password-protected runtime account has been provisioned, with credentials stored only in ignored `config/local.php`. It has SELECT on `SGIEL.usuario` and `SGIEL.rol`, and INSERT on `SGIEL.log_auditoria`; no UPDATE, DELETE, schema, or other-table privileges. Never commit or display the local password. For another installation, an administrator must create a dedicated account with those three grants and configure credentials privately; no default account/password is shipped. Adding business modules requires explicitly reviewing their minimum grants, not granting access to the whole database. In production use HTTPS, secure filesystem permissions, and environment-managed secrets.
+For this local installation, a separate password-protected runtime account has been provisioned, with credentials stored only in ignored `config/local.php`. It has SELECT on `SGIEL.usuario` and `SGIEL.rol`, and SELECT/INSERT on `SGIEL.log_auditoria`; no UPDATE, DELETE, schema, or other-table privileges. Never commit or display the local password. For another installation, an administrator must create a dedicated account with those table-scoped grants and configure credentials privately; no default account/password is shipped. Adding business modules requires explicitly reviewing their minimum grants, not granting access to the whole database. In production use HTTPS, secure filesystem permissions, and environment-managed secrets.
 
 The existing database already contains 25 tables and an account. Its data and password hashes are preserved. No default password or account is created. Use the credentials already associated with that account; do not edit hashes manually.
 
@@ -44,10 +44,17 @@ A private pre-change backup is retained in `storage/backups/`, with the two orig
 | GET | `/` | Active web account |
 | GET | `/admin` | SuperAdmin only; minimal verification page |
 | POST | `/logout` | Active account and CSRF |
+| GET | `/auditoria` | SuperAdmin only; read-only history |
 
 There is no GET logout. Unknown paths return 404; unsupported methods return 405. Every protected request reloads account state and role from the database. Sessions use strict mode, HttpOnly and SameSite cookies, Secure under real HTTPS, session ID rotation at login, and complete local revocation at logout. Login requires a successful audit insert; logout revokes the session even when audit storage fails and returns a generic 503. The login form remains accessible during a database outage.
 
 No JWT, persistent login, password recovery, PIN, or business modules are implemented. Rate limiting and production deployment hardening remain necessary before internet exposure. The admin page is an access-control probe, not a complete administration module.
+
+## Audit history (CU-05)
+
+Directora/SuperAdmin can open `/auditoria` from the dashboard. Optional exact `usuario` and `accion` filters and inclusive `desde`/`hasta` dates (`YYYY-MM-DD`) combine with AND. Results show 20 entries per page, newest timestamp/ID first; `pagina` is a positive integer (maximum 1000000). Invalid dates, reversed ranges, arrays or oversized filters return 400. The view escapes all event fields and preserves filters in pagination links. There are no edit/delete actions; POST returns 405, pedagogical accounts get 403, and guests redirect to login. Reading does not add audit rows.
+
+The runtime account additionally needs SELECT on `SGIEL.log_auditoria`; INSERT remains for login/logout. UPDATE and DELETE remain denied. This grant is applied locally; no schema migration or stored-record rewrite is required.
 
 ## Verify
 
@@ -55,13 +62,14 @@ No JWT, persistent login, password recovery, PIN, or business modules are implem
 & $php tests/database.php
 & $php tests/http.php
 # With Laragon Apache running at http://127.0.0.1:
+$env:SGIEL_TEST_WEB_ROOT = 'C:/laragon/www'
 & $php tests/apache.php
 Get-ChildItem -Recurse -Filter *.php | Where-Object { $_.FullName -notmatch '[\\/]storage[\\/]' } | ForEach-Object { & $php -l $_.FullName }
 ```
 
 The HTTP suite requires cURL, PDO SQLite, and process execution. It copies the application into temporary isolated state and substitutes only that copy's database adapter. It exercises real HTTP requests, session rotation/replay, account/role revocation, CSRF, audit failures, and private path rejection. It does not create or modify production users. Do not deploy tests or backups publicly.
 
-`tests/apache.php` validates the real Apache subdirectory mount with disposable director and pedagogical accounts: login, scoped cookies, session rotation, dashboard/admin permissions, logout, replay rejection, and four audit entries. It creates a randomly named sibling directory under the local web root, restricts it with `Require local`, copies only application files, and uses SQLite instead of live MySQL. It removes that copy on success or failure. It requires Apache rewrite support and PDO SQLite in both CLI and Apache PHP. Run only in a local development environment. This proves Apache HTTP/session behavior, not a live MySQL authenticated journey. PHP cURL handles are released automatically, avoiding PHP 8.5 deprecated `curl_close()` calls.
+`tests/apache.php` validates the real Apache subdirectory mount with disposable director and pedagogical accounts: login, scoped cookies, session rotation, dashboard/admin permissions, logout, replay rejection, and four audit entries. It creates a randomly named sibling directory under the local web root, restricts it with `Require local`, copies only application files, and uses SQLite instead of live MySQL. It removes that copy on success or failure. It requires Apache rewrite support and PDO SQLite in both CLI and Apache PHP. Set `SGIEL_TEST_WEB_ROOT` to the actual Apache document root, especially when running the source from an isolated scratch copy; it defaults to the application's parent directory. The source location and served document root need not be the same. Both HTTP fixture copiers exclude `local.php` and `.env` to avoid copying live credentials. Run only in a local development environment. This proves Apache HTTP/session behavior, not a live MySQL authenticated journey. PHP cURL handles are released automatically, avoiding PHP 8.5 deprecated `curl_close()` calls.
 
 `tests/database.php` checks missing credentials, root rejection, and blank passwords through `Database::getConexion()` in disposable CLI processes. Rejections must happen before any database connection. Live local provisioning was separately checked using the real adapter: permitted reads succeeded; DELETE audit, UPDATE users, and SELECT unrelated tables were denied. No live records were changed by these permission checks.
 

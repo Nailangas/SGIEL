@@ -51,6 +51,7 @@ try {
         'login' => $auth->login(),
         'logout' => $auth->logout($user),
         'dashboard' => (new DashboardController())->show($user),
+        'audit' => (new AuditController(new LogAuditoria($db)))->index($user),
         'admin' => (new DashboardController())->show($user, true),
     };
 } catch (Throwable $error) {

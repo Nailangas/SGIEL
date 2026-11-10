@@ -7,6 +7,7 @@ require_once dirname(__DIR__) . '/models/LogAuditoria.php';
 require_once dirname(__DIR__) . '/middleware/AuthMiddleware.php';
 require_once dirname(__DIR__) . '/controllers/AuthController.php';
 require_once dirname(__DIR__) . '/controllers/DashboardController.php';
+require_once dirname(__DIR__) . '/controllers/AuditController.php';
 
 function escape(string $value): string
 {

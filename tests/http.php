@@ -6,7 +6,7 @@ $tmp = sys_get_temp_dir() . '/sgiel-' . bin2hex(random_bytes(6));
 mkdir($tmp, 0700, true);
 function copyTree(string $from, string $to): void {
     foreach (scandir($from) as $name) {
-        if (in_array($name, ['.', '..', '.git', 'storage', 'odd', 'tests', 'database'], true)) continue;
+        if (in_array($name, ['.', '..', '.git', 'storage', 'odd', 'tests', 'database', 'local.php', '.env'], true)) continue;
         $source = "$from/$name"; $target = "$to/$name";
         if (is_dir($source)) { mkdir($target); copyTree($source, $target); }
         else copy($source, $target);
@@ -15,7 +15,7 @@ function copyTree(string $from, string $to): void {
 copyTree($root, $tmp);
 $fixture = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
 $fixture->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-$fixture->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT)');
+$fixture->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP)');
 $fixture->exec("INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala'),(3,'Personal Voluntario')");
 $stmt = $fixture->prepare('INSERT INTO usuario VALUES(?,?,?,?,?)');
 foreach ([[1,1,'director',1],[2,2,'auxiliar',1],[3,1,'inactivo',0],[4,3,'operativo',1]] as [$id,$role,$name,$active]) {
@@ -82,10 +82,22 @@ try {
     [$status,,$headers]=request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
     check($status===303 && str_contains($headers,'Location: /') && ($cookies['SGIELSESSID']??'')!==$oldCookie && auditCount()===$before+1, 'successful login rotates session and audits');
     check(request('GET','/admin')[0]===200, 'director has administrative access');
+    $seed=$fixture->prepare("INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,detalle_cambio,ip_origen,fecha_hora) VALUES (1,?,'usuario',?,'127.0.0.1','2026-01-15 12:00:00')");
+    for ($n=0;$n<21;$n++) $seed->execute(['fixture-audit','<script>fixture-'.$n.'</script>']);
+    $seed=null; $auditBefore=auditCount();
+    $auditQuery='/auditoria?usuario=director&accion=fixture-audit&desde=2026-01-15&hasta=2026-01-15';
+    [$auditStatus,$auditBody]=request('GET',$auditQuery);
+    check($auditStatus===200 && substr_count($auditBody,'data-audit-row')===20 && str_contains($auditBody,'Total: 21') && str_contains($auditBody,'&lt;script&gt;') && !str_contains($auditBody,'<script>'), 'audit filters, first-page limit and escaped details');
+    [$auditStatus,$auditBody]=request('GET',$auditQuery.'&pagina=2');
+    check($auditStatus===200 && substr_count($auditBody,'data-audit-row')===1 && auditCount()===$auditBefore, 'audit second page is read-only');
+    [$auditStatus,$auditBody]=request('GET','/auditoria?accion=not-found');
+    check($auditStatus===200 && str_contains($auditBody,'Total: 0'), 'audit unmatched filter is empty');
+    check(request('GET','/auditoria?desde=2026-02-30')[0]===400 && request('GET','/auditoria?pagina=0')[0]===400 && request('GET','/auditoria?desde=2026-02-01&hasta=2026-01-01')[0]===400 && request('GET','/auditoria?usuario[]=director')[0]===400 && auditCount()===$auditBefore, 'invalid audit filters reject without writes');
+    check(request('POST','/auditoria')[0]===405 && auditCount()===$auditBefore, 'audit rejects mutation methods');
     $fixture->exec('UPDATE usuario SET id_rol=2 WHERE id_usuario=1');
-    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200,'current role revocation is effective');
+    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403,'current role revocation denies admin and audit');
     $fixture->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
-    check(request('GET','/')[0]===303,'inactive account loses existing session');
+    check(request('GET','/')[0]===303 && request('GET','/auditoria')[0]===303,'inactive account loses existing session and audit access');
     $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
     check(request('GET','/admin')[0]===403,'pedagogical user denied admin');
     [$s,$body]=request('GET','/'); preg_match('/name="csrf" value="([a-f0-9]+)"/',$body,$m); $csrf=$m[1]??'';
@@ -98,7 +110,7 @@ try {
     $fixture->exec('DROP TABLE log_auditoria');
     $csrf=token();
     check(request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf])[0]===503 && request('GET','/')[0]===303,'audit failure does not grant login');
-    $fixture->exec('CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT)');
+    $fixture->exec('CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP)');
     $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
     [$s,$body]=request('GET','/'); preg_match('/name="csrf" value="([a-f0-9]+)"/',$body,$m);
     $fixture->exec('DROP TABLE log_auditoria');

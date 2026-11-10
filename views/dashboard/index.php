@@ -3,6 +3,6 @@
 <body><main><h1><?= $admin ? 'Panel de Dirección' : 'Bienvenido a SGIEL' ?></h1>
 <p>Usuario: <?= escape($user['username']) ?></p><p>Perfil: <?= escape($user['nombre_rol']) ?></p>
 <nav><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-<?php if ($user['role'] === 'SuperAdmin'): ?><a href="<?= escape(BASE_PATH) ?>/admin">Dirección</a><?php endif; ?></nav>
+<?php if ($user['role'] === 'SuperAdmin'): ?><a href="<?= escape(BASE_PATH) ?>/admin">Dirección</a> <a href="<?= escape(BASE_PATH) ?>/auditoria">Auditoría</a><?php endif; ?></nav>
 <form method="post" action="<?= escape(BASE_PATH) ?>/logout"><input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>"><button type="submit">Cerrar sesión</button></form>
 </main></body></html>
