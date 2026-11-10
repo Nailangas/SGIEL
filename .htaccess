@@ -1,7 +1,7 @@
 Options -Indexes
 RewriteEngine On
-RewriteRule ^(?:config|controllers|models|middleware|views|tests|storage|database|odd|\.git)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:config|controllers|models|middleware|views|tests|storage|database|odd|vendor|\.git)(?:/|$) - [F,L,NC]
 RewriteRule (^|/)\. - [F,L]
-RewriteRule ^(?:README\.md|.*\.(?:sql|bak|log))$ - [F,L,NC]
+RewriteRule ^(?:composer\.(?:json|lock)|phpstan\.neon|README\.md|.*\.(?:sql|bak|log))$ - [F,L,NC]
 RewriteRule ^public/style\.css$ - [L]
 RewriteRule ^ index.php [END,QSA]

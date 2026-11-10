@@ -75,6 +75,8 @@ try {
     foreach (['index.php', 'config', 'controllers', 'models', 'middleware', 'views', 'public'] as $name) {
         apacheCopy($root . '/' . $name, $fixturePath . '/' . $name);
     }
+    mkdir($fixturePath . '/vendor', 0700);
+    file_put_contents($fixturePath . '/vendor/autoload.php', '<?php require ' . var_export($root . '/vendor/autoload.php', true) . ';');
     file_put_contents($fixturePath . '/config/Database.php', '<?php class Database { public static function getConexion(): PDO { static $pdo; return $pdo ??= new PDO("sqlite:" . dirname(__DIR__) . "/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]); }}');
     $pdo = new PDO('sqlite:' . $fixturePath . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $pdo->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP)');
@@ -90,6 +92,7 @@ try {
     if ($status !== 200) throw new RuntimeException('Setup: Apache fixture login HTTP ' . $status . '; check SGIEL_TEST_WEB_ROOT matches the served document root; zero tests run.');
     apacheCheck(str_contains(strtolower($headers), 'path=/' . $slug . '/') && str_contains(strtolower($headers), 'httponly'), 'Apache subdirectory login and scoped HttpOnly cookie');
     apacheCheck(apacheRequest('GET', '/fixture.sqlite')[0] === 404 && apacheRequest('GET', '/config/Database.php')[0] === 403, 'fixture database and configuration are not downloadable');
+    apacheCheck(apacheRequest('GET', '/vendor/autoload.php')[0] === 403 && apacheRequest('GET', '/composer.json')[0] === 403 && apacheRequest('GET', '/composer.lock')[0] === 403 && apacheRequest('GET', '/phpstan.neon')[0] === 403, 'dependency files are HTTP blocked');
     apacheCheck(apacheRequest('GET', '/')[0] === 303, 'guest dashboard redirects');
     $sessionBefore = $cookies['SGIELSESSID'] ?? '';
     [$status, , $headers] = apacheRequest('POST', '/login', ['username' => 'director', 'password' => $password, 'csrf' => apacheToken($body)]);

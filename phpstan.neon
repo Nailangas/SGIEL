@@ -1,0 +1,5 @@
+parameters:
+    level: max
+    paths:
+        - models/WhatsAppContact.php
+    tmpDir: storage/phpstan

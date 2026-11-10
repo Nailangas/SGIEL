@@ -6,13 +6,16 @@ $tmp = sys_get_temp_dir() . '/sgiel-' . bin2hex(random_bytes(6));
 mkdir($tmp, 0700, true);
 function copyTree(string $from, string $to): void {
     foreach (scandir($from) as $name) {
-        if (in_array($name, ['.', '..', '.git', 'storage', 'odd', 'tests', 'database', 'local.php', '.env'], true)) continue;
+        if (in_array($name, ['.', '..', '.git', 'storage', 'odd', 'tests', 'database', 'vendor', 'node_modules', 'local.php', '.env'], true)) continue;
         $source = "$from/$name"; $target = "$to/$name";
         if (is_dir($source)) { mkdir($target); copyTree($source, $target); }
         else copy($source, $target);
     }
 }
 copyTree($root, $tmp);
+// Test-only shim: reuse installed packages without copying vendor or live configuration.
+mkdir($tmp . '/vendor');
+file_put_contents($tmp . '/vendor/autoload.php', '<?php require ' . var_export($root . '/vendor/autoload.php', true) . ';');
 $fixture = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
 $fixture->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $fixture->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP)');
@@ -70,7 +73,7 @@ try {
     check(request('GET','/')[0]===303, 'guest cannot reach dashboard');
     check(request('GET','/missing')[0]===404, 'unknown route is 404');
     check(request('GET','/logout')[0]===405, 'logout rejects GET');
-    foreach (['/config/Database.php','/storage/backups/sgiel-before-sprint1.sql','/.git/config','/README.md','/database/schema.sql','/fixture.sqlite'] as $path) {
+    foreach (['/config/Database.php','/storage/backups/sgiel-before-sprint1.sql','/.git/config','/README.md','/database/schema.sql','/fixture.sqlite','/vendor/autoload.php','/composer.json','/composer.lock','/phpstan.neon'] as $path) {
         check(in_array(request('GET',$path)[0],[403,404],true),'private path denied: '.$path);
     }
     $csrf=token(); $before=auditCount();
@@ -99,6 +102,13 @@ try {
     $personnelBefore=$fixture->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll();
     [$personnelStatus,$personnelBody]=request('GET','/personal');
     check($personnelStatus===200 && str_contains($personnelBody,'Ana') && !str_contains($personnelBody,'Bea') && !str_contains($personnelBody,'9876') && str_contains($personnelBody,'Sala &lt;script&gt;'), 'personnel defaults active and excludes PIN, escapes rooms');
+    $fixture->exec("UPDATE personal_voluntario SET telefono_whatsapp='+54 9 11 2345-6789' WHERE id_voluntario=1");
+    $contactBody=request('GET','/personal/ficha?id=1')[1];
+    check(str_contains($contactBody,'href="https://wa.me/5491123456789"') && str_contains($contactBody,'rel="noopener noreferrer"') && str_contains($contactBody,'+54 9 11 2345-6789'), 'valid phone uses library WhatsApp link preserving original text');
+    $fixture->exec("UPDATE personal_voluntario SET telefono_whatsapp='<script>invalid</script>' WHERE id_voluntario=1");
+    $contactBody=request('GET','/personal/ficha?id=1')[1];
+    check(str_contains($contactBody,'&lt;script&gt;invalid&lt;/script&gt;') && !str_contains($contactBody,'https://wa.me/'), 'invalid phone remains escaped text without link');
+    $fixture->exec("UPDATE personal_voluntario SET telefono_whatsapp='123' WHERE id_voluntario=1");
     [$personnelStatus,$personnelBody]=request('GET','/personal?turno=Manana&nombre=Ana');
     check($personnelStatus===200 && substr_count($personnelBody,'data-personnel-row')===1, 'personnel availability filters do not duplicate rows');
     [$personnelStatus,$personnelBody]=request('GET','/personal?estado=0&dni=23456789');

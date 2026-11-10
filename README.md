@@ -16,6 +16,10 @@ Open `http://127.0.0.1:8080/login`. For Laragon/Apache, open `/SGIEL/login` or `
 
 The root Laragon landing page at `../index.php` is not changed. `SGIEL/index.php` replaces only the project's old connection probe.
 
+## PHP dependencies
+
+Install locked packages before starting the app: `composer install --no-interaction --prefer-dist --no-plugins --no-scripts`. Run `composer test:phone`, `composer analyse` and `composer audit`. Production uses `--no-dev`; do not copy development tooling publicly. See [reused components, versions, sources and limits](docs/reusable-libraries.md). Composer currently warns that this application has no declared license; third-party licenses are recorded, but no application license was invented.
+
 ## Database configuration
 
 `config/Database.php` reads `SGIEL_DB_HOST`, `SGIEL_DB_PORT`, `SGIEL_DB_NAME`, `SGIEL_DB_USER`, and `SGIEL_DB_PASSWORD` from the process environment. Missing environment values fall back to an optional ignored `config/local.php` returning an array with the same keys. Explicit environment values take precedence, including empty values. Host/port/database default to `127.0.0.1`/`3306`/`SGIEL`; credentials have no defaults. Missing users, root, and empty passwords are rejected before connecting. Configuration exceptions never contain credentials.
@@ -68,7 +72,7 @@ The old waitlist column names referring to120 hours contradict the documented72-
 
 ## Personnel search (CU-06)
 
-`/personal` lists active personnel alphabetically by surname/name/ID, 20 per page. Combine exact numeric `dni`, literal partial `nombre` (name or surname), exact `rol`, `turno=Manana|Tarde` and `estado=1|0`; pagination uses `pagina=1..1000000`. Turn matches declared weekly availability, not guaranteed unassigned capacity. The list shows today's active room assignments and weekly available slots. `/personal/ficha?id=N` identifies one record, including inactive personnel; missing records return404. Invalid inputs return400, POST405. Guests redirect to login; pedagogical accounts receive403. No PIN, password, JWT, rate or account linkage is fetched into the view. Queries and rejected requests do not write records or audit entries. The empty-state message is `No se encontraron voluntarios con los criterios especificados`.
+`/personal` lists active personnel alphabetically by surname/name/ID, 20 per page. Combine exact numeric `dni`, literal partial `nombre` (name or surname), exact `rol`, `turno=Manana|Tarde` and `estado=1|0`; pagination uses `pagina=1..1000000`. Turn matches declared weekly availability, not guaranteed unassigned capacity. The list shows today's active room assignments and weekly available slots. `/personal/ficha?id=N` identifies one record, including inactive personnel; missing records return404. Invalid inputs return400, POST405. Guests redirect to login; pedagogical accounts receive403. Valid phone numbers receive an explicit WhatsApp contact link via libphonenumber (AR default; international supported); invalid values remain escaped text. No message is sent automatically, and original data is unchanged. No PIN, password, JWT, rate or account linkage is fetched into the view. Queries and rejected requests do not write records or audit entries. The empty-state message is `No se encontraron voluntarios con los criterios especificados`.
 
 Registration/edit/deactivation are not implemented here. Before registration, reconcile the existing `pin_fichaje CHAR(4)` with the specification's hashed-PIN requirement through a separately backed-up, verified migration; never introduce new plaintext PINs.
 
