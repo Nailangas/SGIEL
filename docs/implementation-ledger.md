@@ -15,6 +15,8 @@ This ledger complements, but does not replace, `project-specification.md`. Prese
 
 CU-07 delivered in `09b1931`: protected registration, native PIN hashes, atomic specialization/audit, no web account. Migration002 widened PIN storage preserving legacy values; private backup restored/validated before live DDL. Independent85 HTTP19 Apache4 config8 phone/MySQL/lint passed; separately authorized corrected PHPStan exit0 covers phone service only. Prior static invocation failures127 and1 remain recorded. Four-lens review `review-81dfae41d2d5a866` approved and exact acknowledgement burned before staging. See `../odd/tasks/personnel-registration.md` and `engram-compatibility.md`.
 
+CU-08 delivered in `79e4945`: active personnel edit, user-approved audited DNI correction, PIN/account/state excluded, stale409, atomic audit and auxiliary assignment guard.100 HTTP,19 Apache,4 config,8 phone/MySQL/lint/PHPStan passed; PHPStan scope remains phone service only. Independent verifier and native4lens review approved/acknowledged before staging. No simultaneous race, authenticated browser journey or baseline differential executed; auxiliary creation transition source-verified only. See `../odd/tasks/personnel-edit.md`. Engram restored with explicit clean-start consent: Core3.7.0, doctor10/10 and successful new-memory save; no previous memories imported, no OS boot autostart configured.
+
 ## Changes to reconcile into the next specification
 
 - Administrative CSV is an explicitly accepted extension, not a replacement for institutional PDF reports. Preserve access restrictions, permitted fields, limits and spreadsheet-import caveat.

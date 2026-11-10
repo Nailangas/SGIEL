@@ -5,7 +5,7 @@ Purpose: durable local continuity while Engram is unavailable. This is a priorit
 ## Current MVP sequence
 
 1. CU-07 registration delivered in09b1931; hash storage and migration verified. Continue with the following slices.
-2. CU-08/09 minimal personnel edit/logical deactivation with documented assignment guards.
+2. CU-08 edit delivered79e4945, including audited DNI correction. Next: CU-09 logical deactivation with assignment/shift warnings and explicit confirmation.
 3. CU-10/12 minimal availability and room/shift assignment.
 4. CU-13/14/15 kiosk entry/exit and unfinished-day resolution; define legacy-PIN transition before implementing authentication.
 5. Child/guardian registration, room placement and attendance (CU-18 onward), then minimum health/allergy/dining restrictions.
@@ -31,7 +31,9 @@ Purpose: durable local continuity while Engram is unavailable. This is a priorit
 - PIN storage widening completed with backup/scratch validation, preserving legacy values. Define reset/transition before kiosk authentication; no legacy fallback inferred.
 - Native review nonblocking suggestion R2-duplicate-sql-error-handling at models/PersonnelRegistration.php:44-45: readability cleanup in separate later work; approved review stands.
 - Historical first-review authority incident: no supported repair currently offered; do not reset or erase it.
-- Engram contract mismatch: do not upgrade/reset user tooling as part of application work without scoped authorization; local documents remain usable.
+- Engram clean start authorized and completed Core3.7.0; native doctor/save passed. No previous memories recovered and no Windows autostart configured.
+- CU08 nonblocking R3-FormValidationStateLoss: invalid edit re-renders stored values instead of submitted draft; preserve draft in a separate future UX improvement.
+- Expand CU08 simultaneous-concurrency and role-transition functional probes; current source verification is not an executed race proof.
 - University ownership/submission policies: human confirms before any public license/publication. Private project licensing has no software-license fee; third-party licenses remain in force.
 
 ## User direction
