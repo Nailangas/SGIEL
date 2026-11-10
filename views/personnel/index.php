@@ -23,4 +23,5 @@
 <td><?= (int)$row['activo']===1?'Activo':'Inactivo' ?></td><td><a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>">Ver ficha</a></td></tr><?php endforeach; ?></tbody></table>
 <?php if(!$result['rows']): ?><p>No se encontraron voluntarios con los criterios especificados</p><?php endif; ?>
 <?php if(!$detail): ?><nav aria-label="Paginación"><?php foreach(['Anterior'=>$page-1,'Siguiente'=>$page+1] as $label=>$target): if($target<1||$target>ceil($result['total']/20))continue; ?><a href="<?= escape(BASE_PATH.'/personal?'.http_build_query(array_merge($filters,['pagina'=>$target]))) ?>"><?= $label ?></a><?php endforeach; ?></nav><?php endif; ?>
+<?php if($detail && isset($result['rows'][0]) && (int)$result['rows'][0]['activo']===1): ?><a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>">Editar datos</a><?php endif; ?>
 </main></body></html>

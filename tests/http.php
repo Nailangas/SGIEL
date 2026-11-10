@@ -166,6 +166,34 @@ try {
     $registration['dni']='30000002';
     check(request('POST','/personal/alta',$registration)[0]===503 && (int)$fixture->query("SELECT COUNT(*) FROM personal_voluntario WHERE dni='30000002'")->fetchColumn()===0 && auditCount()===$registrationAudit+1, 'registration audit failure rolls back personnel and auxiliary');
     $fixture->exec('DROP TRIGGER reject_personnel_audit');
+    [$editStatus,$editBody]=request('GET','/personal/editar?id='.$registeredId);
+    preg_match('/name="snapshot" value="([a-f0-9]+)"/',$editBody,$snapshot);
+    check($editStatus===200 && isset($snapshot[1]) && !str_contains($editBody,$registered['pin_fichaje']), 'director accesses active personnel edit without credential');
+    $edit=$registration;unset($edit['pin']);$edit['id']=(string)$registeredId;$edit['snapshot']=$snapshot[1];$edit['dni']='30000009';
+    $editBefore=$fixture->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll();$editAudit=auditCount();
+    $bad=$edit;$bad['csrf']='bad';
+    check(request('POST','/personal/editar',$bad)[0]===403 && auditCount()===$editAudit && $fixture->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll()===$editBefore, 'edit CSRF preserves records and audit');
+    foreach(['dni'=>'abc','nombre'=>'','telefono_whatsapp'=>'123','funcion_operativa'=>'invalid','valor_hora'=>'-1'] as $k=>$v){$bad=$edit;$bad[$k]=$v;check(request('POST','/personal/editar',$bad)[0]===422 && auditCount()===$editAudit && $fixture->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll()===$editBefore,'invalid edit preserves all records: '.$k);}
+    $bad=$edit;$bad['dni']='12345678';
+    check(request('POST','/personal/editar',$bad)[0]===422 && auditCount()===$editAudit && $fixture->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll()===$editBefore,'edit duplicate DNI rolls back without audit');
+    [$es,,$eh]=request('POST','/personal/editar',$edit);
+    $edited=$fixture->query('SELECT * FROM personal_voluntario WHERE id_voluntario='.$registeredId)->fetch();
+    $editDetail=$fixture->query('SELECT detalle_cambio FROM log_auditoria ORDER BY id_log DESC LIMIT 1')->fetchColumn();
+    check($es===303 && str_contains($eh,'/personal/ficha?id='.$registeredId) && $edited['dni']==='30000009' && $edited['pin_fichaje']===$registered['pin_fichaje'] && auditCount()===$editAudit+1 && str_contains($editDetail,'30000001') && str_contains($editDetail,'30000009') && !str_contains($editDetail,'pin'), 'edit corrects DNI retaining identity hash and audited before after');
+    check(request('POST','/personal/editar',$edit)[0]===409 && auditCount()===$editAudit+1, 'stale edit rejected without audit');
+    preg_match('/name="snapshot" value="([a-f0-9]+)"/',request('GET','/personal/editar?id='.$registeredId)[1],$snapshot);$edit['snapshot']=$snapshot[1];
+    check(request('POST','/personal/editar',$edit)[0]===303 && auditCount()===$editAudit+1, 'unchanged edit has no extra audit');
+    $fixture->exec("CREATE TRIGGER reject_edit_audit BEFORE INSERT ON log_auditoria WHEN NEW.accion='Modificar Personal' BEGIN SELECT RAISE(ABORT,'fixture'); END");
+    $edit['nombre']='Changed';
+    check(request('POST','/personal/editar',$edit)[0]===503 && $fixture->query('SELECT nombre FROM personal_voluntario WHERE id_voluntario='.$registeredId)->fetchColumn()==='Nueva' && auditCount()===$editAudit+1,'edit audit failure rolls back update');
+    $fixture->exec('DROP TRIGGER reject_edit_audit');
+    check(request('GET','/personal/editar?id=2')[0]===409 && request('GET','/personal/editar?id=999')[0]===404 && request('GET','/personal/editar?id[]=1')[0]===400,'edit rejects inactive missing and malformed identity');
+    // Existing assigned auxiliary cannot lose function; preserve its historical row.
+    preg_match('/name="snapshot" value="([a-f0-9]+)"/',request('GET','/personal/editar?id=1')[1],$snapshot);
+    $assigned=$edit;$assigned['id']='1';$assigned['snapshot']=$snapshot[1];$assigned['dni']='12345678';$assigned['funcion_operativa']='Cocina y Comedor';
+    check(request('POST','/personal/editar',$assigned)[0]===409 && auditCount()===$editAudit+1 && $fixture->query('SELECT funcion_operativa FROM personal_voluntario WHERE id_voluntario=1')->fetchColumn()==='Auxiliar de Sala', 'assigned auxiliary function change rejected without writes');
+    $editCookies=$cookies;$cookies=[];
+    check(request('GET','/personal/editar?id=1')[0]===303,'guest cannot access editing');$cookies=$editCookies;
     $registration['funcion_operativa']='Cocina y Comedor';
     check(request('POST','/personal/alta',$registration)[0]===303 && (int)$fixture->query("SELECT COUNT(*) FROM auxiliar_sala a JOIN personal_voluntario p ON p.id_voluntario=a.id_voluntario WHERE p.dni='30000002'")->fetchColumn()===0, 'operational registration creates no auxiliary');
     [$settingsStatus,$settingsBody]=request('GET','/configuracion');
@@ -191,7 +219,7 @@ try {
     check(str_contains($settingsBody,'name="vacante_horas" value="72"') && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');
     $fixture->exec('DROP TRIGGER reject_settings_audit');
     $fixture->exec('UPDATE usuario SET id_rol=2 WHERE id_usuario=1');
-    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403 && request('GET','/personal')[0]===403 && request('GET','/personal/ficha?id=1')[0]===403 && request('GET','/personal/exportar')[0]===403 && request('GET','/personal/alta')[0]===403 && request('POST','/personal/alta',$registration)[0]===403,'current role revocation denies admin audit settings and personnel');
+    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403 && request('GET','/personal')[0]===403 && request('GET','/personal/ficha?id=1')[0]===403 && request('GET','/personal/exportar')[0]===403 && request('GET','/personal/alta')[0]===403 && request('POST','/personal/alta',$registration)[0]===403 && request('GET','/personal/editar?id=1')[0]===403 && request('POST','/personal/editar',$edit)[0]===403,'current role revocation denies admin audit settings and personnel');
     $fixture->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
     check(request('GET','/')[0]===303 && request('GET','/auditoria')[0]===303,'inactive account loses existing session and audit access');
     $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);

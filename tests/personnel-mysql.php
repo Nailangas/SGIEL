@@ -7,6 +7,7 @@ require $root . '/vendor/autoload.php';
 require $root . '/models/WhatsAppContact.php';
 require $root . '/models/PersonalVoluntario.php';
 require $root . '/models/PersonnelRegistration.php';
+require $root . '/models/PersonnelEditing.php';
 $admin = new PDO('mysql:host=127.0.0.1;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $name = 'sgiel_personnel_' . bin2hex(random_bytes(8));
 $admin->exec("CREATE DATABASE `$name`");
@@ -37,6 +38,16 @@ try {
     if (!password_verify('0456',$row['pin_fichaje']) || $row['id_usuario'] !== null || (int)$admin->query('SELECT COUNT(*) FROM auxiliar_sala')->fetchColumn() !== 1 || (int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn() !== 1) throw new RuntimeException('Registration invariant failed');
     try { (new PersonnelRegistration($admin))->create($values,$userId); throw new RuntimeException('Duplicate accepted'); } catch (DomainException) {}
     if ((int)$admin->query('SELECT COUNT(*) FROM personal_voluntario')->fetchColumn() !== 2 || (int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn() !== 1) throw new RuntimeException('Duplicate side effect');
+    $editing=new PersonnelEditing($admin);
+    $edit=$values;$edit['snapshot']=PersonnelEditing::fingerprint($editing->find($id));$edit['dni']='30000009';
+    $editing->save($id,$edit,$userId);
+    $changed=$admin->query('SELECT * FROM personal_voluntario WHERE id_voluntario='.$id)->fetch(PDO::FETCH_ASSOC);
+    if($changed['dni']!=='30000009'||$changed['pin_fichaje']!==$row['pin_fichaje']||(int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()!==2)throw new RuntimeException('Edit invariant failed');
+    try{$editing->save($id,$edit,$userId);throw new RuntimeException('Stale accepted');}catch(UnexpectedValueException){}
+    $edit['snapshot']=PersonnelEditing::fingerprint($editing->find($id));$editing->save($id,$edit,$userId);
+    $edit['dni']='12345678';try{$editing->save($id,$edit,$userId);throw new RuntimeException('Duplicate edit accepted');}catch(DomainException){}
+    if((int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()!==2||$editing->find($id)['dni']!=='30000009')throw new RuntimeException('Edit duplicate/no-op side effect');
+    echo "PASS: MySQL edit identity/hash preservation, stale rejection, duplicate rollback and no-op audit.\n";
     echo "PASS: MySQL migration twice preserves legacy records; hash capacity; atomic registration; no web account; duplicate has no rows/audit.\n";
 } finally {
     $admin->exec("DROP DATABASE `$name`");

@@ -3,6 +3,12 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## CU-08 personnel editing
+
+From an active personnel detail, choose **Editar datos** (`GET/POST /personal/editar?id=N`; POST sends `id`). SuperAdmin and valid CSRF are required. DNI correction preserves the internal legajo and history; format/uniqueness and existing registration limits apply. PIN, linked account and active state cannot be edited here. Changes audit before/after; unchanged submissions do not audit. Stale snapshots or changing away from auxiliary with active current/future assignments return409; invalid/duplicate data422, invalid ID400, missing404, inactive409. Cancel returns to detail without writes. Auxiliary specialization/history rows are retained.
+
+Runtime additionally requires column-scoped SELECT(valor_hora) and UPDATE(dni,nombre,apellido,telefono_whatsapp,funcion_operativa,valor_hora) on personal_voluntario. Never grant PIN access, active/account UPDATE or DELETE for this module. Tests use synthetic state; no live personnel edit is part of verification. CU-09 deactivation remains separate.
+
 ## Run locally
 
 From this directory, using PowerShell:
