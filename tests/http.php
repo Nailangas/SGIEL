@@ -120,7 +120,7 @@ try {
     check(request('GET','/personal?rol=Cocina%20y%20Comedor')[0]===200 && substr_count(request('GET','/personal?rol=Cocina%20y%20Comedor')[1],'data-personnel-row')===0, 'personnel valid role combines with active default');
     check(request('GET','/personal?rol=invalid')[0]===400 && request('GET','/personal/ficha?id[]=1')[0]===400 && request('POST','/personal')[0]===405, 'personnel rejects invalid role detail and mutation');
     check(substr_count(request('GET','/personal?nombre=%25')[1],'data-personnel-row')===0, 'personnel wildcard input is literal');
-    $personnelSeed=$fixture->prepare('INSERT INTO personal_voluntario VALUES(?,?,?,?,?,?,?,?,?)');
+    $personnelSeed=$fixture->prepare('INSERT INTO personal_voluntario(id_voluntario,dni,nombre,apellido,telefono_whatsapp,funcion_operativa,pin_fichaje,valor_hora,activo) VALUES(?,?,?,?,?,?,?,?,?)');
     for($n=3;$n<=23;$n++) $personnelSeed->execute([$n,(string)(10000000+$n),'Fixture','Zulu'.sprintf('%02d',$n),'123','Cocina y Comedor','9876',100,1]);
     [$personnelStatus,$personnelBody]=request('GET','/personal');
     check($personnelStatus===200 && substr_count($personnelBody,'data-personnel-row')===20 && strpos($personnelBody,'Alvarez')<strpos($personnelBody,'Zulu03') && str_contains($personnelBody,'Total: 22'), 'personnel first page is bounded and sorted');
@@ -194,6 +194,26 @@ try {
     check(request('POST','/personal/editar',$assigned)[0]===409 && auditCount()===$editAudit+1 && $fixture->query('SELECT funcion_operativa FROM personal_voluntario WHERE id_voluntario=1')->fetchColumn()==='Auxiliar de Sala', 'assigned auxiliary function change rejected without writes');
     $editCookies=$cookies;$cookies=[];
     check(request('GET','/personal/editar?id=1')[0]===303,'guest cannot access editing');$cookies=$editCookies;
+    $fixture->exec('UPDATE personal_voluntario SET id_usuario=2 WHERE id_voluntario='.$registeredId);
+    $auxId=(int)$fixture->query('SELECT id_auxiliar FROM auxiliar_sala WHERE id_voluntario='.$registeredId)->fetchColumn();
+    $fixture->exec("INSERT INTO asignacion_sala_turno VALUES($auxId,1,CURRENT_DATE,'Tarde','Activa',2); INSERT INTO jornada VALUES(1,$registeredId,CURRENT_DATE,'Abierta',2)");
+    [$bs,$bb]=request('GET','/personal/baja?id='.$registeredId);preg_match('/name="snapshot" value="([a-f0-9]+)"/',$bb,$snap);
+    check($bs===200 && str_contains($bb,'Sala &lt;script&gt;') && str_contains($bb,'Tarde') && str_contains($bb,'pendientes de liquidación'), 'director previews logical deactivation warnings escaped');
+    $baja=['id'=>(string)$registeredId,'csrf'=>token(),'snapshot'=>$snap[1],'motivo'=>'Fin de colaboración','confirmar'=>'1'];$ba=auditCount();
+    $state=fn()=>[$fixture->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll(),$fixture->query('SELECT * FROM usuario ORDER BY id_usuario')->fetchAll(),$fixture->query('SELECT * FROM asignacion_sala_turno')->fetchAll(),$fixture->query('SELECT * FROM alerta_sistema')->fetchAll()];$beforeBaja=$state();
+    $bad=$baja;$bad['csrf']='bad';check(request('POST','/personal/baja',$bad)[0]===403&&$state()===$beforeBaja&&auditCount()===$ba,'baja CSRF no effects');
+    foreach(['motivo'=>'','confirmar'=>'0'] as $k=>$v){$bad=$baja;$bad[$k]=$v;check(request('POST','/personal/baja',$bad)[0]===422&&$state()===$beforeBaja&&auditCount()===$ba,'baja requires reason and confirmation: '.$k);}
+    $bad=$baja;$bad['snapshot']='stale';check(request('POST','/personal/baja',$bad)[0]===409&&$state()===$beforeBaja&&auditCount()===$ba,'baja stale preview no effects');
+    $fixture->exec("CREATE TRIGGER reject_baja_audit BEFORE INSERT ON log_auditoria WHEN NEW.accion='Baja Personal' BEGIN SELECT RAISE(ABORT,'fixture'); END");
+    check(request('POST','/personal/baja',$baja)[0]===503&&$state()===$beforeBaja&&auditCount()===$ba,'baja audit failure rolls back personnel account coverage alerts');$fixture->exec('DROP TRIGGER reject_baja_audit');
+    $hours=$fixture->query('SELECT * FROM jornada')->fetchAll();
+    [$bs,,$bh]=request('POST','/personal/baja',$baja);
+    check($bs===303&&str_contains($bh,'/personal/ficha?id='.$registeredId)&&auditCount()===$ba+1&&(int)$fixture->query('SELECT activo FROM personal_voluntario WHERE id_voluntario='.$registeredId)->fetchColumn()===0&&(int)$fixture->query('SELECT activo FROM usuario WHERE id_usuario=2')->fetchColumn()===0&&$fixture->query('SELECT estado_cobertura FROM asignacion_sala_turno WHERE id_asignacion=2')->fetchColumn()==='Requiere Suplente'&&(int)$fixture->query('SELECT COUNT(*) FROM alerta_sistema')->fetchColumn()===1&&$fixture->query('SELECT * FROM jornada')->fetchAll()===$hours&&$fixture->query('SELECT pin_fichaje FROM personal_voluntario WHERE id_voluntario='.$registeredId)->fetchColumn()===$registered['pin_fichaje'],'confirmed baja atomic preserves hours hash and history');
+    check(str_contains(request('GET','/personal/ficha?id='.$registeredId)[1],'El colaborador ha sido dado de baja correctamente conservando su historial')&&request('POST','/personal/baja',$baja)[0]===409&&auditCount()===$ba+1,'baja success exact message and repeated request no effects');
+    $fixture->exec('UPDATE personal_voluntario SET id_usuario=1 WHERE id_voluntario=1');
+    preg_match('/name="snapshot" value="([a-f0-9]+)"/',request('GET','/personal/baja?id=1')[1],$snap);$bad=$baja;$bad['id']='1';$bad['snapshot']=$snap[1];
+    check(request('POST','/personal/baja',$bad)[0]===409&&(int)$fixture->query('SELECT activo FROM usuario WHERE id_usuario=1')->fetchColumn()===1&&auditCount()===$ba+1,'own-account baja blocked');
+    $fixture->exec('UPDATE personal_voluntario SET id_usuario=NULL WHERE id_voluntario=1; UPDATE usuario SET activo=1 WHERE id_usuario=2');
     $registration['funcion_operativa']='Cocina y Comedor';
     check(request('POST','/personal/alta',$registration)[0]===303 && (int)$fixture->query("SELECT COUNT(*) FROM auxiliar_sala a JOIN personal_voluntario p ON p.id_voluntario=a.id_voluntario WHERE p.dni='30000002'")->fetchColumn()===0, 'operational registration creates no auxiliary');
     [$settingsStatus,$settingsBody]=request('GET','/configuracion');
@@ -219,7 +239,7 @@ try {
     check(str_contains($settingsBody,'name="vacante_horas" value="72"') && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');
     $fixture->exec('DROP TRIGGER reject_settings_audit');
     $fixture->exec('UPDATE usuario SET id_rol=2 WHERE id_usuario=1');
-    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403 && request('GET','/personal')[0]===403 && request('GET','/personal/ficha?id=1')[0]===403 && request('GET','/personal/exportar')[0]===403 && request('GET','/personal/alta')[0]===403 && request('POST','/personal/alta',$registration)[0]===403 && request('GET','/personal/editar?id=1')[0]===403 && request('POST','/personal/editar',$edit)[0]===403,'current role revocation denies admin audit settings and personnel');
+    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403 && request('GET','/personal')[0]===403 && request('GET','/personal/ficha?id=1')[0]===403 && request('GET','/personal/exportar')[0]===403 && request('GET','/personal/alta')[0]===403 && request('POST','/personal/alta',$registration)[0]===403 && request('GET','/personal/editar?id=1')[0]===403 && request('POST','/personal/editar',$edit)[0]===403 && request('GET','/personal/baja?id=1')[0]===403 && request('POST','/personal/baja',$baja)[0]===403,'current role revocation denies admin audit settings and personnel');
     $fixture->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
     check(request('GET','/')[0]===303 && request('GET','/auditoria')[0]===303,'inactive account loses existing session and audit access');
     $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
@@ -246,6 +266,7 @@ try {
     proc_terminate($process); proc_close($process);
     $stmt=null;
     $personnelSeed=null;
+    $state=null;
     $fixture=null;
     if (!isset($failed)) {
         $items=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);

@@ -16,6 +16,8 @@ require_once dirname(__DIR__) . '/models/PersonalVoluntario.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelController.php';
 require_once dirname(__DIR__) . '/models/PersonnelRegistration.php';
 require_once dirname(__DIR__) . '/models/PersonnelEditing.php';
+require_once dirname(__DIR__) . '/models/PersonnelDeactivation.php';
+require_once dirname(__DIR__) . '/controllers/PersonnelDeactivationController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelEditingController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelRegistrationController.php';
 

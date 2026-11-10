@@ -54,6 +54,8 @@ try {
         'personnel' => (new PersonnelController(new PersonalVoluntario($db)))->index(),
         'personnelCreate' => (new PersonnelRegistrationController(new PersonnelRegistration($db)))->show(),
         'personnelSave' => (new PersonnelRegistrationController(new PersonnelRegistration($db)))->save($user),
+        'personnelDeactivate' => (new PersonnelDeactivationController(new PersonnelDeactivation($db)))->handle($user),
+        'personnelDeactivateSave' => (new PersonnelDeactivationController(new PersonnelDeactivation($db)))->handle($user,true),
         'personnelEdit' => (new PersonnelEditingController(new PersonnelEditing($db)))->handle($user),
         'personnelUpdate' => (new PersonnelEditingController(new PersonnelEditing($db)))->handle($user, true),
         'personnelExport' => (new PersonnelController(new PersonalVoluntario($db)))->export(),

@@ -3,6 +3,16 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## Windows startup
+
+See [boot services, Engram task and verification limits](docs/windows-startup.md). MySQL is an automatic LocalService Windows service; Engram runs through a boot-trigger S4U task. Apache service registration exists but its transition is pending a clean stop from Laragon. A real reboot/pre-login check has NOT been performed. Do not launch duplicate Laragon processes or promise connectivity through power loss.
+
+## CU-09 logical deactivation
+
+Active personnel detail offers **Dar de Baja** (`GET/POST /personal/baja`; POST id, CSRF, preview snapshot, motivo and confirmar=1). SuperAdmin only. Review escaped room/shift warnings and current-week open/unliquidated hours; cancel without writes or confirm keeping historical hours. Required reason up to500 characters, no controls. Stale preview, own account, last active administrator or inactive record returns409; malformed ID400, missing404, invalid reason/confirmation422, CSRF403. Success redirects303 and displays “El colaborador ha sido dado de baja correctamente conservando su historial”. Personal/account active flags, assignment Requiere Suplente, critical Sala Descubierta alerts and audit are atomic. No physical delete, PIN rewriting, automatic jornada closure or liquidation. Future kiosk must reject inactive personnel.
+
+Minimum additional grants: SELECT personal_voluntario(id_usuario), jornada and liquidacion; UPDATE personal_voluntario(activo), usuario(activo), asignacion_sala_turno(estado_cobertura); INSERT alerta_sistema. PIN SELECT/UPDATE and DELETE remain denied. Tests never deactivate real personnel.
+
 ## CU-08 personnel editing
 
 From an active personnel detail, choose **Editar datos** (`GET/POST /personal/editar?id=N`; POST sends `id`). SuperAdmin and valid CSRF are required. DNI correction preserves the internal legajo and history; format/uniqueness and existing registration limits apply. PIN, linked account and active state cannot be edited here. Changes audit before/after; unchanged submissions do not audit. Stale snapshots or changing away from auxiliary with active current/future assignments return409; invalid/duplicate data422, invalid ID400, missing404, inactive409. Cancel returns to detail without writes. Auxiliary specialization/history rows are retained.

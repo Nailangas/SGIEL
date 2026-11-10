@@ -8,6 +8,7 @@ require $root . '/models/WhatsAppContact.php';
 require $root . '/models/PersonalVoluntario.php';
 require $root . '/models/PersonnelRegistration.php';
 require $root . '/models/PersonnelEditing.php';
+require $root . '/models/PersonnelDeactivation.php';
 $admin = new PDO('mysql:host=127.0.0.1;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $name = 'sgiel_personnel_' . bin2hex(random_bytes(8));
 $admin->exec("CREATE DATABASE `$name`");
@@ -16,7 +17,7 @@ try {
     $schema = file_get_contents($root . '/database/schema.sql');
     // PDO does not understand mysql-client DELIMITER directives; use only needed original CREATE TABLE statements.
     $admin->exec('SET FOREIGN_KEY_CHECKS=0');
-    foreach (['rol','usuario','personal_voluntario','auxiliar_sala','log_auditoria'] as $table) {
+    foreach (['rol','usuario','personal_voluntario','auxiliar_sala','log_auditoria','jornada','liquidacion','alerta_sistema','espacio_formativo','asignacion_sala_turno'] as $table) {
         if (!preg_match('/CREATE TABLE `'. $table .'` \\(.*?ENGINE=InnoDB[^;]*;/s', $schema, $match)) throw new RuntimeException('Fixture table missing');
         $admin->exec($match[0]);
     }
@@ -47,6 +48,31 @@ try {
     $edit['snapshot']=PersonnelEditing::fingerprint($editing->find($id));$editing->save($id,$edit,$userId);
     $edit['dni']='12345678';try{$editing->save($id,$edit,$userId);throw new RuntimeException('Duplicate edit accepted');}catch(DomainException){}
     if((int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()!==2||$editing->find($id)['dni']!=='30000009')throw new RuntimeException('Edit duplicate/no-op side effect');
+    // A second connection probes the actual transaction locks before its commit.
+    $probe=new class('mysql:host=127.0.0.1;dbname='.$name.';charset=utf8mb4','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]) extends PDO {
+        public ?Closure $beforeCommit=null;
+        public function commit(): bool { if($this->beforeCommit)($this->beforeCommit)();return parent::commit(); }
+    };
+    $probe->beforeCommit=function()use($name,$id):void{
+        $other=new PDO('mysql:host=127.0.0.1;dbname='.$name.';charset=utf8mb4','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+        $other->exec('SET SESSION innodb_lock_wait_timeout=1');$other->beginTransaction();
+        try{$q=$other->prepare('SELECT id_auxiliar FROM auxiliar_sala WHERE id_voluntario=? FOR UPDATE');$q->execute([$id]);throw new RuntimeException('Auxiliary lock missing');}
+        catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1205)throw $e;}
+        finally{$other->rollBack();}
+    };
+    $baja=new PersonnelDeactivation($probe);$preview=$baja->preview($id);
+    // Last administrator guard is independent of the own-account guard.
+    $admin->exec('UPDATE personal_voluntario SET id_usuario='.$userId.' WHERE id_voluntario='.$id);
+    $last=$baja->preview($id);$countBefore=(int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn();
+    try{$baja->deactivate($id,['motivo'=>'Last admin test','confirmar'=>'1','snapshot'=>PersonnelDeactivation::snapshot($last)],$userId+1000);throw new RuntimeException('Last administrator accepted');}catch(UnexpectedValueException){}
+    if((int)$admin->query('SELECT activo FROM usuario WHERE id_usuario='.$userId)->fetchColumn()!==1||(int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()!==$countBefore)throw new RuntimeException('Last admin rejection side effects');
+    $admin->exec('UPDATE personal_voluntario SET id_usuario=NULL WHERE id_voluntario='.$id);
+    $preview=$baja->preview($id);
+    $baja->deactivate($id,['motivo'=>'Synthetic test','confirmar'=>'1','snapshot'=>PersonnelDeactivation::snapshot($preview)],$userId);
+    $after=$admin->query('SELECT * FROM personal_voluntario WHERE id_voluntario='.$id)->fetch(PDO::FETCH_ASSOC);
+    if((int)$after['activo']!==0||$after['pin_fichaje']!==$row['pin_fichaje']||(int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()!==3)throw new RuntimeException('Baja invariant failed');
+    try{$baja->deactivate($id,['motivo'=>'Synthetic test','confirmar'=>'1','snapshot'=>PersonnelDeactivation::snapshot($preview)],$userId);throw new RuntimeException('Repeated baja accepted');}catch(UnexpectedValueException){}
+    echo "PASS: MySQL deactivation preserves hash/history; repeated request rejected; last-admin rejection unchanged; concurrent auxiliary lock timeout1205 observed.\n";
     echo "PASS: MySQL edit identity/hash preservation, stale rejection, duplicate rollback and no-op audit.\n";
     echo "PASS: MySQL migration twice preserves legacy records; hash capacity; atomic registration; no web account; duplicate has no rows/audit.\n";
 } finally {
