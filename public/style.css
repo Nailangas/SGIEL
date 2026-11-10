@@ -1,0 +1,9 @@
+body { margin: 0; background: #f4f6f4; color: #202820; font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 30rem; margin: 8vh auto; padding: 2rem; background: white; border-top: 4px solid #1e4d2b; }
+h1, a { color: #1e4d2b; }
+label, input, button { display: block; }
+input { box-sizing: border-box; width: 100%; padding: .7rem; margin: .25rem 0 1rem; font: inherit; }
+button { margin-top: 1rem; padding: .7rem 1.2rem; border: 0; background: #1e4d2b; color: white; font: inherit; cursor: pointer; }
+nav a { margin-right: 1rem; }
+[role=alert] { color: #8b1425; }
+@media (max-width: 36rem) { main { margin: 1rem; padding: 1.25rem; } }

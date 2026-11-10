@@ -1,0 +1,119 @@
+<?php
+declare(strict_types=1);
+// Run with PHP CLI. The fixture creates SQLite state only inside a temporary copy.
+$root = dirname(__DIR__);
+$tmp = sys_get_temp_dir() . '/sgiel-' . bin2hex(random_bytes(6));
+mkdir($tmp, 0700, true);
+function copyTree(string $from, string $to): void {
+    foreach (scandir($from) as $name) {
+        if (in_array($name, ['.', '..', '.git', 'storage', 'odd', 'tests', 'database'], true)) continue;
+        $source = "$from/$name"; $target = "$to/$name";
+        if (is_dir($source)) { mkdir($target); copyTree($source, $target); }
+        else copy($source, $target);
+    }
+}
+copyTree($root, $tmp);
+$fixture = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
+$fixture->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$fixture->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT)');
+$fixture->exec("INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala'),(3,'Personal Voluntario')");
+$stmt = $fixture->prepare('INSERT INTO usuario VALUES(?,?,?,?,?)');
+foreach ([[1,1,'director',1],[2,2,'auxiliar',1],[3,1,'inactivo',0],[4,3,'operativo',1]] as [$id,$role,$name,$active]) {
+    $stmt->execute([$id,$role,$name,password_hash('Test-password-123', PASSWORD_DEFAULT),$active]);
+}
+// Isolated replacement of the existing public Database adapter, never a production toggle.
+file_put_contents($tmp . '/config/Database.php', '<?php class Database { public static function getConexion(): PDO { static $pdo; return $pdo ??= new PDO("sqlite:" . dirname(__DIR__) . "/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]); }}');
+$listener = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+$port = (int) substr(strrchr(stream_socket_get_name($listener, false), ':'), 1);
+fclose($listener);
+$process = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', $tmp, $tmp . '/index.php'], [0=>['pipe','r'],1=>['file',$tmp.'/server.log','a'],2=>['file',$tmp.'/server.log','a']], $pipes, $tmp);
+if (!is_resource($process)) throw new RuntimeException('Server setup failed; zero tests run.');
+$cookies = []; $checks = 0;
+function request(string $method, string $path, array $data = []): array {
+    global $port, $cookies;
+    $curl = curl_init('http://127.0.0.1:' . $port . $path);
+    $headers = [];
+    curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>5,CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_FOLLOWLOCATION=>false,
+        CURLOPT_COOKIE=>implode('; ', array_map(fn($k,$v)=>$k.'='.$v,array_keys($cookies),array_values($cookies))),
+        CURLOPT_HEADERFUNCTION=>function($c,$line) use (&$headers) {
+            global $cookies;
+            $headers[] = trim($line);
+            if (preg_match('/^Set-Cookie: ([^=]+)=([^;]*)/i',$line,$m)) $cookies[$m[1]]=$m[2];
+            return strlen($line);
+        }]);
+    if ($method === 'POST') curl_setopt($curl, CURLOPT_POSTFIELDS, http_build_query($data));
+    $body = curl_exec($curl); $status = curl_getinfo($curl, CURLINFO_HTTP_CODE); $err = curl_error($curl);
+    if ($body === false) throw new RuntimeException($err);
+    return [$status,$body,implode("\n",$headers)];
+}
+function check(bool $value, string $message): void {
+    global $checks; $checks++;
+    if (!$value) throw new RuntimeException('FAIL: ' . $message);
+    echo "PASS: $message\n";
+}
+function token(): string {
+    [$status,$body] = request('GET','/login');
+    if ($status !== 200 || !preg_match('/name="csrf" value="([a-f0-9]+)"/',$body,$m)) throw new RuntimeException('Login token missing');
+    return $m[1];
+}
+function auditCount(): int { global $fixture; return (int)$fixture->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn(); }
+try {
+    $ready = false;
+    for ($i=0; $i<50; $i++) {
+        $socket = @fsockopen('127.0.0.1',$port,$e,$s,0.1);
+        if ($socket) { fclose($socket); $ready=true; break; }
+        usleep(100000);
+    }
+    if (!$ready) throw new RuntimeException('Server setup failed; zero tests run.');
+    check(request('GET','/')[0]===303, 'guest cannot reach dashboard');
+    check(request('GET','/missing')[0]===404, 'unknown route is 404');
+    check(request('GET','/logout')[0]===405, 'logout rejects GET');
+    foreach (['/config/Database.php','/storage/backups/sgiel-before-sprint1.sql','/.git/config','/README.md','/database/schema.sql','/fixture.sqlite'] as $path) {
+        check(in_array(request('GET',$path)[0],[403,404],true),'private path denied: '.$path);
+    }
+    $csrf=token(); $before=auditCount();
+    check(request('POST','/login',['username'=>'director','password'=>'wrong','csrf'=>'bad'])[0]===403 && auditCount()===$before, 'invalid CSRF has no audit side effect');
+    foreach (['missing','inactivo','operativo','director'] as $name) {
+        $password=$name==='director'?'wrong':'Test-password-123';
+        [$status,$body]=request('POST','/login',['username'=>$name,'password'=>$password,'csrf'=>$csrf]);
+        check($status===422 && str_contains($body,'Credenciales inválidas') && auditCount()===$before && request('GET','/')[0]===303, 'rejected credentials remain unauthenticated: '.$name);
+    }
+    $oldCookie=$cookies['SGIELSESSID']??'';
+    [$status,,$headers]=request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+    check($status===303 && str_contains($headers,'Location: /') && ($cookies['SGIELSESSID']??'')!==$oldCookie && auditCount()===$before+1, 'successful login rotates session and audits');
+    check(request('GET','/admin')[0]===200, 'director has administrative access');
+    $fixture->exec('UPDATE usuario SET id_rol=2 WHERE id_usuario=1');
+    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200,'current role revocation is effective');
+    $fixture->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
+    check(request('GET','/')[0]===303,'inactive account loses existing session');
+    $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/admin')[0]===403,'pedagogical user denied admin');
+    [$s,$body]=request('GET','/'); preg_match('/name="csrf" value="([a-f0-9]+)"/',$body,$m); $csrf=$m[1]??'';
+    $before=auditCount();
+    check(request('POST','/logout',['csrf'=>'bad'])[0]===403 && request('GET','/')[0]===200 && auditCount()===$before,'logout CSRF rejection preserves active session');
+    $active=$cookies; [$s,,$headers]=request('POST','/logout',['csrf'=>$csrf]);
+    check($s===303 && str_contains($headers,'SGIELSESSID=') && auditCount()===$before+1 && request('GET','/')[0]===303,'logout revokes cookie and audits');
+    $cookies=$active;
+    check(request('GET','/')[0]===303,'old session cannot be replayed after logout');
+    $fixture->exec('DROP TABLE log_auditoria');
+    $csrf=token();
+    check(request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf])[0]===503 && request('GET','/')[0]===303,'audit failure does not grant login');
+    $fixture->exec('CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT)');
+    $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
+    [$s,$body]=request('GET','/'); preg_match('/name="csrf" value="([a-f0-9]+)"/',$body,$m);
+    $fixture->exec('DROP TABLE log_auditoria');
+    check(request('POST','/logout',['csrf'=>$m[1]??''])[0]===503 && request('GET','/')[0]===303,'audit failure still revokes logout session');
+    echo "OK: $checks checks; production database untouched.\n";
+} catch (Throwable $e) {
+    fwrite(STDERR,$e->getMessage()."\nLog: $tmp/server.log\n"); $failed=true;
+} finally {
+    proc_terminate($process); proc_close($process);
+    $stmt=null;
+    $fixture=null;
+    if (!isset($failed)) {
+        $items=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+        foreach($items as $item) $item->isDir()?rmdir($item->getPathname()):unlink($item->getPathname());
+        rmdir($tmp);
+    }
+}
+exit(isset($failed)?1:0);

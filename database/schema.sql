@@ -1,0 +1,480 @@
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `alergia_infante` (
+  `id_alergia` int NOT NULL AUTO_INCREMENT,
+  `id_ficha` int NOT NULL,
+  `alergeno` varchar(100) NOT NULL,
+  `severidad` enum('Leve','Moderada','Severa Anafilaxia') NOT NULL,
+  `menu_sustituto_indicado` varchar(255) NOT NULL,
+  PRIMARY KEY (`id_alergia`),
+  KEY `fk_alergia_ficha` (`id_ficha`),
+  CONSTRAINT `fk_alergia_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`),
+  CONSTRAINT `chk_menu_sustituto_obligatorio` CHECK ((char_length(trim(`menu_sustituto_indicado`)) > 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `alerta_sistema` (
+  `id_alerta` int NOT NULL AUTO_INCREMENT,
+  `tipo_alerta` enum('Sala Descubierta','Alergia Comedor','Vencimiento Seguro EBY','Inasistencia Reiterada Infante','Vacante FIFO Expirada','Jornada Inconclusa') NOT NULL,
+  `prioridad` enum('Baja','Media','Critica') NOT NULL,
+  `mensaje` varchar(255) NOT NULL,
+  `enlace_whatsapp_uri` varchar(500) DEFAULT NULL,
+  `leida` tinyint(1) NOT NULL DEFAULT '0',
+  `fecha_creacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_alerta`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `apto_fisico` (
+  `id_apto` int NOT NULL AUTO_INCREMENT,
+  `id_ficha` int NOT NULL,
+  `profesional_firmante` varchar(100) NOT NULL,
+  `matricula_profesional` varchar(40) NOT NULL,
+  `fecha_emision` date NOT NULL,
+  `fecha_vencimiento` date NOT NULL,
+  `observaciones` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id_apto`),
+  KEY `fk_apto_ficha` (`id_ficha`),
+  CONSTRAINT `fk_apto_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `asignacion_sala_turno` (
+  `id_asignacion` int NOT NULL AUTO_INCREMENT,
+  `id_auxiliar` int NOT NULL,
+  `id_espacio` int NOT NULL,
+  `fecha_asignacion` date NOT NULL,
+  `turno` enum('Manana','Tarde') NOT NULL,
+  `estado_cobertura` enum('Activa','Requiere Suplente','Finalizada') NOT NULL DEFAULT 'Activa',
+  `asignado_por_directora` int NOT NULL,
+  PRIMARY KEY (`id_asignacion`),
+  KEY `fk_asig_auxiliar` (`id_auxiliar`),
+  KEY `fk_asig_espacio` (`id_espacio`),
+  KEY `fk_asig_directora` (`asignado_por_directora`),
+  CONSTRAINT `fk_asig_auxiliar` FOREIGN KEY (`id_auxiliar`) REFERENCES `auxiliar_sala` (`id_auxiliar`),
+  CONSTRAINT `fk_asig_directora` FOREIGN KEY (`asignado_por_directora`) REFERENCES `usuario` (`id_usuario`),
+  CONSTRAINT `fk_asig_espacio` FOREIGN KEY (`id_espacio`) REFERENCES `espacio_formativo` (`id_espacio`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `asistencia_infante` (
+  `id_asistencia` int NOT NULL AUTO_INCREMENT,
+  `id_matricula` int NOT NULL,
+  `id_asignacion_custodia` int NOT NULL,
+  `fecha` date NOT NULL,
+  `estado_presentismo` enum('Presente','Ausente','Justificado') NOT NULL,
+  `hora_registro` time NOT NULL,
+  PRIMARY KEY (`id_asistencia`),
+  UNIQUE KEY `uk_matricula_fecha` (`id_matricula`,`fecha`),
+  KEY `fk_asist_custodia` (`id_asignacion_custodia`),
+  CONSTRAINT `fk_asist_custodia` FOREIGN KEY (`id_asignacion_custodia`) REFERENCES `asignacion_sala_turno` (`id_asignacion`),
+  CONSTRAINT `fk_asist_matricula` FOREIGN KEY (`id_matricula`) REFERENCES `matricula` (`id_matricula`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `auxiliar_sala` (
+  `id_auxiliar` int NOT NULL AUTO_INCREMENT,
+  `id_voluntario` int NOT NULL,
+  `especialidad_pedagogica` varchar(100) DEFAULT NULL,
+  `token_deeplink_jwt` varchar(255) DEFAULT NULL,
+  `expiracion_jwt` datetime DEFAULT NULL,
+  PRIMARY KEY (`id_auxiliar`),
+  UNIQUE KEY `id_voluntario` (`id_voluntario`),
+  CONSTRAINT `fk_auxiliar_voluntario` FOREIGN KEY (`id_voluntario`) REFERENCES `personal_voluntario` (`id_voluntario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `aviso_inasistencia` (
+  `id_aviso` int NOT NULL AUTO_INCREMENT,
+  `id_auxiliar` int NOT NULL,
+  `fecha_ausencia` date NOT NULL,
+  `turno` enum('Manana','Tarde') NOT NULL,
+  `motivo` varchar(255) NOT NULL,
+  `fecha_hora_aviso` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_aviso`),
+  KEY `fk_aviso_auxiliar` (`id_auxiliar`),
+  CONSTRAINT `fk_aviso_auxiliar` FOREIGN KEY (`id_auxiliar`) REFERENCES `auxiliar_sala` (`id_auxiliar`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `disponibilidad_auxiliar` (
+  `id_disponibilidad` int NOT NULL AUTO_INCREMENT,
+  `id_auxiliar` int NOT NULL,
+  `dia_semana` enum('Lunes','Martes','Miercoles','Jueves','Viernes') NOT NULL,
+  `turno` enum('Manana','Tarde') NOT NULL,
+  `disponible` tinyint(1) NOT NULL DEFAULT '1',
+  `actualizado_en` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_disponibilidad`),
+  UNIQUE KEY `uk_auxiliar_dia_turno` (`id_auxiliar`,`dia_semana`,`turno`),
+  CONSTRAINT `fk_disp_auxiliar` FOREIGN KEY (`id_auxiliar`) REFERENCES `auxiliar_sala` (`id_auxiliar`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `espacio_formativo` (
+  `id_espacio` int NOT NULL AUTO_INCREMENT,
+  `nombre_espacio` varchar(80) NOT NULL,
+  `tipo_espacio` enum('Salita Maternal','Taller Apoyo Escolar','Taller Comunitario') NOT NULL,
+  `turno` enum('Manana','Tarde') NOT NULL,
+  `cupo_maximo` int NOT NULL,
+  `cupo_disponible` int NOT NULL,
+  `ratio_recomendado_auxiliar` int NOT NULL DEFAULT '10',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id_espacio`),
+  CONSTRAINT `chk_cupo_coherente` CHECK (((`cupo_disponible` >= 0) and (`cupo_disponible` <= `cupo_maximo`)))
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `estudio_cardiograma` (
+  `id_cardiograma` int NOT NULL AUTO_INCREMENT,
+  `id_ficha` int NOT NULL,
+  `fecha_estudio` date NOT NULL,
+  `resultado_diagnostico` enum('Normal','Requiere Seguimiento','Patologia Detectada') NOT NULL,
+  `indicaciones_cuidado` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id_cardiograma`),
+  KEY `fk_cardio_ficha` (`id_ficha`),
+  CONSTRAINT `fk_cardio_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`),
+  CONSTRAINT `chk_indicaciones_cardiologicas_obligatorias` CHECK (((`resultado_diagnostico` = _utf8mb4'Normal') or (char_length(trim(`indicaciones_cuidado`)) > 0)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ficha_medica` (
+  `id_ficha` int NOT NULL AUTO_INCREMENT,
+  `id_infante` int NOT NULL,
+  `grupo_sanguineo` enum('A','B','AB','O') NOT NULL,
+  `factor_rh` enum('+','-') NOT NULL,
+  `peso_kg` decimal(5,2) NOT NULL,
+  `talla_cm` decimal(5,2) NOT NULL,
+  `derivacion_caps23` tinyint(1) NOT NULL DEFAULT '0',
+  `seguimiento_escuela45` text,
+  `ultima_actualizacion` date NOT NULL,
+  PRIMARY KEY (`id_ficha`),
+  UNIQUE KEY `id_infante` (`id_infante`),
+  CONSTRAINT `fk_ficha_infante` FOREIGN KEY (`id_infante`) REFERENCES `infante` (`id_infante`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `infante` (
+  `id_infante` int NOT NULL AUTO_INCREMENT,
+  `id_tutor` int NOT NULL,
+  `dni` varchar(15) NOT NULL,
+  `nombre` varchar(80) NOT NULL,
+  `apellido` varchar(80) NOT NULL,
+  `fecha_nacimiento` date NOT NULL,
+  `escuela_contra_turno` varchar(100) DEFAULT NULL,
+  `estado_expediente` enum('Aspirante','Activo','Baja Logica') NOT NULL DEFAULT 'Activo',
+  PRIMARY KEY (`id_infante`),
+  UNIQUE KEY `dni` (`dni`),
+  KEY `fk_infante_tutor` (`id_tutor`),
+  CONSTRAINT `fk_infante_tutor` FOREIGN KEY (`id_tutor`) REFERENCES `tutor_responsable` (`id_tutor`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_impedir_delete_infante` BEFORE DELETE ON `infante` FOR EACH ROW BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Violación RN-08 (Ley 26.529): Prohibido eliminar físicamente un expediente infantil. Utilice Borrado Lógico.';
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `jornada` (
+  `id_jornada` int NOT NULL AUTO_INCREMENT,
+  `id_voluntario` int NOT NULL,
+  `fecha` date NOT NULL,
+  `hora_entrada` time NOT NULL,
+  `hora_salida` time DEFAULT NULL,
+  `horas_trabajadas` decimal(5,2) DEFAULT '0.00',
+  `estado_jornada` enum('Abierta','Cerrada','Inconclusa','Regularizada') NOT NULL DEFAULT 'Abierta',
+  `justificacion_directora` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id_jornada`),
+  KEY `fk_jornada_voluntario` (`id_voluntario`),
+  CONSTRAINT `fk_jornada_voluntario` FOREIGN KEY (`id_voluntario`) REFERENCES `personal_voluntario` (`id_voluntario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `liquidacion` (
+  `id_liquidacion` int NOT NULL AUTO_INCREMENT,
+  `id_voluntario` int NOT NULL,
+  `fecha_desde` date NOT NULL,
+  `fecha_hasta` date NOT NULL,
+  `total_horas_liquidadas` decimal(6,2) NOT NULL,
+  `tarifa_hora_congelada` decimal(10,2) NOT NULL,
+  `monto_total` decimal(12,2) NOT NULL,
+  `ruta_recibo_pdf` varchar(255) DEFAULT NULL,
+  `fecha_emision` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_liquidacion`),
+  KEY `fk_liq_voluntario` (`id_voluntario`),
+  CONSTRAINT `fk_liq_voluntario` FOREIGN KEY (`id_voluntario`) REFERENCES `personal_voluntario` (`id_voluntario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_validar_y_congelar_liquidacion` BEFORE INSERT ON `liquidacion` FOR EACH ROW BEGIN
+    DECLARE v_inconclusas INT DEFAULT 0;
+    DECLARE v_valor_hora_actual DECIMAL(10,2);
+
+    SELECT COUNT(*) INTO v_inconclusas
+    FROM jornada
+    WHERE id_voluntario = NEW.id_voluntario
+      AND fecha BETWEEN NEW.fecha_desde AND NEW.fecha_hasta
+      AND estado_jornada = 'Inconclusa';
+
+    IF v_inconclusas > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Precondición CU-16 incumplida: El voluntario posee jornadas inconclusas sin resolver en el período (CU-15).';
+    END IF;
+
+    SELECT valor_hora INTO v_valor_hora_actual
+    FROM personal_voluntario
+    WHERE id_voluntario = NEW.id_voluntario;
+
+    SET NEW.tarifa_hora_congelada = v_valor_hora_actual;
+    SET NEW.monto_total = ROUND(NEW.total_horas_liquidadas * v_valor_hora_actual, 2);
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `lista_espera` (
+  `id_espera` int NOT NULL AUTO_INCREMENT,
+  `id_infante` int NOT NULL,
+  `id_espacio_solicitado` int NOT NULL,
+  `fecha_hora_inscripcion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `estado_espera` enum('En Cola FIFO','Vacante Notificada','Confirmada','Expirada 120hs','Rechazada') NOT NULL DEFAULT 'En Cola FIFO',
+  `fecha_hora_notificacion` datetime DEFAULT NULL,
+  `fecha_hora_vencimiento_120hs` datetime DEFAULT NULL,
+  `token_confirmacion_tutor` varchar(100) DEFAULT NULL,
+  PRIMARY KEY (`id_espera`),
+  UNIQUE KEY `token_confirmacion_tutor` (`token_confirmacion_tutor`),
+  KEY `fk_espera_infante` (`id_infante`),
+  KEY `fk_espera_espacio` (`id_espacio_solicitado`),
+  CONSTRAINT `fk_espera_espacio` FOREIGN KEY (`id_espacio_solicitado`) REFERENCES `espacio_formativo` (`id_espacio`),
+  CONSTRAINT `fk_espera_infante` FOREIGN KEY (`id_infante`) REFERENCES `infante` (`id_infante`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `log_auditoria` (
+  `id_log` bigint NOT NULL AUTO_INCREMENT,
+  `id_usuario` int DEFAULT NULL,
+  `accion` varchar(100) NOT NULL,
+  `tabla_afectada` varchar(60) NOT NULL,
+  `id_registro_afectado` int DEFAULT NULL,
+  `detalle_cambio` text NOT NULL,
+  `ip_origen` varchar(45) NOT NULL,
+  `fecha_hora` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_log`),
+  KEY `fk_log_usuario` (`id_usuario`),
+  CONSTRAINT `fk_log_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_inmutabilidad_log_auditoria` BEFORE UPDATE ON `log_auditoria` FOR EACH ROW BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Violación RF-08 (Ley 25.326): Los registros de LogAuditoria son estrictamente inmutables.';
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `matricula` (
+  `id_matricula` int NOT NULL AUTO_INCREMENT,
+  `id_infante` int NOT NULL,
+  `id_espacio` int NOT NULL,
+  `ciclo_lectivo` year NOT NULL,
+  `fecha_alta` date NOT NULL,
+  `estado_matricula` enum('Vigente','Suspendida','Inactiva') NOT NULL DEFAULT 'Vigente',
+  PRIMARY KEY (`id_matricula`),
+  KEY `fk_mat_infante` (`id_infante`),
+  KEY `fk_mat_espacio` (`id_espacio`),
+  CONSTRAINT `fk_mat_espacio` FOREIGN KEY (`id_espacio`) REFERENCES `espacio_formativo` (`id_espacio`),
+  CONSTRAINT `fk_mat_infante` FOREIGN KEY (`id_infante`) REFERENCES `infante` (`id_infante`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `memoria_anual_ia` (
+  `id_memoria` int NOT NULL AUTO_INCREMENT,
+  `anio_ejercicio` year NOT NULL,
+  `prompt_metricas_anonimas` text NOT NULL,
+  `borrador_generado_ollama` longtext NOT NULL,
+  `texto_final_editado` longtext,
+  `estado_documento` enum('En Cola Asincrona','Borrador Preliminar','Aprobado Oficial') NOT NULL DEFAULT 'Borrador Preliminar',
+  `declaracion_revision_humana` tinyint(1) NOT NULL DEFAULT '0',
+  `aprobado_por_directora` int DEFAULT NULL,
+  `fecha_hora_aprobacion` datetime DEFAULT NULL,
+  `ruta_memoria_pdf` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id_memoria`),
+  KEY `fk_memoria_directora` (`aprobado_por_directora`),
+  CONSTRAINT `fk_memoria_directora` FOREIGN KEY (`aprobado_por_directora`) REFERENCES `usuario` (`id_usuario`),
+  CONSTRAINT `chk_human_in_the_loop_aprobacion` CHECK (((`estado_documento` <> _utf8mb4'Aprobado Oficial') or ((`declaracion_revision_humana` = 1) and (`fecha_hora_aprobacion` is not null))))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `orden_comedor` (
+  `id_orden` int NOT NULL AUTO_INCREMENT,
+  `fecha` date NOT NULL,
+  `turno` enum('Manana','Tarde') NOT NULL,
+  `total_presentes` int NOT NULL DEFAULT '0',
+  `raciones_estandar` int NOT NULL DEFAULT '0',
+  `raciones_especiales_alergia` int NOT NULL DEFAULT '0',
+  `detalle_alertas_nominales` text,
+  `generado_en` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_orden`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `personal_voluntario` (
+  `id_voluntario` int NOT NULL AUTO_INCREMENT,
+  `id_usuario` int DEFAULT NULL,
+  `dni` varchar(15) NOT NULL,
+  `nombre` varchar(80) NOT NULL,
+  `apellido` varchar(80) NOT NULL,
+  `telefono_whatsapp` varchar(25) NOT NULL,
+  `funcion_operativa` enum('Directora','Auxiliar de Sala','Cocina y Comedor','Mantenimiento y Limpieza','Gabinete Profesional') NOT NULL,
+  `pin_fichaje` char(4) NOT NULL,
+  `valor_hora` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id_voluntario`),
+  UNIQUE KEY `dni` (`dni`),
+  UNIQUE KEY `id_usuario` (`id_usuario`),
+  CONSTRAINT `fk_voluntario_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`),
+  CONSTRAINT `chk_valor_hora_positivo` CHECK ((`valor_hora` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `poliza_seguro` (
+  `id_poliza` int NOT NULL AUTO_INCREMENT,
+  `numero_poliza` varchar(60) NOT NULL,
+  `compania_aseguradora` varchar(100) NOT NULL,
+  `tipo_cobertura` enum('Edilicio EBY','Responsabilidad Civil','Accidentes Personales Voluntariado') NOT NULL,
+  `fecha_vigencia_desde` date NOT NULL,
+  `fecha_vencimiento` date NOT NULL,
+  `estado_poliza` enum('Vigente','Proxima a Vencer','Vencida') NOT NULL DEFAULT 'Vigente',
+  PRIMARY KEY (`id_poliza`),
+  UNIQUE KEY `numero_poliza` (`numero_poliza`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `rol` (
+  `id_rol` int NOT NULL AUTO_INCREMENT,
+  `nombre_rol` varchar(50) NOT NULL,
+  `descripcion` varchar(255) NOT NULL,
+  PRIMARY KEY (`id_rol`),
+  UNIQUE KEY `nombre_rol` (`nombre_rol`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `tutor_responsable` (
+  `id_tutor` int NOT NULL AUTO_INCREMENT,
+  `dni` varchar(15) NOT NULL,
+  `nombre` varchar(80) NOT NULL,
+  `apellido` varchar(80) NOT NULL,
+  `parentesco` varchar(40) NOT NULL,
+  `telefono_whatsapp` varchar(25) NOT NULL,
+  `domicilio_barrio` varchar(150) NOT NULL,
+  PRIMARY KEY (`id_tutor`),
+  UNIQUE KEY `dni` (`dni`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `usuario` (
+  `id_usuario` int NOT NULL AUTO_INCREMENT,
+  `id_rol` int NOT NULL,
+  `username` varchar(50) NOT NULL,
+  `email` varchar(100) NOT NULL,
+  `password_hash` varchar(255) NOT NULL,
+  `token_recuperacion` varchar(255) DEFAULT NULL,
+  `expiracion_token` datetime DEFAULT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `creado_en` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_usuario`),
+  UNIQUE KEY `username` (`username`),
+  UNIQUE KEY `email` (`email`),
+  KEY `fk_usuario_rol` (`id_rol`),
+  CONSTRAINT `fk_usuario_rol` FOREIGN KEY (`id_rol`) REFERENCES `rol` (`id_rol`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `vacuna_infante` (
+  `id_vacuna` int NOT NULL AUTO_INCREMENT,
+  `id_ficha` int NOT NULL,
+  `nombre_vacuna` varchar(100) NOT NULL,
+  `dosis` varchar(50) NOT NULL,
+  `fecha_aplicacion` date NOT NULL,
+  PRIMARY KEY (`id_vacuna`),
+  UNIQUE KEY `uk_ficha_vacuna_dosis` (`id_ficha`,`nombre_vacuna`,`dosis`),
+  CONSTRAINT `fk_vacuna_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;

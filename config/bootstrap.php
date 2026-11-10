@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/Database.php';
+require_once dirname(__DIR__) . '/models/Usuario.php';
+require_once dirname(__DIR__) . '/models/LogAuditoria.php';
+require_once dirname(__DIR__) . '/middleware/AuthMiddleware.php';
+require_once dirname(__DIR__) . '/controllers/AuthController.php';
+require_once dirname(__DIR__) . '/controllers/DashboardController.php';
+
+function escape(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function csrfToken(): string
+{
+    return $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+}
+
+function validCsrf(): bool
+{
+    return isset($_SESSION['csrf']) && is_string($_POST['csrf'] ?? null)
+        && hash_equals($_SESSION['csrf'], $_POST['csrf']);
+}
+
+function redirectTo(string $path): never
+{
+    header('Location: ' . BASE_PATH . $path, true, 303);
+    exit;
+}
+
+function destroyWebSession(): void
+{
+    $_SESSION = [];
+    $params = session_get_cookie_params();
+    setcookie(session_name(), '', [
+        'expires' => time() - 3600, 'path' => $params['path'],
+        'secure' => $params['secure'], 'httponly' => true, 'samesite' => 'Lax',
+    ]);
+    session_destroy();
+}
+
+function renderView(string $view, array $data = []): void
+{
+    extract($data, EXTR_SKIP);
+    require dirname(__DIR__) . '/views/' . $view . '.php';
+}

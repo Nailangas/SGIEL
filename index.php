@@ -1,0 +1,61 @@
+<?php
+declare(strict_types=1);
+
+ini_set('display_errors', '0');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header("Content-Security-Policy: default-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+header('Cache-Control: no-store');
+header('Content-Type: text/html; charset=UTF-8');
+
+// Built-in server uses SCRIPT_NAME for requested paths; Apache uses the front controller.
+$script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
+$base = PHP_SAPI === 'cli-server' ? '' : rtrim(str_replace('\\', '/', dirname($script)), '/.');
+define('BASE_PATH', $base);
+$path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+if ($base !== '' && str_starts_with($path, $base . '/')) $path = substr($path, strlen($base));
+if ($path === '/index.php') $path = '/';
+// Only this stylesheet is public; never let the built-in server serve arbitrary disk files.
+if ($path === '/public/style.css' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    header('Content-Type: text/css; charset=UTF-8');
+    readfile(__DIR__ . '/public/style.css');
+    exit;
+}
+$routes = require __DIR__ . '/config/routes.php';
+if (!isset($routes[$path])) { http_response_code(404); exit('Página no encontrada.'); }
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!isset($routes[$path][$method])) {
+    header('Allow: ' . implode(', ', array_keys($routes[$path])));
+    http_response_code(405); exit('Método no permitido.');
+}
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+session_name('SGIELSESSID');
+session_set_cookie_params([
+    'lifetime' => 0, 'path' => ($base ?: '') . '/',
+    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'httponly' => true, 'samesite' => 'Lax',
+]);
+session_start();
+require __DIR__ . '/config/bootstrap.php';
+try {
+    [$action, $roles] = $routes[$path][$method];
+    // Rendering the login form does not require a healthy database connection.
+    if ($action === 'loginForm') { renderView('auth/login', ['error' => '']); exit; }
+    if ($roles && !isset($_SESSION['user_id'])) redirectTo('/login');
+    $db = Database::getConexion();
+    $users = new Usuario($db);
+    $auth = new AuthController($users, new LogAuditoria($db));
+    $user = $roles ? (new AuthMiddleware($users))->requireUser($roles) : null;
+    match ($action) {
+        'login' => $auth->login(),
+        'logout' => $auth->logout($user),
+        'dashboard' => (new DashboardController())->show($user),
+        'admin' => (new DashboardController())->show($user, true),
+    };
+} catch (Throwable $error) {
+    // Never log query parameters, passwords, session tokens or raw database exceptions.
+    error_log('SGIEL: request failed (' . get_class($error) . ').');
+    http_response_code(503);
+    echo 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.';
+}

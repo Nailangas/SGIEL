@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Panel — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<body><main><h1><?= $admin ? 'Panel de Dirección' : 'Bienvenido a SGIEL' ?></h1>
+<p>Usuario: <?= escape($user['username']) ?></p><p>Perfil: <?= escape($user['nombre_rol']) ?></p>
+<nav><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+<?php if ($user['role'] === 'SuperAdmin'): ?><a href="<?= escape(BASE_PATH) ?>/admin">Dirección</a><?php endif; ?></nav>
+<form method="post" action="<?= escape(BASE_PATH) ?>/logout"><input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>"><button type="submit">Cerrar sesión</button></form>
+</main></body></html>

@@ -1,0 +1,82 @@
+# SGIEL — Sprint 1
+
+Native PHP MVC application: front controller, web login/logout, and role-based access.
+Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
+
+## Run locally
+
+From this directory, using PowerShell:
+
+```powershell
+$php = 'C:/laragon/bin/php/php-8.3.36-Win32-vs16-x64/php.exe'
+& $php -S 127.0.0.1:8080 -t . index.php
+```
+
+Open `http://127.0.0.1:8080/login`. For Laragon/Apache, open `/SGIEL/login` or `/login` under a virtual host targeting this directory. The router must be enabled; never run the development server without `index.php` as its router. Do not expose the development server on a public interface.
+
+The root Laragon landing page at `../index.php` is not changed. `SGIEL/index.php` replaces only the project's old connection probe.
+
+## Database configuration
+
+`config/Database.php` reads `SGIEL_DB_HOST`, `SGIEL_DB_PORT`, `SGIEL_DB_NAME`, `SGIEL_DB_USER`, and `SGIEL_DB_PASSWORD` from the process environment. Missing environment values fall back to an optional ignored `config/local.php` returning an array with the same keys. Explicit environment values take precedence, including empty values. Host/port/database default to `127.0.0.1`/`3306`/`SGIEL`; credentials have no defaults. Missing users, root, and empty passwords are rejected before connecting. Configuration exceptions never contain credentials.
+
+For this local installation, a separate password-protected runtime account has been provisioned, with credentials stored only in ignored `config/local.php`. It has SELECT on `SGIEL.usuario` and `SGIEL.rol`, and INSERT on `SGIEL.log_auditoria`; no UPDATE, DELETE, schema, or other-table privileges. Never commit or display the local password. For another installation, an administrator must create a dedicated account with those three grants and configure credentials privately; no default account/password is shipped. Adding business modules requires explicitly reviewing their minimum grants, not granting access to the whole database. In production use HTTPS, secure filesystem permissions, and environment-managed secrets.
+
+The existing database already contains 25 tables and an account. Its data and password hashes are preserved. No default password or account is created. Use the credentials already associated with that account; do not edit hashes manually.
+
+The application deliberately targets the existing physical schema rather than renaming columns and risking data loss:
+
+- `usuario`: `id_usuario`, `id_rol`, `username`, `password_hash`, `activo`.
+- `rol`: `id_rol`, `nombre_rol`.
+- `log_auditoria`: `id_usuario`, `accion`, `tabla_afectada`, `id_registro_afectado`, `detalle_cambio`, `ip_origen`, plus automatic ID/date.
+- `Directora` maps to the `SuperAdmin` permission profile; `Auxiliar de Sala` maps to `Personal Pedagogico`. Canonical role names are also accepted. Other roles, including `Personal Voluntario`, cannot authenticate to the administrative website.
+
+`database/schema.sql` is a structure-only export of the existing full database, including foreign keys and triggers. It is for an **empty database**, not an upgrade script. Never import it over existing tables. It contains no accounts or seed passwords. Provision an initial account through a separately reviewed administrative procedure when installing elsewhere.
+
+A private pre-change backup is retained in `storage/backups/`, with the two original PHP files. These backups contain sensitive data: they are Git-ignored and HTTP-blocked. Keep them private; move them outside the web root for production. Restore only into a separate empty database and verify it before considering a recovery. No production data migration was needed for Sprint 1.
+
+## Routes and security
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/login` | Public form |
+| POST | `/login` | Credentials and CSRF |
+| GET | `/` | Active web account |
+| GET | `/admin` | SuperAdmin only; minimal verification page |
+| POST | `/logout` | Active account and CSRF |
+
+There is no GET logout. Unknown paths return 404; unsupported methods return 405. Every protected request reloads account state and role from the database. Sessions use strict mode, HttpOnly and SameSite cookies, Secure under real HTTPS, session ID rotation at login, and complete local revocation at logout. Login requires a successful audit insert; logout revokes the session even when audit storage fails and returns a generic 503. The login form remains accessible during a database outage.
+
+No JWT, persistent login, password recovery, PIN, or business modules are implemented. Rate limiting and production deployment hardening remain necessary before internet exposure. The admin page is an access-control probe, not a complete administration module.
+
+## Verify
+
+```powershell
+& $php tests/database.php
+& $php tests/http.php
+# With Laragon Apache running at http://127.0.0.1:
+& $php tests/apache.php
+Get-ChildItem -Recurse -Filter *.php | Where-Object { $_.FullName -notmatch '[\\/]storage[\\/]' } | ForEach-Object { & $php -l $_.FullName }
+```
+
+The HTTP suite requires cURL, PDO SQLite, and process execution. It copies the application into temporary isolated state and substitutes only that copy's database adapter. It exercises real HTTP requests, session rotation/replay, account/role revocation, CSRF, audit failures, and private path rejection. It does not create or modify production users. Do not deploy tests or backups publicly.
+
+`tests/apache.php` validates the real Apache subdirectory mount with disposable director and pedagogical accounts: login, scoped cookies, session rotation, dashboard/admin permissions, logout, replay rejection, and four audit entries. It creates a randomly named sibling directory under the local web root, restricts it with `Require local`, copies only application files, and uses SQLite instead of live MySQL. It removes that copy on success or failure. It requires Apache rewrite support and PDO SQLite in both CLI and Apache PHP. Run only in a local development environment. This proves Apache HTTP/session behavior, not a live MySQL authenticated journey. PHP cURL handles are released automatically, avoiding PHP 8.5 deprecated `curl_close()` calls.
+
+`tests/database.php` checks missing credentials, root rejection, and blank passwords through `Database::getConexion()` in disposable CLI processes. Rejections must happen before any database connection. Live local provisioning was separately checked using the real adapter: permitted reads succeeded; DELETE audit, UPDATE users, and SELECT unrelated tables were denied. No live records were changed by these permission checks.
+
+PHP 8.5.12 has been added to the Windows user PATH on this workstation; open a new terminal to use `php` directly. The explicit `$php` path above remains suitable for installations using PHP 8.3.
+
+## Layout
+
+- `index.php`: HTTP boundary and dispatcher.
+- `config/`: PDO connection, bootstrap, route allowlist.
+- `controllers/`: login/logout and minimal dashboard actions.
+- `models/`: prepared user queries and audit inserts.
+- `middleware/`: current-account and role authorization.
+- `views/`: escaped PHP templates.
+- `public/`: explicitly served static assets.
+- `database/`: reproducible structure-only SQL.
+- `tests/`: isolated HTTP regression tests.
+- `storage/`: private, ignored local backups.
+- `odd/tasks/`: implementation and verification evidence.
