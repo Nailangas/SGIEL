@@ -6,7 +6,7 @@ final class PersonalVoluntario
     public const ROLES = ['Directora','Auxiliar de Sala','Cocina y Comedor','Mantenimiento y Limpieza','Gabinete Profesional'];
     private const COLUMNS = 'p.id_voluntario,p.dni,p.nombre,p.apellido,p.telefono_whatsapp,p.funcion_operativa,p.activo';
     public function __construct(private PDO $db) {}
-    public function search(array $filters, int $page): array
+    public function search(array $filters, int $page, int $limit = 20): array
     {
         $where=['p.activo=:estado']; $params=['estado'=>$filters['estado']];
         foreach(['dni','rol'] as $key) if($filters[$key]!=='') { $column=$key==='rol'?'funcion_operativa':'dni'; $where[]="p.$column=:$key"; $params[$key]=$filters[$key]; }
@@ -21,7 +21,7 @@ final class PersonalVoluntario
         }
         $from=' FROM personal_voluntario p WHERE '.implode(' AND ',$where);
         $count=$this->db->prepare('SELECT COUNT(*)'.$from); $count->execute($params);
-        $query=$this->db->prepare('SELECT '.self::COLUMNS.$from.' ORDER BY p.apellido,p.nombre,p.id_voluntario LIMIT 20 OFFSET '.(($page-1)*20));
+        $query=$this->db->prepare('SELECT '.self::COLUMNS.$from.' ORDER BY p.apellido,p.nombre,p.id_voluntario LIMIT '. $limit .' OFFSET '.(($page-1)*$limit));
         $query->execute($params);
         return ['total'=>(int)$count->fetchColumn(),'rows'=>array_map(fn($row)=>$this->enrich($row),$query->fetchAll(PDO::FETCH_ASSOC))];
     }

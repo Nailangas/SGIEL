@@ -7,6 +7,7 @@ SGIEL now uses Composer-managed phone metadata and PHPStan instead of writing a 
 | Component | Use | Scope / limitation | License |
 | --- | --- | --- | --- |
 | giggsey/libphonenumber-for-php-lite 9.0.43 | Parse/validate national AR and international telephone numbers; generate E.164 `wa.me` links in personnel list/detail | Runtime. Original displayed/stored text preserved; invalid values remain escaped text. Does not prove ownership or WhatsApp membership. Extensions are not linked. No automatic messages. | Apache-2.0 |
+| league/csv 9.29.0 | Filtered personnel CSV attachment using Writer and EscapeFormula | Runtime. SuperAdmin only; UTF8 BOM/semicolon;1000-row maximum; not a substitute for PDF reports. Spreadsheet protection depends on consumer import settings. | MIT |
 | PHPStan 2.3.5 | Detect invalid calls/types before execution | Development only. `phpstan.neon` initially checks `models/WhatsAppContact.php` at maximum level; not a whole-project analysis claim. | MIT |
 | symfony/polyfill-mbstring 1.43.3 | Compatibility dependency required by phone library | Transitive, not a new product feature | MIT |
 | Composer (existing Laragon executable) | Reproducible installation/autoload, dependency audit and platform checks | `composer.lock` freezes actual versions; `vendor/` ignored and HTTP blocked | MIT |
@@ -33,7 +34,7 @@ The local package install disabled dependency scripts/plugins; Composer scripts 
 
 ## Deliberately not installed
 
-- **league/csv:** useful for CSV exports, but current institutional reports require PDF. No unused export dependency added.
+- CSV was subsequently approved and is now installed/used for administrative personnel exports. Official institutional reports still require PDF.
 - **Dompdf:** evaluated for PDF receipts/reports; defer installation until a real report flow, trusted templates and restricted file/network policy can be tested together.
 - **Full PHP framework / replacement auth stack:** no demonstrated benefit to replacing functioning MVC/session controls.
 - **Custom PIN crypto:** PHP's native password hashing is already available. Secure PIN schema work belongs to registration, not this dependency unit.

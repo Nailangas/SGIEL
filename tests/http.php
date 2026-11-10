@@ -71,6 +71,7 @@ try {
     }
     if (!$ready) throw new RuntimeException('Server setup failed; zero tests run.');
     check(request('GET','/')[0]===303, 'guest cannot reach dashboard');
+    check(request('GET','/personal/exportar')[0]===303, 'guest CSV redirects without data');
     check(request('GET','/missing')[0]===404, 'unknown route is 404');
     check(request('GET','/logout')[0]===405, 'logout rejects GET');
     foreach (['/config/Database.php','/storage/backups/sgiel-before-sprint1.sql','/.git/config','/README.md','/database/schema.sql','/fixture.sqlite','/vendor/autoload.php','/composer.json','/composer.lock','/phpstan.neon'] as $path) {
@@ -125,6 +126,24 @@ try {
     check($personnelStatus===200 && substr_count($personnelBody,'data-personnel-row')===20 && strpos($personnelBody,'Alvarez')<strpos($personnelBody,'Zulu03') && str_contains($personnelBody,'Total: 22'), 'personnel first page is bounded and sorted');
     [$personnelStatus,$personnelBody]=request('GET','/personal?pagina=2');
     check($personnelStatus===200 && substr_count($personnelBody,'data-personnel-row')===2 && str_contains($personnelBody,'Zulu23'), 'personnel second page retains remaining rows');
+    [$csvStatus,$csvBody,$csvHeaders]=request('GET','/personal/exportar?pagina=2');
+    $csvRows=array_map(fn($line)=>str_getcsv($line,';','"',''),explode("\r\n",rtrim(substr($csvBody,3),"\r\n")));
+    check($csvStatus===200 && str_contains($csvHeaders,'Content-Type: text/csv; charset=UTF-8') && str_contains($csvHeaders,'filename="personal.csv"') && str_starts_with($csvBody,"\xEF\xBB\xBF") && count($csvRows)===23 && $csvRows[1][2]==='Alvarez' && !str_contains($csvBody,'9876'), 'CSV exports all filtered pages with BOM headers order and no PIN');
+    [$csvStatus,$csvBody]=request('GET','/personal/exportar?estado=0&dni=23456789');
+    check($csvStatus===200 && str_contains($csvBody,'Bea') && !str_contains($csvBody,'Ana'), 'CSV filters match inactive exact DNI');
+    check(request('GET','/personal/exportar?turno=invalid')[0]===400 && request('GET','/personal/exportar?estado[]=1')[0]===400 && request('POST','/personal/exportar')[0]===405, 'CSV invalid filters and methods rejected');
+    foreach(['=1+1','+1+1','-1+1','@SUM(1)',"\tformula","\rformula"] as $formula) {
+        $change=$fixture->prepare('UPDATE personal_voluntario SET nombre=? WHERE id_voluntario=1');$change->execute([$formula]);
+        $csvBody=request('GET','/personal/exportar?dni=12345678')[1];
+        $csvRow=str_getcsv(explode("\r\n",substr($csvBody,3))[1],';','"','');
+        check($csvRow[3]==="'".$formula, 'CSV formula prefix escaped without rewriting data');
+    }
+    $fixture->exec("UPDATE personal_voluntario SET nombre='Ana' WHERE id_voluntario=1");$change=null;
+    for($n=24;$n<=1001;$n++) $personnelSeed->execute([$n,(string)(10000000+$n),'Fixture','Zulu'.$n,'123','Cocina y Comedor','9876',100,1]);
+    check(request('GET','/personal/exportar')[0]===200, 'CSV accepts exactly1000 matching rows');
+    $personnelSeed->execute([1002,'10001002','Fixture','Zulu1002','123','Cocina y Comedor','9876',100,1]);
+    [$csvStatus,$csvBody,$csvHeaders]=request('GET','/personal/exportar');
+    check($csvStatus===413 && $csvBody==='Demasiados resultados. Aplicá filtros para exportar hasta 1000 registros.' && !str_contains($csvHeaders,'Content-Disposition:'), 'CSV oversized export rejects rather than truncates');
     $fixture->exec('DELETE FROM personal_voluntario WHERE id_voluntario>=3');
     check($fixture->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll()===$personnelBefore && auditCount()===$auditBefore, 'personnel reads and rejected requests preserve records and audit');
     [$settingsStatus,$settingsBody]=request('GET','/configuracion');
@@ -150,7 +169,7 @@ try {
     check(str_contains($settingsBody,'name="vacante_horas" value="72"') && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');
     $fixture->exec('DROP TRIGGER reject_settings_audit');
     $fixture->exec('UPDATE usuario SET id_rol=2 WHERE id_usuario=1');
-    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403 && request('GET','/personal')[0]===403 && request('GET','/personal/ficha?id=1')[0]===403,'current role revocation denies admin audit settings and personnel');
+    check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403 && request('GET','/personal')[0]===403 && request('GET','/personal/ficha?id=1')[0]===403 && request('GET','/personal/exportar')[0]===403,'current role revocation denies admin audit settings and personnel');
     $fixture->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
     check(request('GET','/')[0]===303 && request('GET','/auditoria')[0]===303,'inactive account loses existing session and audit access');
     $csrf=token(); request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);

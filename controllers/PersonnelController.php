@@ -1,21 +1,65 @@
 <?php
 declare(strict_types=1);
 
+use League\Csv\EscapeFormula;
+use League\Csv\Writer;
+
 final class PersonnelController
 {
     public function __construct(private PersonalVoluntario $personnel) {}
+
+    private function filters(): ?array
+    {
+        $filters = [];
+        foreach (['dni','nombre','rol','turno','estado','pagina'] as $key) {
+            $value = $_GET[$key] ?? ($key === 'estado' ? '1' : '');
+            if (!is_string($value) || strlen($value) > 100) return null;
+            $filters[$key] = trim($value);
+        }
+        $page = $filters['pagina'] === '' ? 1 : filter_var($filters['pagina'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>1000000]]);
+        if ($page === false || !in_array($filters['estado'], ['0','1'], true)
+            || ($filters['dni'] !== '' && !preg_match('/^[0-9]{1,15}$/D', $filters['dni']))
+            || ($filters['rol'] !== '' && !in_array($filters['rol'], PersonalVoluntario::ROLES, true))
+            || !in_array($filters['turno'], ['', 'Manana','Tarde'], true)) return null;
+        return [$filters, $page];
+    }
+
     public function index(): void
     {
-        $filters=[];
-        foreach(['dni','nombre','rol','turno','estado','pagina'] as $key) {
-            $value=$_GET[$key]??($key==='estado'?'1':'');
-            if(!is_string($value)||strlen($value)>100) { $this->invalid(); return; }
-            $filters[$key]=trim($value);
-        }
-        $page=$filters['pagina']===''?1:filter_var($filters['pagina'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>1000000]]);
-        if($page===false || !in_array($filters['estado'],['0','1'],true) || ($filters['dni']!==''&&!preg_match('/^[0-9]{1,15}$/D',$filters['dni'])) || ($filters['rol']!==''&&!in_array($filters['rol'],PersonalVoluntario::ROLES,true)) || !in_array($filters['turno'],['','Manana','Tarde'],true)) { $this->invalid(); return; }
-        renderView('personnel/index',['filters'=>$filters,'page'=>$page,'result'=>$this->personnel->search($filters,$page),'detail'=>false]);
+        $parsed = $this->filters();
+        if ($parsed === null) { $this->invalid(); return; }
+        [$filters, $page] = $parsed;
+        renderView('personnel/index', ['filters'=>$filters,'page'=>$page,'result'=>$this->personnel->search($filters,$page),'detail'=>false]);
     }
+
+    public function export(): void
+    {
+        $parsed = $this->filters();
+        if ($parsed === null) { $this->invalid(); return; }
+        [$filters] = $parsed;
+        // Fetch one bounded result set before emitting headers; never silently truncate.
+        $result = $this->personnel->search($filters, 1, 1001);
+        if ($result['total'] > 1000 || count($result['rows']) > 1000) {
+            http_response_code(413);
+            echo 'Demasiados resultados. Aplicá filtros para exportar hasta 1000 registros.';
+            return;
+        }
+        $csv = Writer::fromString();
+        $csv->setDelimiter(';');
+        $csv->setEscape('');
+        $csv->setEndOfLine("\r\n");
+        $formatter = new EscapeFormula("'");
+        $csv->addFormatter($formatter->escapeRecord(...));
+        $csv->insertOne(['ID','DNI','Apellido','Nombre','Función','Teléfono','Sala/turno hoy','Disponibilidad semanal','Estado']);
+        foreach ($result['rows'] as $row) {
+            $csv->insertOne([$row['id_voluntario'],$row['dni'],$row['apellido'],$row['nombre'],$row['funcion_operativa'],$row['telefono_whatsapp'],$row['asignaciones'],$row['disponibilidad'],(int)$row['activo'] === 1 ? 'Activo' : 'Inactivo']);
+        }
+        $body = "\xEF\xBB\xBF" . $csv->toString();
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="personal.csv"');
+        echo $body;
+    }
+
     public function detail(): void
     {
         $raw=$_GET['id']??null;

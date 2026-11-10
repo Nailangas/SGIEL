@@ -1,0 +1,19 @@
+# Administrative personnel CSV and private license
+Deliver reusable filtered CSV export, preserve existing search/security, declare temporary private licensing without cost or invented ownership.
+Base06e7192; branch feat/sprint-1-security. Local commits, no publication. Engram contract unavailable; local tracking authoritative.
+
+## Specs
+S1. "Acepto tus sugerencias. si hay, resuelve los Fallos y Advertencia existentes... aplica las funcionalidades de git... continua el proceso..ahorrar tokens, reutilizar...detecta mejoras fuera de la documentacion original base... sobre la licencia:es un proyecto universitario para recibirme de analista en sistemas, supongo que debe ser  privada por el momento, o dime cual es la manera gratuita,necesito la forma gratuita"
+S2. Accepted prior suggestion: "CSV aprobado: incorporaré la exportación del padrón filtrado para uso administrativo, usando una biblioteca existente y protección contra fórmulas peligrosas en planillas. No sustituirá los informes PDF institucionales."
+S3. Implementation scope: GET /personal/exportar SuperAdmin-only; same filters/default active/order as list, independent of selected page; UTF8 BOM, semicolon CSV and attachment filename personal.csv. Export permitted list columns only, never PIN/account/JWT/rate. Escape spreadsheet formula prefixes via League CSV. At most1000 matched rows; larger requests413 with instruction to filter, no partial CSV. Invalid filters400, POST405, guest303/non-admin403. No stored record/audit changes.
+S4. Proprietary private application license metadata, no license fee/service, no invented copyright owner, no publication/open-source grant. Third-party notices preserved. Fix observed Composer missing-license warning and improve touched personnel table readability without redesign. Verify existing behavior/differential on shared filter/model changes; no unrelated refactor.
+Risk:item2 (personal data export/formula protection) and item5 (dependency). Forecast~200 authored lines plus lock update; cohesive unit.
+
+## Tasks
+T1 | S1-S4 | parent | done | RED guest CSV absent exit1; GREEN72 HTTP18 Apache4 config8 phones/PHPStan. League CSV9.29.0 installed scripts/plugins off. Composer strict validate no warnings/audit0/platform PASS. License notice private/no fee; readable table. Commit none.
+T2 | S1-S4 | independent verify | done | mwb16osd-l-t9tl S1-S4 MET:72 HTTP18 Apache4 config8 phones/PHPStan/Composer strict audit0 platform PASS. Differential base06e7192 six public filter/detail probes equal except requested export UI/whitespace. Initial missing Apache env setup zero tests; required corrected invocation passed; helper TypeError fixed in isolated probe. Parent spot-check72 PASS; no real-browser claim. Commit none.
+T3 | S1-S4 | parent | in_progress | Native review-35801caba419e712 approved4 lenses; exact acknowledgement burned sha256:15adebdef066d14918dcaf184961471a35b8be923e279fcbb02dc2ea3b480d79 before staging. Informational R1-cache-sensitive-export: global index.php already sends Cache-Control:no-store before dispatch; no blocking correction offered. Local commit next.
+
+## Log
+L1. Acepto tus sugerencias. si hay, resuelve los Fallos y Advertencia existentes... aplica las funcionalidades de git... continua el proceso..ahorrar tokens, reutilizar...detecta mejoras fuera de la documentacion original base... sobre la licencia:es un proyecto universitario para recibirme de analista en sistemas, supongo que debe ser  privada por el momento, o dime cual es la manera gratuita,necesito la forma gratuita
+L2. Official source https://csv.thephpleague.com/9.0/interoperability/escape-formula-injection/ documents EscapeFormula and explicitly warns spreadsheet consumer behavior is not universally bulletproof. Administrative CSV is not official PDF reporting. No live data rewrites. Private is a licensing choice, not paid hosting; university ownership/evaluation rules remain external.

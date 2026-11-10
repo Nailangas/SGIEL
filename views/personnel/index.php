@@ -4,10 +4,21 @@
 <?php if(!$detail): ?><form method="get" action="<?= escape(BASE_PATH) ?>/personal">
 <?php foreach(['dni'=>'DNI exacto','nombre'=>'Nombre o apellido'] as $key=>$label): ?><label><?= $label ?><input name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" maxlength="100"></label><?php endforeach; ?>
 <?php foreach(['rol'=>array_combine(PersonalVoluntario::ROLES,PersonalVoluntario::ROLES),'turno'=>['Manana'=>'Mañana','Tarde'=>'Tarde'],'estado'=>['1'=>'Activo','0'=>'Inactivo']] as $key=>$options): ?><label><?= escape(ucfirst($key)) ?><select name="<?= $key ?>"><?php if($key!=='estado'): ?><option value="">Todos</option><?php endif; ?><?php foreach($options as $value=>$label): ?><option value="<?= escape((string)$value) ?>" <?= $filters[$key]===(string)$value?'selected':'' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label><?php endforeach; ?>
-<button>Buscar</button><a href="<?= escape(BASE_PATH) ?>/personal">Limpiar filtros</a></form><?php endif; ?>
+<button>Buscar</button><a href="<?= escape(BASE_PATH) ?>/personal">Limpiar filtros</a>
+<a href="<?= escape(BASE_PATH . '/personal/exportar?' . http_build_query($filters)) ?>">Exportar CSV</a>
+<p>CSV administrativo: hasta 1000 registros filtrados, sin importar la página. Contiene datos personales; compartilo sólo con autorización.</p></form><?php endif; ?>
 <p>Total: <?= $result['total'] ?></p><table><thead><tr><th>DNI</th><th>Apellido y nombre</th><th>Función</th><th>Teléfono</th><th>Sala/turno hoy</th><th>Disponibilidad semanal</th><th>Estado</th><th>Ficha</th></tr></thead><tbody>
 <?php foreach($result['rows'] as $row): ?><tr data-personnel-row>
-<?php foreach(['dni','apellido','funcion_operativa','telefono_whatsapp','asignaciones','disponibilidad'] as $key): ?><td><?php $contactUrl = $key === 'telefono_whatsapp' ? WhatsAppContact::url((string)$row[$key]) : null; ?><?php if ($contactUrl !== null): ?><a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp"><?= escape((string)$row[$key]) ?></a><?php else: ?><?= escape((string)$row[$key].($key==='apellido'?', '.$row['nombre']:'')) ?><?php endif; ?></td><?php endforeach; ?>
+<?php foreach (['dni','apellido','funcion_operativa','telefono_whatsapp','asignaciones','disponibilidad'] as $key): ?>
+    <?php $contactUrl = $key === 'telefono_whatsapp' ? WhatsAppContact::url((string)$row[$key]) : null; ?>
+    <td>
+    <?php if ($contactUrl !== null): ?>
+        <a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp"><?= escape((string)$row[$key]) ?></a>
+    <?php else: ?>
+        <?= escape((string)$row[$key] . ($key === 'apellido' ? ', ' . $row['nombre'] : '')) ?>
+    <?php endif; ?>
+    </td>
+<?php endforeach; ?>
 <td><?= (int)$row['activo']===1?'Activo':'Inactivo' ?></td><td><a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>">Ver ficha</a></td></tr><?php endforeach; ?></tbody></table>
 <?php if(!$result['rows']): ?><p>No se encontraron voluntarios con los criterios especificados</p><?php endif; ?>
 <?php if(!$detail): ?><nav aria-label="Paginación"><?php foreach(['Anterior'=>$page-1,'Siguiente'=>$page+1] as $label=>$target): if($target<1||$target>ceil($result['total']/20))continue; ?><a href="<?= escape(BASE_PATH.'/personal?'.http_build_query(array_merge($filters,['pagina'=>$target]))) ?>"><?= $label ?></a><?php endforeach; ?></nav><?php endif; ?>

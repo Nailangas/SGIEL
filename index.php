@@ -52,6 +52,7 @@ try {
         'logout' => $auth->logout($user),
         'dashboard' => (new DashboardController())->show($user),
         'personnel' => (new PersonnelController(new PersonalVoluntario($db)))->index(),
+        'personnelExport' => (new PersonnelController(new PersonalVoluntario($db)))->export(),
         'personnelDetail' => (new PersonnelController(new PersonalVoluntario($db)))->detail(),
         'settings' => (new SettingsController(new ParametroSistema($db)))->show(),
         'saveSettings' => (new SettingsController(new ParametroSistema($db)))->save($user),

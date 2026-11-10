@@ -106,6 +106,8 @@ try {
     apacheCheck($settingsStatus === 200 && str_contains($settingsBody, 'value="72"') && str_contains($settingsBody, '/' . $slug . '/configuracion'), 'director reads mounted system settings');
     [$personnelStatus, $personnelBody] = apacheRequest('GET', '/personal');
     apacheCheck($personnelStatus === 200 && str_contains($personnelBody, 'Ana') && !str_contains($personnelBody, '9876'), 'director reads personnel without PIN');
+    [$csvStatus,$csvBody,$csvHeaders] = apacheRequest('GET', '/personal/exportar');
+    apacheCheck($csvStatus === 200 && str_contains($csvHeaders,'text/csv') && str_contains($csvBody,'Ana') && !str_contains($csvBody,'9876'), 'director downloads mounted CSV without PIN');
     apacheCheck(apacheRequest('GET', '/logout')[0] === 405, 'GET cannot log out');
     $activeCookies = $cookies;
     [$status, , $headers] = apacheRequest('POST', '/logout', ['csrf' => apacheToken($body)]);
@@ -114,7 +116,7 @@ try {
     apacheCheck(apacheRequest('GET', '/')[0] === 303, 'logged-out session cannot be replayed');
     [$status, $body] = apacheRequest('GET', '/login');
     apacheCheck(apacheRequest('POST', '/login', ['username' => 'auxiliar', 'password' => $password, 'csrf' => apacheToken($body)])[0] === 303, 'pedagogical user logs in');
-    apacheCheck(apacheRequest('GET', '/')[0] === 200 && apacheRequest('GET', '/admin')[0] === 403 && apacheRequest('GET', '/auditoria')[0] === 403 && apacheRequest('GET', '/configuracion')[0] === 403 && apacheRequest('GET', '/personal')[0] === 403, 'pedagogical user denied admin audit settings and personnel');
+    apacheCheck(apacheRequest('GET', '/')[0] === 200 && apacheRequest('GET', '/admin')[0] === 403 && apacheRequest('GET', '/auditoria')[0] === 403 && apacheRequest('GET', '/configuracion')[0] === 403 && apacheRequest('GET', '/personal')[0] === 403 && apacheRequest('GET', '/personal/exportar')[0] === 403, 'pedagogical user denied admin audit settings and personnel');
     [$status, $body] = apacheRequest('GET', '/');
     apacheCheck(apacheRequest('POST', '/logout', ['csrf' => apacheToken($body)])[0] === 303 && apacheRequest('GET', '/')[0] === 303, 'pedagogical logout revokes session');
     apacheCheck((int) $pdo->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn() === 4, 'two logins and two logouts produce exactly four audit records');
