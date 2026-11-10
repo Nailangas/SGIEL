@@ -1,0 +1,40 @@
+# Deferred work after the MVP skeleton
+
+Purpose: durable local continuity while Engram is unavailable. This is a prioritized backlog, not an assertion that these features are implemented. Source requirements remain in `docs/project-specification.md`; delivery evidence is in `docs/implementation-ledger.md` and `odd/tasks/`.
+
+## Current MVP sequence
+
+1. CU-07 minimal personnel registration: explicit valid fields, atomic auxiliary specialization/audit, no automatic web account; secure PIN schema prerequisite preserving existing records.
+2. CU-08/09 minimal personnel edit/logical deactivation with documented assignment guards.
+3. CU-10/12 minimal availability and room/shift assignment.
+4. CU-13/14/15 kiosk entry/exit and unfinished-day resolution; define legacy-PIN transition before implementing authentication.
+5. Child/guardian registration, room placement and attendance (CU-18 onward), then minimum health/allergy/dining restrictions.
+6. Minimum liquidation/receipt and insurance flows according to actual course acceptance criteria. Re-evaluate order after each working vertical slice; do not build empty endpoints as completed modules.
+
+## Deferred enhancements
+
+| Item | Resume condition / guard |
+| --- | --- |
+| PDF engine (e.g. Dompdf) | Install with actual receipt/report templates, resource restrictions and tests; do not write a PDF renderer from scratch. |
+| Full-project strict PHPStan coverage | Incremental expansion when touching modules; current maximum level covers the phone service only. |
+| Authenticated browser journeys | Synthetic browser fixtures once essential end-to-end flows exist; never real credentials/live mutations. |
+| Bulk import / CSV customization | Real operational need and explicit validation/permissions; current CSV is export-only. |
+| Password recovery / administrative PIN reset (CU-03) | Define delivery channel and credential lifecycle; no paid service or secrets provisioned implicitly. |
+| Automated notifications, scheduled closures and waitlist expiry | Implement after core transitions;72h policy, reliable scheduling and idempotent effects. |
+| AI report drafts / Ollama and human approval | After reliable source records and ordinary PDF reporting; no automatic high-impact decisions. |
+| UI polish / wider redesign | After usable MVP; retain accessible controls and escaped output now. |
+| Production hardening/rate limiting/hosting | Before internet exposure, independently from academic local MVP. |
+| Git newline policy for Composer/JS/NEON | Informational LF/CRLF notices are not runtime failures; normalize deliberately, preserve unrelated files. |
+
+## Unresolved items, not silently deferred decisions
+
+- PIN schema: legacy CHAR(4) vs required hash. Preserve old records. Migration needs backup and isolated validation. Do not decide legacy fallback/reset until kiosk requirements require that choice.
+- Historical first-review authority incident: no supported repair currently offered; do not reset or erase it.
+- Engram contract mismatch: do not upgrade/reset user tooling as part of application work without scoped authorization; local documents remain usable.
+- University ownership/submission policies: human confirms before any public license/publication. Private project licensing has no software-license fee; third-party licenses remain in force.
+
+## User direction
+
+"continua priorizando las funcionalidad Mvp para ahorrar tokens, deja guardada en alguna parte de tu memoria lo que dejas para programar despues,xuandonterminemos de armar el \"esqueleto\".  Acepto tus sugerencias. si hay, resuelve los Fallos y Advertencia existentes... recuerda: reutilizar herramientas para ahorrar trabajo y tokens,aplicar las funcionalidades de git, tienes la auririzacion de detectar mejoras fuera de la documentacion original base."
+
+"por favor recuercuerda documentar todo lo realizado para luego hacer un versionado de la documentacion original.."

@@ -1,0 +1,33 @@
+# Implementation ledger for the next specification revision
+
+This ledger complements, but does not replace, `project-specification.md`. Preserve the original baseline until a deliberate documentation revision. Record verified outcomes, deviations, decisions, checks and commit references; never describe pending features as implemented.
+
+## Verified deliveries
+
+| Delivery | Implementation / decision | Git evidence | Detailed evidence |
+| --- | --- | --- | --- |
+| Security foundation | Native PHP MVC, login/logout, CSRF, current-account RBAC, audit, dedicated runtime DB credentials; existing records preserved | `22a1043`, `05edee9` | `../odd/tasks/sprint-1-security.md` |
+| CU-05 | SuperAdmin read-only audit filters and pagination | `24b4398`, `fd7de4c` | `../odd/tasks/audit-history.md` |
+| CU-04 | Versioned settings, atomic audit, additive migration; documented vacancy window72h and availability12h | `b3f3864`, `5b53efd` | `../odd/tasks/system-settings.md` |
+| CU-06 | Protected personnel search/detail, active default, filters, pagination, no secret fields | `a18c3fb`, `4a054da` | `../odd/tasks/personnel-search.md` |
+| Reused libraries | Composer lock/autoload, phone-lite WhatsApp links, PHPStan dev-only; Playwright already available | `8c9cdbd`, `06e7192` | `reusable-libraries.md`, `../odd/tasks/reusable-libraries.md` |
+| Administrative CSV and private licensing | Filtered personnel export, formula-prefix escaping,1000-row cap; private academic proprietary notice without a fee or invented owner | `7f1795d`, `be619b9` | `../odd/tasks/personnel-csv.md`, `../LICENSE.md` |
+
+## Changes to reconcile into the next specification
+
+- Administrative CSV is an explicitly accepted extension, not a replacement for institutional PDF reports. Preserve access restrictions, permitted fields, limits and spreadsheet-import caveat.
+- Contact links use validated phone metadata and do not send messages automatically or establish WhatsApp membership.
+- The authoritative vacancy deadline is72h. Legacy physical identifiers mentioning120h remain unchanged until the waitlist module coordinates a safe migration.
+- Settings do not retroactively rewrite individual personnel rates or existing business records.
+- Private academic licensing and third-party notices are now explicit. University ownership/submission rules still need confirmation by the human; no publication permission is implied.
+- Existing schema stores legacy PINs in CHAR(4), while the specification requires hashes. Registration and kiosk changes must reconcile this safely; neither plaintext new PIN storage nor a legacy login fallback is approved by this ledger.
+
+## Evidence and limitations
+
+Latest CSV unit:72 HTTP,18 Apache,4 configuration,8 phone checks passed; PHPStan passed on the configured phone service only. Composer strict validation, platform checks and audit passed. Six differential public queries matched prior behavior except authorized export UI/formatting. Four-lens native review approved and acknowledged before staging. No live-record rewrites or push.
+
+Authenticated HTTP/Apache tests use synthetic isolated accounts/state. Existing browser smoke covers guests; do not claim an authenticated real-browser journey. Historical initial-review authority incident remains preserved, not repaired. Engram runtime contract is incompatible; versioned files provide continuity, not a claim of successful Engram persistence.
+
+## Update rule
+
+For every subsequent delivery, add one row with its actual commit and task evidence. Record scope changes and unresolved decisions immediately. Update relevant help/README alongside behavior. Before revising the original document, reconcile this ledger with task logs and the deferred backlog, identify implementation vs proposal, then synchronize both baseline copies intentionally. Never include credentials, private backups, personal rows or raw tokens.
