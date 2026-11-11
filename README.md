@@ -3,6 +3,11 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## CU-30, CU-36 Infant attendance and kitchen allergy alerts
+
+- **Toma de asistencia diaria (`GET/POST /asistencia`)**: Accesible a la Auxiliar de Sala (`Personal Pedagogico`) asignada a la salita y turno en la fecha actual (CU-12) o a la Directora (`SuperAdmin`). Permite marcar `Presente`, `Ausente` o `Justificado` con insignias preventivas de alergia médica.
+- **Cruzamiento en tiempo real con cocina (`GET /comedor`, CU-36)**: Genera y actualiza automáticamente `orden_comedor`. Totaliza presentes, menús comunes y raciones especiales por alergia alimentaria. Emite alertas bromatológicas nominales detallando niño, sala y dieta sustituta requerida, resguardando el secreto clínico en estricto cumplimiento de la Ley N° 25.326.
+
 ## CU-24, CU-28 Infant matriculation and unified dossier
 
 - **Matriculación oficial (`GET/POST /infantes/matricular`)**: Exclusivo Directora (`SuperAdmin`). Inscribe a un infante en una salita/taller para el ciclo lectivo activo validando cupo disponible (`cupo_disponible >= 1`). Bloquea con código 409 si el cupo está agotado o si el niño ya posee matrícula vigente en el ciclo. Descuenta 1 vacante, actualiza el estado del menor a `'Activo'`, cierra solicitudes activas en lista de espera a `'Confirmada'` y asienta en `log_auditoria`.

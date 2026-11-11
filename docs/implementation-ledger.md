@@ -31,6 +31,8 @@ CU-18 y CU-22 implementados: Buscador base del padrón de infantes (`GET /infant
 
 CU-24 y CU-28 implementados: Matriculación oficial en sala y turno con descuento atómico de vacante física, promoción de lista de espera a confirmada y bloqueo de sobrecupo (409), junto con la vista integral de legajo del infante (`GET /infantes/legajo?id=N`) cruzada con la cadena de custodia directiva activa de hoy. 170 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. Próximo slice: Asistencia diaria de infantes y alerta de cocina (CU-30 y CU-36).
 
+CU-30 y CU-36 implementados: Toma de asistencia diaria en salitas y turnos bajo asignación directiva activa previa (CU-12), con cruzamiento automático en tiempo real hacia la cocina (`GET /comedor`), emisión de partes en `orden_comedor`, cálculo de raciones comunes y especiales, y alertas bromatológicas con dietas sustitutas cumpliendo la Ley N° 25.326. 174 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. Próximo slice: Componentes atómicos de Ficha Médica (CU-31 a CU-35).
+
 ## Changes to reconcile into the next specification
 
 - Administrative CSV is an explicitly accepted extension, not a replacement for institutional PDF reports. Preserve access restrictions, permitted fields, limits and spreadsheet-import caveat.

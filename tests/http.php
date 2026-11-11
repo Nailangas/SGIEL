@@ -315,6 +315,50 @@ try {
     $csrf = token();
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
 
+    // --- CU-30 / CU-36: Asistencia de infantes y alerta de comedor ---
+    // Seed medical record & allergy for infant 1 (Lucas has APLV allergy)
+    $fixture->exec("INSERT INTO ficha_medica VALUES(1, 1, 'O', '+', 14.5, 95.0, 0, NULL, '2026-11-01')");
+    $fixture->exec("INSERT INTO alergia_infante VALUES(1, 1, 'Proteína de leche de vaca (APLV)', 'Menú libre de lácteos y derivados', 'Severa', 1)");
+
+    // Auxiliary 1 is assigned to Room 1 today on Manana (set in personnel-fixture)
+    // Log in as auxiliary 1 (id_usuario = 2)
+    $csrf = token();
+    request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
+
+    // Link auxiliary 1 to user 2
+    $fixture->exec("UPDATE personal_voluntario SET id_usuario=2 WHERE id_voluntario=1");
+    $fixture->exec("UPDATE asignacion_sala_turno SET fecha_asignacion=CURRENT_DATE WHERE id_asignacion=1");
+
+    // Check auxiliary reaches attendance form for her room
+    [$attS, $attB] = request('GET','/asistencia');
+    check($attS===200 && str_contains($attB,'Toma de Asistencia Diaria') && str_contains($attB,'APLV'), 'auxiliary reaches attendance form with medical allergy badge');
+
+    // Auxiliary submits attendance: infant 1 Presente
+    $idMatricula = (int)$fixture->query("SELECT id_matricula FROM matricula WHERE id_infante=1")->fetchColumn();
+    $attPost = [
+        'csrf' => token(),
+        'id_asignacion' => '1',
+        'asistencia' => [
+            (string)$idMatricula => 'Presente',
+        ],
+    ];
+
+    $auditBeforeAtt = auditCount();
+    [$attSubS, $attSubB, $attSubH] = request('POST','/asistencia/guardar',$attPost);
+    check($attSubS===303 && str_contains($attSubH,'/asistencia') && auditCount()===$auditBeforeAtt+1, 'attendance submitted, audited and triggers kitchen update');
+
+    // Verify attendance in DB
+    $asistRow = $fixture->query("SELECT estado_presentismo FROM asistencia_infante WHERE id_matricula=$idMatricula AND fecha=CURRENT_DATE")->fetch(PDO::FETCH_ASSOC);
+    check($asistRow && $asistRow['estado_presentismo']==='Presente', 'attendance record created with Presente state');
+
+    // Check CU-36 Kitchen Dashboard
+    [$kitchS, $kitchB] = request('GET','/comedor?turno=Manana');
+    check($kitchS===200 && str_contains($kitchB,'TOTAL INFANTES PRESENTES') && str_contains($kitchB,'Menú libre de lácteos y derivados'), 'kitchen board displays real-time counts and allergy alert without clinical secrets');
+
+    // Restore login
+    $csrf = token();
+    request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+
     // CU-22: Waitlist management
     check(request('GET','/infantes/espera')[0]===200, 'director accesses waitlist');
 

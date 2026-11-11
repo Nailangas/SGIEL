@@ -11,9 +11,10 @@ Purpose: durable local continuity while Engram is unavailable. This is a priorit
 5. Child/guardian registration, room placement and attendance (CU-18 onward), then minimum health/allergy/dining restrictions.
 6. Minimum liquidation/receipt and insurance flows according to actual course acceptance criteria. Re-evaluate order after each working vertical slice; do not build empty endpoints as completed modules.
 
-CU-24/28 implementados: matriculación oficial de infantes en sala/turno y legajo unificado. Próximo slice: asistencia diaria de infantes y alerta de cocina (CU-30 y CU-36).
+CU-30/36 implementados: asistencia diaria de infantes y alerta de cocina con dietas sustitutas. Próximo slice: ficha médica fraccionada en 3FN (CU-31 a CU-35).
 
 ## Deferred enhancements
+- Modo claro / modo oscuro dinámico (toggle UI / prefers-color-scheme): diferido a la etapa de pulido de diseño y accesibilidad post-esqueleto. Actualmente el sistema opera con CSS nativo optimizado en modo claro para máxima velocidad y ahorro de recursos.
 - Parametrización avanzada de horarios y límites de turnos: expandir `parametro_sistema` para permitir franjas horarias personalizadas, múltiples turnos configurables y reglas de anticipación dinámicas por rol o temporada (post-esqueleto).
 
 | Item | Resume condition / guard |
