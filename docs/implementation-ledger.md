@@ -29,6 +29,8 @@ CU-16 y CU-17 implementados: Liquidación semanal de honorarios con bloqueo prev
 
 CU-18 y CU-22 implementados: Buscador base del padrón de infantes (`GET /infantes`) con filtros combinados y visualización de grupos de hermanos en 3FN, y módulo de lista de espera dinámica FIFO (`GET /infantes/espera`, `POST /infantes/espera/encolar`) con validación de cupo agotado (cupo=0), orden de prelación estricto y auditoría. 162 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. Próximo slice: CU-24 Matricular infante en sala y CU-28 Consultar legajo integral de infante.
 
+CU-24 y CU-28 implementados: Matriculación oficial en sala y turno con descuento atómico de vacante física, promoción de lista de espera a confirmada y bloqueo de sobrecupo (409), junto con la vista integral de legajo del infante (`GET /infantes/legajo?id=N`) cruzada con la cadena de custodia directiva activa de hoy. 170 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. Próximo slice: Asistencia diaria de infantes y alerta de cocina (CU-30 y CU-36).
+
 ## Changes to reconcile into the next specification
 
 - Administrative CSV is an explicitly accepted extension, not a replacement for institutional PDF reports. Preserve access restrictions, permitted fields, limits and spreadsheet-import caveat.

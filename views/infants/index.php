@@ -69,7 +69,7 @@
                     <th>Salita / Turno</th>
                     <th>Tutor Responsable</th>
                     <th>Teléfono Tutor</th>
-                    <th>Estado</th>
+                    <th>Estado</th><th>Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -87,7 +87,7 @@
                         </td>
                         <td><?= escape($row['tutor_apellido'] . ', ' . $row['tutor_nombre'] . ' (DNI ' . $row['tutor_dni'] . ')') ?></td>
                         <td><?= escape($row['tutor_telefono'] ?? '-') ?></td>
-                        <td><?= escape($row['estado_expediente']) ?></td>
+                        <td><?= escape($row['estado_expediente']) ?></td><td><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>">Ver legajo</a></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

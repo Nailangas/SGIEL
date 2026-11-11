@@ -44,7 +44,7 @@ final class InfantRegistry
         $sqlCount = "SELECT COUNT(DISTINCT i.id_infante)
                      FROM infante i
                      LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
-                     LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.activa = 1
+                     LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
                      LEFT JOIN espacio_formativo e ON e.id_espacio = m.id_espacio
                      $whereSql";
         $stmtCount = $this->db->prepare($sqlCount);
@@ -54,10 +54,10 @@ final class InfantRegistry
         $offset = ($page - 1) * $limit;
         $sql = "SELECT i.id_infante, i.dni, i.nombre, i.apellido, i.fecha_nacimiento, i.estado_expediente,
                        t.id_tutor, t.dni AS tutor_dni, t.nombre AS tutor_nombre, t.apellido AS tutor_apellido, t.telefono_whatsapp AS tutor_telefono,
-                       e.id_espacio, e.nombre_espacio, m.turno
+                       e.id_espacio, e.nombre_espacio
                 FROM infante i
                 LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
-                LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.activa = 1
+                LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
                 LEFT JOIN espacio_formativo e ON e.id_espacio = m.id_espacio
                 $whereSql
                 ORDER BY i.apellido ASC, i.nombre ASC, i.id_infante ASC

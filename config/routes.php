@@ -17,6 +17,8 @@ return [
     '/liquidacion/emitir' => ['POST' => ['liquidationEmit', ['SuperAdmin']]],
     '/liquidacion/recibo' => ['GET' => ['liquidationReceipt', ['SuperAdmin']]],
     '/infantes' => ['GET' => ['infantSearch', ['SuperAdmin', 'Personal Pedagogico']]],
+    '/infantes/matricular' => ['GET' => ['matriculateForm', ['SuperAdmin']], 'POST' => ['matriculateSubmit', ['SuperAdmin']]],
+    '/infantes/legajo' => ['GET' => ['infantDossier', ['SuperAdmin', 'Personal Pedagogico']]],
     '/infantes/espera' => ['GET' => ['infantWaitlist', ['SuperAdmin']]],
     '/infantes/espera/encolar' => ['POST' => ['infantEnqueue', ['SuperAdmin']]],
     '/asignaciones' => ['GET' => ['assignmentBoard', ['SuperAdmin']]],

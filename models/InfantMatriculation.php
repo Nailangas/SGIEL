@@ -1,0 +1,152 @@
+<?php
+declare(strict_types=1);
+
+final class InfantMatriculation
+{
+    public function __construct(private PDO $db) {}
+
+    public function matriculate(int $idInfante, int $idEspacio, int $cicloLectivo, int $directoraUserId): int
+    {
+        $this->db->beginTransaction();
+        try {
+            $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+
+            // 1. Lock and verify infant
+            $qInf = $this->db->prepare('SELECT id_infante, nombre, apellido, dni, estado_expediente FROM infante WHERE id_infante = ?' . ($mysql ? ' FOR UPDATE' : ''));
+            $qInf->execute([$idInfante]);
+            $inf = $qInf->fetch(PDO::FETCH_ASSOC);
+
+            if (!$inf) {
+                throw new OutOfBoundsException('Infante no encontrado.');
+            }
+
+            // 2. Lock and verify space availability
+            $qEsp = $this->db->prepare('SELECT id_espacio, nombre_espacio, cupo_maximo, cupo_disponible FROM espacio_formativo WHERE id_espacio = ?' . ($mysql ? ' FOR UPDATE' : ''));
+            $qEsp->execute([$idEspacio]);
+            $esp = $qEsp->fetch(PDO::FETCH_ASSOC);
+
+            if (!$esp) {
+                throw new OutOfBoundsException('Salita no encontrada.');
+            }
+
+            if ((int)$esp['cupo_disponible'] < 1) {
+                throw new DomainException('Sin cupo disponible en la salita seleccionada. Derive al postulante a la lista de espera (CU-22).');
+            }
+
+            // 3. Prevent duplicate active matricula in same school year
+            $qDup = $this->db->prepare(
+                "SELECT COUNT(*) FROM matricula
+                 WHERE id_infante = ? AND ciclo_lectivo = ? AND estado_matricula = 'Vigente'" . ($mysql ? ' FOR UPDATE' : '')
+            );
+            $qDup->execute([$idInfante, $cicloLectivo]);
+            if ((int)$qDup->fetchColumn() > 0) {
+                throw new DomainException("El infante ya posee una matrícula activa vigente para el ciclo lectivo {$cicloLectivo}.");
+            }
+
+            // 4. Insert Matricula
+            $today = date('Y-m-d');
+            $insMat = $this->db->prepare(
+                "INSERT INTO matricula (id_infante, id_espacio, ciclo_lectivo, fecha_alta, estado_matricula)
+                 VALUES (?, ?, ?, ?, 'Vigente')"
+            );
+            $insMat->execute([$idInfante, $idEspacio, $cicloLectivo, $today]);
+            $idMatricula = (int)$this->db->lastInsertId();
+
+            // 5. Decrement available seats in space
+            $updEsp = $this->db->prepare(
+                'UPDATE espacio_formativo SET cupo_disponible = cupo_disponible - 1 WHERE id_espacio = ?'
+            );
+            $updEsp->execute([$idEspacio]);
+
+            // 6. Update infant status to Activo
+            $updInf = $this->db->prepare(
+                "UPDATE infante SET estado_expediente = 'Activo' WHERE id_infante = ?"
+            );
+            $updInf->execute([$idInfante]);
+
+            // 7. If infant was in waitlist for this space, update to Confirmada
+            $updWait = $this->db->prepare(
+                "UPDATE lista_espera SET estado_espera = 'Confirmada'
+                 WHERE id_infante = ? AND id_espacio_solicitado = ? AND estado_espera = 'En Cola FIFO'"
+            );
+            $updWait->execute([$idInfante, $idEspacio]);
+
+            // 8. Audit log
+            $audit = $this->db->prepare(
+                'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $detail = json_encode([
+                'infante' => "{$inf['apellido']}, {$inf['nombre']} (DNI {$inf['dni']})",
+                'salita' => $esp['nombre_espacio'],
+                'ciclo_lectivo' => $cicloLectivo,
+                'cupo_restante' => (int)$esp['cupo_disponible'] - 1,
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+            $audit->execute([
+                $directoraUserId,
+                'Matricular Infante',
+                'matricula',
+                $idMatricula,
+                $detail,
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            ]);
+
+            $this->db->commit();
+            return $idMatricula;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function dossier(int $idInfante): ?array
+    {
+        $q = $this->db->prepare(
+            'SELECT i.id_infante, i.dni, i.nombre, i.apellido, i.fecha_nacimiento, i.escuela_contra_turno, i.estado_expediente,
+                    t.id_tutor, t.dni AS tutor_dni, t.nombre AS tutor_nombre, t.apellido AS tutor_apellido,
+                    t.parentesco AS tutor_parentesco, t.telefono_whatsapp AS tutor_telefono, t.domicilio_barrio AS tutor_domicilio
+             FROM infante i
+             LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
+             WHERE i.id_infante = ?'
+        );
+        $q->execute([$idInfante]);
+        $row = $q->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) return null;
+
+        // Calculate age
+        $today = new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires'));
+        $fn = new DateTimeImmutable($row['fecha_nacimiento']);
+        $row['edad'] = $today->diff($fn)->y;
+
+        // Fetch active matricula
+        $qMat = $this->db->prepare(
+            "SELECT m.id_matricula, m.ciclo_lectivo, m.fecha_alta, m.estado_matricula,
+                    e.id_espacio, e.nombre_espacio, e.cupo_maximo, e.cupo_disponible
+             FROM matricula m
+             JOIN espacio_formativo e ON e.id_espacio = m.id_espacio
+             WHERE m.id_infante = ? AND m.estado_matricula = 'Vigente'
+             ORDER BY m.id_matricula DESC LIMIT 1"
+        );
+        $qMat->execute([$idInfante]);
+        $row['matricula'] = $qMat->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        // If matriculated, check which auxiliary is in charge today (CU-12 Custodia)
+        $row['custodia_hoy'] = null;
+        if ($row['matricula']) {
+            $qCustodia = $this->db->prepare(
+                "SELECT s.turno, p.nombre AS aux_nombre, p.apellido AS aux_apellido, p.telefono_whatsapp AS aux_telefono
+                 FROM asignacion_sala_turno s
+                 JOIN auxiliar_sala a ON a.id_auxiliar = s.id_auxiliar
+                 JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario
+                 WHERE s.id_espacio = ? AND s.fecha_asignacion = ? AND s.estado_cobertura = 'Activa'
+                 ORDER BY s.turno ASC"
+            );
+            $qCustodia->execute([(int)$row['matricula']['id_espacio'], $today->format('Y-m-d')]);
+            $row['custodia_hoy'] = $qCustodia->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        return $row;
+    }
+}

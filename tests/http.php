@@ -244,15 +244,17 @@ try {
     check(request('POST','/liquidacion/emitir',$liqPost)[0]===403, 'pedagogical user denied emitting liquidation');
     check(request('GET','/liquidacion/recibo?id=' . $idLiq)[0]===403, 'pedagogical user denied viewing receipt');
 
-    // --- CU-18 / CU-22: Padrón de Infantes y Lista de Espera FIFO ---
+    // Restore login
     $csrf = token();
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+
+    // --- CU-18 / CU-22: Padrón de Infantes y Lista de Espera FIFO ---
     check(request('GET','/infantes')[0]===200, 'director accesses infants registry');
 
     // Create a tutor, an infant, and space with cupo_disponible = 0
     $fixture->exec("CREATE TABLE IF NOT EXISTS tutor_responsable(id_tutor INTEGER PRIMARY KEY, dni TEXT UNIQUE, nombre TEXT, apellido TEXT, parentesco TEXT, telefono_whatsapp TEXT, domicilio_barrio TEXT)");
     $fixture->exec("CREATE TABLE IF NOT EXISTS infante(id_infante INTEGER PRIMARY KEY, id_tutor INTEGER, dni TEXT UNIQUE, nombre TEXT, apellido TEXT, fecha_nacimiento TEXT, escuela_contra_turno TEXT, estado_expediente TEXT DEFAULT 'Activo')");
-    $fixture->exec("CREATE TABLE IF NOT EXISTS matricula(id_matricula INTEGER PRIMARY KEY, id_infante INTEGER, id_espacio INTEGER, ciclo_lectivo INTEGER, turno TEXT, fecha_inscripcion TEXT, activa INTEGER DEFAULT 1)");
+    $fixture->exec("CREATE TABLE IF NOT EXISTS matricula(id_matricula INTEGER PRIMARY KEY, id_infante INTEGER, id_espacio INTEGER, ciclo_lectivo INTEGER, fecha_alta TEXT, estado_matricula TEXT DEFAULT 'Vigente')");
     $fixture->exec("CREATE TABLE IF NOT EXISTS lista_espera(id_espera INTEGER PRIMARY KEY, id_infante INTEGER, id_espacio_solicitado INTEGER, fecha_hora_inscripcion TEXT DEFAULT CURRENT_TIMESTAMP, estado_espera TEXT DEFAULT 'En Cola FIFO', fecha_hora_notificacion TEXT, fecha_hora_vencimiento_120hs TEXT, token_confirmacion_tutor TEXT UNIQUE)");
 
     $fixture->exec("INSERT INTO tutor_responsable VALUES(1, '11111111', 'Carlos', 'Gomez', 'Padre', '123456', 'Barrio A-4')");
@@ -268,6 +270,46 @@ try {
     request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
     check(request('GET','/infantes')[0]===200, 'pedagogical user accesses infants search');
     check(request('GET','/infantes/espera')[0]===403, 'pedagogical user denied waitlist management');
+
+    // --- CU-24 / CU-28: Matriculación oficial y Legajo Integral ---
+    $csrf = token();
+    request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/infantes/matricular?id_infante=1')[0]===200, 'director reaches matriculation form');
+
+    // Attempting matriculation when space has 0 available seats blocks
+    $fixture->exec("UPDATE espacio_formativo SET cupo_disponible = 0 WHERE id_espacio = 1");
+    $matPost = [
+        'csrf' => token(),
+        'id_infante' => '1',
+        'id_espacio' => '1',
+        'ciclo_lectivo' => (string)date('Y'),
+    ];
+    check(request('POST','/infantes/matricular',$matPost)[0]===409, 'matriculation blocked when room has 0 seats');
+
+    // Restore seat to space 1 (cupo_disponible = 5)
+    $fixture->exec("UPDATE espacio_formativo SET cupo_disponible = 5 WHERE id_espacio = 1");
+
+    $auditBeforeMat = auditCount();
+    [$ms, $mb, $mh] = request('POST','/infantes/matricular',$matPost);
+    check($ms===303 && str_contains($mh,'/infantes/legajo?id=1') && auditCount()===$auditBeforeMat+1, 'matriculation succeeds, audits and redirects to dossier');
+
+    // Verify seat decremented to 4, infant marked Activo, and matricula Vigente
+    $cupoRestante = (int)$fixture->query("SELECT cupo_disponible FROM espacio_formativo WHERE id_espacio=1")->fetchColumn();
+    $matVigente = $fixture->query("SELECT estado_matricula FROM matricula WHERE id_infante=1 AND estado_matricula='Vigente'")->fetchColumn();
+    check($cupoRestante===4 && $matVigente==='Vigente', 'seat decremented and matricula active');
+
+    // Duplicate active matricula in same school year blocked
+    check(request('POST','/infantes/matricular',$matPost)[0]===409, 'duplicate active matricula in same year blocked');
+
+    // CU-28: Unified dossier accessible by Director and Auxiliary
+    [$dosS, $dosB] = request('GET','/infantes/legajo?id=1');
+    check($dosS===200 && str_contains($dosB,'Legajo Integral') && str_contains($dosB,'Lucas') && str_contains($dosB,'Gomez'), 'director views infant dossier');
+
+    $csrf = token();
+    request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
+    [$dosAuxS, $dosAuxB] = request('GET','/infantes/legajo?id=1');
+    check($dosAuxS===200 && str_contains($dosAuxB,'Lucas') && !str_contains($dosAuxB,'Iniciar trámite de matriculación'), 'pedagogical user views infant dossier without admin buttons');
+    check(request('GET','/infantes/matricular?id_infante=1')[0]===403, 'pedagogical user denied matriculation form');
 
     // Restore login
     $csrf = token();

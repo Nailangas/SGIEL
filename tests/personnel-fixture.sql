@@ -14,5 +14,5 @@ CREATE TABLE liquidacion(id_liquidacion INTEGER PRIMARY KEY,id_voluntario INTEGE
 CREATE TABLE alerta_sistema(id_alerta INTEGER PRIMARY KEY,tipo_alerta TEXT,prioridad TEXT,mensaje TEXT,enlace_whatsapp_uri TEXT,leida INTEGER DEFAULT 0,fecha_creacion TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE tutor_responsable(id_tutor INTEGER PRIMARY KEY,dni TEXT UNIQUE,nombre TEXT,apellido TEXT,parentesco TEXT,telefono_whatsapp TEXT,domicilio_barrio TEXT);
 CREATE TABLE infante(id_infante INTEGER PRIMARY KEY,id_tutor INTEGER,dni TEXT UNIQUE,nombre TEXT,apellido TEXT,fecha_nacimiento TEXT,escuela_contra_turno TEXT,estado_expediente TEXT DEFAULT 'Activo');
-CREATE TABLE matricula(id_matricula INTEGER PRIMARY KEY,id_infante INTEGER,id_espacio INTEGER,ciclo_lectivo INTEGER,turno TEXT,fecha_inscripcion TEXT,activa INTEGER DEFAULT 1);
+CREATE TABLE matricula(id_matricula INTEGER PRIMARY KEY,id_infante INTEGER,id_espacio INTEGER,ciclo_lectivo INTEGER,fecha_alta TEXT,estado_matricula TEXT DEFAULT 'Vigente');
 CREATE TABLE lista_espera(id_espera INTEGER PRIMARY KEY,id_infante INTEGER,id_espacio_solicitado INTEGER,fecha_hora_inscripcion TEXT DEFAULT CURRENT_TIMESTAMP,estado_espera TEXT DEFAULT 'En Cola FIFO',fecha_hora_notificacion TEXT,fecha_hora_vencimiento_120hs TEXT,token_confirmacion_tutor TEXT UNIQUE);

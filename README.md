@@ -3,6 +3,11 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## CU-24, CU-28 Infant matriculation and unified dossier
+
+- **Matriculación oficial (`GET/POST /infantes/matricular`)**: Exclusivo Directora (`SuperAdmin`). Inscribe a un infante en una salita/taller para el ciclo lectivo activo validando cupo disponible (`cupo_disponible >= 1`). Bloquea con código 409 si el cupo está agotado o si el niño ya posee matrícula vigente en el ciclo. Descuenta 1 vacante, actualiza el estado del menor a `'Activo'`, cierra solicitudes activas en lista de espera a `'Confirmada'` y asienta en `log_auditoria`.
+- **Legajo integral de infante (`GET /infantes/legajo?id=N`)**: Accesible para Directora (`SuperAdmin`) y Auxiliares (`Personal Pedagogico`). Presenta datos filiatorios, edad, contacto directo de WhatsApp con el tutor responsable, salita/turno actual y auxiliar a cargo según la cadena de custodia directiva activa de hoy (CU-12).
+
 ## CU-18, CU-22 Infant registry and FIFO waitlist
 
 - **Padrón institucional (`GET /infantes`)**: Buscador base reutilizable (`<<include>>`) accesible a Directora (`SuperAdmin`) y Auxiliares (`Personal Pedagogico`). Permite filtros combinados por DNI de infante, DNI o apellido de tutor responsable (mostrando hermanos agrupados en 3FN), nombre, salita, turno y estado de expediente.
