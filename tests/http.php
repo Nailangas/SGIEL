@@ -244,9 +244,65 @@ try {
     check(request('POST','/liquidacion/emitir',$liqPost)[0]===403, 'pedagogical user denied emitting liquidation');
     check(request('GET','/liquidacion/recibo?id=' . $idLiq)[0]===403, 'pedagogical user denied viewing receipt');
 
+    // --- CU-18 / CU-22: Padrón de Infantes y Lista de Espera FIFO ---
+    $csrf = token();
+    request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/infantes')[0]===200, 'director accesses infants registry');
+
+    // Create a tutor, an infant, and space with cupo_disponible = 0
+    $fixture->exec("CREATE TABLE IF NOT EXISTS tutor_responsable(id_tutor INTEGER PRIMARY KEY, dni TEXT UNIQUE, nombre TEXT, apellido TEXT, parentesco TEXT, telefono_whatsapp TEXT, domicilio_barrio TEXT)");
+    $fixture->exec("CREATE TABLE IF NOT EXISTS infante(id_infante INTEGER PRIMARY KEY, id_tutor INTEGER, dni TEXT UNIQUE, nombre TEXT, apellido TEXT, fecha_nacimiento TEXT, escuela_contra_turno TEXT, estado_expediente TEXT DEFAULT 'Activo')");
+    $fixture->exec("CREATE TABLE IF NOT EXISTS matricula(id_matricula INTEGER PRIMARY KEY, id_infante INTEGER, id_espacio INTEGER, ciclo_lectivo INTEGER, turno TEXT, fecha_inscripcion TEXT, activa INTEGER DEFAULT 1)");
+    $fixture->exec("CREATE TABLE IF NOT EXISTS lista_espera(id_espera INTEGER PRIMARY KEY, id_infante INTEGER, id_espacio_solicitado INTEGER, fecha_hora_inscripcion TEXT DEFAULT CURRENT_TIMESTAMP, estado_espera TEXT DEFAULT 'En Cola FIFO', fecha_hora_notificacion TEXT, fecha_hora_vencimiento_120hs TEXT, token_confirmacion_tutor TEXT UNIQUE)");
+
+    $fixture->exec("INSERT INTO tutor_responsable VALUES(1, '11111111', 'Carlos', 'Gomez', 'Padre', '123456', 'Barrio A-4')");
+    $fixture->exec("INSERT INTO infante VALUES(1, 1, '50000001', 'Lucas', 'Gomez', '2022-05-10', NULL, 'Activo')");
+    $fixture->exec("INSERT INTO infante VALUES(2, 1, '50000002', 'Martin', 'Gomez', '2023-08-15', NULL, 'Activo')");
+
+    // Search by tutor DNI reveals brother group (2 children)
+    [$srS, $srB] = request('GET','/infantes?dni_tutor=11111111');
+    check($srS===200 && str_contains($srB,'Lucas') && str_contains($srB,'Martin'), 'search by tutor DNI displays brother group');
+
+    // Pedagogical user also has access to infant search (CU-18)
+    $csrf = token();
+    request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/infantes')[0]===200, 'pedagogical user accesses infants search');
+    check(request('GET','/infantes/espera')[0]===403, 'pedagogical user denied waitlist management');
+
     // Restore login
     $csrf = token();
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+
+    // CU-22: Waitlist management
+    check(request('GET','/infantes/espera')[0]===200, 'director accesses waitlist');
+
+    // Trying to enqueue when space has available seats (cupo_disponible > 0) blocks
+    $waitPost = [
+        'csrf' => token(),
+        'id_espacio' => '1',
+        'dni_infante' => '50000003',
+        'nombre_infante' => 'Sofia',
+        'apellido_infante' => 'Perez',
+        'fecha_nacimiento' => '2023-01-20',
+        'dni_tutor' => '22222222',
+        'tutor_nombre' => 'Maria',
+        'tutor_apellido' => 'Perez',
+    ];
+    check(request('POST','/infantes/espera/encolar',$waitPost)[0]===409, 'enqueue blocked when space has available seats');
+
+    // Set room cupo_disponible = 0
+    $fixture->exec("UPDATE espacio_formativo SET cupo_disponible = 0 WHERE id_espacio = 1");
+
+    $auditBeforeWait = auditCount();
+    [$ewS, $ewB, $ewH] = request('POST','/infantes/espera/encolar',$waitPost);
+    check($ewS===303 && auditCount()===$auditBeforeWait+1, 'enqueue succeeds with FIFO timestamp and audits');
+
+    // Inspect waitlist in DB
+    $waitRow = $fixture->query("SELECT id_espera, estado_espera FROM lista_espera WHERE id_espacio_solicitado=1 ORDER BY id_espera DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+    check($waitRow && $waitRow['estado_espera']==='En Cola FIFO', 'waitlist record created with En Cola FIFO state');
+
+    // Duplicate enqueue blocked
+    check(request('POST','/infantes/espera/encolar',$waitPost)[0]===409, 'duplicate infant in waitlist blocked');
 
     $seed=$fixture->prepare("INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,detalle_cambio,ip_origen,fecha_hora) VALUES (1,?,'usuario',?,'127.0.0.1','2026-01-15 12:00:00')");
     for ($n=0;$n<21;$n++) $seed->execute(['fixture-audit','<script>fixture-'.$n.'</script>']);

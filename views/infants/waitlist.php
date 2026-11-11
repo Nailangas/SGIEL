@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lista de Espera FIFO — SGIEL</title>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
+</head>
+<body>
+<main>
+    <h1>Lista de Espera Dinámica (Política FIFO — CU-22)</h1>
+    <nav>
+        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes">Padrón de Infantes</a>
+    </nav>
+
+    <?php if ($error !== ''): ?>
+        <p role="alert" style="color: red;"><?= escape($error) ?></p>
+    <?php endif; ?>
+    <?php if ($success !== ''): ?>
+        <p role="status" style="color: green;"><?= escape($success) ?></p>
+    <?php endif; ?>
+
+    <h2>Inscribir nuevo aspirante en cola de espera</h2>
+    <p><em>Requisito de negocio (CU-22): Sólo se permite encolar en salitas cuyo cupo disponible se encuentre completamente agotado (0 vacantes).</em></p>
+
+    <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/encolar">
+        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+
+        <fieldset>
+            <legend>Datos del Infante Postulante</legend>
+            <label>DNI Infante:
+                <input type="text" name="dni_infante" required maxlength="15">
+            </label>
+            <label>Nombre:
+                <input type="text" name="nombre_infante" required maxlength="80">
+            </label>
+            <label>Apellido:
+                <input type="text" name="apellido_infante" required maxlength="80">
+            </label>
+            <label>Fecha de Nacimiento:
+                <input type="date" name="fecha_nacimiento" required>
+            </label>
+        </fieldset>
+
+        <fieldset>
+            <legend>Tutor Responsable</legend>
+            <label>DNI Tutor:
+                <input type="text" name="dni_tutor" required maxlength="15">
+            </label>
+            <label>Nombre Tutor:
+                <input type="text" name="tutor_nombre" placeholder="Nombre completo" maxlength="80">
+            </label>
+            <label>Apellido Tutor:
+                <input type="text" name="tutor_apellido" placeholder="Apellido" maxlength="80">
+            </label>
+            <label>Teléfono WhatsApp:
+                <input type="tel" name="tutor_telefono" placeholder="+54 9 ..." maxlength="25">
+            </label>
+        </fieldset>
+
+        <fieldset>
+            <legend>Salita o Taller Solicitado</legend>
+            <label>Salita:
+                <select name="id_espacio" required>
+                    <option value="">Seleccione salita...</option>
+                    <?php foreach ($spaces as $s): ?>
+                        <option value="<?= (int)$s['id_espacio'] ?>">
+                            <?= escape($s['nombre_espacio']) ?> (Cupo libre: <?= (int)$s['cupo_disponible'] ?>)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        </fieldset>
+
+        <button type="submit" style="background: #27ae60; color: white; padding: 10px 16px; margin-top: 10px;">
+            Verificar y Encolar Aspirante
+        </button>
+    </form>
+
+    <h2>Cola de espera actual (Orden estricto de prelación FIFO)</h2>
+    <?php if (empty($waitlist)): ?>
+        <p><em>No hay aspirantes registrados en espera para las salitas seleccionadas.</em></p>
+    <?php else: ?>
+        <table>
+            <thead>
+                <tr>
+                    <th>Orden FIFO</th>
+                    <th>Fecha y hora inscripción</th>
+                    <th>Salita solicitada</th>
+                    <th>Aspirante</th>
+                    <th>DNI Infante</th>
+                    <th>Tutor Responsable</th>
+                    <th>Teléfono</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($waitlist as $item): ?>
+                    <tr>
+                        <td><strong>#<?= (int)$item['posicion'] ?></strong></td>
+                        <td><?= escape($item['fecha_hora_inscripcion']) ?></td>
+                        <td><?= escape($item['nombre_espacio']) ?></td>
+                        <td><strong><?= escape($item['infante_apellido'] . ', ' . $item['infante_nombre']) ?></strong></td>
+                        <td><?= escape($item['infante_dni']) ?></td>
+                        <td><?= escape($item['tutor_apellido'] . ', ' . $item['tutor_nombre'] . ' (DNI ' . $item['tutor_dni'] . ')') ?></td>
+                        <td><?= escape($item['telefono_whatsapp']) ?></td>
+                        <td><span style="color: blue;"><?= escape($item['estado_espera']) ?></span></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</main>
+</body>
+</html>

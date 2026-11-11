@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Padrón de Infantes — SGIEL</title>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
+</head>
+<body>
+<main>
+    <h1>Padrón institucional de infantes (CU-18)</h1>
+    <nav>
+        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+        <?php if ($user['role'] === 'SuperAdmin'): ?>
+            <a href="<?= escape(BASE_PATH) ?>/infantes/espera">Lista de Espera FIFO</a>
+        <?php endif; ?>
+    </nav>
+
+    <form method="get" action="<?= escape(BASE_PATH) ?>/infantes">
+        <label>DNI Infante:
+            <input type="text" name="dni" value="<?= escape($filters['dni']) ?>" maxlength="15">
+        </label>
+        <label>Nombre o apellido:
+            <input type="text" name="nombre" value="<?= escape($filters['nombre']) ?>" maxlength="80">
+        </label>
+        <label>DNI Tutor:
+            <input type="text" name="dni_tutor" value="<?= escape($filters['dni_tutor']) ?>" maxlength="15">
+        </label>
+        <label>Salita / Taller:
+            <select name="id_espacio">
+                <option value="">Todas</option>
+                <?php foreach ($spaces as $s): ?>
+                    <option value="<?= (int)$s['id_espacio'] ?>" <?= $filters['id_espacio'] === (string)$s['id_espacio'] ? 'selected' : '' ?>>
+                        <?= escape($s['nombre_espacio']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label>Turno:
+            <select name="turno">
+                <option value="">Todos</option>
+                <option value="Manana" <?= $filters['turno'] === 'Manana' ? 'selected' : '' ?>>Mañana</option>
+                <option value="Tarde" <?= $filters['turno'] === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
+            </select>
+        </label>
+        <label>Estado:
+            <select name="estado">
+                <option value="">Todos</option>
+                <?php foreach (InfantRegistry::STATES as $st): ?>
+                    <option value="<?= escape($st) ?>" <?= $filters['estado'] === $st ? 'selected' : '' ?>><?= escape($st) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <button type="submit">Buscar</button>
+        <a href="<?= escape(BASE_PATH) ?>/infantes">Limpiar filtros</a>
+    </form>
+
+    <p>Total de infantes encontrados: <?= $result['total'] ?></p>
+
+    <?php if (empty($result['rows'])): ?>
+        <p><em>No se encontraron infantes registrados con los criterios ingresados.</em></p>
+    <?php else: ?>
+        <table>
+            <thead>
+                <tr>
+                    <th>DNI</th>
+                    <th>Apellido y nombre</th>
+                    <th>Edad</th>
+                    <th>Salita / Turno</th>
+                    <th>Tutor Responsable</th>
+                    <th>Teléfono Tutor</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($result['rows'] as $row): ?>
+                    <tr>
+                        <td><?= escape($row['dni']) ?></td>
+                        <td><strong><?= escape($row['apellido'] . ', ' . $row['nombre']) ?></strong></td>
+                        <td><?= (int)$row['edad'] ?> años</td>
+                        <td>
+                            <?php if ($row['nombre_espacio']): ?>
+                                <?= escape($row['nombre_espacio'] . ' (' . $row['turno'] . ')') ?>
+                            <?php else: ?>
+                                <em>Sin salita asignada</em>
+                            <?php endif; ?>
+                        </td>
+                        <td><?= escape($row['tutor_apellido'] . ', ' . $row['tutor_nombre'] . ' (DNI ' . $row['tutor_dni'] . ')') ?></td>
+                        <td><?= escape($row['tutor_telefono'] ?? '-') ?></td>
+                        <td><?= escape($row['estado_expediente']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+
+        <nav aria-label="Paginación">
+            <?php
+            $totalPages = (int)ceil($result['total'] / $result['limit']);
+            if ($page > 1): ?>
+                <a href="<?= escape(BASE_PATH . '/infantes?' . http_build_query(array_merge($filters, ['pagina' => $page - 1]))) ?>">Anterior</a>
+            <?php endif; ?>
+            <?php if ($page < $totalPages): ?>
+                <a href="<?= escape(BASE_PATH . '/infantes?' . http_build_query(array_merge($filters, ['pagina' => $page + 1]))) ?>">Siguiente</a>
+            <?php endif; ?>
+        </nav>
+    <?php endif; ?>
+</main>
+</body>
+</html>

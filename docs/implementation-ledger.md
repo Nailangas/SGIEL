@@ -27,6 +27,8 @@ CU-13, CU-14 y CU-15 implementados: Terminal de fichaje rápido en `/fichaje` pa
 
 CU-16 y CU-17 implementados: Liquidación semanal de honorarios con bloqueo preventivo por jornadas inconclusas (RN-03 y trigger MySQL), congelamiento histórico de tarifa horaria e informe imprimible A4 no fiscal de control interno (RN-08). 153 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. Módulo de voluntariado y compensaciones completo. Próximo slice: Padrón y gestión de infantes (CU-18 Buscar infante, CU-22 Lista de espera FIFO).
 
+CU-18 y CU-22 implementados: Buscador base del padrón de infantes (`GET /infantes`) con filtros combinados y visualización de grupos de hermanos en 3FN, y módulo de lista de espera dinámica FIFO (`GET /infantes/espera`, `POST /infantes/espera/encolar`) con validación de cupo agotado (cupo=0), orden de prelación estricto y auditoría. 162 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. Próximo slice: CU-24 Matricular infante en sala y CU-28 Consultar legajo integral de infante.
+
 ## Changes to reconcile into the next specification
 
 - Administrative CSV is an explicitly accepted extension, not a replacement for institutional PDF reports. Preserve access restrictions, permitted fields, limits and spreadsheet-import caveat.

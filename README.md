@@ -3,6 +3,11 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## CU-18, CU-22 Infant registry and FIFO waitlist
+
+- **Padrón institucional (`GET /infantes`)**: Buscador base reutilizable (`<<include>>`) accesible a Directora (`SuperAdmin`) y Auxiliares (`Personal Pedagogico`). Permite filtros combinados por DNI de infante, DNI o apellido de tutor responsable (mostrando hermanos agrupados en 3FN), nombre, salita, turno y estado de expediente.
+- **Lista de espera dinámica FIFO (`GET /infantes/espera`, `POST /infantes/espera/encolar`)**: Exclusivo Directora. Permite encolar postulantes únicamente cuando la salita solicitada tiene cupo agotado (`cupo_disponible = 0`). Sella timestamp estricto de prelación FIFO, calcula el orden en la fila y asienta en `log_auditoria`. Si hay vacantes libres, bloquea el encolamiento (409) para derivar a matrícula directa (CU-24).
+
 ## CU-16, CU-17 Weekly honorarium liquidation and printable receipt
 
 - **Pre-liquidación y emisión (`GET /liquidacion`, `POST /liquidacion/emitir`)**: Exclusivo Directora (`SuperAdmin`). Selecciona período (desde/hasta) y colaborador activo.

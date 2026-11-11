@@ -26,6 +26,8 @@ require_once dirname(__DIR__) . '/controllers/KioskController.php';
 require_once dirname(__DIR__) . '/controllers/JornadaController.php';
 require_once dirname(__DIR__) . '/models/WeeklyLiquidation.php';
 require_once dirname(__DIR__) . '/controllers/LiquidationController.php';
+require_once dirname(__DIR__) . '/models/InfantRegistry.php';
+require_once dirname(__DIR__) . '/controllers/InfantController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelDeactivationController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelEditingController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelRegistrationController.php';

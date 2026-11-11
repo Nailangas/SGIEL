@@ -11,7 +11,7 @@ Purpose: durable local continuity while Engram is unavailable. This is a priorit
 5. Child/guardian registration, room placement and attendance (CU-18 onward), then minimum health/allergy/dining restrictions.
 6. Minimum liquidation/receipt and insurance flows according to actual course acceptance criteria. Re-evaluate order after each working vertical slice; do not build empty endpoints as completed modules.
 
-CU-16/17 implementados: liquidación semanal de honorarios y comprobante A4 imprimible. Próximo slice: padrón infantil (CU-18 Buscar infante, CU-22 Lista de espera FIFO).
+CU-18/22 implementados: buscador base del padrón infantil y cola de espera FIFO con prelación temporal. Próximo slice: CU-24 matricular infante en sala y CU-28 legajo integral.
 
 ## Deferred enhancements
 - Parametrización avanzada de horarios y límites de turnos: expandir `parametro_sistema` para permitir franjas horarias personalizadas, múltiples turnos configurables y reglas de anticipación dinámicas por rol o temporada (post-esqueleto).
