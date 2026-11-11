@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Recibo Interno de Liquidación #<?= (int)$r['id_liquidacion'] ?> — SGIEL</title>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
+    <style>
+        .receipt-container { max-width: 800px; margin: 20px auto; padding: 30px; border: 1px solid #333; background: #fff; font-family: sans-serif; }
+        .receipt-header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 20px; }
+        .receipt-header h1 { margin: 0; font-size: 1.6em; }
+        .receipt-header p { margin: 4px 0; color: #555; }
+        .receipt-legal-note { font-size: 0.85em; color: #777; margin-top: 5px; font-style: italic; }
+        .receipt-meta { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .receipt-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .receipt-table th, .receipt-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .receipt-table th { background: #f5f5f5; }
+        .receipt-total { text-align: right; font-size: 1.2em; font-weight: bold; margin-bottom: 40px; }
+        .receipt-signatures { display: flex; justify-content: space-between; margin-top: 60px; padding: 0 40px; }
+        .signature-line { border-top: 1px solid #333; width: 220px; text-align: center; padding-top: 8px; font-size: 0.9em; }
+        @media print {
+            body { background: #fff; margin: 0; }
+            .no-print { display: none !important; }
+            .receipt-container { border: none; padding: 0; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="no-print" style="max-width: 800px; margin: 10px auto; text-align: right;">
+    <a href="<?= escape(BASE_PATH) ?>/liquidacion">← Volver a liquidaciones</a>
+    <button onclick="window.print()" style="margin-left: 10px; padding: 6px 12px; cursor: pointer;">Imprimir Comprobante</button>
+</div>
+
+<main class="receipt-container">
+    <div class="receipt-header">
+        <h1>FUNDACIÓN "ESPERANZA DE LUZ"</h1>
+        <p>Barrio A-4 — Posadas, Misiones</p>
+        <p><strong>COMPROBANTE INTERNO DE LIQUIDACIÓN DE HONORARIOS</strong></p>
+        <p class="receipt-legal-note">Documento de control interno no fiscal — Compensación de gastos de voluntariado (RN-08)</p>
+    </div>
+
+    <div class="receipt-meta">
+        <div>
+            <p><strong>Liquidación Nº:</strong> <?= str_pad((string)$r['id_liquidacion'], 6, '0', STR_PAD_LEFT) ?></p>
+            <p><strong>Fecha de emisión:</strong> <?= escape($r['fecha_emision']) ?></p>
+            <p><strong>Período liquidado:</strong> <?= escape($r['fecha_desde']) ?> al <?= escape($r['fecha_hasta']) ?></p>
+        </div>
+        <div>
+            <p><strong>Colaborador/a:</strong> <?= escape($r['apellido'] . ', ' . $r['nombre']) ?></p>
+            <p><strong>DNI:</strong> <?= escape($r['dni']) ?></p>
+            <p><strong>Función:</strong> <?= escape($r['funcion_operativa']) ?></p>
+        </div>
+    </div>
+
+    <table class="receipt-table">
+        <thead>
+            <tr>
+                <th>Fecha de servicio</th>
+                <th>Hora Entrada</th>
+                <th>Hora Salida</th>
+                <th>Estado Jornada</th>
+                <th>Horas Netas</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($r['desglose'] as $row): ?>
+                <tr>
+                    <td><?= escape($row['fecha']) ?></td>
+                    <td><?= escape(substr($row['hora_entrada'], 0, 5)) ?> hs</td>
+                    <td><?= escape(substr($row['hora_salida'] ?? '', 0, 5)) ?> hs</td>
+                    <td><?= escape($row['estado_jornada']) ?></td>
+                    <td><?= number_format((float)$row['horas_trabajadas'], 2) ?> hs</td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+
+    <div class="receipt-total">
+        <p>Total de horas computadas: <?= number_format((float)$r['total_horas_liquidadas'], 2) ?> hs</p>
+        <p>Tarifa horaria congelada: $<?= number_format((float)$r['tarifa_hora_congelada'], 2) ?> / hora</p>
+        <p style="font-size: 1.3em; color: #2c3e50;">MONTO TOTAL LIQUIDADO: $<?= number_format((float)$r['monto_total'], 2) ?></p>
+    </div>
+
+    <div class="receipt-signatures">
+        <div class="signature-line">
+            Firma del Colaborador/a<br>
+            Aclaración / DNI
+        </div>
+        <div class="signature-line">
+            Firma Dirección<br>
+            Fundación Esperanza de Luz
+        </div>
+    </div>
+</main>
+</body>
+</html>

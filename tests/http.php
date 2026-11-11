@@ -201,6 +201,49 @@ try {
     check(request('GET','/jornadas/inconclusas')[0]===403, 'pedagogical user denied inconclusive module');
     check(request('POST','/jornadas/regularizar',$regPost)[0]===403, 'pedagogical user denied regularizing');
 
+    // --- CU-16 / CU-17: Liquidación semanal de honorarios y comprobante ---
+    $csrf = token();
+    request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/liquidacion')[0]===200, 'director reaches liquidation module');
+
+    // Attempting liquidation when volunteer has inconclusive jornada in period blocks
+    $fixture->exec("INSERT INTO jornada(id_voluntario, fecha, hora_entrada, estado_jornada) VALUES(1, '2026-11-20', '08:00:00', 'Inconclusa')");
+    $liqPost = [
+        'csrf' => token(),
+        'id_voluntario' => '1',
+        'desde' => '2026-11-16',
+        'hasta' => '2026-11-22',
+    ];
+    check(request('POST','/liquidacion/emitir',$liqPost)[0]===409, 'liquidation blocked when inconclusive jornada exists in period');
+
+    // Remove inconclusive and create 2 valid closed jornadas in period (4 hs + 4 hs = 8 hs)
+    $fixture->exec("DELETE FROM jornada WHERE id_voluntario=1 AND estado_jornada='Inconclusa'");
+    $fixture->exec("INSERT INTO jornada(id_voluntario, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada) VALUES(1, '2026-11-16', '08:00:00', '12:00:00', 4.00, 'Cerrada')");
+    $fixture->exec("INSERT INTO jornada(id_voluntario, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada) VALUES(1, '2026-11-17', '08:00:00', '12:00:00', 4.00, 'Cerrada')");
+
+    $auditBeforeLiq = auditCount();
+    [$ls, $lb, $lh] = request('POST','/liquidacion/emitir',$liqPost);
+    check($ls===303 && str_contains($lh,'/liquidacion/recibo?id=') && auditCount()===$auditBeforeLiq+1, 'valid liquidation emitted and audited');
+
+    // Inspect emitted liquidacion in DB: 8 hs * $100 = $800
+    $liqRow = $fixture->query("SELECT id_liquidacion, total_horas_liquidadas, tarifa_hora_congelada, monto_total FROM liquidacion WHERE id_voluntario=1 ORDER BY id_liquidacion DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+    check((float)$liqRow['total_horas_liquidadas']===8.00 && (float)$liqRow['monto_total']===800.00, 'liquidation correctly froze rate and computed total amount');
+
+    // Repeated liquidation of same period rejected (0 hours remaining)
+    check(request('POST','/liquidacion/emitir',$liqPost)[0]===409, 'repeated liquidation of same period rejected');
+
+    // View printable receipt
+    $idLiq = (int)$liqRow['id_liquidacion'];
+    [$rs, $rb] = request('GET','/liquidacion/recibo?id=' . $idLiq);
+    check($rs===200 && str_contains($rb,'COMPROBANTE INTERNO DE LIQUIDACIÓN') && str_contains($rb,'$800.00'), 'printable receipt rendered with correct details');
+
+    // Pedagogical user denied liquidation
+    $csrf = token();
+    request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/liquidacion')[0]===403, 'pedagogical user denied liquidation module');
+    check(request('POST','/liquidacion/emitir',$liqPost)[0]===403, 'pedagogical user denied emitting liquidation');
+    check(request('GET','/liquidacion/recibo?id=' . $idLiq)[0]===403, 'pedagogical user denied viewing receipt');
+
     // Restore login
     $csrf = token();
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);

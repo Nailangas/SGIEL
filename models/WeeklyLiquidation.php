@@ -1,0 +1,172 @@
+<?php
+declare(strict_types=1);
+
+final class WeeklyLiquidation
+{
+    public function __construct(private PDO $db) {}
+
+    public function preview(int $volunteerId, string $dateFrom, string $dateTo): array
+    {
+        $this->validateRange($dateFrom, $dateTo);
+
+        $qVol = $this->db->prepare(
+            'SELECT id_voluntario, nombre, apellido, dni, funcion_operativa, valor_hora, activo
+             FROM personal_voluntario
+             WHERE id_voluntario = ?'
+        );
+        $qVol->execute([$volunteerId]);
+        $vol = $qVol->fetch(PDO::FETCH_ASSOC);
+
+        if (!$vol) {
+            throw new OutOfBoundsException('Colaborador no encontrado.');
+        }
+
+        // 1. Precondition RN-03: Check for inconclusive jornadas in period
+        $qInc = $this->db->prepare(
+            "SELECT COUNT(*) FROM jornada
+             WHERE id_voluntario = ? AND fecha BETWEEN ? AND ? AND estado_jornada = 'Inconclusa'"
+        );
+        $qInc->execute([$volunteerId, $dateFrom, $dateTo]);
+        if ((int)$qInc->fetchColumn() > 0) {
+            throw new DomainException('No es posible liquidar el período porque existen fichajes inconclusos sin resolver. Diríjase primero a la sección de Regularización de Jornadas (CU-15).');
+        }
+
+        // 2. Fetch valid closed/regularized jornadas in period not already liquidated
+        $qJornadas = $this->db->prepare(
+            "SELECT j.id_jornada, j.fecha, j.hora_entrada, j.hora_salida, j.horas_trabajadas, j.estado_jornada
+             FROM jornada j
+             WHERE j.id_voluntario = ?
+               AND j.fecha BETWEEN ? AND ?
+               AND j.estado_jornada IN ('Cerrada', 'Regularizada')
+               AND NOT EXISTS (
+                   SELECT 1 FROM liquidacion l
+                   WHERE l.id_voluntario = j.id_voluntario
+                     AND j.fecha BETWEEN l.fecha_desde AND l.fecha_hasta
+               )
+             ORDER BY j.fecha ASC, j.hora_entrada ASC"
+        );
+        $qJornadas->execute([$volunteerId, $dateFrom, $dateTo]);
+        $jornadas = $qJornadas->fetchAll(PDO::FETCH_ASSOC);
+
+        $totalHoras = 0.00;
+        foreach ($jornadas as $j) {
+            $totalHoras += (float)$j['horas_trabajadas'];
+        }
+        $totalHoras = round($totalHoras, 2);
+
+        $tarifa = (float)$vol['valor_hora'];
+        $montoTotal = round($totalHoras * $tarifa, 2);
+
+        return [
+            'voluntario' => $vol,
+            'fecha_desde' => $dateFrom,
+            'fecha_hasta' => $dateTo,
+            'jornadas' => $jornadas,
+            'total_horas' => $totalHoras,
+            'tarifa_hora' => $tarifa,
+            'monto_total' => $montoTotal,
+        ];
+    }
+
+    public function emit(int $volunteerId, string $dateFrom, string $dateTo, int $directoraUserId): int
+    {
+        $preview = $this->preview($volunteerId, $dateFrom, $dateTo);
+
+        if ($preview['total_horas'] <= 0 || empty($preview['jornadas'])) {
+            throw new DomainException('El colaborador no registra horas pendientes de liquidación en el período seleccionado.');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+
+            // Lock volunteer
+            $qLock = $this->db->prepare('SELECT valor_hora FROM personal_voluntario WHERE id_voluntario = ?' . ($mysql ? ' FOR UPDATE' : ''));
+            $qLock->execute([$volunteerId]);
+            $tarifaVigente = (float)$qLock->fetchColumn();
+
+            $totalHoras = $preview['total_horas'];
+            $montoTotal = round($totalHoras * $tarifaVigente, 2);
+
+            $ins = $this->db->prepare(
+                'INSERT INTO liquidacion (id_voluntario, fecha_desde, fecha_hasta, total_horas_liquidadas, tarifa_hora_congelada, monto_total)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $ins->execute([
+                $volunteerId,
+                $dateFrom,
+                $dateTo,
+                $totalHoras,
+                $tarifaVigente,
+                $montoTotal,
+            ]);
+            $idLiq = (int)$this->db->lastInsertId();
+
+            // Audit
+            $audit = $this->db->prepare(
+                'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $detail = json_encode([
+                'id_voluntario' => $volunteerId,
+                'periodo' => "{$dateFrom} al {$dateTo}",
+                'total_horas' => $totalHoras,
+                'tarifa_congelada' => $tarifaVigente,
+                'monto_total' => $montoTotal,
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+            $audit->execute([
+                $directoraUserId,
+                'Emitir Liquidacion',
+                'liquidacion',
+                $idLiq,
+                $detail,
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            ]);
+
+            $this->db->commit();
+            return $idLiq;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function receipt(int $idLiq): ?array
+    {
+        $q = $this->db->prepare(
+            'SELECT l.id_liquidacion, l.id_voluntario, l.fecha_desde, l.fecha_hasta,
+                    l.total_horas_liquidadas, l.tarifa_hora_congelada, l.monto_total, l.fecha_emision,
+                    p.nombre, p.apellido, p.dni, p.funcion_operativa
+             FROM liquidacion l
+             JOIN personal_voluntario p ON p.id_voluntario = l.id_voluntario
+             WHERE l.id_liquidacion = ?'
+        );
+        $q->execute([$idLiq]);
+        $row = $q->fetch(PDO::FETCH_ASSOC);
+        if (!$row) return null;
+
+        // Fetch detailed jornadas for that period
+        $qJ = $this->db->prepare(
+            "SELECT fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada
+             FROM jornada
+             WHERE id_voluntario = ? AND fecha BETWEEN ? AND ? AND estado_jornada IN ('Cerrada', 'Regularizada')
+             ORDER BY fecha ASC, hora_entrada ASC"
+        );
+        $qJ->execute([(int)$row['id_voluntario'], $row['fecha_desde'], $row['fecha_hasta']]);
+        $row['desglose'] = $qJ->fetchAll(PDO::FETCH_ASSOC);
+
+        return $row;
+    }
+
+    private function validateRange(string $from, string $to): void
+    {
+        if (!preg_match('/^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$/D', $from) ||
+            !preg_match('/^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$/D', $to)) {
+            throw new InvalidArgumentException('Fechas con formato inválido. Use YYYY-MM-DD.');
+        }
+        if ($from > $to) {
+            throw new InvalidArgumentException('La fecha de inicio debe ser anterior o igual a la fecha de fin.');
+        }
+    }
+}

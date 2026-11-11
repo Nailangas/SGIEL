@@ -3,6 +3,13 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## CU-16, CU-17 Weekly honorarium liquidation and printable receipt
+
+- **Pre-liquidación y emisión (`GET /liquidacion`, `POST /liquidacion/emitir`)**: Exclusivo Directora (`SuperAdmin`). Selecciona período (desde/hasta) y colaborador activo.
+- **Bloqueo preventivo excluyente (RN-03)**: Si el colaborador posee jornadas en estado `'Inconclusa'` en el período, la liquidación queda bloqueada (409) instruyendo regularizar previamente en CU-15.
+- **Congelamiento de tarifa**: Suma las horas trabajadas de jornadas `'Cerrada'` y `'Regularizada'` no liquidadas previamente, congela la tarifa horaria en `tarifa_hora_congelada` y calcula `monto_total`.
+- **Comprobante interno no fiscal (RN-08, `GET /liquidacion/recibo?id=N`)**: Comprobante imprimible (A4 vertical) con membrete de la Fundación "Esperanza de Luz" (Posadas, Misiones), desglose diario de servicios, totales y firmas.
+
 ## CU-13, CU-14, CU-15 Kiosk attendance and inconclusive shift resolution
 
 - **Terminal web rápida (`GET/POST /fichaje`)**: Pantalla táctil pública para registro de entrada y salida mediante DNI y PIN numérico bajo hash (`password_verify`). Valida voluntario activo. Alterna automáticamente Entrada (crea jornada 'Abierta') y Salida (cierra jornada calculando horas netas trabajadas).

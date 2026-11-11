@@ -10,5 +10,5 @@ INSERT INTO espacio_formativo(id_espacio,nombre_espacio,cupo_maximo,cupo_disponi
 INSERT INTO asignacion_sala_turno VALUES(1,1,1,CURRENT_DATE,'Manana','Activa',1);
 ALTER TABLE personal_voluntario ADD COLUMN id_usuario INTEGER;
 CREATE TABLE jornada(id_jornada INTEGER PRIMARY KEY,id_voluntario INTEGER,fecha TEXT,hora_entrada TEXT,hora_salida TEXT,horas_trabajadas NUMERIC DEFAULT 0.00,estado_jornada TEXT DEFAULT 'Abierta',justificacion_directora TEXT);
-CREATE TABLE liquidacion(id_liquidacion INTEGER PRIMARY KEY,id_voluntario INTEGER,fecha_desde TEXT,fecha_hasta TEXT);
+CREATE TABLE liquidacion(id_liquidacion INTEGER PRIMARY KEY,id_voluntario INTEGER,fecha_desde TEXT,fecha_hasta TEXT,total_horas_liquidadas NUMERIC,tarifa_hora_congelada NUMERIC,monto_total NUMERIC,ruta_recibo_pdf TEXT,fecha_emision TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE alerta_sistema(id_alerta INTEGER PRIMARY KEY,tipo_alerta TEXT,prioridad TEXT,mensaje TEXT,enlace_whatsapp_uri TEXT,leida INTEGER DEFAULT 0,fecha_creacion TEXT DEFAULT CURRENT_TIMESTAMP);

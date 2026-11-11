@@ -1,0 +1,92 @@
+<?php
+declare(strict_types=1);
+
+final class LiquidationController
+{
+    public function __construct(private WeeklyLiquidation $model, private PDO $db) {}
+
+    public function form(array $user): void
+    {
+        $volunteerId = filter_input(INPUT_GET, 'id_voluntario', FILTER_VALIDATE_INT);
+        $dateFrom = $_GET['desde'] ?? date('Y-m-d', strtotime('monday this week'));
+        $dateTo = $_GET['hasta'] ?? date('Y-m-d', strtotime('sunday this week'));
+
+        // List active volunteers for selector
+        $vols = $this->db->query(
+            "SELECT id_voluntario, nombre, apellido, dni, funcion_operativa, valor_hora
+             FROM personal_voluntario
+             WHERE activo = 1
+             ORDER BY apellido, nombre"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $preview = null;
+        $error = $_SESSION['liq_error'] ?? '';
+        $success = $_SESSION['liq_success'] ?? '';
+        unset($_SESSION['liq_error'], $_SESSION['liq_success']);
+
+        if ($volunteerId && is_string($dateFrom) && is_string($dateTo)) {
+            try {
+                $preview = $this->model->preview($volunteerId, $dateFrom, $dateTo);
+            } catch (DomainException $e) {
+                $error = $e->getMessage();
+            } catch (InvalidArgumentException | OutOfBoundsException $e) {
+                $error = $e->getMessage();
+            }
+        }
+
+        renderView('liquidation/index', [
+            'volunteers' => $vols,
+            'selectedId' => $volunteerId,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
+            'preview' => $preview,
+            'error' => $error,
+            'success' => $success,
+        ]);
+    }
+
+    public function emit(array $user): void
+    {
+        if (!validCsrf()) {
+            http_response_code(403); echo 'Solicitud inválida.'; return;
+        }
+
+        $volunteerId = filter_input(INPUT_POST, 'id_voluntario', FILTER_VALIDATE_INT);
+        $dateFrom = $_POST['desde'] ?? '';
+        $dateTo = $_POST['hasta'] ?? '';
+
+        if (!$volunteerId || !is_string($dateFrom) || !is_string($dateTo)) {
+            http_response_code(400); echo 'Datos incompletos.'; return;
+        }
+
+        try {
+            $idLiq = $this->model->emit($volunteerId, $dateFrom, $dateTo, (int)$user['id_usuario']);
+            redirectTo('/liquidacion/recibo?id=' . $idLiq);
+        } catch (DomainException $e) {
+            http_response_code(409);
+            echo escape($e->getMessage());
+            return;
+        } catch (InvalidArgumentException | OutOfBoundsException $e) {
+            http_response_code(422);
+            echo escape($e->getMessage());
+            return;
+        }
+    }
+
+    public function receipt(array $user): void
+    {
+        $idLiq = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        if (!$idLiq) {
+            http_response_code(400); echo 'Identificador inválido.'; return;
+        }
+
+        $receipt = $this->model->receipt($idLiq);
+        if (!$receipt) {
+            http_response_code(404); echo 'Liquidación no encontrada.'; return;
+        }
+
+        renderView('liquidation/receipt', [
+            'r' => $receipt,
+        ]);
+    }
+}
