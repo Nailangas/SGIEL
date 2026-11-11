@@ -20,3 +20,7 @@ CREATE TABLE ficha_medica(id_ficha INTEGER PRIMARY KEY,id_infante INTEGER UNIQUE
 CREATE TABLE alergia_infante(id_alergia INTEGER PRIMARY KEY,id_ficha INTEGER,alergeno_prohibido TEXT,dieta_sustituta TEXT,nivel_gravedad TEXT,activa INTEGER DEFAULT 1);
 CREATE TABLE asistencia_infante(id_asistencia INTEGER PRIMARY KEY,id_matricula INTEGER,id_asignacion_custodia INTEGER,fecha TEXT,estado_presentismo TEXT,hora_registro TEXT,UNIQUE(id_matricula,fecha));
 CREATE TABLE orden_comedor(id_orden INTEGER PRIMARY KEY,fecha TEXT,turno TEXT,total_presentes INTEGER DEFAULT 0,raciones_estandar INTEGER DEFAULT 0,raciones_especiales_alergia INTEGER DEFAULT 0,detalle_alertas_nominales TEXT,generado_en TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(fecha,turno));
+CREATE TABLE apto_fisico(id_apto INTEGER PRIMARY KEY,id_ficha INTEGER,profesional_firmante TEXT,matricula_profesional TEXT,fecha_emision TEXT,fecha_vencimiento TEXT,observaciones TEXT);
+CREATE TABLE estudio_cardiograma(id_cardiograma INTEGER PRIMARY KEY,id_ficha INTEGER,fecha_estudio TEXT,cardiologo_firmante TEXT,matricula_profesional TEXT,resultado_diagnostico TEXT,indicaciones_cuidado TEXT);
+CREATE TABLE poliza_seguro(id_poliza INTEGER PRIMARY KEY,numero_poliza TEXT UNIQUE,compania_aseguradora TEXT,tipo_cobertura TEXT,fecha_vigencia_desde TEXT,fecha_vencimiento TEXT,estado_poliza TEXT DEFAULT 'Vigente');
+CREATE TABLE vacuna_infante(id_vacuna INTEGER PRIMARY KEY,id_ficha INTEGER,nombre_vacuna TEXT,dosis TEXT,estado_vacunacion TEXT,fecha_aplicacion TEXT);

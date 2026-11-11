@@ -359,7 +359,83 @@ try {
     $csrf = token();
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
 
-    // CU-22: Waitlist management
+    // --- CU-31 a CU-35 / CU-37: Ficha Médica 3FN y Pólizas EBY ---
+    check(request('GET','/infantes/medica?id=1')[0]===200, 'director reaches medical record 3FN');
+
+    // Update basic clinical data
+    $medPost = [
+        'csrf' => token(),
+        'id_infante' => '1',
+        'grupo_sanguineo' => 'A',
+        'factor_rh' => '+',
+        'peso_kg' => '15.2',
+        'talla_cm' => '98.0',
+        'derivacion_caps23' => '1',
+        'seguimiento_escuela45' => 'Seguimiento fonológico',
+    ];
+    $auditBeforeMed = auditCount();
+    check(request('POST','/infantes/medica/basica',$medPost)[0]===303 && auditCount()===$auditBeforeMed+1, 'basic medical record updated and audited');
+
+    // Verify basic data in DB
+    $fichaRow = $fixture->query("SELECT grupo_sanguineo, factor_rh, peso_kg, talla_cm, derivacion_caps23 FROM ficha_medica WHERE id_infante=1")->fetch(PDO::FETCH_ASSOC);
+    check($fichaRow['grupo_sanguineo']==='A' && (float)$fichaRow['peso_kg']===15.2, 'basic medical data persisted');
+
+    // Add Vaccine (CU-32)
+    $vacPost = [
+        'csrf' => token(),
+        'id_ficha' => '1',
+        'id_infante' => '1',
+        'component_type' => 'vacuna',
+        'nombre_vacuna' => 'Triple Viral',
+        'dosis' => '1ra Dosis',
+        'estado_vacunacion' => 'Aplicada',
+        'fecha_aplicacion' => '2026-11-05',
+    ];
+    check(request('POST','/infantes/medica/componente',$vacPost)[0]===303, 'vaccine added to digital carnet');
+    check((int)$fixture->query("SELECT COUNT(*) FROM vacuna_infante WHERE id_ficha=1")->fetchColumn()===1, 'vaccine persisted in 3FN table');
+
+    // Add Cardiogram with constraint: Patológico without indications rejected (CU-35)
+    $badCardio = [
+        'csrf' => token(),
+        'id_ficha' => '1',
+        'id_infante' => '1',
+        'component_type' => 'cardio',
+        'fecha_estudio' => '2026-11-08',
+        'cardiologo_firmante' => 'Dr. Cardiocare',
+        'matricula_profesional' => 'MP 9999',
+        'resultado_diagnostico' => 'Patologico',
+        'indicaciones_cuidado' => '',
+    ];
+    check(request('POST','/infantes/medica/componente',$badCardio)[0]===409, 'pathological cardiogram without indications rejected');
+
+    // Valid Cardiogram
+    $goodCardio = $badCardio;
+    $goodCardio['indicaciones_cuidado'] = 'Reposo deportivo y reevaluación en 6 meses';
+    check(request('POST','/infantes/medica/componente',$goodCardio)[0]===303, 'valid cardiogram accepted');
+
+    // CU-37: Institutional insurance policies (EBY)
+    check(request('GET','/seguros')[0]===200, 'director reaches insurance policies module');
+    $polPost = [
+        'csrf' => token(),
+        'numero_poliza' => 'POL-EBY-2026-99',
+        'compania_aseguradora' => 'Sancor Seguros',
+        'tipo_cobertura' => 'Edilicio EBY',
+        'fecha_vigencia_desde' => '2026-01-01',
+        'fecha_vencimiento' => '2026-12-31',
+    ];
+    $auditBeforePol = auditCount();
+    check(request('POST','/seguros/guardar',$polPost)[0]===303 && auditCount()===$auditBeforePol+1, 'insurance policy registered and audited');
+    check($fixture->query("SELECT tipo_cobertura FROM poliza_seguro WHERE numero_poliza='POL-EBY-2026-99'")->fetchColumn()==='Edilicio EBY', 'policy persisted');
+
+    // Pedagogical user denied insurance management
+    $csrf = token();
+    request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/seguros')[0]===403, 'pedagogical user denied insurance module');
+    check(request('POST','/seguros/guardar',$polPost)[0]===403, 'pedagogical user denied saving insurance');
+
+    // Restore login
+    $csrf = token();
+    request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
     check(request('GET','/infantes/espera')[0]===200, 'director accesses waitlist');
 
     // Trying to enqueue when space has available seats (cupo_disponible > 0) blocks

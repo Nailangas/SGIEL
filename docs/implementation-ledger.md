@@ -33,6 +33,8 @@ CU-24 y CU-28 implementados: Matriculación oficial en sala y turno con descuent
 
 CU-30 y CU-36 implementados: Toma de asistencia diaria en salitas y turnos bajo asignación directiva activa previa (CU-12), con cruzamiento automático en tiempo real hacia la cocina (`GET /comedor`), emisión de partes en `orden_comedor`, cálculo de raciones comunes y especiales, y alertas bromatológicas con dietas sustitutas cumpliendo la Ley N° 25.326. 174 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. Próximo slice: Componentes atómicos de Ficha Médica (CU-31 a CU-35).
 
+CU-31 a CU-35 y CU-37 implementados: Ficha médica infantil fraccionada en 3FN (datos clínicos basales, carnet digital de vacunas, alergias con dieta sustituta para cocina, apto físico y electrocardiograma con validación estricta de indicaciones ante patologías) y administración de pólizas de seguro institucional (convenio EBY). 186 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. **Esqueleto funcional del MVP completado al 100%**.
+
 ## Changes to reconcile into the next specification
 
 - Administrative CSV is an explicitly accepted extension, not a replacement for institutional PDF reports. Preserve access restrictions, permitted fields, limits and spreadsheet-import caveat.

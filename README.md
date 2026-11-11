@@ -3,6 +3,16 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## CU-31 a CU-35 Ficha médica infantil en 3FN y CU-37 Pólizas de seguro EBY
+
+- **Ficha médica fraccionada (`GET /infantes/medica?id=N`)**:
+  - `ficha_medica` (CU-31): Grupo sanguíneo, factor RH, peso, talla, derivaciones al CAPS Nº 23 o Escuela Especial Nº 45.
+  - `vacuna_infante` (CU-32): Carnet de vacunación digital (dosis y estado de aplicación).
+  - `alergia_infante` (CU-33): Alérgenos prohibidos, nivel de gravedad y dietas sustitutas, sincronizadas en tiempo real con el comedor escolar (CU-36).
+  - `apto_fisico` (CU-34): Certificados de aptitud física anuales con fechas de vigencia y profesionales firmantes.
+  - `estudio_cardiograma` (CU-35): Electrocardiograma obligatorio con resultado diagnóstico. Valida obligatoriedad de indicaciones médicas si el diagnóstico es `Patologico`.
+- **Pólizas de seguro institucional (`GET /seguros`, `POST /seguros/guardar`, CU-37)**: Administración de pólizas de seguro edilicio EBY, responsabilidad civil y accidentes personales requeridas por convenio con la Entidad Binacional Yacyretá.
+
 ## CU-30, CU-36 Infant attendance and kitchen allergy alerts
 
 - **Toma de asistencia diaria (`GET/POST /asistencia`)**: Accesible a la Auxiliar de Sala (`Personal Pedagogico`) asignada a la salita y turno en la fecha actual (CU-12) o a la Directora (`SuperAdmin`). Permite marcar `Presente`, `Ausente` o `Justificado` con insignias preventivas de alergia médica.
