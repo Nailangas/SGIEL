@@ -23,6 +23,8 @@ CU-10 implementado localmente: grilla recurrente de disponibilidad para Auxiliar
 
 CU-12 implementado: tablero directivo de asignación de salas y turnos (`GET /asignaciones`) y asignación directiva (`POST /asignaciones/asignar`). Validación de estado activo de la auxiliar, control estricto de colisión horaria (misma auxiliar en 2 salas el mismo turno/fecha), advertencia configurable de disponibilidad con posibilidad de forzado directivo excepcional (`forzar=1`), y resolución atómica de alertas de sala descubierta junto con auditoría. 130 checks HTTP, pruebas MySQL scratch y Apache PASS. Próximo slice: CU-13/14/15 Fichaje Kiosk (entrada/salida y resolución de jornada inconclusa).
 
+CU-13, CU-14 y CU-15 implementados: Terminal de fichaje rápido en `/fichaje` para captura alternada de entrada y salida mediante DNI y PIN hasheado con cómputo de horas, y módulo `/jornadas/inconclusas` para regularización directiva auditada de fichajes inconclusos con justificación obligatoria. 144 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. Próximo slice: CU-16 y CU-17 Liquidación semanal de honorarios y recibo de liquidación.
+
 ## Changes to reconcile into the next specification
 
 - Administrative CSV is an explicitly accepted extension, not a replacement for institutional PDF reports. Preserve access restrictions, permitted fields, limits and spreadsheet-import caveat.

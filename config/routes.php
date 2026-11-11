@@ -1,5 +1,8 @@
 <?php
 return [
+    '/fichaje' => ['GET' => ['kioskShow', []], 'POST' => ['kioskPunch', []]],
+    '/jornadas/inconclusas' => ['GET' => ['jornadasInconclusas', ['SuperAdmin']]],
+    '/jornadas/regularizar' => ['POST' => ['jornadasRegularize', ['SuperAdmin']]],
     '/login' => ['GET' => ['loginForm', []], 'POST' => ['login', []]],
     '/logout' => ['POST' => ['logout', ['SuperAdmin', 'Personal Pedagogico']]],
     '/' => ['GET' => ['dashboard', ['SuperAdmin', 'Personal Pedagogico']]],

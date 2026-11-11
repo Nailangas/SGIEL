@@ -3,6 +3,11 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## CU-13, CU-14, CU-15 Kiosk attendance and inconclusive shift resolution
+
+- **Terminal web rápida (`GET/POST /fichaje`)**: Pantalla táctil pública para registro de entrada y salida mediante DNI y PIN numérico bajo hash (`password_verify`). Valida voluntario activo. Alterna automáticamente Entrada (crea jornada 'Abierta') y Salida (cierra jornada calculando horas netas trabajadas).
+- **Módulo de regularización (`GET /jornadas/inconclusas`, `POST /jornadas/regularizar`)**: Exclusivo Directora (`SuperAdmin`). Permite auditar fichajes nocturnos sin salida, cargar hora real de egreso o anular con cómputo de 0 horas, con justificación obligatoria grabada en `log_auditoria`, desbloqueando la liquidación semanal (CU-16).
+
 ## CU-12 room and shift assignment
 
 Directora/SuperAdmin manages room and shift assignment board at `GET /asignaciones` and direct assignment at `POST /asignaciones/asignar`. Enforces:

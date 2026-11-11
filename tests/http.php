@@ -139,6 +139,68 @@ try {
     check(request('GET','/asignaciones')[0]===403, 'pedagogical user denied assignments board');
     check(request('POST','/asignaciones/asignar',$asigPost)[0]===403, 'pedagogical user denied assigning room');
 
+    // --- CU-13 / CU-14: Terminal de Fichaje Kiosk (Entrada y Salida) ---
+    check(request('GET','/fichaje')[0]===200, 'kiosk terminal accessible without login');
+
+    // Inactive volunteer or wrong PIN rejected
+    check(request('POST','/fichaje',['dni'=>'23456789','pin'=>'9876'])[0]===409, 'kiosk inactive volunteer rejected');
+    check(request('POST','/fichaje',['dni'=>'12345678','pin'=>'0000'])[0]===409, 'kiosk invalid PIN rejected');
+
+    // Valid ENTRADA: update volunteer 1's pin to a real hash
+    $fixture->exec("UPDATE personal_voluntario SET pin_fichaje='" . password_hash('9876', PASSWORD_DEFAULT) . "' WHERE id_voluntario=1");
+    $punchIn = request('POST','/fichaje',['dni'=>'12345678','pin'=>'9876']);
+    check($punchIn[0]===303, 'kiosk valid punch in redirects');
+    $todayDate = (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('Y-m-d');
+    $jornadaHoy = $fixture->query("SELECT estado_jornada, hora_entrada, hora_salida FROM jornada WHERE id_voluntario=1 AND fecha='$todayDate' ORDER BY id_jornada DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+    check($jornadaHoy && $jornadaHoy['estado_jornada']==='Abierta' && $jornadaHoy['hora_salida']===null, 'kiosk registers open jornada for today');
+
+    // Valid SALIDA (simulate forward clock so salida > entrada)
+    $fixture->exec("UPDATE jornada SET hora_entrada='08:00:00' WHERE id_voluntario=1 AND fecha='$todayDate' AND estado_jornada='Abierta'");
+    $punchOut = request('POST','/fichaje',['dni'=>'12345678','pin'=>'9876']);
+    check($punchOut[0]===303, 'kiosk valid punch out redirects');
+    $jornadaCerrada = $fixture->query("SELECT estado_jornada, hora_entrada, hora_salida, horas_trabajadas FROM jornada WHERE id_voluntario=1 AND fecha='$todayDate' ORDER BY id_jornada DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+    check($jornadaCerrada && $jornadaCerrada['estado_jornada']==='Cerrada' && $jornadaCerrada['hora_salida']!==null, 'kiosk closes jornada and computes hours');
+
+    // --- CU-15: Regularización de Jornadas Inconclusas ---
+    $csrf = token();
+    request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/jornadas/inconclusas')[0]===200, 'director accesses inconclusive jornadas list');
+
+    // Insert an inconclusive jornada for volunteer 1
+    $fixture->exec("INSERT INTO jornada(id_voluntario, fecha, hora_entrada, estado_jornada) VALUES(1, '2026-11-01', '08:00:00', 'Inconclusa')");
+    $idInconclusa = (int)$fixture->lastInsertId();
+
+    // Regularize: Anulación por error (without hora_salida)
+    $regAuditBefore = auditCount();
+    $regPost = [
+        'csrf' => token(),
+        'id_jornada' => (string)$idInconclusa,
+        'hora_salida' => '',
+        'justificacion' => 'Fichaje erróneo sin prestación efectiva de tareas',
+    ];
+    check(request('POST','/jornadas/regularizar',$regPost)[0]===303 && auditCount()===$regAuditBefore+1, 'inconclusive jornada regularized and audited');
+    $jornadaReg = $fixture->query("SELECT estado_jornada, horas_trabajadas, justificacion_directora FROM jornada WHERE id_jornada=$idInconclusa")->fetch(PDO::FETCH_ASSOC);
+    check($jornadaReg['estado_jornada']==='Regularizada' && (float)$jornadaReg['horas_trabajadas']===0.00, 'inconclusive marked regularized with 0 hours');
+
+    // Regularize with real exit time
+    $fixture->exec("INSERT INTO jornada(id_voluntario, fecha, hora_entrada, estado_jornada) VALUES(1, '2026-11-02', '08:00:00', 'Inconclusa')");
+    $idInconclusa2 = (int)$fixture->lastInsertId();
+    $regPost2 = [
+        'csrf' => token(),
+        'id_jornada' => (string)$idInconclusa2,
+        'hora_salida' => '12:00:00',
+        'justificacion' => 'Olvido de fichaje comprobado por cámaras',
+    ];
+    check(request('POST','/jornadas/regularizar',$regPost2)[0]===303, 'inconclusive regularized with real exit time');
+    $jornadaReg2 = $fixture->query("SELECT estado_jornada, horas_trabajadas, justificacion_directora FROM jornada WHERE id_jornada=$idInconclusa2")->fetch(PDO::FETCH_ASSOC);
+    check($jornadaReg2['estado_jornada']==='Regularizada' && (float)$jornadaReg2['horas_trabajadas']===4.00, 'inconclusive computes correct net hours');
+
+    // Pedagogical user denied inconclusive module
+    $csrf = token();
+    request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/jornadas/inconclusas')[0]===403, 'pedagogical user denied inconclusive module');
+    check(request('POST','/jornadas/regularizar',$regPost)[0]===403, 'pedagogical user denied regularizing');
+
     // Restore login
     $csrf = token();
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
@@ -253,7 +315,7 @@ try {
     $auxId=(int)$fixture->query('SELECT id_auxiliar FROM auxiliar_sala WHERE id_voluntario='.$registeredId)->fetchColumn();
     $fixture->exec("INSERT INTO asignacion_sala_turno(id_auxiliar,id_espacio,fecha_asignacion,turno,estado_cobertura,asignado_por_directora) VALUES($auxId,1,CURRENT_DATE,'Tarde','Activa',1)");
     $lastAsigId = (int)$fixture->lastInsertId();
-    $fixture->exec("INSERT INTO jornada VALUES(1,$registeredId,CURRENT_DATE,'Abierta',2)");
+    $fixture->exec("INSERT INTO jornada(id_voluntario,fecha,estado_jornada,horas_trabajadas) VALUES($registeredId,CURRENT_DATE,'Abierta',2)");
     [$bs,$bb]=request('GET','/personal/baja?id='.$registeredId);preg_match('/name="snapshot" value="([a-f0-9]+)"/',$bb,$snap);
     check($bs===200 && str_contains($bb,'Sala &lt;script&gt;') && str_contains($bb,'Tarde') && str_contains($bb,'pendientes de liquidación'), 'director previews logical deactivation warnings escaped');
     $baja=['id'=>(string)$registeredId,'csrf'=>token(),'snapshot'=>$snap[1],'motivo'=>'Fin de colaboración','confirmar'=>'1'];$ba=auditCount();
