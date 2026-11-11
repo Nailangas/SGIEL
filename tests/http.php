@@ -16,6 +16,9 @@ copyTree($root, $tmp);
 // Test-only shim: reuse installed packages without copying vendor or live configuration.
 mkdir($tmp . '/vendor');
 file_put_contents($tmp . '/vendor/autoload.php', '<?php require ' . var_export($root . '/vendor/autoload.php', true) . ';');
+require_once $root . '/models/CronAutomations.php';
+require_once $root . '/services/PdfService.php';
+require_once $root . '/models/AnnualReportAI.php';
 $fixture = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
 $fixture->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $fixture->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP)');
@@ -249,6 +252,7 @@ try {
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
 
     // --- CU-18 / CU-22: Padrón de Infantes y Lista de Espera FIFO ---
+    $fixture->exec("CREATE TABLE IF NOT EXISTS memoria_anual_ia(id_memoria INTEGER PRIMARY KEY, anio_ejercicio INTEGER UNIQUE, prompt_metricas_anonimas TEXT, borrador_generado_ollama TEXT, texto_final_editado TEXT, estado_documento TEXT DEFAULT 'Borrador Preliminar', declaracion_revision_humana INTEGER DEFAULT 0, aprobado_por_directora INTEGER, fecha_hora_aprobacion TEXT, ruta_memoria_pdf TEXT)");
     check(request('GET','/infantes')[0]===200, 'director accesses infants registry');
 
     // Create a tutor, an infant, and space with cupo_disponible = 0
@@ -432,6 +436,49 @@ try {
     request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
     check(request('GET','/seguros')[0]===403, 'pedagogical user denied insurance module');
     check(request('POST','/seguros/guardar',$polPost)[0]===403, 'pedagogical user denied saving insurance');
+
+    // Restore login
+    $csrf = token();
+    request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+
+    // --- Post-Esqueleto: Dompdf, Cronjobs y Memoria Anual IA ---
+    // 1. Cronjobs (CU-38 a CU-41)
+    $cron = new CronAutomations($fixture);
+    $cronRes = $cron->runAll();
+    check(is_array($cronRes) && isset($cronRes['inconclusas_marcadas']), 'cronjob automations executed successfully');
+
+    // 2. Memoria Anual con IA local (CU-42 y CU-43)
+    check(request('GET','/memoria-anual?anio=2026')[0]===200, 'director reaches annual report AI module');
+
+    // Generate draft
+    $repPost = [
+        'csrf' => token(),
+        'anio' => '2026',
+    ];
+    $auditBeforeRep = auditCount();
+    check(request('POST','/memoria-anual/generar',$repPost)[0]===303, 'annual report AI draft generated');
+    $draftRow = $fixture->query("SELECT estado_documento, borrador_generado_ollama FROM memoria_anual_ia WHERE anio_ejercicio=2026")->fetch(PDO::FETCH_ASSOC);
+    check($draftRow && $draftRow['estado_documento']==='Borrador Preliminar' && !empty($draftRow['borrador_generado_ollama']), 'draft saved with preliminary status');
+
+    // Approve official report (Human-in-the-loop CU-43)
+    $appPost = [
+        'csrf' => token(),
+        'anio' => '2026',
+        'texto_final' => 'Texto final revisado y corregido oficialmente por la Directora para la Memoria 2026.',
+    ];
+    check(request('POST','/memoria-anual/aprobar',$appPost)[0]===303 && auditCount()===$auditBeforeRep+1, 'annual report approved officially and audited');
+    $appRow = $fixture->query("SELECT estado_documento, declaracion_revision_humana FROM memoria_anual_ia WHERE anio_ejercicio=2026")->fetch(PDO::FETCH_ASSOC);
+    check($appRow && $appRow['estado_documento']==='Aprobado Oficial' && (int)$appRow['declaracion_revision_humana']===1, 'report sealed with official human-in-the-loop declaration');
+
+    // PDF binary generation (Dompdf check)
+    $pdfResult = request('GET','/memoria-anual/pdf?anio=2026');
+    check($pdfResult[0]===200 && str_starts_with($pdfResult[1], '%PDF-'), 'Dompdf generated native valid PDF binary starting with %PDF-');
+
+    // Pedagogical user denied annual report and cron
+    $csrf = token();
+    request('POST','/login',['username'=>'auxiliar','password'=>'Test-password-123','csrf'=>$csrf]);
+    check(request('GET','/memoria-anual')[0]===403, 'pedagogical user denied annual report');
+    check(request('POST','/memoria-anual/generar',$repPost)[0]===403, 'pedagogical user denied generating report');
 
     // Restore login
     $csrf = token();

@@ -72,7 +72,7 @@ try {
     if (file_put_contents($fixturePath . '/.htaccess', "Require local\n" . file_get_contents($root . '/.htaccess')) === false) {
         throw new RuntimeException('Setup: fixture access restriction failed; zero tests run.');
     }
-    foreach (['index.php', 'config', 'controllers', 'models', 'middleware', 'views', 'public'] as $name) {
+    foreach (['index.php', 'config', 'controllers', 'models', 'middleware', 'views', 'public', 'services'] as $name) {
         apacheCopy($root . '/' . $name, $fixturePath . '/' . $name);
     }
     mkdir($fixturePath . '/vendor', 0700);

@@ -3,6 +3,16 @@
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
+## Post-Esqueleto: Dompdf, Cronjobs nocturnos y Memoria Anual con IA (Ollama)
+
+- **Generador PDF descargable (`Dompdf`, CU-17 y CU-43)**: Servicio nativo `PdfService` que emite documentos PDF en formato A4 vertical con descarga directa (`application/pdf`).
+- **Cronjob nocturno automatizado (`bin/cron.php`, CU-38, CU-39, CU-40, CU-41)**:
+  - CU-40: Marca automáticamente a las 23:59 hs como `'Inconclusa'` toda jornada que haya quedado abierta sin fichaje de salida.
+  - CU-38: Emite alertas preventivas de `'Vencimiento Seguro EBY'` para pólizas y certificados a 7 días de vencer.
+  - CU-39: Emite alerta de `'Inasistencia Reiterada Infante'` para niños con ausencias acumuladas según el límite configurado en `parametro_sistema`.
+  - CU-41: Controla expiración de vacantes en lista de espera (72 horas) y dispara el efecto dominó FIFO hacia el siguiente aspirante.
+- **Memoria Anual con IA Local Ollama (`GET /memoria-anual`, CU-42 y CU-43)**: Recopila métricas estadísticas del año y genera el borrador mediante la API local de Ollama en `http://127.0.0.1:11434/api/generate` (con fallback de alta fidelidad si el servicio no está corriendo). Permite revisión y corrección manual a la Directora (*Human-in-the-loop*) y sella el documento en estado `'Aprobado Oficial'`, habilitando su descarga en PDF foliado.
+
 ## CU-31 a CU-35 Ficha médica infantil en 3FN y CU-37 Pólizas de seguro EBY
 
 - **Ficha médica fraccionada (`GET /infantes/medica?id=N`)**:

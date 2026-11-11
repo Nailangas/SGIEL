@@ -5,6 +5,7 @@
     "license": "proprietary",
     "require": {
         "php": "^8.2",
+        "dompdf/dompdf": "^3.0",
         "giggsey/libphonenumber-for-php-lite": "^9.0",
         "league/csv": "^9.28"
     },

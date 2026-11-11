@@ -11,7 +11,7 @@ Purpose: durable local continuity while Engram is unavailable. This is a priorit
 5. Child/guardian registration, room placement and attendance (CU-18 onward), then minimum health/allergy/dining restrictions.
 6. Minimum liquidation/receipt and insurance flows according to actual course acceptance criteria. Re-evaluate order after each working vertical slice; do not build empty endpoints as completed modules.
 
-CU-31 a 35 y CU-37 implementados: ficha médica fraccionada 3FN y pólizas EBY. **Esqueleto funcional del MVP completado al 100%**.
+Puntos 2, 3 y 4 entregados: Dompdf nativo, Cronjobs nocturnos automáticos y Memoria Anual con Ollama. **100% de los Casos de Uso del sistema implementados**.
 
 ## Deferred enhancements
 - Modo claro / modo oscuro dinámico (toggle UI / prefers-color-scheme): diferido a la etapa de pulido de diseño y accesibilidad post-esqueleto. Actualmente el sistema opera con CSS nativo optimizado en modo claro para máxima velocidad y ahorro de recursos.

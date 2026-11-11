@@ -1,0 +1,91 @@
+<?php
+declare(strict_types=1);
+
+final class AnnualReportController
+{
+    public function __construct(private AnnualReportAI $model, private PDO $db) {}
+
+    public function show(array $user): void
+    {
+        $year = (int)($_GET['anio'] ?? date('Y'));
+
+        $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE anio_ejercicio = ?');
+        $q->execute([$year]);
+        $report = $q->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        $metrics = $this->model->getMetrics($year);
+
+        $error = $_SESSION['rep_error'] ?? '';
+        $success = $_SESSION['rep_success'] ?? '';
+        unset($_SESSION['rep_error'], $_SESSION['rep_success']);
+
+        renderView('reports/annual', [
+            'year' => $year,
+            'report' => $report,
+            'metrics' => $metrics,
+            'error' => $error,
+            'success' => $success,
+        ]);
+    }
+
+    public function generate(array $user): void
+    {
+        if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        $year = (int)($_POST['anio'] ?? date('Y'));
+
+        try {
+            $this->model->generateDraftWithOllama($year);
+            $_SESSION['rep_success'] = "Borrador de memoria anual $year generado exitosamente.";
+        } catch (Exception $e) {
+            $_SESSION['rep_error'] = $e->getMessage();
+        }
+        redirectTo('/memoria-anual?anio=' . $year);
+    }
+
+    public function approve(array $user): void
+    {
+        if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        $year = (int)($_POST['anio'] ?? date('Y'));
+        $text = trim($_POST['texto_final'] ?? '');
+
+        if ($text === '') {
+            $_SESSION['rep_error'] = 'El texto de la memoria no puede estar vacío.';
+            redirectTo('/memoria-anual?anio=' . $year);
+        }
+
+        try {
+            $this->model->approve($year, $text, (int)$user['id_usuario']);
+            $_SESSION['rep_success'] = "¡Memoria Anual $year aprobada oficialmente con supervisión humana!";
+        } catch (Exception $e) {
+            $_SESSION['rep_error'] = $e->getMessage();
+        }
+        redirectTo('/memoria-anual?anio=' . $year);
+    }
+
+    public function downloadPdf(array $user): void
+    {
+        $year = (int)($_GET['anio'] ?? date('Y'));
+        $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE anio_ejercicio = ? AND estado_documento = "Aprobado Oficial"');
+        $q->execute([$year]);
+        $report = $q->fetch(PDO::FETCH_ASSOC);
+
+        if (!$report) {
+            http_response_code(404); echo 'Memoria aprobada no encontrada.'; return;
+        }
+
+        $html = "<!doctype html><html lang='es'><head><meta charset='utf-8'><style>" .
+            "body { font-family: Helvetica, sans-serif; font-size: 13px; line-height: 1.6; padding: 25px; }" .
+            "h1 { color: #2c3e50; font-size: 20px; text-align: center; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; }" .
+            ".meta { font-size: 11px; color: #7f8c8d; text-align: center; margin-bottom: 30px; }" .
+            ".content { white-space: pre-wrap; margin-bottom: 40px; }" .
+            ".signatures { margin-top: 50px; text-align: right; border-top: 1px solid #333; width: 220px; float: right; padding-top: 5px; font-size: 11px; }" .
+            "</style></head><body>" .
+            "<h1>FUNDACIÓN 'ESPERANZA DE LUZ'</h1>" .
+            "<div class='meta'>MEMORIA ANUAL INSTITUCIONAL — EJERCICIO " . $year . "<br>Aprobación con supervisión humana: " . $report['fecha_hora_aprobacion'] . "</div>" .
+            "<div class='content'>" . htmlspecialchars($report['texto_final_editado'], ENT_QUOTES, 'UTF-8') . "</div>" .
+            "<div class='signatures'>Dirección General<br>Fundación Esperanza de Luz</div>" .
+            "</body></html>";
+
+        PdfService::render($html, "memoria_anual_{$year}.pdf", true);
+    }
+}

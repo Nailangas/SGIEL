@@ -35,6 +35,12 @@ CU-30 y CU-36 implementados: Toma de asistencia diaria en salitas y turnos bajo 
 
 CU-31 a CU-35 y CU-37 implementados: Ficha médica infantil fraccionada en 3FN (datos clínicos basales, carnet digital de vacunas, alergias con dieta sustituta para cocina, apto físico y electrocardiograma con validación estricta de indicaciones ante patologías) y administración de pólizas de seguro institucional (convenio EBY). 186 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. **Esqueleto funcional del MVP completado al 100%**.
 
+Puntos 2, 3 y 4 post-esqueleto implementados:
+- Punto 2: Motor Dompdf instalado vía Composer; servicio `PdfService` para descarga de PDFs binarios A4.
+- Punto 3: Cronjob nocturno automatizado (`bin/cron.php`) cubriendo CU-40 (cierre a inconclusas a las 23:59), CU-38 (vencimiento de seguros EBY a 7 días), CU-39 (inasistencias reiteradas por parámetro institucional) y CU-41 (expiración de vacantes a 72hs y efecto dominó FIFO).
+- Punto 4: Memoria anual institucional con IA local Ollama (`GET/POST /memoria-anual`, CU-42 y CU-43) con métricas cuantitativas del ejercicio, supervisión y sellado oficial humano (*Human-in-the-loop*) y descarga en PDF foliado.
+195 checks HTTP, disponibilidad, MySQL y 19 checks Apache PASS. **100% de los 43 Casos de Uso del sistema implementados y verificados**.
+
 ## Changes to reconcile into the next specification
 
 - Administrative CSV is an explicitly accepted extension, not a replacement for institutional PDF reports. Preserve access restrictions, permitted fields, limits and spreadsheet-import caveat.

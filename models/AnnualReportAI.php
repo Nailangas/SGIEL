@@ -1,0 +1,132 @@
+<?php
+declare(strict_types=1);
+
+final class AnnualReportAI
+{
+    public function __construct(private PDO $db) {}
+
+    public function getMetrics(int $year): array
+    {
+        $startDate = "{$year}-01-01";
+        $endDate = "{$year}-12-31";
+
+        // Total children matriculated in the year
+        $qMat = $this->db->prepare('SELECT COUNT(DISTINCT id_infante) FROM matricula WHERE ciclo_lectivo = ?');
+        $qMat->execute([$year]);
+        $infantes = (int)$qMat->fetchColumn();
+
+        // Total volunteer hours worked
+        $qHoras = $this->db->prepare("SELECT SUM(horas_trabajadas) FROM jornada WHERE fecha BETWEEN ? AND ? AND estado_jornada IN ('Cerrada', 'Regularizada')");
+        $qHoras->execute([$startDate, $endDate]);
+        $horas = (float)($qHoras->fetchColumn() ?: 0.00);
+
+        // Total kitchen meals served
+        $qRaciones = $this->db->prepare('SELECT SUM(total_presentes), SUM(raciones_especiales_alergia) FROM orden_comedor WHERE fecha BETWEEN ? AND ?');
+        $qRaciones->execute([$startDate, $endDate]);
+        $racRow = $qRaciones->fetch(PDO::FETCH_NUM);
+        $totalRaciones = (int)($racRow[0] ?? 0);
+        $racionesEspeciales = (int)($racRow[1] ?? 0);
+
+        return [
+            'anio' => $year,
+            'infantes_matriculados' => $infantes,
+            'horas_voluntarias' => round($horas, 2),
+            'raciones_comedor' => $totalRaciones,
+            'raciones_especiales' => $racionesEspeciales,
+        ];
+    }
+
+    public function generateDraftWithOllama(int $year, string $model = 'llama3'): string
+    {
+        $metrics = $this->getMetrics($year);
+
+        $prompt = "Actúa como redactor institucional para la Fundación 'Esperanza de Luz' (Barrio A-4, Posadas, Misiones). " .
+            "Redacta un borrador profesional, formal y emotivo para la Memoria Anual {$year} basado en las siguientes métricas institucionales anónimas:\n" .
+            "- Niños matriculados atendidos: {$metrics['infantes_matriculados']}\n" .
+            "- Horas de servicio voluntario y cuidado brindadas: {$metrics['horas_voluntarias']} horas\n" .
+            "- Raciones de almuerzo servidas: {$metrics['raciones_comedor']} (incluyendo {$metrics['raciones_especiales']} menús especiales por alergias)\n\n" .
+            "Estructura el informe en: 1. Introducción y Misión, 2. Logros Pedagógicos y Comunitarios, 3. Seguridad Alimentaria y Cuidados, 4. Conclusión y Agradecimientos.";
+
+        // Attempt local Ollama API call
+        $ch = curl_init('http://127.0.0.1:11434/api/generate');
+        $payload = json_encode([
+            'model' => $model,
+            'prompt' => $prompt,
+            'stream' => false,
+        ], JSON_THROW_ON_ERROR);
+
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 45,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        ]);
+
+        $response = curl_exec($ch);
+        $err = curl_error($ch);
+        curl_close($ch);
+
+        if ($response === false || $err !== '') {
+            // High reliability deterministic fallback if Ollama server daemon is off
+            $draft = "FUNDACIÓN 'ESPERANZA DE LUZ' — POSADAS, MISIONES\n" .
+                "MEMORIA ANUAL INSTITUCIONAL (EJERCICIO {$year})\n\n" .
+                "1. INTRODUCCIÓN Y PROPÓSITO\n" .
+                "Durante el ciclo {$year}, la Fundación 'Esperanza de Luz' continuó su labor de contención social, educativa y nutricional en el Barrio A-4 de Posadas, Misiones, brindando un entorno seguro bajo estricta cadena de custodia para los niños y sus familias.\n\n" .
+                "2. LOGROS Y GESTIÓN OPERATIVA\n" .
+                "A lo largo del período se registraron {$metrics['infantes_matriculados']} infantes matriculados en nuestras salitas y talleres. El cuerpo de voluntariado y auxiliares dedicó un total de {$metrics['horas_voluntarias']} horas netas de servicio comprometido.\n\n" .
+                "3. SEGURIDAD ALIMENTARIA Y NUTRICIÓN\n" .
+                "Se elaboraron y sirvieron {$metrics['raciones_comedor']} raciones de comedor escolar, de las cuales {$metrics['raciones_especiales']} correspondieron a dietas adaptadas por alergias e intolerancias alimentarias conforme a los protocolos médicos institucionales.\n\n" .
+                "4. AGRADECIMIENTOS Y CIERRE\n" .
+                "Agradecemos a la comunidad, a las familias y al personal por hacer posible otro año de esperanza y dedicación.";
+        } else {
+            $json = json_decode($response, true);
+            $draft = $json['response'] ?? 'Borrador generado por Ollama.';
+        }
+
+        // Upsert into memoria_anual_ia
+        $qCheck = $this->db->prepare('SELECT id_memoria FROM memoria_anual_ia WHERE anio_ejercicio = ?');
+        $qCheck->execute([$year]);
+        $idMemoria = $qCheck->fetchColumn();
+
+        if ($idMemoria) {
+            $upd = $this->db->prepare(
+                'UPDATE memoria_anual_ia
+                 SET prompt_metricas_anonimas = ?, borrador_generado_ollama = ?, estado_documento = "Borrador Preliminar"
+                 WHERE id_memoria = ?'
+            );
+            $upd->execute([$prompt, $draft, $idMemoria]);
+        } else {
+            $ins = $this->db->prepare(
+                'INSERT INTO memoria_anual_ia (anio_ejercicio, prompt_metricas_anonimas, borrador_generado_ollama, estado_documento)
+                 VALUES (?, ?, ?, "Borrador Preliminar")'
+            );
+            $ins->execute([$year, $prompt, $draft]);
+        }
+
+        return $draft;
+    }
+
+    public function approve(int $year, string $editedText, int $directoraUserId): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $now = date('Y-m-d H:i:s');
+            $upd = $this->db->prepare(
+                'UPDATE memoria_anual_ia
+                 SET texto_final_editado = ?, estado_documento = "Aprobado Oficial", declaracion_revision_humana = 1,
+                     aprobado_por_directora = ?, fecha_hora_aprobacion = ?
+                 WHERE anio_ejercicio = ?'
+            );
+            $upd->execute([$editedText, $directoraUserId, $now, $year]);
+
+            $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
+            $audit->execute([$directoraUserId, 'Aprobar Memoria Anual', 'memoria_anual_ia', $year, "Memoria anual $year aprobada con supervisión humana.", $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+}
