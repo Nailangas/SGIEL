@@ -47,6 +47,12 @@ final class AnnualReportController
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         $year = (int)($_POST['anio'] ?? date('Y'));
         $text = trim($_POST['texto_final'] ?? '');
+        $humanReviewDeclared = ($_POST['declaracion_revision_humana'] ?? null) === '1';
+
+        if (!$humanReviewDeclared) {
+            $_SESSION['rep_error'] = 'Debés confirmar la declaración jurada de validación humana antes de aprobar la memoria.';
+            redirectTo('/memoria-anual?anio=' . $year);
+        }
 
         if ($text === '') {
             $_SESSION['rep_error'] = 'El texto de la memoria no puede estar vacío.';
@@ -54,7 +60,7 @@ final class AnnualReportController
         }
 
         try {
-            $this->model->approve($year, $text, (int)$user['id_usuario']);
+            $this->model->approve($year, $text, (int)$user['id_usuario'], $humanReviewDeclared);
             $_SESSION['rep_success'] = "¡Memoria Anual $year aprobada oficialmente con supervisión humana!";
         } catch (Exception $e) {
             $_SESSION['rep_error'] = $e->getMessage();

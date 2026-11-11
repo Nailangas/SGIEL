@@ -87,6 +87,10 @@
                 <label>Texto de la Memoria (Edición y Corrección Manual de la Directora):
                     <textarea name="texto_final" class="report-textarea"><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></textarea>
                 </label>
+                <label style="display: block; margin-top: 12px;">
+                    <input type="checkbox" name="declaracion_revision_humana" value="1" required>
+                    Declaro bajo juramento que revisé y validé humanamente el contenido de esta memoria antes de aprobar su exportación definitiva a PDF.
+                </label>
                 <button type="submit" style="padding: 12px 20px; background: #27ae60; color: white; margin-top: 10px; font-weight: bold;">
                     Aprobar Oficialmente y Sellar Memoria Anual
                 </button>

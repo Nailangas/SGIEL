@@ -11,7 +11,7 @@ Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_r
   - CU-38: Emite alertas preventivas de `'Vencimiento Seguro EBY'` para pólizas y certificados a 7 días de vencer.
   - CU-39: Emite alerta de `'Inasistencia Reiterada Infante'` para niños con ausencias acumuladas según el límite configurado en `parametro_sistema`.
   - CU-41: Controla expiración de vacantes en lista de espera (72 horas) y dispara el efecto dominó FIFO hacia el siguiente aspirante.
-- **Memoria Anual con IA Local Ollama (`GET /memoria-anual`, CU-42 y CU-43)**: Recopila métricas estadísticas del año y genera el borrador mediante la API local de Ollama en `http://127.0.0.1:11434/api/generate` (con fallback de alta fidelidad si el servicio no está corriendo). Permite revisión y corrección manual a la Directora (*Human-in-the-loop*) y sella el documento en estado `'Aprobado Oficial'`, habilitando su descarga en PDF foliado.
+- **Memoria Anual con IA Local Ollama (`GET /memoria-anual`, CU-42 y CU-43)**: Recopila métricas estadísticas del año y genera el borrador mediante la API local de Ollama en `http://127.0.0.1:11434/api/generate` (con fallback de alta fidelidad si el servicio no está corriendo). La Directora revisa y corrige manualmente el borrador y debe marcar la declaración jurada de validación humana; solo esa afirmación explícita sella el documento en estado `'Aprobado Oficial'` y habilita su descarga en PDF foliado.
 
 ## CU-31 a CU-35 Ficha médica infantil en 3FN y CU-37 Pólizas de seguro EBY
 

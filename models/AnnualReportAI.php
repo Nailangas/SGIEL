@@ -107,8 +107,12 @@ final class AnnualReportAI
         return $draft;
     }
 
-    public function approve(int $year, string $editedText, int $directoraUserId): void
+    public function approve(int $year, string $editedText, int $directoraUserId, bool $humanReviewDeclared): void
     {
+        if (!$humanReviewDeclared) {
+            throw new InvalidArgumentException('Debés confirmar la declaración jurada de validación humana antes de aprobar la memoria.');
+        }
+
         $this->db->beginTransaction();
         try {
             $now = date('Y-m-d H:i:s');

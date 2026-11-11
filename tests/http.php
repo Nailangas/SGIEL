@@ -460,19 +460,30 @@ try {
     $draftRow = $fixture->query("SELECT estado_documento, borrador_generado_ollama FROM memoria_anual_ia WHERE anio_ejercicio=2026")->fetch(PDO::FETCH_ASSOC);
     check($draftRow && $draftRow['estado_documento']==='Borrador Preliminar' && !empty($draftRow['borrador_generado_ollama']), 'draft saved with preliminary status');
 
-    // Approve official report (Human-in-the-loop CU-43)
+    // RN-09 / CU-43: approval requires an explicit, affirmative human-validation declaration.
     $appPost = [
         'csrf' => token(),
         'anio' => '2026',
         'texto_final' => 'Texto final revisado y corregido oficialmente por la Directora para la Memoria 2026.',
     ];
-    check(request('POST','/memoria-anual/aprobar',$appPost)[0]===303 && auditCount()===$auditBeforeRep+1, 'annual report approved officially and audited');
-    $appRow = $fixture->query("SELECT estado_documento, declaracion_revision_humana FROM memoria_anual_ia WHERE anio_ejercicio=2026")->fetch(PDO::FETCH_ASSOC);
-    check($appRow && $appRow['estado_documento']==='Aprobado Oficial' && (int)$appRow['declaracion_revision_humana']===1, 'report sealed with official human-in-the-loop declaration');
+    [$reviewFormStatus, $reviewFormBody] = request('GET', '/memoria-anual?anio=2026');
+    check($reviewFormStatus===200 && str_contains($reviewFormBody, 'name="declaracion_revision_humana" value="1" required') && str_contains($reviewFormBody, 'Declaro bajo juramento que revisé y validé humanamente el contenido de esta memoria'), 'approval form presents a required, labeled human-validation declaration');
+    $approvalAuditBefore = request('GET', '/auditoria?accion=Aprobar%20Memoria%20Anual')[1];
+    foreach ([[], ['declaracion_revision_humana' => '0'], ['declaracion_revision_humana' => 'si']] as $declaration) {
+        $rejected = $appPost + $declaration;
+        check(request('POST','/memoria-anual/aprobar',$rejected)[0]===303, 'annual report rejects missing, false, or malformed human declaration');
+        [$reportStatus, $reportBody] = request('GET','/memoria-anual?anio=2026');
+        check($reportStatus===200 && str_contains($reportBody, 'Debés confirmar la declaración jurada de validación humana antes de aprobar la memoria.') && str_contains($reportBody, 'Borrador Preliminar'), 'rejected declaration leaves report as draft through the public workflow');
+        check(request('GET','/memoria-anual/pdf?anio=2026')[0]===404, 'rejected declaration keeps official PDF unavailable');
+        check(request('GET', '/auditoria?accion=Aprobar%20Memoria%20Anual')[1] === $approvalAuditBefore, 'rejected declaration creates no approval audit event through the public workflow');
+    }
+    $appPost['declaracion_revision_humana'] = '1';
+    check(request('POST','/memoria-anual/aprobar',$appPost)[0]===303 && auditCount()===$auditBeforeRep+1, 'affirmative human declaration approves and audits annual report');
+    check(str_contains(request('GET', '/auditoria?accion=Aprobar%20Memoria%20Anual')[1], 'Memoria anual 2026 aprobada con supervisión humana.'), 'affirmative declaration publishes the approval audit event');
 
     // PDF binary generation (Dompdf check)
     $pdfResult = request('GET','/memoria-anual/pdf?anio=2026');
-    check($pdfResult[0]===200 && str_starts_with($pdfResult[1], '%PDF-'), 'Dompdf generated native valid PDF binary starting with %PDF-');
+    check($pdfResult[0]===200 && str_starts_with($pdfResult[1], '%PDF-'), 'affirmative declaration enables native PDF binary starting with %PDF-');
 
     // Pedagogical user denied annual report and cron
     $csrf = token();
