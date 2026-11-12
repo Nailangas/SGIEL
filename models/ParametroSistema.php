@@ -3,13 +3,14 @@ declare(strict_types=1);
 
 final class ParametroSistema
 {
-    public const FIELDS = ['vacante_horas', 'disponibilidad_horas', 'manana_inicio', 'manana_fin', 'tarde_inicio', 'tarde_fin', 'faltas_limite', 'tarifa_hora'];
+    public const FIELDS = ['vacante_horas', 'disponibilidad_horas', 'manana_inicio', 'manana_fin', 'tarde_inicio', 'tarde_fin', 'faltas_limite', 'tarifa_hora', 'comedor_corte_turno_hora'];
     public function __construct(private PDO $db) {}
 
     public function current(): array
     {
         $row = $this->db->query('SELECT * FROM parametro_sistema WHERE id=1')->fetch(PDO::FETCH_ASSOC);
         if (!$row) throw new RuntimeException('System settings missing.');
+        $row['comedor_corte_turno_hora'] ??= '13:00';
         if ($row['tarifa_hora'] !== null) $row['tarifa_hora'] = number_format((float) $row['tarifa_hora'], 2, '.', '');
         return $row;
     }
@@ -18,6 +19,7 @@ final class ParametroSistema
     {
         $values = [];
         foreach (self::FIELDS as $key) {
+            if ($key === 'comedor_corte_turno_hora' && !array_key_exists($key, $input)) continue;
             $value = $input[$key] ?? null;
             if (!is_string($value) || strlen($value) > 20) throw new InvalidArgumentException();
             $values[$key] = trim($value) === '' ? null : trim($value);
@@ -27,6 +29,7 @@ final class ParametroSistema
             if (!preg_match('/^[1-9][0-9]{0,3}$/D', $values[$key] ?? '')) throw new InvalidArgumentException();
             $values[$key] = (int) $values[$key];
         }
+        if (array_key_exists('comedor_corte_turno_hora', $values) && !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $values['comedor_corte_turno_hora'] ?? '')) throw new InvalidArgumentException();
         if ($values['tarifa_hora'] !== null) {
             if (!preg_match('/^(?:0|[1-9][0-9]{0,7})(?:\.[0-9]{1,2})?$/D', $values['tarifa_hora']) || (float) $values['tarifa_hora'] <= 0) throw new InvalidArgumentException();
             $values['tarifa_hora'] = number_format((float) $values['tarifa_hora'], 2, '.', '');
@@ -46,6 +49,9 @@ final class ParametroSistema
         try {
             $old = $this->current();
             if ((int) $old['version'] !== $version) { $this->db->rollBack(); return false; }
+            $this->db->query('SELECT comedor_corte_turno_hora FROM parametro_sistema WHERE id=1');
+            $values['comedor_corte_turno_hora'] ??= $old['comedor_corte_turno_hora'];
+            if (!is_string($values['comedor_corte_turno_hora']) || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $values['comedor_corte_turno_hora'])) throw new InvalidArgumentException();
             $changed = false;
             foreach ($values as $key => $value) {
                 $before = $old[$key] === null ? null : (string) $old[$key];

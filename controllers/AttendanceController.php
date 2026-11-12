@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class AttendanceController
 {
-    public function __construct(private InfantAttendance $model, private PDO $db) {}
+    public function __construct(private InfantAttendance $model, private PDO $db, private ?Closure $clock = null) {}
 
     public function form(array $user): void
     {
@@ -60,8 +60,13 @@ final class AttendanceController
 
     public function kitchen(array $user): void
     {
-        $date = $_GET['fecha'] ?? date('Y-m-d');
-        $shift = $_GET['turno'] ?? (date('H') < 13 ? 'Manana' : 'Tarde');
+        $now = $this->clock ? ($this->clock)() : new DateTimeImmutable();
+        $date = $_GET['fecha'] ?? $now->format('Y-m-d');
+        $shift = $_GET['turno'] ?? null;
+        if ($shift === null) {
+            $cutoff = (new ParametroSistema($this->db))->current()['comedor_corte_turno_hora'];
+            $shift = $now->format('H:i') < $cutoff ? 'Manana' : 'Tarde';
+        }
 
         if (!is_string($date) || !in_array($shift, ['Manana', 'Tarde'], true)) {
             http_response_code(400); echo 'Parámetros inválidos.'; return;
