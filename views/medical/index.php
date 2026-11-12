@@ -135,9 +135,55 @@
             </form>
         </div>
 
+        <!-- CU-34: Apto Físico Anual -->
+        <div class="med-section">
+            <h3>4. Certificados de Apto Físico (CU-34)</h3>
+            <?php if (!empty($r['aptos'])): ?>
+                <ul>
+                    <?php foreach ($r['aptos'] as $ap): ?>
+                        <li>
+                            <strong>Profesional:</strong> <?= escape($ap['profesional_firmante']) ?> (MP <?= escape($ap['matricula_profesional']) ?>) |
+                            <strong>Emisión:</strong> <?= escape($ap['fecha_emision']) ?> |
+                            <strong>Vencimiento:</strong> <?= escape($ap['fecha_vencimiento']) ?>
+                            <?php if (!empty($ap['observaciones'])): ?>
+                                <br><em>Observaciones:</em> <?= escape($ap['observaciones']) ?>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else: ?>
+                <p><em>Sin certificados de apto físico registrados.</em></p>
+            <?php endif; ?>
+
+            <?php if (!empty($canAddApto)): ?>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
+                    <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
+                    <input type="hidden" name="component_type" value="apto">
+                    <label>Profesional Firmante:
+                        <input type="text" name="profesional_firmante" maxlength="100" placeholder="Ej: Dra. Juana Manso" required>
+                    </label>
+                    <label>Matrícula Profesional:
+                        <input type="text" name="matricula_profesional" maxlength="40" placeholder="Ej: MP-7788" required>
+                    </label>
+                    <label>Fecha de Emisión:
+                        <input type="date" name="fecha_emision" required>
+                    </label>
+                    <label>Fecha de Vencimiento:
+                        <input type="date" name="fecha_vencimiento" required>
+                    </label>
+                    <label>Observaciones Clínicas:
+                        <input type="text" name="observaciones" maxlength="255" placeholder="Observaciones opcionales">
+                    </label>
+                    <button type="submit">+ Registrar Apto Físico</button>
+                </form>
+            <?php endif; ?>
+        </div>
+
         <!-- CU-35: Estudio de Cardiograma -->
         <div class="med-section">
-            <h3>4. Estudio de Cardiograma (ECG Obligatorio — CU-35)</h3>
+            <h3>5. Estudio de Cardiograma (ECG Obligatorio — CU-35)</h3>
             <?php if (!empty($r['cardio'])): ?>
                 <?php foreach ($r['cardio'] as $c): ?>
                     <p>

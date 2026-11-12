@@ -21,11 +21,14 @@ final class MedicalController
         $success = $_SESSION['med_success'] ?? '';
         unset($_SESSION['med_error'], $_SESSION['med_success']);
 
+        $canAddApto = $this->model->canRegisterApto((int)($user['id_usuario'] ?? 0));
+
         renderView('medical/index', [
             'r' => $record,
             'userRole' => $user['role'],
             'error' => $error,
             'success' => $success,
+            'canAddApto' => $canAddApto,
         ]);
     }
 
@@ -53,6 +56,19 @@ final class MedicalController
 
         if (!$idFicha || !$idInfante) { http_response_code(400); echo 'Ficha no inicializada.'; return; }
 
+        if (!is_scalar($_POST['component_type'] ?? '')) {
+            http_response_code(400);
+            echo 'Datos de apto físico inválidos.';
+            return;
+        }
+
+        $type = (string)($_POST['component_type'] ?? '');
+
+        if ($type === 'apto') {
+            $this->handleAddApto($idInfante, $idFicha, $user);
+            return;
+        }
+
         try {
             if ($type === 'vacuna') {
                 $this->model->addVaccine($idFicha, $_POST['nombre_vacuna'] ?? '', $_POST['dosis'] ?? '', $_POST['estado_vacunacion'] ?? 'Aplicada', $_POST['fecha_aplicacion'] ?? null, (int)$user['id_usuario']);
@@ -71,5 +87,34 @@ final class MedicalController
         }
 
         redirectTo('/infantes/medica?id=' . $idInfante);
+    }
+
+    private function handleAddApto(int $idInfante, int $idFicha, array $user): void
+    {
+        foreach (['profesional_firmante', 'matricula_profesional', 'fecha_emision', 'fecha_vencimiento', 'observaciones'] as $f) {
+            if (isset($_POST[$f]) && is_array($_POST[$f])) {
+                http_response_code(400);
+                echo 'Datos de apto físico inválidos.';
+                return;
+            }
+        }
+
+        try {
+            $this->model->addApto($idInfante, $idFicha, $_POST, (int)($user['id_usuario'] ?? 0));
+            $_SESSION['med_success'] = 'Certificado de apto físico registrado correctamente.';
+            redirectTo('/infantes/medica?id=' . $idInfante);
+        } catch (DomainException $e) {
+            http_response_code(403);
+            echo escape($e->getMessage());
+        } catch (InvalidArgumentException $e) {
+            http_response_code(409);
+            echo escape($e->getMessage());
+        } catch (PDOException) {
+            http_response_code(500);
+            echo 'Error interno al registrar el apto físico.';
+        } catch (Throwable) {
+            http_response_code(500);
+            echo 'Error inesperado.';
+        }
     }
 }

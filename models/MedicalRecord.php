@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/DirectorPolicy.php';
+
 final class MedicalRecord
 {
     public function __construct(private PDO $db) {}
@@ -136,5 +138,85 @@ final class MedicalRecord
              VALUES (?, ?, ?, ?, ?, ?)'
         );
         $ins->execute([$idFicha, $fecha, $cardiologo, $matricula, $resultado, $indicaciones ?: null]);
+    }
+
+    public function canRegisterApto(int $actor): bool
+    {
+        if ($actor <= 0) return false;
+        try {
+            return (new DirectorPolicy($this->db))->isDirector($actor);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    public function addApto(int $idInfante, int $idFicha, array $data, int $actor): int
+    {
+        if ($idInfante <= 0 || $idFicha <= 0 || $actor <= 0) {
+            throw new InvalidArgumentException('Identificadores inválidos.');
+        }
+        foreach (['profesional_firmante', 'matricula_profesional', 'fecha_emision', 'fecha_vencimiento', 'observaciones'] as $f) {
+            if (isset($data[$f]) && !is_scalar($data[$f])) {
+                throw new InvalidArgumentException("El campo $f no puede ser un array.");
+            }
+        }
+
+        $prof = trim((string)($data['profesional_firmante'] ?? ''));
+        $mat = trim((string)($data['matricula_profesional'] ?? ''));
+        $em = trim((string)($data['fecha_emision'] ?? ''));
+        $venc = trim((string)($data['fecha_vencimiento'] ?? ''));
+        $obs = isset($data['observaciones']) && trim((string)$data['observaciones']) !== '' ? trim((string)$data['observaciones']) : null;
+
+        if ($prof === '' || $mat === '' || $em === '' || $venc === '') {
+            throw new InvalidArgumentException('Profesional firmante, matrícula, fecha de emisión y fecha de vencimiento son obligatorios.');
+        }
+        if (mb_strlen($prof, 'UTF-8') > 100 || mb_strlen($mat, 'UTF-8') > 40 || ($obs !== null && mb_strlen($obs, 'UTF-8') > 255)) {
+            throw new InvalidArgumentException('Límites de caracteres excedidos en profesional, matrícula u observaciones.');
+        }
+        if (str_contains($em, "\0") || str_contains($venc, "\0")) {
+            throw new InvalidArgumentException('Formato de fecha inválido.');
+        }
+
+        $dEm = DateTimeImmutable::createFromFormat('!Y-m-d', $em);
+        $dVe = DateTimeImmutable::createFromFormat('!Y-m-d', $venc);
+        if (!$dEm || $dEm->format('Y-m-d') !== $em || !$dVe || $dVe->format('Y-m-d') !== $venc) {
+            throw new InvalidArgumentException('Fecha de emisión o vencimiento inválida.');
+        }
+        $yE = (int)$dEm->format('Y'); $yV = (int)$dVe->format('Y');
+        if ($yE < 1000 || $yE > 9999 || $yV < 1000 || $yV > 9999) {
+            throw new InvalidArgumentException('El año de emisión y vencimiento debe estar entre 1000 y 9999.');
+        }
+        if ($dEm > $dVe) {
+            throw new InvalidArgumentException('La fecha de emisión no puede ser posterior a la fecha de vencimiento.');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $qAct = $this->db->prepare("SELECT id_voluntario FROM personal_voluntario WHERE id_usuario = ? AND funcion_operativa = 'Directora' AND activo = 1" . $lock);
+            $qAct->execute([$actor]);
+            if (!$qAct->fetchColumn()) {
+                throw new DomainException('Acceso denegado: solo la Directora activa puede registrar aptos físicos.');
+            }
+
+            $qFicha = $this->db->prepare("SELECT id_ficha FROM ficha_medica WHERE id_ficha = ? AND id_infante = ?" . $lock);
+            $qFicha->execute([$idFicha, $idInfante]);
+            if (!$qFicha->fetchColumn()) {
+                throw new InvalidArgumentException('La ficha médica no corresponde al infante especificado.');
+            }
+
+            $ins = $this->db->prepare('INSERT INTO apto_fisico (id_ficha, profesional_firmante, matricula_profesional, fecha_emision, fecha_vencimiento, observaciones) VALUES (?, ?, ?, ?, ?, ?)');
+            $ins->execute([$idFicha, $prof, $mat, $em, $venc, $obs]);
+            $idApto = (int)$this->db->lastInsertId();
+
+            $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
+            $audit->execute([$actor, 'Registrar Apto Fisico', 'apto_fisico', $idApto, "Emision $em, Vencimiento $venc, Profesional $prof (MP $mat)", $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
+
+            $this->db->commit();
+            return $idApto;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
     }
 }
