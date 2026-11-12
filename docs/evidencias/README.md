@@ -8,6 +8,7 @@ Esta carpeta orienta la lectura de evidencias disponibles, no certifica que los 
 2. [Resultados históricos](resultados/historico.md): resúmenes atribuidos al registro, incluidos fallos y omisiones.
 3. [Reproducción](reproduccion.md): inspección Git y condiciones para una ejecución futura autorizada.
 4. [Plantilla de resultado](plantilla-resultado.md): registro vacío para una ejecución futura.
+5. [Infraestructura y fichaje](infraestructura-y-fichaje.md): evidencia histórica de MySQL y propuesta de terminal institucional.
 
 La fuente canónica de seguimiento es [post-skeleton completion](../../odd/tasks/post-skeleton-completion.md); sus entradas Log son informes del proyecto, no transcripciones completas. Git documenta cambios de código; los informes describen observaciones de verificadores independientes o del equipo. Los logs completos históricos no fueron exportados al repositorio: no se reconstruyen aquí.
 
