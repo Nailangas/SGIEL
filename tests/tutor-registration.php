@@ -27,6 +27,9 @@ foreach ([
     'models/TutorRegistry.php',
     'controllers/TutorController.php',
     'views/tutors/create.php',
+    'models/SpaceRegistry.php',
+    'controllers/SpaceController.php',
+    'views/spaces/create.php',
     'models/NoticeOfAbsence.php',
     'controllers/NoticeOfAbsenceController.php',
     'models/InfantCustody.php',
@@ -110,6 +113,10 @@ $db->exec(<<<'SQL'
     ALTER TABLE infante ADD COLUMN escuela_contra_turno TEXT;
     ALTER TABLE espacio_formativo ADD COLUMN cupo_maximo INTEGER;
     ALTER TABLE espacio_formativo ADD COLUMN cupo_disponible INTEGER;
+    ALTER TABLE espacio_formativo ADD COLUMN tipo_espacio TEXT;
+    ALTER TABLE espacio_formativo ADD COLUMN turno TEXT;
+    ALTER TABLE espacio_formativo ADD COLUMN ratio_recomendado_auxiliar INTEGER DEFAULT 10;
+    ALTER TABLE espacio_formativo ADD COLUMN activo INTEGER DEFAULT 1;
     ALTER TABLE matricula ADD COLUMN ciclo_lectivo INTEGER;
     ALTER TABLE matricula ADD COLUMN fecha_alta TEXT;
     CREATE TABLE lista_espera (
@@ -117,7 +124,7 @@ $db->exec(<<<'SQL'
         id_espacio_solicitado INTEGER, estado_espera TEXT,
         fecha_hora_inscripcion TEXT DEFAULT CURRENT_TIMESTAMP
     );
-    INSERT INTO espacio_formativo VALUES (1,'Sala Uno',10,0);
+    INSERT INTO espacio_formativo (id_espacio,nombre_espacio,cupo_maximo,cupo_disponible,tipo_espacio,turno) VALUES (1,'Sala Uno',10,0,'Salita Maternal','Manana');
 SQL);
 $db->exec(<<<'SQL'
     CREATE TRIGGER reject_tutor_audit BEFORE INSERT ON log_auditoria
@@ -125,6 +132,15 @@ $db->exec(<<<'SQL'
         AND NEW.id_registro_afectado IN (
             SELECT id_tutor FROM tutor_responsable WHERE dni = '99999999'
         )
+    BEGIN
+        SELECT RAISE(ABORT, 'fixture audit failure');
+    END
+SQL);
+$db->exec(<<<'SQL'
+    CREATE TRIGGER reject_space_audit BEFORE INSERT ON log_auditoria
+    WHEN NEW.accion = 'RegistrarSala' AND NEW.id_registro_afectado IN (
+        SELECT id_espacio FROM espacio_formativo WHERE nombre_espacio = 'Falla auditoria'
+    )
     BEGIN
         SELECT RAISE(ABORT, 'fixture audit failure');
     END
@@ -228,6 +244,101 @@ function rejectedWithoutEffect(array $data, array $expected, string $label): voi
     $response = request('POST', '/tutores/alta', $data);
     check($response === $expected && publicSnapshot() === $before, $label);
 }
+function spaceSnapshot(): array
+{
+    [$status, $html] = request('GET', '/salas/alta');
+    if ($status !== 200 || !preg_match('~<tbody>.*?</tbody>~s', $html, $rows)) {
+        throw new RuntimeException('Space listing unavailable: ' . $status);
+    }
+    $total = auditTotal();
+    $auditRows = [];
+    for ($page = 1; $page <= max(1, (int) ceil($total / 20)); $page++) {
+        [$status, $audit] = request('GET', '/auditoria?pagina=' . $page);
+        if ($status !== 200 || !preg_match('~<tbody>.*?</tbody>~s', $audit, $match)) {
+            throw new RuntimeException('Audit listing unavailable');
+        }
+        $auditRows[] = $match[0];
+    }
+    return [$rows[0], $total, $auditRows];
+}
+
+function verifySpaceRegistration(): void
+{
+    global $cookies;
+    login('directora');
+    [$status, $html] = request('GET', '/salas/alta');
+    check($status === 200 && preg_match('/name="csrf" value="([a-f0-9]+)"/', $html, $token) === 1, 'space page and CSRF');
+    $valid = ['csrf' => $token[1], 'nombre' => 'Sala <Norte>', 'tipo' => 'Salita Maternal', 'turno' => 'Manana', 'cupo' => '20'];
+    $before = auditTotal();
+    check(request('POST', '/salas/alta', $valid) === [303, ''], 'register space');
+    [$status, $list] = request('GET', '/salas/alta');
+    check($status === 200 && str_contains($list, 'Sala &lt;Norte&gt;') && !str_contains($list, 'Sala <Norte>')
+        && preg_match('~Sala &lt;Norte&gt;.*?Salita Maternal.*?Ma(?:ñ|&ntilde;)ana.*?20.*?20~s', $list) === 1,
+        'space escaped listing and initial capacity');
+    [$status, $audit] = request('GET', '/auditoria?accion=RegistrarSala');
+    check($status === 200 && str_contains($audit, 'directora') && str_contains($audit, 'RegistrarSala')
+        && preg_match('/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/', $audit) === 1 && auditTotal() === $before + 1,
+        'space audit actor and time');
+    foreach ([['Taller Apoyo Escolar', 'Tarde'], ['Taller Comunitario', 'Manana']] as [$type, $shift]) {
+        $other = $valid;
+        $other['tipo'] = $type;
+        $other['turno'] = $shift;
+        check(request('POST', '/salas/alta', $other) === [303, ''], 'allowed type and shift ' . $type);
+    }
+    $boundary = $valid;
+    $boundary['nombre'] = str_repeat('N', 80);
+    $boundary['cupo'] = '2147483647';
+    check(request('POST', '/salas/alta', $boundary) === [303, '']
+        && str_contains(request('GET', '/salas/alta')[1], $boundary['nombre']), 'space maximum boundaries');
+    $invalid = [
+        'empty name' => ['nombre', ''], 'long name' => ['nombre', str_repeat('N', 81)],
+        'control name' => ['nombre', "A\x01B"], 'array name' => ['nombre', ['x']],
+        'bad type' => ['tipo', 'Apoyo Escolar'], 'array type' => ['tipo', ['x']],
+        'bad shift' => ['turno', 'Mañana'], 'array shift' => ['turno', ['x']],
+        'zero capacity' => ['cupo', '0'], 'negative capacity' => ['cupo', '-1'],
+        'decimal capacity' => ['cupo', '1.5'], 'overflow capacity' => ['cupo', '2147483648'],
+        'array capacity' => ['cupo', ['1']],
+    ];
+    foreach ($invalid as $label => [$field, $value]) {
+        $bad = $valid;
+        $bad[$field] = $value;
+        $snapshot = spaceSnapshot();
+        check(request('POST', '/salas/alta', $bad) === [422, 'Datos inválidos. Revisá los campos.']
+            && spaceSnapshot() === $snapshot, $label . ' unchanged');
+    }
+    foreach (['nombre', 'tipo', 'turno', 'cupo'] as $field) {
+        $bad = $valid;
+        unset($bad[$field]);
+        $snapshot = spaceSnapshot();
+        check(request('POST', '/salas/alta', $bad) === [422, 'Datos inválidos. Revisá los campos.']
+            && spaceSnapshot() === $snapshot, 'missing ' . $field . ' unchanged');
+    }
+    foreach ([['csrf', 'bad', 403, 'Solicitud inválida.'], ['nombre', 'Falla auditoria', 503, 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.']] as [$field, $value, $code, $message]) {
+        $bad = $valid;
+        $bad[$field] = $value;
+        $snapshot = spaceSnapshot();
+        check(request('POST', '/salas/alta', $bad) === [$code, $message] && spaceSnapshot() === $snapshot,
+            $field === 'csrf' ? 'space CSRF unchanged' : 'space audit rollback');
+    }
+    $director = $cookies;
+    foreach (['guest', 'admin', 'auxiliar'] as $role) {
+        if ($role === 'guest') {
+            $cookies = [];
+        } else {
+            login($role);
+        }
+        $actor = $cookies;
+        $cookies = $director;
+        $snapshot = spaceSnapshot();
+        $cookies = $actor;
+        $get = request('GET', '/salas/alta');
+        $post = request('POST', '/salas/alta', $valid);
+        $cookies = $director;
+        $expected = $role === 'guest' ? [303, ''] : [403, $role === 'admin' ? 'Solo la Directora activa puede registrar salas.' : 'Acceso denegado.'];
+        check($get === $expected && $post === $expected && spaceSnapshot() === $snapshot, $role . ' space denial unchanged');
+    }
+}
+
 try {
     for ($i = 0; $i < 30; $i++) {
         $connection = @fsockopen('127.0.0.1', $port, $number, $message, .1);
@@ -421,6 +532,7 @@ try {
         $beforeRows === $afterRows && tutorRows() === $allTutors && auditTotal() === $before + 3,
         'denied posts preserve tutor and audit apart from logins'
     );
+    verifySpaceRegistration();
 } finally {
     if (is_resource($process)) {
         proc_terminate($process);

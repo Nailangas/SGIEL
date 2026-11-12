@@ -27,6 +27,8 @@ require_once dirname(__DIR__) . '/controllers/JornadaController.php';
 require_once dirname(__DIR__) . '/models/WeeklyLiquidation.php';
 require_once dirname(__DIR__) . '/controllers/LiquidationController.php';
 require_once dirname(__DIR__) . '/models/DirectorPolicy.php';
+require_once dirname(__DIR__) . '/models/SpaceRegistry.php';
+require_once dirname(__DIR__) . '/controllers/SpaceController.php';
 require_once dirname(__DIR__) . '/models/TutorRegistry.php';
 require_once dirname(__DIR__) . '/controllers/TutorController.php';
 require_once dirname(__DIR__) . '/models/InfantRegistry.php';

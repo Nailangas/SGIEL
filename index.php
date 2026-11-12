@@ -62,6 +62,8 @@ try {
         'liquidationForm' => (new LiquidationController(new WeeklyLiquidation($db), $db))->form($user),
         'liquidationEmit' => (new LiquidationController(new WeeklyLiquidation($db), $db))->emit($user),
         'liquidationReceipt' => (new LiquidationController(new WeeklyLiquidation($db), $db))->receipt($user),
+        'spaceList' => (new SpaceController(new SpaceRegistry($db), new DirectorPolicy($db)))->handle($user),
+        'spaceSave' => (new SpaceController(new SpaceRegistry($db), new DirectorPolicy($db)))->handle($user, true),
         'tutorList' => (new TutorController(new TutorRegistry($db), new DirectorPolicy($db)))->handle($user),
         'tutorSave' => (new TutorController(new TutorRegistry($db), new DirectorPolicy($db)))->handle($user, true),
         'infantSearch' => (new InfantController(new InfantRegistry($db), $db))->search($user),
