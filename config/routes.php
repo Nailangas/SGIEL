@@ -10,6 +10,7 @@ return [
     '/personal' => ['GET' => ['personnel', ['SuperAdmin']]],
     '/personal/alta' => ['GET' => ['personnelCreate', ['SuperAdmin']], 'POST' => ['personnelSave', ['SuperAdmin']]],
     '/personal/baja' => ['GET' => ['personnelDeactivate', ['SuperAdmin']], 'POST' => ['personnelDeactivateSave', ['SuperAdmin']]],
+    '/personal/pin' => ['GET' => ['personnelPin', ['SuperAdmin']], 'POST' => ['personnelPinSave', ['SuperAdmin']]],
     '/personal/editar' => ['GET' => ['personnelEdit', ['SuperAdmin']], 'POST' => ['personnelUpdate', ['SuperAdmin']]],
     '/personal/exportar' => ['GET' => ['personnelExport', ['SuperAdmin']]],
     '/personal/ficha' => ['GET' => ['personnelDetail', ['SuperAdmin']]],

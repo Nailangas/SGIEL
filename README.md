@@ -1,5 +1,12 @@
 # SGIEL — Sprint 1
 
+### CU03 — regeneración administrativa de PIN (parcial)
+
+La Directora activa con rol SuperAdmin puede abrir `GET /personal/pin?id=...` desde la ficha de personal activo y confirmar por `POST /personal/pin` con CSRF un PIN de cuatro dígitos ASCII ingresado o generado explícitamente. Se muestra solo en la respuesta exitosa sin caché; no se guarda en sesión ni auditoría. Se almacena con `password_hash(PASSWORD_DEFAULT)`, compatible con la verificación del fichaje; actualización y auditoría son atómicas. PIN o modalidad inválidos responden 422; CSRF inválido 403; identificador inválido 400, personal inexistente 404 e inactivo 409. Fallos de servicio responden 503 genérico. El restablecimiento de contraseña por correo queda pendiente.
+
+Antes de desplegar se requiere que un administrador verifique y, si corresponde, aplique la migración existente `database/migrations/002_personnel_pin_hash.sql`: el esquema legado `CHAR(4)` no admite hashes. No se ejecutó la migración ni se verificaron escrituras o concurrencia en MySQL.
+
+
 ### CU25 — modificación de infantes (parcial)
 
 Desde la búsqueda CU18, la Directora activa puede acceder a `/infantes/editar?id=...` y modificar DNI, nombre, apellido, fecha de nacimiento, escuela de contraturno y tutor existente. El POST a `/infantes/editar` requiere CSRF; valida datos y DNI único y registra los cambios antes/después en auditoría de forma transaccional. Datos inválidos o DNI duplicado responden 422 (`Datos inválidos o DNI ya registrado. Revisá los campos.`); identificador inválido 400 y registro inexistente 404. No modifica estado, matrícula ni datos médicos. Las observaciones pedagógicas quedan pendientes de una decisión sobre almacenamiento aprobado; CU25 no está completo.

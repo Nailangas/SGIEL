@@ -91,6 +91,8 @@ try {
         'personnelSave' => (new PersonnelRegistrationController(new PersonnelRegistration($db)))->save($user),
         'personnelDeactivate' => (new PersonnelDeactivationController(new PersonnelDeactivation($db)))->handle($user),
         'personnelDeactivateSave' => (new PersonnelDeactivationController(new PersonnelDeactivation($db)))->handle($user,true),
+        'personnelPin' => (new PersonnelPinResetController(new PersonnelPinReset($db), new DirectorPolicy($db)))->handle($user),
+        'personnelPinSave' => (new PersonnelPinResetController(new PersonnelPinReset($db), new DirectorPolicy($db)))->handle($user, true),
         'personnelEdit' => (new PersonnelEditingController(new PersonnelEditing($db)))->handle($user),
         'personnelUpdate' => (new PersonnelEditingController(new PersonnelEditing($db)))->handle($user, true),
         'personnelExport' => (new PersonnelController(new PersonalVoluntario($db)))->export(),

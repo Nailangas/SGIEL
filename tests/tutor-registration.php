@@ -21,9 +21,12 @@ $files = [
     'models/CronAutomations.php', 'models/AnnualReportAI.php', 'controllers/AnnualReportController.php',
     'models/InfantAttendance.php', 'controllers/AttendanceController.php', 'controllers/PersonnelDeactivationController.php',
     'controllers/PersonnelEditingController.php', 'controllers/PersonnelRegistrationController.php',
-    'views/auth/login.php', 'views/audit/index.php', 'views/infants/index.php', 'views/infants/dossier.php', 'views/infants/waitlist.php',
+    'views/personnel/index.php', 'views/auth/login.php', 'views/audit/index.php', 'views/infants/index.php', 'views/infants/dossier.php', 'views/infants/waitlist.php',
 ];
 foreach ([
+    'models/PersonnelPinReset.php',
+    'controllers/PersonnelPinResetController.php',
+    'views/personnel/pin.php',
     'models/InfantEditing.php',
     'controllers/InfantEditingController.php',
     'views/infants/edit.php',
@@ -130,6 +133,32 @@ $db->exec(<<<'SQL'
     INSERT INTO espacio_formativo (id_espacio,nombre_espacio,cupo_maximo,cupo_disponible,tipo_espacio,turno) VALUES (1,'Sala Uno',10,0,'Salita Maternal','Manana');
 SQL);
 $db->exec(<<<'SQL'
+    ALTER TABLE personal_voluntario ADD COLUMN telefono_whatsapp TEXT;
+    CREATE TABLE auxiliar_sala (id_auxiliar INTEGER PRIMARY KEY, id_voluntario INTEGER);
+    CREATE TABLE disponibilidad_auxiliar (id_auxiliar INTEGER, dia_semana TEXT, turno TEXT, disponible INTEGER);
+    CREATE TABLE asignacion_sala_turno (id_auxiliar INTEGER, id_espacio INTEGER, turno TEXT, fecha_asignacion TEXT, estado_cobertura TEXT);
+    ALTER TABLE personal_voluntario ADD COLUMN dni TEXT;
+    ALTER TABLE personal_voluntario ADD COLUMN nombre TEXT;
+    ALTER TABLE personal_voluntario ADD COLUMN apellido TEXT;
+    ALTER TABLE personal_voluntario ADD COLUMN pin_fichaje TEXT;
+    CREATE TABLE jornada (id_jornada INTEGER PRIMARY KEY, id_voluntario INTEGER, fecha TEXT,
+        hora_entrada TEXT, hora_salida TEXT, estado_jornada TEXT, horas_trabajadas REAL);
+    INSERT INTO personal_voluntario (id_voluntario,funcion_operativa,activo,dni,nombre,apellido)
+        VALUES (10,'Cocina',1,'100010','Fixture','Uno'), (11,'Cocina',1,'100011','Fixture','Dos'),
+               (12,'Cocina',1,'100012','Fixture','Tres'), (13,'Cocina',0,'100013','Fixture','Inactivo'),
+               (14,'Cocina',1,'100014','Fixture','Cuatro');
+    INSERT INTO jornada (id_voluntario, fecha, hora_entrada, estado_jornada)
+        VALUES (14, date('now', '-3 hours'), '23:59:59', 'Abierta');
+SQL);
+$pinSeed = $db->prepare('UPDATE personal_voluntario SET pin_fichaje = ? WHERE id_voluntario IN (10,11,12,13,14)');
+$pinSeed->execute([password_hash('4826', PASSWORD_DEFAULT)]);
+$pinSeed = null;
+$db->exec(<<<'SQL'
+    CREATE TRIGGER reject_pin_audit BEFORE INSERT ON log_auditoria
+    WHEN NEW.accion = 'Regenerar PIN' AND NEW.id_registro_afectado = 12
+    BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END
+SQL);
+$db->exec(<<<'SQL'
     CREATE TRIGGER reject_tutor_audit BEFORE INSERT ON log_auditoria
     WHEN NEW.accion = 'Registrar Tutor'
         AND NEW.id_registro_afectado IN (
@@ -171,7 +200,8 @@ $process = proc_open(
 $cookies = [];
 function request(string $method, string $path, array $data = []): array
 {
-    global $port, $cookies;
+    global $port, $cookies, $responseHeaders, $effectiveUrl;
+    $responseHeaders = [];
     $curl = curl_init("http://127.0.0.1:$port$path");
     curl_setopt_array($curl, [
         CURLOPT_RETURNTRANSFER => true,
@@ -179,7 +209,8 @@ function request(string $method, string $path, array $data = []): array
         CURLOPT_CUSTOMREQUEST => $method,
         CURLOPT_TIMEOUT => 5,
         CURLOPT_COOKIE => http_build_query($cookies, '', '; '),
-        CURLOPT_HEADERFUNCTION => function ($curl, $line) use (&$cookies) {
+        CURLOPT_HEADERFUNCTION => function ($curl, $line) use (&$cookies, &$responseHeaders) {
+            $responseHeaders[] = $line;
             if (preg_match('/^Set-Cookie: ([^=]+)=([^;]*)/i', $line, $match)) {
                 $cookies[$match[1]] = $match[2];
             }
@@ -193,6 +224,7 @@ function request(string $method, string $path, array $data = []): array
     if ($body === false) {
         throw new RuntimeException(curl_error($curl));
     }
+    $effectiveUrl = curl_getinfo($curl, CURLINFO_EFFECTIVE_URL);
     return [curl_getinfo($curl, CURLINFO_HTTP_CODE), $body];
 }
 function check(bool $ok, string $name): void
@@ -404,6 +436,100 @@ function verifyInfantEditing(): void
     }
 }
 
+function pinSnapshot(): array
+{
+    $total = auditTotal();
+    $rows = [];
+    for ($page = 1; $page <= max(1, (int) ceil($total / 20)); $page++) {
+        [$status, $html] = request('GET', '/auditoria?pagina=' . $page);
+        if ($status !== 200 || !preg_match('~<tbody>.*?</tbody>~s', $html, $match)) {
+            throw new RuntimeException('Audit unavailable');
+        }
+        $rows[] = $match[0];
+    }
+    $ficha = request('GET', '/personal/ficha?id=14');
+    if ($ficha[0] !== 200) throw new RuntimeException('Personnel ficha unavailable');
+    return [$total, $rows, $ficha];
+}
+
+function rejectedPinWithoutEffect(array $data, array $expected): void
+{
+    $before = pinSnapshot();
+    $result = request('POST', '/personal/pin', $data);
+    $old = request('POST', '/fichaje', ['dni' => '100014', 'pin' => '4826']);
+    $new = request('POST', '/fichaje', ['dni' => '100014', 'pin' => '0007']);
+    check($result === $expected && $old === [409, 'La hora de salida debe ser posterior a la hora de entrada.']
+        && $new === [409, 'Credenciales de fichaje incorrectas.'] && pinSnapshot() === $before,
+        'rejected PIN request preserves public state and kiosk credentials');
+}
+
+function verifyPinReset(): void
+{
+    global $cookies, $responseHeaders, $effectiveUrl;
+    login('directora');
+    [$status, $html] = request('GET', '/personal/pin?id=10');
+    check($status === 200 && preg_match('/name="csrf" value="([a-f0-9]+)"/', $html, $token) === 1
+        && !str_contains($html, '4826'), 'PIN page and CSRF without stored credential');
+    $valid = ['id' => '14', 'csrf' => $token[1], 'modo' => 'ingresar', 'pin' => '0007', 'confirmar' => '1'];
+    $before = auditTotal();
+    foreach (['123', '12345', '12ab', '１２３４', ['1234']] as $pin) {
+        $bad = $valid; $bad['pin'] = $pin;
+        rejectedPinWithoutEffect($bad, [422, 'PIN o modalidad inválidos.']);
+    }
+    foreach (['modo', 'pin', 'confirmar'] as $field) {
+        $bad = $valid; unset($bad[$field]);
+        rejectedPinWithoutEffect($bad, [422, 'PIN o modalidad inválidos.']);
+    }
+    foreach ([['id','0',400,'Identificador inválido.'], ['id','999',404,'Personal no encontrado.'],
+        ['id','13',409,'Personal inactivo.'], ['csrf','bad',403,'Solicitud inválida.'],
+        ['modo','other',422,'PIN o modalidad inválidos.']] as [$field,$value,$code,$message]) {
+        $bad = $valid; $bad[$field] = $value;
+        rejectedPinWithoutEffect($bad, [$code, $message]);
+    }
+    $director = $cookies;
+    foreach (['guest','admin','auxiliar'] as $role) {
+        if ($role === 'guest') $cookies = []; else login($role);
+        $actor = $cookies; $cookies = $director; $snapshot = pinSnapshot(); $cookies = $actor;
+        $get = request('GET', '/personal/pin?id=10'); $post = request('POST', '/personal/pin', $valid);
+        $cookies = $director;
+        $old = request('POST', '/fichaje', ['dni' => '100014', 'pin' => '4826']);
+        $expected = $role === 'guest' ? [303,''] : [403, $role === 'admin' ? 'Solo la Directora activa puede regenerar PIN.' : 'Acceso denegado.'];
+        check($get === $expected && $post === $expected && pinSnapshot() === $snapshot
+            && $old === [409, 'La hora de salida debe ser posterior a la hora de entrada.'], 'PIN role denial without effect');
+    }
+    $cookies = $director;
+    $before = auditTotal();
+    $failed = $valid; $failed['id'] = '12';
+    check(request('POST', '/personal/pin', $failed) === [503, 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.']
+        && auditTotal() === $before && request('POST', '/fichaje', ['dni'=>'100012','pin'=>'0007']) === [409,'Credenciales de fichaje incorrectas.']
+        && request('POST', '/fichaje', ['dni'=>'100012','pin'=>'4826'])[0] === 303, 'audit failure rolls back PIN');
+    $valid['id'] = '10';
+    $response = request('POST', '/personal/pin', $valid);
+    $headers = implode('', $responseHeaders); $url = $effectiveUrl;
+    check($response[0] === 200 && str_contains($response[1], '0007') && auditTotal() === $before + 1
+        && stripos($headers, 'Cache-Control: no-store') !== false && !str_contains($url, '0007')
+        && !preg_match('/^Location:/mi', $headers), 'entered PIN success no-store and audit');
+    $audit = request('GET', '/auditoria?accion=Regenerar%20PIN');
+    check(str_contains($audit[1], 'directora') && str_contains($audit[1], 'personal_voluntario')
+        && !str_contains($audit[1], '0007') && !str_contains($audit[1], '$2y$')
+        && preg_match('/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/', $audit[1]) === 1, 'PIN audit actor time and no secret');
+    check(request('POST', '/fichaje', ['dni'=>'100010','pin'=>'4826']) === [409,'Credenciales de fichaje incorrectas.']
+        && request('POST', '/fichaje', ['dni'=>'100010','pin'=>'0007'])[0] === 303, 'new PIN works in kiosk and old rejected');
+    $random = $valid; $random['id'] = '11'; $random['modo'] = 'generar'; unset($random['pin']);
+    $response = request('POST', '/personal/pin', $random);
+    $headers = implode('', $responseHeaders); $url = $effectiveUrl;
+    check($response[0] === 200 && preg_match('/<output id="nuevo-pin">([0-9]{4})<\/output>/', $response[1], $match) === 1
+        && stripos($headers, 'Cache-Control: no-store') !== false && !str_contains($url, $match[1])
+        && !preg_match('/^Location:/mi', $headers), 'generated PIN success no-store and no URL secret');
+    $generated = $match[1];
+    check(request('POST', '/fichaje', ['dni'=>'100011','pin'=>$generated])[0] === 303, 'generated PIN works in kiosk');
+    [$count, $pages] = pinSnapshot();
+    $allAudit = implode('', $pages);
+    check(!str_contains($allAudit, '>0007<') && !str_contains($allAudit, '>' . $generated . '<')
+        && !preg_match('/\$(?:2[aby]|argon2(?:i|id))\$/', $allAudit), 'all audit pages omit PIN values and hashes');
+    check(!str_contains(request('GET', '/personal/pin?id=11')[1], '<output id="nuevo-pin">'), 'PIN not retained in subsequent page');
+}
+
 try {
     for ($i = 0; $i < 30; $i++) {
         $connection = @fsockopen('127.0.0.1', $port, $number, $message, .1);
@@ -599,6 +725,7 @@ try {
     );
     verifySpaceRegistration();
     verifyInfantEditing();
+    verifyPinReset();
 } finally {
     if (is_resource($process)) {
         proc_terminate($process);
