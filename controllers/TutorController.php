@@ -1,0 +1,40 @@
+<?php
+declare(strict_types=1);
+
+final class TutorController
+{
+    public function __construct(private TutorRegistry $registry, private DirectorPolicy $directors) {}
+
+    public function handle(array $user, bool $save = false): void
+    {
+        if (!$this->directors->isDirector((int) $user['id_usuario'])) {
+            http_response_code(403);
+            echo 'Solo la Directora activa puede registrar tutores.';
+            return;
+        }
+
+        if ($save) {
+            if (!validCsrf()) {
+                http_response_code(403);
+                echo 'Solicitud inválida.';
+                return;
+            }
+
+            try {
+                $values = TutorRegistry::validate($_POST);
+                $this->registry->create($values, (int) $user['id_usuario']);
+                redirectTo('/tutores/alta?dni=' . rawurlencode($values['dni']));
+            } catch (InvalidArgumentException | DomainException) {
+                http_response_code(422);
+                echo 'Datos inválidos o DNI ya registrado. Revisá los campos.';
+                return;
+            }
+        }
+
+        $dni = is_string($_GET['dni'] ?? '') ? trim($_GET['dni'] ?? '') : '';
+        renderView('tutors/create', [
+            'dni' => $dni,
+            'tutors' => $this->registry->search($dni),
+        ]);
+    }
+}

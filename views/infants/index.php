@@ -13,6 +13,7 @@
         <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
         <?php if ($user['role'] === 'SuperAdmin'): ?>
             <a href="<?= escape(BASE_PATH) ?>/infantes/espera">Lista de Espera FIFO</a>
+            <a href="<?= escape(BASE_PATH) ?>/tutores/alta">Tutores responsables</a>
         <?php endif; ?>
     </nav>
 

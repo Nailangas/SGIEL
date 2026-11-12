@@ -1,5 +1,10 @@
 # SGIEL — Sprint 1
 
+### Registro de tutor responsable (CU-19)
+
+La Directora activa vinculada a su cuenta puede listar y buscar por DNI tutores en `GET /tutores/alta`, y registrarlos mediante `POST /tutores/alta` con CSRF. Se requieren DNI, nombre, apellido, parentesco, WhatsApp válido y domicilio o barrio. El DNI duplicado o los datos inválidos reciben HTTP 422: «Datos inválidos o DNI ya registrado. Revisá los campos.»; no se modifica el tutor existente. El alta y su auditoría son atómicas. El alta no vincula automáticamente infantes ni crea una cuenta de acceso; un mismo tutor puede reutilizarse para hermanos en los flujos existentes.
+
+
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
 
