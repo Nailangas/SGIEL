@@ -1,0 +1,246 @@
+# Plan de cierre de SGIEL
+
+**Respuesta:** el catálogo organiza **6 módulos y 43 casos de uso**. Hay código y pruebas parciales valiosas; **ningún módulo está declarado entregado de extremo a extremo**. Esto no significa que todo esté sin programar. No hay base para un porcentaje ni una fecha de finalización confiables.
+
+Este documento es un punto de reanudación durable, no una autorización para repetir pruebas agotadas ni una aprobación de revisión. El seguimiento de decisiones es [post-skeleton completion](../odd/tasks/post-skeleton-completion.md); la especificación de partida es [project-specification](project-specification.md), susceptible de errores. El [índice de evidencias](evidencias/README.md) explica los límites de sus informes.
+
+## Cómo leer el estado
+
+- **Código presente**: se encontró una implementación o candidata; no implica que funcione en producción.
+- **Prueba histórica**: resultado atribuido a su autor o a un verificador, en el alcance y versión indicados; no es una ejecución actual.
+- **Commit**: preserva una instantánea, no demuestra revisión, despliegue ni aceptación institucional.
+- **Pendiente de línea base**: no se ha establecido aquí evidencia suficiente para declarar el caso terminado; no equivale a ausencia de código.
+- **Cierre**: requiere traza de requisitos, comportamiento público, datos, permisos, revisión aplicable y aceptación/despliegue según corresponda.
+- Los conteos acumulativos de un fixture no se suman como pruebas independientes; SQLite no demuestra concurrencia ni migraciones MySQL.
+
+## Fotografía de partida
+
+HEAD informado y comprobado al redactar: `c28ef12`, rama `feat/sprint-1-security`; el árbol contiene numerosos cambios y archivos sin seguimiento preexistentes. El índice estaba vacío. El estado cambia: una nueva IA debe inspeccionarlo sin modificarlo. El archivo `docs/evidencias/corte-comedor.md` está materializado e idéntico a HEAD, según verificación del padre y comparación Git de esta corrección. Si en el futuro aparece eliminado, investigar su titularidad y estado antes de actuar; no realizar limpieza automática.
+
+`c28ef12` contiene seis archivos de comedor; el índice exacto tuvo 21 comprobaciones independientes en total: 19 SQLite y dos SQL estáticas, más cuatro lint. No acredita HTTP ni MySQL. `39f101e` contiene la declaración humana CU43 y tuvo 208 comprobaciones HTTP independientes para ese alcance; la revisión nativa histórica cerró **solo esa unidad**, no el proyecto. `656137f` (CU19), `3455fec` (CU21), `71dc538` (CU25 parcial), `78a5d84` (PIN CU03), `6a57d2e` (kiosco acotado), `5ee931c` (evidencias) y `a1a972e` (recomendación de infraestructura) son hitos históricos, no certificados globales.
+
+Los candidatos sin commit incluyen CU11, CU20, observaciones, parámetros, reservas y CU26. No se debe confundir el árbol ambiental con un candidato aislado ni aplicar indiscriminadamente parches de `odd/candidates/kiosk-duration*`: son artefactos fuente, no una versión productiva canónica. El índice y la selección pueden divergir.
+
+## Los seis módulos
+
+| Módulo oficial | CU | Situación conocida | Próximo resultado verificable |
+|---|---:|---|---|
+| 1. Seguridad y Configuración | 01–05 (5) | PIN administrativo comprometido; restablecimiento web parcial, parámetros y paginación candidatos; sesiones PHP, no JWT demostrado. | Probar roles, sesión, recuperación y configuración en candidato aislado; resolver brechas de seguridad y migración. |
+| 2. Personal Voluntario y Organización de Salas | 06–17 (12) | Kiosco comprometido y probado acotadamente; CU11 sin commit con evidencia SQLite; varios flujos requieren línea base. | Integrar avisos, fichaje y liquidación; verificar transiciones, permisos y recibo real. |
+| 3. Gestión de Infantes, Salas y Asistencia | 18–30 (13) | Alta de tutor y sala comprometidas; edición y observaciones parciales; reservas y baja candidatas; custodia histórica incompleta. | Integrar FIFO, baja y cambios múltiples; probar historia, permisos y concurrencia. |
+| 4. Ficha Médica Fraccionada y Comedor | 31–36 (6) | Corte de comedor comprometido con prueba SQLite acotada; no equivale a verificar toda la ficha. | Auditar cada operación médica, privacidad y cruce de asistencia/alérgenos. |
+| 5. Seguros Institucionales | 37 (1) | Parámetro de anticipación con 16 comprobaciones independientes acotadas; el ABM completo necesita línea base. | Verificar pólizas, renovaciones y relación con alertas en HTTP/MySQL. |
+| 6. Alertas Automáticas y Reportes con IA | 38–43 (6) | Cron y generación tienen código; CU43 tiene declaración validada en un alcance específico. IA parametrizada solo con prueba del autor. | Verificar scheduler real, aislamiento IA, anonimización y aprobación/exportación sin ampliar el alcance probado. |
+
+Infraestructura, documentación, controles de seguridad y parámetros son transversales: no se cuentan como un séptimo módulo.
+
+## Matriz completa de casos de uso
+
+Cada caso pertenece aquí a un único módulo principal, aunque incluya operaciones de otros. Fuente de títulos: catálogo de `project-specification.md`. «LB» significa línea base pendiente; las referencias indican evidencia o código a inspeccionar, no necesariamente que prueben el título completo. Salvo el alcance expresamente atribuido, el funcionamiento en entorno real es desconocido.
+
+| ID | Título exacto | Evidencia y confianza limitada; siguiente comprobación |
+|---|---|---|
+| CU-01 | Iniciar sesión | `config/routes.php`, `controllers/AuthController.php`: código/sesiones; LB roles, caducidad y sesión real. |
+| CU-02 | Cerrar sesión | `controllers/AuthController.php`: código; LB invalidación de sesión y repetición. |
+| CU-03 | Restablecer credenciales de acceso | `78a5d84`: PIN independiente acotado; T16 web 31 autor, regresión y CAS pendientes; recuperación propia no cerrada. |
+| CU-04 | Configurar parámetros del sistema | `models/ParametroSistema.php`, T23–T28: pruebas parciales; aislamiento, HTTP y MySQL pendientes. |
+| CU-05 | Consultar historial de auditoría | `models/LogAuditoria.php`, T28: paginación acotada; LB filtros, permisos e integridad. |
+| CU-06 | Buscar personal voluntario | `views/personnel/index.php`, T28: vista y paginación acotadas; LB búsqueda y usos incluidos. |
+| CU-07 | Registrar personal voluntario | `controllers/PersonnelRegistrationController.php`, `models/PersonnelRegistration.php`, ruta `/personal/alta`: código; LB validaciones y HTTP. |
+| CU-08 | Modificar personal voluntario | `controllers/PersonnelEditingController.php`, `models/PersonnelEditing.php`, ruta `/personal/editar`: código; LB cambios, auditoría y roles. |
+| CU-09 | Dar de baja personal voluntario | `controllers/PersonnelDeactivationController.php`, `models/PersonnelDeactivation.php`, ruta `/personal/baja`: código; LB historia y alerta de reemplazo. |
+| CU-10 | Registrar disponibilidad de auxiliar | T2 y T28 en registro canónico: persistencia parcial histórica; LB enlaces y reglas temporales. |
+| CU-11 | Informar inasistencia de auxiliar | `tests/absence-notice.php`, `tests/absence-notice-review.php`: 22 + 22 independientes y regresión 208; SQLite, sin commit ni MySQL. |
+| CU-12 | Asignar auxiliar a sala y turno | S14 y T2: LB asignación previa, historial y responsabilidad. |
+| CU-13 | Registrar entrada de personal | `6a57d2e`: kiosco verificado acotadamente; faltan TLS, despliegue y sincronización offline. |
+| CU-14 | Registrar salida de personal | `6a57d2e`: mismo alcance parcial; LB cálculo y escenarios reales. |
+| CU-15 | Resolver jornada laboral inconclusa | `config/routes.php`: LB justificación, auditoría y liquidación. |
+| CU-16 | Liquidar honorarios semanales | `config/routes.php`: LB bloqueo por jornada inconclusa y tarifa histórica. |
+| CU-17 | Generar recibo de liquidación | `config/routes.php`: LB contenido y formato real; no asumir PDF binario. |
+| CU-18 | Buscar infante | `views/infants/index.php`, T28: paginación y vista probadas acotadamente; LB filtros y contratos incluidos. |
+| CU-19 | Registrar tutor responsable | `656137f`: 43 acumulativas independientes; revisión nativa y MySQL pendientes. |
+| CU-20 | Modificar tutor responsable | `tests/tutor-registration.php`: 179 contacto y 187 DNI independientes históricas; sin commit; diferencial compartido sin resolver. |
+| CU-21 | Registrar sala o taller | `3455fec`: 75 acumulativas independientes; revisión nativa y MySQL pendientes. |
+| CU-22 | Inscribir aspirante en lista de espera | `models/InfantRegistry.php`: encolado; verificar condición pública real y concurrencia, sin inventar condición adicional. |
+| CU-23 | Confirmar vacante asignada | `evidencias/pendientes-tecnicos.md`: gestión manual parcial; flujo público no completo, FIFO y privacidad pendientes. |
+| CU-24 | Matricular infante en sala | `models/InfantMatriculation.php`: helper de reservas; 27 independientes históricas previas a cambios compartidos actuales, no prueba integral. |
+| CU-25 | Modificar datos de infante | `71dc538`: edición parcial; T17 observaciones 220 acumulativas independientes sin commit, dependencia CU20 y despliegue pendientes. |
+| CU-26 | Dar de baja infante | `models/InfantArchival.php`, `tests/infant-archival.php`: candidata, 4 pruebas SQLite del autor; HTTP, historia y concurrencia pendientes. |
+| CU-27 | Actualizar sala o estado de múltiples infantes | `config/routes.php`: sin ruta dedicada; flujo múltiple de extremo a extremo no programado en el alcance confirmado. Diseñar tras FIFO y baja, sin afirmar ausencia de todo código relacionado. |
+| CU-28 | Consultar legajo de infante | `config/routes.php`, `controllers/MatriculationController.php`: despacho del legajo; LB visibilidad y datos médicos por rol. |
+| CU-29 | Consultar responsable a cargo de infante | `tests/infant-custody.php`: 13 del autor, parcial; historia asignada y autor de asistencia faltan. |
+| CU-30 | Tomar asistencia de infantes | `config/routes.php`: LB asignación, autorización y cruce con comedor. |
+| CU-31 | Registrar datos básicos de ficha médica | `controllers/MedicalController.php`, `models/MedicalRecord.php`: ruta básica y `saveBasic` presentes; LB reciente de permisos y preservación. |
+| CU-32 | Registrar vacuna de infante | `controllers/MedicalController.php`, `models/MedicalRecord.php`: componente `vacuna` y `addVaccine` presentes; LB reciente de privacidad y auditoría. |
+| CU-33 | Registrar alergia alimentaria | `controllers/MedicalController.php`, `models/MedicalRecord.php`: componente `alergia` y `addAllergy` presentes; LB reciente de conexión con comedor. |
+| CU-34 | Registrar apto físico | `models/MedicalRecord.php`: lectura de aptos presente; no se observa alta de apto en `MedicalController::addComponent`; LB de escritura, fechas y permisos. |
+| CU-35 | Registrar estudio de cardiograma | `controllers/MedicalController.php`, `models/MedicalRecord.php`: componente `cardio` y `addCardio` presentes; LB reciente de operación y privacidad. |
+| CU-36 | Emitir alerta de alergias para comedor | `c28ef12`: corte configurable probado acotadamente; LB cruce íntegro y filtrado clínico. |
+| CU-37 | Administrar pólizas de seguro | `tests/insurance-alert-parameters.php`: alerta 16 independientes acotadas, no prueba ABM entero. |
+| CU-38 | Emitir alerta por vencimiento de seguros | T24: 16 independientes SQLite; scheduler real y migración 008 no demostrados. |
+| CU-39 | Emitir alerta por inasistencias reiteradas | `models/CronAutomations.php`: código; LB umbral y omisión de asistencia. |
+| CU-40 | Cerrar entradas de personal sin salida | `models/CronAutomations.php`: código; LB ejecución programada y bloqueo de pago. |
+| CU-41 | Vencer vacante no confirmada | `models/VacancyReservations.php`, T22–T23: 27 reservas y 28 parámetros independientes anteriores; revalidar helper actual y cron. |
+| CU-42 | Generar borrador de memoria anual con IA | `models/AnnualReportAI.php`: 17 herméticas del autor; incidente de llamada local y prueba independiente pendiente. |
+| CU-43 | Aprobar y descargar memoria anual en PDF | `39f101e`: declaración y 208 HTTP independientes para alcance RN09; LB resto de generación/formato y despliegue. |
+
+## Contratos que no se deben perder
+
+1. La directora configura el plazo de oferta: 72 horas es **valor inicial**, no constante obligatoria. Conservar vencimientos explícitos.
+2. Una reserva no consume dos veces la capacidad física; promoción FIFO por fecha y desempate por ID; operaciones compartidas deben ser atómicas.
+3. CU26 selecciona matrícula explícita: pasa a `Inactiva`; infante `Baja Logica` solo si no quedan otras vigentes, si no permanece `Activo`. Incrementar una vez capacidad física y promover sin decrementarla dos veces. La candidata requiere prueba independiente.
+4. El aviso de ausencia cancelado queda pendiente de revisión, sala `Requiere Suplente` hasta decisión de Directora y auditoría de transición. No borrar historial.
+5. Observaciones asociadas al infante: Auxiliar y Directora pueden crear y leer; autor desde servidor, historial append-only, sin edición ni borrado pretendidos.
+6. La consulta de custodia distingue asignación previa de presencia física y autor de asistencia. No reconstruir como hechos asignaciones históricas ausentes.
+7. Conservar archivo lógico e historia; no hay purga automática autorizada. Investigar fuentes jurídicas fiables antes de establecer plazo o política legal.
+8. Kiosco institucional autorizado por Directora con token local, DNI y PIN; sin bloqueo IP/MAC inventado ni biometría. No guardar PIN o hash en caché para operar offline.
+9. `wa.me` es comunicación manual, no notificación automática entregada; no existe evidencia de gateway/outbox desplegado.
+10. `ParametroSistema::current()`, `save()` y `validate()` son métodos observados; reutilizar la validación existente, sin inventar `get()`/`all()` ni validadores inexistentes. Parametrización no desactiva roles, CSRF, criptografía ni atomicidad.
+11. La especificación menciona 15 segundos de IA, pero el valor actual informado es 45; verificar fuente y decisión antes de cambiarlo. No llamar realmente a Ollama durante esta reanudación.
+12. Los horarios 00:00 y 23:59 aparecen en la especificación; no prueban que exista scheduler instalado o activo.
+
+## Parámetros conocidos: inventario inicial
+
+Los valores son predeterminados o límites observados en código y evidencia, no prueba de la configuración efectiva desplegada. Se guardan en `parametro_sistema`; migraciones y pruebas reales requieren P12. El resto del inventario incluye tarifa, turnos y ausencias sin inventar sus valores iniciales.
+
+| Parámetro | Valor inicial / rango observado | Persistencia y brecha |
+|---|---|---|
+| Vacante | 72 horas; 1–9999 | `vacante_horas`; 007 preparada, no validada en MySQL; respetar plazos existentes y detener NULL ambiguos. |
+| Seguro | 7 días; 1–365 | `alerta_seguro_dias`; 008 preparada, sin MySQL/HTTP integral. |
+| Comedor | 13:00; 00:00–23:59 | `comedor_corte_turno_hora`; 009 en `c28ef12`, sin validar/aplicar en MySQL. |
+| Kiosco | 30 días; 1–365 | `kiosco_token_dias`; 010 preparada; solo nuevas habilitaciones, candidato sin verificación independiente. |
+| IA | `llama3`, 45 segundos; timeout 1–300 | `ia_modelo` y `ia_timeout_segundos`; 011 preparada, prueba independiente pendiente; 15 en especificación es discrepancia. |
+| Paginación | 20 filas; 5–100 | `paginacion_filas`; 012 preparada, cuatro listados acotados; HTTP/MySQL pendientes. |
+| Disponibilidad | 12 horas de referencia previa; 1–9999 | `disponibilidad_horas`; verificar valor almacenado y esquema efectivo, prueba diferencial de contratos compartidos pendiente. |
+
+## Secuencia de trabajo por paquetes
+
+Cada paquete futuro requiere derivar sus rutas exactas al inspeccionar dependencias, declarar superficies estrechas y presupuesto de corrección; los ejemplos no autorizan editar fuera de ese alcance. Ejecutor habitual: implementador para cambios y pruebas del autor; padre para aislamiento Git, revisión y decisiones; verificador independiente cuando corresponda. Las tareas normales pueden avanzar sin pedir aprobación individual, pero los ciclos explícitamente agotados no se reinician solos.
+
+### P00 — Reconciliar el inventario
+- Depende de: ninguno. Ejecutor: padre/analista, lectura selectiva.
+- Rutas candidatas: esta matriz, `odd/tasks/post-skeleton-completion.md`, `config/routes.php`, controladores y pruebas de cada CU.
+- Acción: cotejar HEAD, cambios sin seguimiento, fuente, requisitos y evidencia; identificar dependencias compartidas y estados anteriores obsoletos.
+- Verificación: cada CU tiene ruta de entrada o brecha identificada, evidencia y límites; no ejecutar funcionalidad.
+- Termina cuando: se actualiza matriz con fuente y fecha sin degradar evidencia previa. Si hay conflicto, preservar ambas versiones y registrar cuál es más reciente.
+
+### P01 — Seguridad y cuentas
+- Depende de P00; puede avanzar separado de P03. Rutas candidatas: `controllers/PersonnelWebAccountResetController.php`, `models/PersonnelWebAccountReset.php`, `models/Usuario.php`, fixtures de cuenta.
+- Reconciliar T16: 31 pruebas de contraseña y 37 de kiosco del autor; regresión tutor falló por dependencia ausente del fixture, diagnóstico hecho, no prueba nueva.
+- Cobertura futura: contraseña temporal, cambio obligatorio, revocación de sesiones, rol activo, CSRF, CAS y actores concurrentes; no registrar credenciales.
+- Ciclo agrupado anterior agotado: solicitar nueva autorización acotada para corregir/probar ese ámbito; no reintentar automáticamente. Migración 006 no aplicada.
+- Cierre: resultado independiente del candidato exacto, comportamiento previo preservado y MySQL concurrente; falla se documenta y se continúa con otro paquete.
+
+### P02 — Aislar parámetros y dependencias FIFO
+- Depende de P00. Rutas candidatas: `models/ParametroSistema.php`, `controllers/SettingsController.php`, `models/VacancyReservations.php`, migraciones correspondientes y pruebas enfocadas.
+- Separar cambios mezclados sin descartar el trabajo ambiental; conservar configuración, versiones y auditoría. 28 pruebas independientes de plazo preservaron vencimientos explícitos; 27 de reservas son históricas, anteriores al helper compartido actual.
+- Validar guardar mediante interfaz pública, permisos, CSRF, compatibilidad de esquema y fallo seguro; prueba diferencial de contratos compartidos.
+- Termina con candidato exacto y dependencias integradas, sin afirmar que 007 está aplicada. Si un plazo NULL notificado es ambiguo, detener migración y decidir datos con responsable.
+
+### P03 — Tutor, observaciones y avisos en paralelo
+- Depende de P00; separar unidades y dependencias, no editar simultáneamente el fixture compartido. Rutas candidatas: controladores/modelos de tutor, avisos, observaciones, pruebas asociadas.
+- CU20 contacto y DNI: conservar identidad y hermanos; auditoría antes/después; el diferencial de búsqueda agotó tres preparaciones, sin demostrar error de aplicación. No repetir sin nuevo ciclo acotado autorizado.
+- T17: 220 acumulativas independientes, ocho lint; depende de CU20. Integrar append-only y permisos antes de desplegar 004.
+- CU11: 22 alta + 22 revisión son suites distintas, más regresión 208; no sumar como 44 funciones. Faltan MySQL, datos heredados y concurrencia.
+- Termina por unidad cuando el candidato exacto, dependencia, pruebas y revisión aplicable están documentados; bloqueo de una unidad no detiene las demás.
+
+### P04 — Ofertas, matrícula y FIFO
+- Depende de P02. Rutas candidatas: `models/InfantRegistry.php`, `models/InfantMatriculation.php`, `models/VacancyReservations.php`, `models/CronAutomations.php` y pruebas de reservas.
+- Completar CU23 de aceptación/rechazo y sus permisos; conservar comunicación manual `wa.me`. Verificar el comportamiento público existente de encolado antes de añadir condiciones.
+- Probar cupo físico, reserva previa, orden FIFO, vencimiento exacto, rechazo, duplicados, rollback y concurrencia MySQL.
+- Cierre: estado persistido, contadores y auditoría correctos para éxito y rechazo; evidencia HTTP y diferencial cron/matrícula. Si falta política de interacción externa, continuar flujo interno seguro y registrar decisión.
+
+### P05 — Baja individual CU26
+- Depende de P04; candidata ya presente en `controllers/InfantArchivalController.php`, `models/InfantArchival.php`, rutas y vista.
+- Las 4 pruebas del autor son integración SQLite por consulta directa, no HTTP completo; pasaron además regresiones autor de reservas 27, parámetros 28, paginación 48 y lint. Una corrección de fixture ya se consumió.
+- Faltan CSRF positivo/negativo, Directora inactiva, ofertas reservadas previas, historia, diferencial del cron compartido, prueba independiente y concurrencia MySQL. No repetir automáticamente el ciclo agotado.
+- Cierre: selección explícita, una liberación, promoción y preservación históricas verificadas por interfaz y base aislada; fallo conserva estado y auditoría correcta.
+
+### P06 — Cambios múltiples CU27
+- Depende de P05 y reglas compartidas de P04. No hay ruta dedicada en el mapa inspeccionado ni flujo integral confirmado; rutas futuras se derivan de búsqueda, matrícula y vista existentes.
+- Implementar selección múltiple, cambio de sala/turno, baja o reactivación conforme al catálogo, con prevalidación de capacidad y transacción.
+- Probar lotes mixtos, duplicados, fallo parcial, capacidad y roles; no inventar un requisito adicional de pase masivo de ciclo.
+- Cierre: resultado verificable por niño y rollback íntegro ante error; decisión de producto solo si aparece ambigüedad consecuencial.
+
+### P07 — Custodia histórica CU29
+- Depende de P03 y asignaciones/asistencia. Rutas candidatas: `models/InfantCustody.php`, controlador, vista y prueba enfocada.
+- Las 13 pruebas son del autor y parciales. Diseñar persistencia histórica de asignación previa y autor de asistencia con evidencia real; no fabricar datos históricos.
+- Probar fecha/turno, entrada y salida, ausencia de asistencia, alerta roja exacta de S14, auditoría de consulta y privacidad.
+- Cierre: evidencia independiente de historia y casos sin datos; si faltan registros antiguos, mostrar incertidumbre y elevar decisión de tratamiento.
+
+### P08 — Kiosco, conectividad y cuenta offline
+- Depende de P01 y decisiones de topología. Rutas candidatas: `models/KioskTerminal.php`, controlador/fixture de kiosco y `docs/evidencias/infraestructura-y-fichaje.md`.
+- Internet caído con servidor LAN accesible es distinto a servidor/LAN caídos. La cola institucional offline fue aceptada como necesidad futura, no está implementada; no aceptar marcas sin sincronización como registros canónicos.
+- Diseñar autenticación, protección del dispositivo, repetición idempotente, reloj, conflictos y auditoría antes de guardar eventos offline; sin caché de PIN ni hashes de contraseña. Recuperación offline de cuenta sigue abierta.
+- T26: prueba anterior independiente 16/42; candidato aislado nuevo 16/49 solo autor, guardado por modelo, no HTTP. Token anterior de dos días expiró tras tres; token nuevo de 45 días permaneció válido.
+- Verificador independiente ejecutó cero por `010_kiosco_token_dias.sql is not in cache`, pese a nueve rutas en índice según padre; cwd incorrecto es hipótesis, no causa probada. Preparación posterior se detuvo; sin repetición automática.
+- Solicitar una nueva prueba acotada explícita tras resolver preparación; preservar manifiestos/parches y limpieza pendiente del primer fixture por el padre. Cierre: guardado HTTP, expiración anterior, revocación y despliegue seguro verificados.
+
+### P09 — IA y revisión humana
+- Depende de P00. Rutas candidatas: `models/AnnualReportAI.php`, controlador/reporte, `tests/ai-generation-parameters.php`.
+- El RED inicial intentó transporte Ollama real local antes del seam; se desconoce si recibió datos. Las 17 pruebas herméticas son del autor. El independiente ejecutó cero al considerar inseguro un fallback cURL productivo legítimo.
+- Antes de nueva prueba explícitamente acotada, establecer grafo de llamadas y guardia para impedir transporte real en fixture; no eliminar el transporte de producción ni repetir automáticamente.
+- Verificar anonimización, borrador editable, declaración expresa, auditoría, exportación y formato de respuesta real. `39f101e` prueba la declaración, no todo el pipeline.
+- Cierre: prueba aislada e independiente y decisión sobre discrepancia 45/15; ningún envío real hasta autorización y condiciones explícitas.
+
+### P10 — Inventario de parámetros
+- Depende de P02; paralelo a paquetes funcionales. Rutas candidatas: modelo y vista de configuración, cron y consumidores concretos.
+- Inventariar valores operativos, horarios cron y alertas; documentar predeterminado, rango, fuente y si cambia registros existentes. Evitar añadir parámetros innecesarios antes de integrar FIFO.
+- Seguro: 16 independientes, migración 008 pendiente. Paginación: 48 independientes en cuatro listados, 20 por defecto y rango 5–100; exportar 1001 preserva límite técnico 1000, no es opción de interfaz.
+- Comedor `c28ef12`: 21 independientes del índice exacto. Kiosco e IA tienen límites P08–P09. Verificar `current()`, `save()` y validadores existentes.
+- Cierre por parámetro: HTTP, rol, CSRF, versionado, valor antiguo y migración; no eliminar límites técnicos de seguridad.
+
+### P11 — Línea base funcional de los seis módulos
+- Depende de P00; avanzar por módulo sin esperar todos los paquetes. Rutas: solo entradas, modelos, vistas y pruebas explícitamente identificados por cada CU.
+- Preparar fixture privada aislada y manifiesto explícito; no ejecutar `tests/http.php` legado de forma amplia contra servidor o copia genérica. No recorrer `nul`, `.env`, `config/local.php` ni copiar proyecto/vendor completo.
+- Por caso documentar rol, entrada, salida y estado persistido, auditoría, error y regresión; revisar permisos médicos y comprobante de liquidación, distinguiendo HTML imprimible de PDF binario.
+- Cierre: fila de matriz con prueba atribuida y versión, o brecha concreta; resultado parcial no se convierte en entrega de módulo.
+
+### P12 — Base de datos y migraciones
+- Depende de P02 y candidatos aprobados; ejecutor: responsable de base y padre, en entorno confirmado y aislado.
+- MySQL histórico observado: **8.4.3**, no asumir 8.0 por la especificación. Tablas reales existen. Estado de 001/002 desconocido; 003 no establecido; 004–012 preparadas y no aplicadas por esta sesión, salvo que una verificación futura pruebe otro estado.
+- Antes de cualquier escritura: inventario de migraciones aplicadas y esquema efectivo, permisos, respaldo verificable y restauración ensayada; validar instalación nueva y actualización desde esquema existente.
+- No ejecutar 001–012 a ciegas sobre base existente. Inspeccionar cada SQL y dependencias; 001 quedó idéntica en `c28ef12` y 009 es el único ADD del corte de comedor. No afirmar que las demás son independientes.
+- 007 debe detenerse ante notificados con plazo NULL ambiguo, sin inventar backfill. MySQL real y concurrencia requieren autorización y datos de prueba controlados; SQLite no sustituye esa prueba.
+- Cierre: ledger, secuencia probada en ambos caminos, evidencia de restauración, permisos mínimos y plan de reversión; ante duda conservar datos y elevar al administrador.
+
+### P13 — Integración y despliegue
+- Depende de P01–P12 para el alcance que se pretende entregar. Confirmar host, red, TLS, backups, scheduler, configuración y mantenimiento con la institución.
+- La especificación menciona Docker, pero no hay prueba aquí de Compose existente o de disponibilidad. No introducir dependencia ni aprovisionar hasta decisión y entorno confirmados.
+- Comprobar HTTP real con roles, CSRF, sesiones, conservación y fallos, cron instalado y horario efectivo; prueba de recuperación y restauración en entorno seguro.
+- Cierre: evidencia de versión, manual operativo, monitoreo, responsables y aceptación humana; sin credenciales ni datos personales en resultados.
+
+### P14 — Revisión, trazabilidad y entrega
+- Depende de cada unidad anterior; no imponer una puerta general previa a trabajo independiente. Padre aísla cada candidato exacto y solicita revisión según riesgo.
+- Para cada CU: enlazar requisito, entrada pública, prueba, versión/commit, fuente de resultado, revisión y despliegue o brecha. Distinguir aceptación de la institución de aprobación técnica.
+- Unidades Git enfocadas, idealmente alrededor de 400 líneas o menos cuando sea razonable, con sus pruebas y documentación; no stage-all ni push implícito.
+- Cierre final: 43 filas resueltas o excepciones aceptadas explícitamente; seis módulos con demostración integral y operación confirmada. Solo entonces estimar pendientes reales, no convertir recuentos de pruebas en porcentaje.
+
+## Registro de bloqueos y decisiones
+
+| Tipo | Situación | Desbloqueo acotado |
+|---|---|---|
+| Técnico/preparación | T26 cero pruebas por selección 010; causa desconocida. | Inspección del contexto y solicitud humana explícita de nuevo verificador, sin retry automático. |
+| Prueba insegura | T27 intentó Ollama local; recepción desconocida. | Grafo de llamadas y guardia hermética, luego ciclo acotado autorizado. |
+| Presupuesto consumido | T16, diferencial CU20 y ciclo CU26 tienen límites históricos. | Nueva autorización humana específica con alcance, ejecutor, límite y verificaciones; no resetear presupuesto. |
+| Permisos/operación | MySQL real, migraciones y respaldo no demostrados. | Administrador confirma acceso y entorno; primero ledger y recuperación. |
+| Autoridad nativa | Candidatos no rastreados requieren selección explícita; no hubo aprobación ni START nuevo. START anterior retenido por discrepancia workspace/commit, `mutation=false`, `automatic_retry=false`. | El proveedor de revisión y el padre resuelven autoridad; texto del plan no la concede, no resetear ni inventar recuperación. |
+| Evidencia faltante | CU29 no conserva toda la historia; PDF real y scheduler no acreditados. | Mostrar desconocido y demostrar con fuentes o decidir tratamiento; jamás inventar hechos. |
+| Producto/legal | Retención, metadatos de custodia y comportamiento offline sin servidor. | Investigar normativa fiable y presentar opciones concretas a responsable; no detener tareas independientes. |
+| Infraestructura | Topología real, HTTPS, canal de recuperación y eventual SMTP sin confirmar. | Confirmar disponibilidad y decidir canal antes de implementar; no asumir proveedor existente. |
+
+## Protocolo de prueba y evidencia futura
+
+1. Empezar por requisito observable y prueba determinista RED cuando aplique; luego GREEN, preservación y diferencial de contratos compartidos. Si no aplica, justificarlo.
+2. Ejercitar interfaz pública y registrar versión exacta del candidato, comando autorizado, exit, stdout, stderr, estado persistido y auditoría; no registrar secretos ni datos personales.
+3. Rechazos deben demostrar que datos y contadores no cambiaron. Cubrir rol activo/inactivo, CSRF, repetición, límites y rollback según riesgo.
+4. En concurrencia, ejecutar actores coordinados sobre MySQL aislado; SQLite y pruebas del autor no equivalen a prueba independiente o despliegue.
+5. Una falla de preparación no es una falla de aplicación ni una prueba pasada. Registrar intentos y límites, no reintentar ciclos agotados sin autorización específica.
+6. Usar manifiesto de archivos explícito para fixtures y copias selectivas. Evitar lecturas de secretos, árbol completo y `nul`; no borrar ni resetear cambios ajenos.
+7. Guardar evidencia junto a la unidad y actualizar la matriz sin sobrescribir contexto histórico; el registro canónico conserva decisiones y secuencia.
+
+## Durabilidad y próxima sesión
+
+Este plan, `docs/CONTINUAR-AQUI.md` y el enlace en `docs/evidencias/README.md` deben incorporarse mediante commit selectivo del responsable. `odd/tasks/post-skeleton-completion.md` ya contiene cambios preexistentes mezclados: excluirlo del commit documental salvo aislamiento preciso de los nuevos hunks. No stage-all, no descartar cambios y no publicar sin decisión del responsable. Un archivo no confirmado puede perderse al cambiar de máquina o IA: revisar el commit antes de cerrar sesión.
+
+Al reanudar: leer primero la entrada corta, este plan y las Specs/Log recientes del canónico; inspeccionar `git status --short` e índice sin tocar datos. Actualizar fotografía y elegir un paquete desbloqueado. Esta unidad T30 solo documenta: no ejecuta automáticamente los paquetes ni autoriza por sí misma migraciones, llamadas externas, repetición de pruebas bloqueadas o revisión. No revoca las autorizaciones anteriores de trabajo ordinario; al reanudar se elige trabajo autorizado respetando los límites vigentes, sin pedir aprobación general para cada tarea normal.

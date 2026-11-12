@@ -2,6 +2,11 @@
 
 Esta carpeta orienta la lectura de evidencias disponibles, no certifica que los 43 casos de uso estén completos ni reemplaza una auditoría integral.
 
+## Continuidad del proyecto
+
+- [Continuar aquí](../CONTINUAR-AQUI.md): entrada breve para una nueva sesión o IA.
+- [Plan de cierre](../plan-de-cierre.md): seis módulos, matriz de 43 casos y paquetes de trabajo con sus límites.
+
 ## Recorrido
 
 1. [Matriz de casos](matriz.md): alcance, prueba, resultado, commit y pendientes.
