@@ -15,11 +15,19 @@ Este documento es un punto de reanudación durable, no una autorización para re
 
 ## Fotografía de partida
 
-HEAD informado y comprobado al redactar: `c28ef12`, rama `feat/sprint-1-security`; el árbol contiene numerosos cambios y archivos sin seguimiento preexistentes. El índice estaba vacío. El estado cambia: una nueva IA debe inspeccionarlo sin modificarlo. El archivo `docs/evidencias/corte-comedor.md` está materializado e idéntico a HEAD, según verificación del padre y comparación Git de esta corrección. Si en el futuro aparece eliminado, investigar su titularidad y estado antes de actuar; no realizar limpieza automática.
+HEAD informado y comprobado al redactar esta actualización: `24d2981`, rama `feat/sprint-1-security` (commit que consolidó los tres documentos iniciales de continuidad y plan). El árbol contiene numerosos cambios y archivos sin seguimiento preexistentes preservados intactos. El índice estaba vacío. El estado cambia: una nueva IA debe inspeccionarlo sin modificarlo. El archivo `docs/evidencias/corte-comedor.md` está materializado e idéntico a HEAD, según verificación del padre y comparación Git de esta corrección. Si en el futuro aparece eliminado, investigar su titularidad y estado antes de actuar; no realizar limpieza automática.
 
 `c28ef12` contiene seis archivos de comedor; el índice exacto tuvo 21 comprobaciones independientes en total: 19 SQLite y dos SQL estáticas, más cuatro lint. No acredita HTTP ni MySQL. `39f101e` contiene la declaración humana CU43 y tuvo 208 comprobaciones HTTP independientes para ese alcance; la revisión nativa histórica cerró **solo esa unidad**, no el proyecto. `656137f` (CU19), `3455fec` (CU21), `71dc538` (CU25 parcial), `78a5d84` (PIN CU03), `6a57d2e` (kiosco acotado), `5ee931c` (evidencias) y `a1a972e` (recomendación de infraestructura) son hitos históricos, no certificados globales.
 
-Los candidatos sin commit incluyen CU11, CU20, observaciones, parámetros, reservas y CU26. No se debe confundir el árbol ambiental con un candidato aislado ni aplicar indiscriminadamente parches de `odd/candidates/kiosk-duration*`: son artefactos fuente, no una versión productiva canónica. El índice y la selección pueden divergir.
+Los candidatos sin commit incluyen CU11, CU20, observaciones, parámetros, reservas, CU26 y la integración reciente de alertas de seguros (T31). No se debe confundir el árbol ambiental con un candidato aislado ni aplicar indiscriminadamente parches de `odd/candidates/`: son artefactos fuente, no una versión productiva canónica. El índice y la selección pueden divergir.
+
+### Integración reciente: candidato aislado de alerta de seguros (T31)
+
+Sobre HEAD `24d2981`, se preparó el candidato aislado de anticipación configurable de alertas de seguros EBY (`alerta_seguro_dias`, 1–365 días, predeterminado 7) en `odd/candidates/insurance-alert/` con parche `odd/candidates/insurance-alert.patch` y manifiesto `odd/candidates/insurance-alert-manifest.json` (7 archivos: migración 008, `docs/evidencias/alertas-seguros.md`, `models/CronAutomations.php`, `models/ParametroSistema.php`, `tests/dining-cutoff-parameters.php`, `tests/insurance-alert-parameters.php`, `views/settings/index.php`).
+- **Pruebas del autor:** 16 comprobaciones enfocadas PASS, regresión de corte de comedor 21 PASS, 5 lints PHP y paridad diferencial estricta con HEAD en `CronAutomations` público y validación de disponibilidad 12/24 (stdout, stderr y exit 0 idénticos).
+- **Incidente de verificación independiente:** El padre indexó selectivamente las 7 rutas del parche y verificó el parche. El verificador independiente `mwe3tuzq-55-2v37` ejecutó 0 pruebas al afirmar que `tests/insurance-alert-parameters.php requires VacancyReservations absent payload`. El padre demostró mediante `git show :tests/insurance-alert-parameters.php` que dicho archivo indexado ÚNICAMENTE requiere `ParametroSistema.php` y `CronAutomations.php`, sin ninguna referencia ni require a `VacancyReservations`. La dependencia alegada no existía en el índice; se trató de un incidente de selección de fuentes o contaminación ambiental del verificador.
+- **Estado de Git:** Sin reintento automático bajo las mismas restricciones. El padre retiró del índice únicamente sus 7 rutas con `git restore --staged -- ...`. El índice quedó vacío y HEAD permanece en `24d2981`, sin nuevo commit ni escrituras en código productivo.
+- **Estado de la tarea:** T31 permanece como candidato aislado pendiente de verificación / bloqueado; requiere un nuevo intento independiente acotado explícito con la raíz exacta de blobs indexados tras verificar guardas. No se debe agregar una dependencia ficticia a `VacancyReservations` (lo cual arrastraría CU26 bloqueado). No se afirma unidad funcional completa.
 
 ## Los seis módulos
 
@@ -29,7 +37,7 @@ Los candidatos sin commit incluyen CU11, CU20, observaciones, parámetros, reser
 | 2. Personal Voluntario y Organización de Salas | 06–17 (12) | Kiosco comprometido y probado acotadamente; CU11 sin commit con evidencia SQLite; varios flujos requieren línea base. | Integrar avisos, fichaje y liquidación; verificar transiciones, permisos y recibo real. |
 | 3. Gestión de Infantes, Salas y Asistencia | 18–30 (13) | Alta de tutor y sala comprometidas; edición y observaciones parciales; reservas y baja candidatas; custodia histórica incompleta. | Integrar FIFO, baja y cambios múltiples; probar historia, permisos y concurrencia. |
 | 4. Ficha Médica Fraccionada y Comedor | 31–36 (6) | Corte de comedor comprometido con prueba SQLite acotada; no equivale a verificar toda la ficha. | Auditar cada operación médica, privacidad y cruce de asistencia/alérgenos. |
-| 5. Seguros Institucionales | 37 (1) | Parámetro de anticipación con 16 comprobaciones independientes acotadas; el ABM completo necesita línea base. | Verificar pólizas, renovaciones y relación con alertas en HTTP/MySQL. |
+| 5. Seguros Institucionales | 37 (1) | Parámetro de anticipación con 16 comprobaciones independientes históricas (T24); nuevo candidato T31 con 16 del autor e incidente de verificación independiente (0 pruebas); el ABM completo necesita línea base. | Verificar pólizas, renovaciones y relación con alertas en HTTP/MySQL. |
 | 6. Alertas Automáticas y Reportes con IA | 38–43 (6) | Cron y generación tienen código; CU43 tiene declaración validada en un alcance específico. IA parametrizada solo con prueba del autor. | Verificar scheduler real, aislamiento IA, anonimización y aprobación/exportación sin ampliar el alcance probado. |
 
 Infraestructura, documentación, controles de seguridad y parámetros son transversales: no se cuentan como un séptimo módulo.
@@ -76,8 +84,8 @@ Cada caso pertenece aquí a un único módulo principal, aunque incluya operacio
 | CU-34 | Registrar apto físico | `models/MedicalRecord.php`: lectura de aptos presente; no se observa alta de apto en `MedicalController::addComponent`; LB de escritura, fechas y permisos. |
 | CU-35 | Registrar estudio de cardiograma | `controllers/MedicalController.php`, `models/MedicalRecord.php`: componente `cardio` y `addCardio` presentes; LB reciente de operación y privacidad. |
 | CU-36 | Emitir alerta de alergias para comedor | `c28ef12`: corte configurable probado acotadamente; LB cruce íntegro y filtrado clínico. |
-| CU-37 | Administrar pólizas de seguro | `tests/insurance-alert-parameters.php`: alerta 16 independientes acotadas, no prueba ABM entero. |
-| CU-38 | Emitir alerta por vencimiento de seguros | T24: 16 independientes SQLite; scheduler real y migración 008 no demostrados. |
+| CU-37 | Administrar pólizas de seguro | `tests/insurance-alert-parameters.php`: alerta 16 independientes históricas (T24); nuevo candidato T31 con 16 del autor y 0 independientes por incidente de selección de fuentes; no prueba ABM entero. |
+| CU-38 | Emitir alerta por vencimiento de seguros | T24: 16 independientes históricas SQLite; candidato T31 en `odd/candidates/` (16 autor, verificación independiente detenida con 0 pruebas por incidente de arnés); scheduler real y migración 008 no demostrados. |
 | CU-39 | Emitir alerta por inasistencias reiteradas | `models/CronAutomations.php`: código; LB umbral y omisión de asistencia. |
 | CU-40 | Cerrar entradas de personal sin salida | `models/CronAutomations.php`: código; LB ejecución programada y bloqueo de pago. |
 | CU-41 | Vencer vacante no confirmada | `models/VacancyReservations.php`, T22–T23: 27 reservas y 28 parámetros independientes anteriores; revalidar helper actual y cron. |
@@ -186,7 +194,7 @@ Cada paquete futuro requiere derivar sus rutas exactas al inspeccionar dependenc
 ### P10 — Inventario de parámetros
 - Depende de P02; paralelo a paquetes funcionales. Rutas candidatas: modelo y vista de configuración, cron y consumidores concretos.
 - Inventariar valores operativos, horarios cron y alertas; documentar predeterminado, rango, fuente y si cambia registros existentes. Evitar añadir parámetros innecesarios antes de integrar FIFO.
-- Seguro: 16 independientes, migración 008 pendiente. Paginación: 48 independientes en cuatro listados, 20 por defecto y rango 5–100; exportar 1001 preserva límite técnico 1000, no es opción de interfaz.
+- Seguro: 16 independientes históricas (T24 en árbol previo); nuevo candidato aislado T31 con 16 comprobaciones del autor únicamente (0 independientes por incidente de selección de fuentes en verificador `mwe3tuzq-55-2v37`), migración 008 pendiente de validación MySQL. Paginación: 48 independientes en cuatro listados, 20 por defecto y rango 5–100; exportar 1001 preserva límite técnico 1000, no es opción de interfaz.
 - Comedor `c28ef12`: 21 independientes del índice exacto. Kiosco e IA tienen límites P08–P09. Verificar `current()`, `save()` y validadores existentes.
 - Cierre por parámetro: HTTP, rol, CSRF, versionado, valor antiguo y migración; no eliminar límites técnicos de seguridad.
 
@@ -220,6 +228,7 @@ Cada paquete futuro requiere derivar sus rutas exactas al inspeccionar dependenc
 
 | Tipo | Situación | Desbloqueo acotado |
 |---|---|---|
+| Técnico/preparación | T31 cero pruebas por supuesta dependencia VacancyReservations alegada por verificador mwe3tuzq-55-2v37; comprobado con git show :tests/... que solo requiere ParametroSistema y CronAutomations. | Nuevo intento independiente acotado con raíz exacta de blobs indexados tras verificar guardas; no agregar VacancyReservations ficticio (arrastraría CU26). |
 | Técnico/preparación | T26 cero pruebas por selección 010; causa desconocida. | Inspección del contexto y solicitud humana explícita de nuevo verificador, sin retry automático. |
 | Prueba insegura | T27 intentó Ollama local; recepción desconocida. | Grafo de llamadas y guardia hermética, luego ciclo acotado autorizado. |
 | Presupuesto consumido | T16, diferencial CU20 y ciclo CU26 tienen límites históricos. | Nueva autorización humana específica con alcance, ejecutor, límite y verificaciones; no resetear presupuesto. |
@@ -241,6 +250,6 @@ Cada paquete futuro requiere derivar sus rutas exactas al inspeccionar dependenc
 
 ## Durabilidad y próxima sesión
 
-Este plan, `docs/CONTINUAR-AQUI.md` y el enlace en `docs/evidencias/README.md` deben incorporarse mediante commit selectivo del responsable. `odd/tasks/post-skeleton-completion.md` ya contiene cambios preexistentes mezclados: excluirlo del commit documental salvo aislamiento preciso de los nuevos hunks. No stage-all, no descartar cambios y no publicar sin decisión del responsable. Un archivo no confirmado puede perderse al cambiar de máquina o IA: revisar el commit antes de cerrar sesión.
+La versión inicial de este plan, `docs/CONTINUAR-AQUI.md` y `docs/evidencias/README.md` quedó preservada durablemente en el commit `24d2981`. Nuevas actualizaciones documentales (`docs/plan-de-cierre.md`, `docs/CONTINUAR-AQUI.md` y la nueva evidencia `docs/evidencias/integracion-alertas-seguros.md`) quedan preparadas para commit documental selectivo del responsable. `odd/tasks/post-skeleton-completion.md` contiene cambios preexistentes mezclados: excluirlo del commit documental salvo aislamiento preciso de los nuevos hunks. No stage-all, no descartar cambios y no publicar sin decisión del responsable. Un archivo no confirmado puede perderse al cambiar de máquina o IA: revisar el commit antes de cerrar sesión.
 
 Al reanudar: leer primero la entrada corta, este plan y las Specs/Log recientes del canónico; inspeccionar `git status --short` e índice sin tocar datos. Actualizar fotografía y elegir un paquete desbloqueado. Esta unidad T30 solo documenta: no ejecuta automáticamente los paquetes ni autoriza por sí misma migraciones, llamadas externas, repetición de pruebas bloqueadas o revisión. No revoca las autorizaciones anteriores de trabajo ordinario; al reanudar se elige trabajo autorizado respetando los límites vigentes, sin pedir aprobación general para cada tarea normal.
