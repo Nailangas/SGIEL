@@ -18,6 +18,7 @@ return [
     '/liquidacion/recibo' => ['GET' => ['liquidationReceipt', ['SuperAdmin']]],
     '/salas/alta' => ['GET' => ['spaceList', ['SuperAdmin']], 'POST' => ['spaceSave', ['SuperAdmin']]],
     '/tutores/alta' => ['GET' => ['tutorList', ['SuperAdmin']], 'POST' => ['tutorSave', ['SuperAdmin']]],
+    '/infantes/editar' => ['GET' => ['infantEdit', ['SuperAdmin']], 'POST' => ['infantUpdate', ['SuperAdmin']]],
     '/infantes' => ['GET' => ['infantSearch', ['SuperAdmin', 'Personal Pedagogico']]],
     '/asistencia' => ['GET' => ['attendanceForm', ['SuperAdmin', 'Personal Pedagogico']]],
     '/asistencia/guardar' => ['POST' => ['attendanceSubmit', ['SuperAdmin', 'Personal Pedagogico']]],

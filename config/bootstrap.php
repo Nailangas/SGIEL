@@ -31,6 +31,8 @@ require_once dirname(__DIR__) . '/models/SpaceRegistry.php';
 require_once dirname(__DIR__) . '/controllers/SpaceController.php';
 require_once dirname(__DIR__) . '/models/TutorRegistry.php';
 require_once dirname(__DIR__) . '/controllers/TutorController.php';
+require_once dirname(__DIR__) . '/models/InfantEditing.php';
+require_once dirname(__DIR__) . '/controllers/InfantEditingController.php';
 require_once dirname(__DIR__) . '/models/InfantRegistry.php';
 require_once dirname(__DIR__) . '/controllers/InfantController.php';
 require_once dirname(__DIR__) . '/models/InfantMatriculation.php';

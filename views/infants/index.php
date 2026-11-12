@@ -88,7 +88,7 @@
                         </td>
                         <td><?= escape($row['tutor_apellido'] . ', ' . $row['tutor_nombre'] . ' (DNI ' . $row['tutor_dni'] . ')') ?></td>
                         <td><?= escape($row['tutor_telefono'] ?? '-') ?></td>
-                        <td><?= escape($row['estado_expediente']) ?></td><td><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>">Ver legajo</a></td>
+                        <td><?= escape($row['estado_expediente']) ?></td><td><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>">Ver legajo</a><?php if ($user['role'] === 'SuperAdmin'): ?> · <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>">Modificar</a><?php endif; ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

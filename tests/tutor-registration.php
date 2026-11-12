@@ -24,6 +24,9 @@ $files = [
     'views/auth/login.php', 'views/audit/index.php', 'views/infants/index.php', 'views/infants/dossier.php', 'views/infants/waitlist.php',
 ];
 foreach ([
+    'models/InfantEditing.php',
+    'controllers/InfantEditingController.php',
+    'views/infants/edit.php',
     'models/TutorRegistry.php',
     'controllers/TutorController.php',
     'views/tutors/create.php',
@@ -87,7 +90,7 @@ $db->exec(<<<'SQL'
         ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE infante (
-        id_infante INTEGER PRIMARY KEY, id_tutor INTEGER, dni TEXT,
+        id_infante INTEGER PRIMARY KEY, id_tutor INTEGER, dni TEXT UNIQUE,
         nombre TEXT, apellido TEXT, fecha_nacimiento TEXT, estado_expediente TEXT
     );
     CREATE TABLE matricula (
@@ -144,6 +147,11 @@ $db->exec(<<<'SQL'
     BEGIN
         SELECT RAISE(ABORT, 'fixture audit failure');
     END
+SQL);
+$db->exec(<<<'SQL'
+    CREATE TRIGGER reject_infant_audit BEFORE INSERT ON log_auditoria
+    WHEN NEW.accion = 'Modificar Infante' AND NEW.detalle_cambio LIKE '%Falla auditoria%'
+    BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END
 SQL);
 $seed = null;
 $db = null;
@@ -336,6 +344,63 @@ function verifySpaceRegistration(): void
         $cookies = $director;
         $expected = $role === 'guest' ? [303, ''] : [403, $role === 'admin' ? 'Solo la Directora activa puede registrar salas.' : 'Acceso denegado.'];
         check($get === $expected && $post === $expected && spaceSnapshot() === $snapshot, $role . ' space denial unchanged');
+    }
+}
+
+function verifyInfantEditing(): void
+{
+    global $cookies;
+    login('directora');
+    [$status, $html] = request('GET', '/infantes/editar?id=1');
+    check($status === 200 && str_contains($html, 'value="Nina"')
+        && preg_match('/name="csrf" value="([a-f0-9]+)"/', $html, $token) === 1, 'infant edit prefilled');
+    $valid = ['id' => '1', 'csrf' => $token[1], 'dni' => '456', 'nombre' => 'Nueva',
+        'apellido' => 'Infante', 'fecha_nacimiento' => '2020-02-29', 'escuela_contra_turno' => 'Escuela', 'id_tutor' => '2'];
+    $beforeTutors = tutorRows();
+    $before = auditTotal();
+    check(request('POST', '/infantes/editar', $valid) === [303, ''], 'infant edit succeeds');
+    $dossier = request('GET', '/infantes/legajo?id=1');
+    $search = request('GET', '/infantes?dni=456');
+    $audit = request('GET', '/auditoria?accion=Modificar%20Infante');
+    check($dossier[0] === 200 && str_contains($dossier[1], 'Nueva') && str_contains($dossier[1], 'Maria')
+        && str_contains($search[1], 'Infante, Nueva') && tutorRows() === $beforeTutors, 'edit visible via dossier and search; tutors unchanged');
+    check(auditTotal() === $before + 1 && str_contains($audit[1], 'directora')
+        && str_contains($audit[1], 'Nina') && str_contains($audit[1], 'Nueva')
+        && preg_match('/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/', $audit[1]) === 1, 'edit audit before after actor time');
+    $snapshot = fn() => [publicSnapshot(), spaceSnapshot(), request('GET', '/infantes?dni=456'), request('GET', '/infantes/legajo?id=2')];
+    $badCases = [
+        'duplicate DNI' => ['dni', '777'], 'invalid DNI' => ['dni', 'x'], 'long DNI' => ['dni', str_repeat('1',16)],
+        'empty name' => ['nombre', ''], 'long name' => ['nombre', str_repeat('N',81)],
+        'control name' => ['nombre', "A\x01B"], 'array name' => ['nombre', ['x']],
+        'long surname' => ['apellido', str_repeat('A',81)], 'long school' => ['escuela_contra_turno', str_repeat('E',101)],
+        'invalid date' => ['fecha_nacimiento', '2021-02-29'], 'future date' => ['fecha_nacimiento', '2999-01-01'],
+        'missing tutor' => ['id_tutor', '99999'], 'invalid tutor' => ['id_tutor', '0'],
+    ];
+    foreach ($badCases as $label => [$field, $value]) {
+        $bad = $valid; $bad[$field] = $value; $before = $snapshot();
+        check(request('POST', '/infantes/editar', $bad) === [422, 'Datos inválidos o DNI ya registrado. Revisá los campos.'] && $snapshot() === $before, $label . ' unchanged');
+    }
+    foreach (['dni','nombre','apellido','fecha_nacimiento','escuela_contra_turno','id_tutor'] as $field) {
+        $bad = $valid; unset($bad[$field]); $before = $snapshot();
+        check(request('POST', '/infantes/editar', $bad) === [422, 'Datos inválidos o DNI ya registrado. Revisá los campos.'] && $snapshot() === $before, 'missing infant ' . $field);
+    }
+    foreach ([['csrf','bad',403,'Solicitud inválida.'], ['nombre','Falla auditoria',503,'Servicio temporalmente no disponible. Intentá nuevamente más tarde.']] as [$field,$value,$code,$message]) {
+        $bad = $valid; $bad[$field] = $value; $before = $snapshot();
+        check(request('POST', '/infantes/editar', $bad) === [$code,$message] && $snapshot() === $before, 'infant ' . $field . ' rollback');
+    }
+    foreach (['0','abc','99999999999999'] as $id) {
+        $before = $snapshot();
+        check(request('GET', '/infantes/editar?id=' . $id) === [400,'Identificador inválido.'] && $snapshot() === $before, 'invalid infant id ' . $id);
+    }
+    check(request('GET', '/infantes/editar?id=99999') === [404,'Infante no encontrado.'], 'missing infant 404');
+    $director = $cookies;
+    foreach (['guest','admin','auxiliar'] as $role) {
+        if ($role === 'guest') $cookies = []; else login($role);
+        $actor = $cookies; $cookies = $director; $before = $snapshot(); $cookies = $actor;
+        $get = request('GET', '/infantes/editar?id=1'); $post = request('POST', '/infantes/editar', $valid);
+        $cookies = $director;
+        $expected = $role === 'guest' ? [303,''] : [403, $role === 'admin' ? 'Solo la Directora activa puede modificar infantes.' : 'Acceso denegado.'];
+        check($get === $expected && $post === $expected && $snapshot() === $before, $role . ' infant edit denied');
     }
 }
 
@@ -533,6 +598,7 @@ try {
         'denied posts preserve tutor and audit apart from logins'
     );
     verifySpaceRegistration();
+    verifyInfantEditing();
 } finally {
     if (is_resource($process)) {
         proc_terminate($process);

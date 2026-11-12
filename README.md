@@ -1,5 +1,11 @@
 # SGIEL — Sprint 1
 
+### CU25 — modificación de infantes (parcial)
+
+Desde la búsqueda CU18, la Directora activa puede acceder a `/infantes/editar?id=...` y modificar DNI, nombre, apellido, fecha de nacimiento, escuela de contraturno y tutor existente. El POST a `/infantes/editar` requiere CSRF; valida datos y DNI único y registra los cambios antes/después en auditoría de forma transaccional. Datos inválidos o DNI duplicado responden 422 (`Datos inválidos o DNI ya registrado. Revisá los campos.`); identificador inválido 400 y registro inexistente 404. No modifica estado, matrícula ni datos médicos. Las observaciones pedagógicas quedan pendientes de una decisión sobre almacenamiento aprobado; CU25 no está completo.
+
+
+
 ### Registro de sala o taller (CU-21)
 
 La Directora activa vinculada puede listar y registrar espacios en `GET/POST /salas/alta`; POST exige CSRF. Nombre obligatorio de hasta 80 caracteres sin controles, tipo Salita Maternal, Apoyo Escolar o Taller Comunitario, turno Mañana o Tarde y cupo entero de 1 a 2147483647. El formulario ayuda con esas restricciones y el servidor las valida; datos inválidos devuelven 422 «Datos inválidos. Revisá los campos.», CSRF inválido 403 «Solicitud inválida.». Apoyo Escolar se guarda como `Taller Apoyo Escolar`, y Mañana como `Manana`, según el esquema físico. El cupo disponible inicial iguala al máximo; el alta y la auditoría `RegistrarSala` se confirman o revierten juntas. No se impone unicidad ni se registran edades adicionales. El acceso requiere SuperAdmin y Directora activa. Requiere permisos mínimos SELECT/INSERT en las columnas de `espacio_formativo` utilizadas e INSERT de auditoría; no se han verificado escrituras MySQL ni permisos en producción.

@@ -66,6 +66,8 @@ try {
         'spaceSave' => (new SpaceController(new SpaceRegistry($db), new DirectorPolicy($db)))->handle($user, true),
         'tutorList' => (new TutorController(new TutorRegistry($db), new DirectorPolicy($db)))->handle($user),
         'tutorSave' => (new TutorController(new TutorRegistry($db), new DirectorPolicy($db)))->handle($user, true),
+        'infantEdit' => (new InfantEditingController(new InfantEditing($db), new DirectorPolicy($db)))->handle($user),
+        'infantUpdate' => (new InfantEditingController(new InfantEditing($db), new DirectorPolicy($db)))->handle($user, true),
         'infantSearch' => (new InfantController(new InfantRegistry($db), $db))->search($user),
         'matriculateForm' => (new MatriculationController(new InfantMatriculation($db), $db))->form($user),
         'matriculateSubmit' => (new MatriculationController(new InfantMatriculation($db), $db))->matriculate($user),
