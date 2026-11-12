@@ -69,6 +69,11 @@ final class MedicalController
             return;
         }
 
+        if ($type === 'cardio') {
+            $this->handleAddCardio($idInfante, $idFicha, $user);
+            return;
+        }
+
         try {
             if ($type === 'vacuna') {
                 $this->model->addVaccine($idFicha, $_POST['nombre_vacuna'] ?? '', $_POST['dosis'] ?? '', $_POST['estado_vacunacion'] ?? 'Aplicada', $_POST['fecha_aplicacion'] ?? null, (int)$user['id_usuario']);
@@ -76,9 +81,6 @@ final class MedicalController
             } elseif ($type === 'alergia') {
                 $this->model->addAllergy($idFicha, $_POST['alergeno_prohibido'] ?? '', $_POST['dieta_sustituta'] ?? '', $_POST['nivel_gravedad'] ?? 'Moderada', (int)$user['id_usuario']);
                 $_SESSION['med_success'] = 'Alergia alimentaria registrada y sincronizada con comedor.';
-            } elseif ($type === 'cardio') {
-                $this->model->addCardio($idFicha, $_POST['fecha_estudio'] ?? date('Y-m-d'), $_POST['cardiologo_firmante'] ?? '', $_POST['matricula_profesional'] ?? '', $_POST['resultado_diagnostico'] ?? 'Normal', $_POST['indicaciones_cuidado'] ?? '', (int)$user['id_usuario']);
-                $_SESSION['med_success'] = 'Estudio de cardiograma registrado.';
             }
         } catch (Exception $e) {
             http_response_code(409);
@@ -112,6 +114,44 @@ final class MedicalController
         } catch (PDOException) {
             http_response_code(500);
             echo 'Error interno al registrar el apto físico.';
+        } catch (Throwable) {
+            http_response_code(500);
+            echo 'Error inesperado.';
+        }
+    }
+
+    private function handleAddCardio(int $idInfante, int $idFicha, array $user): void
+    {
+        foreach (['fecha_estudio', 'cardiologo_firmante', 'matricula_profesional', 'resultado_diagnostico', 'indicaciones_cuidado'] as $f) {
+            if (isset($_POST[$f]) && !is_scalar($_POST[$f])) {
+                http_response_code(400);
+                echo 'Datos de estudio cardiológico inválidos.';
+                return;
+            }
+        }
+
+        try {
+            $this->model->addCardio(
+                $idFicha,
+                (string)($_POST['fecha_estudio'] ?? date('Y-m-d')),
+                (string)($_POST['cardiologo_firmante'] ?? ''),
+                (string)($_POST['matricula_profesional'] ?? ''),
+                (string)($_POST['resultado_diagnostico'] ?? 'Normal'),
+                (string)($_POST['indicaciones_cuidado'] ?? ''),
+                (int)($user['id_usuario'] ?? 0),
+                $idInfante
+            );
+            $_SESSION['med_success'] = 'Estudio de cardiograma registrado.';
+            redirectTo('/infantes/medica?id=' . $idInfante);
+        } catch (DomainException $e) {
+            http_response_code(403);
+            echo escape($e->getMessage());
+        } catch (InvalidArgumentException $e) {
+            http_response_code(409);
+            echo escape($e->getMessage());
+        } catch (PDOException) {
+            http_response_code(500);
+            echo 'Error interno al registrar el estudio cardiológico.';
         } catch (Throwable) {
             http_response_code(500);
             echo 'Error inesperado.';

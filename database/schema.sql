@@ -148,6 +148,8 @@ CREATE TABLE `estudio_cardiograma` (
   `id_cardiograma` int NOT NULL AUTO_INCREMENT,
   `id_ficha` int NOT NULL,
   `fecha_estudio` date NOT NULL,
+  `cardiologo_firmante` varchar(100) DEFAULT NULL,
+  `matricula_profesional` varchar(40) DEFAULT NULL,
   `resultado_diagnostico` enum('Normal','Requiere Seguimiento','Patologia Detectada') NOT NULL,
   `indicaciones_cuidado` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id_cardiograma`),

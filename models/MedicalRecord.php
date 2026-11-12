@@ -5,6 +5,12 @@ require_once __DIR__ . '/DirectorPolicy.php';
 
 final class MedicalRecord
 {
+    public const RESULTADOS_CARDIO = [
+        'Normal',
+        'Requiere Seguimiento',
+        'Patologia Detectada',
+    ];
+
     public function __construct(private PDO $db) {}
 
     public function getFullRecord(int $idInfante): ?array
@@ -122,22 +128,104 @@ final class MedicalRecord
         $ins->execute([$idFicha, $alergeno, $dieta, $gravedad]);
     }
 
-    public function addCardio(int $idFicha, string $fecha, string $cardiologo, string $matricula, string $resultado, string $indicaciones, int $userId): void
-    {
-        $cardiologo = trim($cardiologo);
-        $matricula = trim($matricula);
-        $indicaciones = trim($indicaciones);
-
-        // Check constraint rule: if Patológico, indicaciones are mandatory
-        if ($resultado === 'Patologico' && $indicaciones === '') {
-            throw new DomainException('Restricción cardiológica: Ante un resultado Patológico es obligatorio asentar las indicaciones médicas de cuidado.');
+    public function addCardio(
+        int $idFicha,
+        string $fecha,
+        string $cardiologo,
+        string $matricula,
+        string $resultado,
+        string $indicaciones,
+        int $userId,
+        ?int $idInfante = null
+    ): int {
+        if ($idFicha <= 0 || $userId <= 0 || ($idInfante !== null && $idInfante <= 0)) {
+            throw new InvalidArgumentException('Identificadores inválidos.');
         }
 
-        $ins = $this->db->prepare(
-            'INSERT INTO estudio_cardiograma (id_ficha, fecha_estudio, cardiologo_firmante, matricula_profesional, resultado_diagnostico, indicaciones_cuidado)
-             VALUES (?, ?, ?, ?, ?, ?)'
-        );
-        $ins->execute([$idFicha, $fecha, $cardiologo, $matricula, $resultado, $indicaciones ?: null]);
+        $fecha = trim($fecha);
+        $cardiologo = trim($cardiologo);
+        $matricula = trim($matricula);
+        $resultado = trim($resultado);
+        $indicaciones = trim($indicaciones);
+
+        if ($cardiologo === '' || $matricula === '' || $fecha === '') {
+            throw new InvalidArgumentException('Cardiólogo firmante, matrícula profesional y fecha de estudio son obligatorios.');
+        }
+        if (mb_strlen($cardiologo, 'UTF-8') > 100 || mb_strlen($matricula, 'UTF-8') > 40 || mb_strlen($indicaciones, 'UTF-8') > 255) {
+            throw new InvalidArgumentException('Límites de caracteres excedidos en cardiólogo, matrícula o indicaciones.');
+        }
+        if (str_contains($fecha, "\0")) {
+            throw new InvalidArgumentException('Formato de fecha inválido.');
+        }
+
+        $dF = DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
+        if (!$dF || $dF->format('Y-m-d') !== $fecha) {
+            throw new InvalidArgumentException('Fecha de estudio inválida.');
+        }
+        $y = (int)$dF->format('Y');
+        if ($y < 1000 || $y > 9999) {
+            throw new InvalidArgumentException('El año del estudio debe estar entre 1000 y 9999.');
+        }
+
+        if (!in_array($resultado, self::RESULTADOS_CARDIO, true)) {
+            throw new InvalidArgumentException('Resultado diagnóstico inválido.');
+        }
+
+        if ($resultado !== 'Normal' && $indicaciones === '') {
+            throw new InvalidArgumentException('Restricción cardiológica: Ante un resultado no normal es obligatorio asentar las indicaciones médicas de cuidado.');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $qAct = $this->db->prepare("SELECT id_voluntario FROM personal_voluntario WHERE id_usuario = ? AND funcion_operativa = 'Directora' AND activo = 1" . $lock);
+            $qAct->execute([$userId]);
+            if (!$qAct->fetchColumn()) {
+                throw new DomainException('Acceso denegado: solo la Directora activa puede registrar estudios de cardiograma.');
+            }
+
+            if ($idInfante !== null) {
+                $qFicha = $this->db->prepare("SELECT id_ficha FROM ficha_medica WHERE id_ficha = ? AND id_infante = ?" . $lock);
+                $qFicha->execute([$idFicha, $idInfante]);
+                if (!$qFicha->fetchColumn()) {
+                    throw new InvalidArgumentException('La ficha médica no corresponde al infante especificado.');
+                }
+            } else {
+                $qFicha = $this->db->prepare("SELECT id_ficha FROM ficha_medica WHERE id_ficha = ?" . $lock);
+                $qFicha->execute([$idFicha]);
+                if (!$qFicha->fetchColumn()) {
+                    throw new InvalidArgumentException('Ficha médica inexistente.');
+                }
+            }
+
+            $ins = $this->db->prepare(
+                'INSERT INTO estudio_cardiograma (id_ficha, fecha_estudio, cardiologo_firmante, matricula_profesional, resultado_diagnostico, indicaciones_cuidado)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $ins->execute([$idFicha, $fecha, $cardiologo, $matricula, $resultado, $indicaciones ?: null]);
+            $idCardio = (int)$this->db->lastInsertId();
+
+            $audit = $this->db->prepare(
+                'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $audit->execute([
+                $userId,
+                'Registrar Estudio Cardiograma',
+                'estudio_cardiograma',
+                $idCardio,
+                "Fecha $fecha, Resultado $resultado, Profesional $cardiologo (MP $matricula)",
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            ]);
+
+            $this->db->commit();
+            return $idCardio;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function canRegisterApto(int $actor): bool

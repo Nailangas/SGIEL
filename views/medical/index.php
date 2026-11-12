@@ -187,30 +187,43 @@
             <?php if (!empty($r['cardio'])): ?>
                 <?php foreach ($r['cardio'] as $c): ?>
                     <p>
-                        Fecha: <?= escape($c['fecha_estudio']) ?> | Cardiólogo/a: <?= escape($c['cardiologo_firmante']) ?> (MP <?= escape($c['matricula_profesional']) ?>) |
-                        <strong>Resultado:</strong> <span class="med-badge <?= $c['resultado_diagnostico'] === 'Normal' ? 'badge-green' : 'badge-red' ?>"><?= escape($c['resultado_diagnostico']) ?></span>
-                        <?= $c['indicaciones_cuidado'] ? '<br>Indicaciones: ' . escape($c['indicaciones_cuidado']) : '' ?>
+                        Fecha: <?= escape($c['fecha_estudio'] ?? '') ?> | Cardiólogo/a: <?= escape($c['cardiologo_firmante'] ?? '') ?> (MP <?= escape($c['matricula_profesional'] ?? '') ?>) |
+                        <strong>Resultado:</strong> <span class="med-badge <?= ($c['resultado_diagnostico'] ?? '') === 'Normal' ? 'badge-green' : 'badge-red' ?>"><?= escape($c['resultado_diagnostico'] ?? '') ?></span>
+                        <?= !empty($c['indicaciones_cuidado']) ? '<br>Indicaciones: ' . escape($c['indicaciones_cuidado']) : '' ?>
                     </p>
                 <?php endforeach; ?>
             <?php else: ?>
                 <p><em>Sin estudio cardiológico registrado.</em></p>
             <?php endif; ?>
 
-            <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente">
-                <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
-                <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
-                <input type="hidden" name="component_type" value="cardio">
-                <input type="date" name="fecha_estudio" value="<?= date('Y-m-d') ?>" required>
-                <input type="text" name="cardiologo_firmante" placeholder="Médico/a Cardiólogo/a" required>
-                <input type="text" name="matricula_profesional" placeholder="Matrícula Profesional" required>
-                <select name="resultado_diagnostico">
-                    <option value="Normal">Normal</option>
-                    <option value="Patologico">Patológico (Exige indicaciones)</option>
-                </select>
-                <input type="text" name="indicaciones_cuidado" placeholder="Indicaciones médicas de cuidado">
-                <button type="submit">+ Registrar Estudio Cardiológico</button>
-            </form>
+            <?php if (!empty($canAddApto)): ?>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
+                    <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
+                    <input type="hidden" name="component_type" value="cardio">
+                    <label>Fecha de Estudio:
+                        <input type="date" name="fecha_estudio" value="<?= date('Y-m-d') ?>" required>
+                    </label>
+                    <label>Cardiólogo/a Firmante:
+                        <input type="text" name="cardiologo_firmante" maxlength="100" placeholder="Médico/a Cardiólogo/a" required>
+                    </label>
+                    <label>Matrícula Profesional:
+                        <input type="text" name="matricula_profesional" maxlength="40" placeholder="Matrícula Profesional" required>
+                    </label>
+                    <label>Resultado Diagnóstico:
+                        <select name="resultado_diagnostico">
+                            <?php foreach (MedicalRecord::RESULTADOS_CARDIO as $res): ?>
+                                <option value="<?= escape($res) ?>"><?= escape($res) ?><?= $res !== 'Normal' ? ' (Exige indicaciones)' : '' ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label>Indicaciones Médicas de Cuidado:
+                        <input type="text" name="indicaciones_cuidado" maxlength="255" placeholder="Indicaciones médicas de cuidado">
+                    </label>
+                    <button type="submit">+ Registrar Estudio Cardiológico</button>
+                </form>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 </main>
