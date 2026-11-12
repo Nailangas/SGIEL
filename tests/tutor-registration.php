@@ -24,6 +24,9 @@ $files = [
     'views/personnel/index.php', 'views/auth/login.php', 'views/audit/index.php', 'views/infants/index.php', 'views/infants/dossier.php', 'views/infants/waitlist.php',
 ];
 foreach ([
+    'models/KioskTerminal.php',
+    'views/kiosk/terminal.php',
+    'views/kiosk/index.php',
     'models/PersonnelPinReset.php',
     'controllers/PersonnelPinResetController.php',
     'views/personnel/pin.php',
@@ -73,6 +76,7 @@ PHP);
 $db = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec(<<<'SQL'
+    CREATE TABLE dispositivo_fichaje (id_dispositivo INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER NOT NULL REFERENCES usuario(id_usuario), token_hash TEXT NOT NULL UNIQUE, vence_en INTEGER NOT NULL, revocado_en INTEGER);
     CREATE TABLE rol (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT);
     CREATE TABLE usuario (
         id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT,
@@ -236,8 +240,8 @@ function check(bool $ok, string $name): void
 }
 function login(string $name): void
 {
-    global $cookies;
-    $cookies = [];
+    global $cookies, $fixtureTerminal;
+    $cookies = isset($fixtureTerminal) ? ['SGIEL_KIOSK' => $fixtureTerminal] : [];
     [, $html] = request('GET', '/login');
     if (!preg_match('/name="csrf" value="([a-f0-9]+)"/', $html, $match)) {
         throw new RuntimeException('Missing login CSRF');
@@ -465,7 +469,12 @@ function rejectedPinWithoutEffect(array $data, array $expected): void
 
 function verifyPinReset(): void
 {
-    global $cookies, $responseHeaders, $effectiveUrl;
+    global $cookies, $responseHeaders, $effectiveUrl, $fixtureTerminal;
+    login('directora');
+    [, $enrollment] = request('GET', '/terminal');
+    if (!preg_match('/name="csrf" value="([a-f0-9]+)"/', $enrollment, $csrf)) throw new RuntimeException('Missing enrollment CSRF');
+    if (request('POST', '/terminal', ['csrf' => $csrf[1]])[0] !== 303 || empty($cookies['SGIEL_KIOSK'])) throw new RuntimeException('Enrollment failed');
+    $fixtureTerminal = $cookies['SGIEL_KIOSK'];
     login('directora');
     [$status, $html] = request('GET', '/personal/pin?id=10');
     check($status === 200 && preg_match('/name="csrf" value="([a-f0-9]+)"/', $html, $token) === 1

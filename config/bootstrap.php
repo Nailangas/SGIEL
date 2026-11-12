@@ -24,6 +24,7 @@ require_once dirname(__DIR__) . '/controllers/AvailabilityController.php';
 require_once dirname(__DIR__) . '/models/RoomShiftAssignment.php';
 require_once dirname(__DIR__) . '/controllers/AssignmentController.php';
 require_once dirname(__DIR__) . '/models/KioskAttendance.php';
+require_once dirname(__DIR__) . '/models/KioskTerminal.php';
 require_once dirname(__DIR__) . '/controllers/KioskController.php';
 require_once dirname(__DIR__) . '/controllers/JornadaController.php';
 require_once dirname(__DIR__) . '/models/WeeklyLiquidation.php';

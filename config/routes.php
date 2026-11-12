@@ -1,5 +1,6 @@
 <?php
 return [
+    '/terminal' => ['GET' => ['terminalShow', ['SuperAdmin', 'Personal Pedagogico']], 'POST' => ['terminalEnable', ['SuperAdmin', 'Personal Pedagogico']]],
     '/fichaje' => ['GET' => ['kioskShow', []], 'POST' => ['kioskPunch', []]],
     '/jornadas/inconclusas' => ['GET' => ['jornadasInconclusas', ['SuperAdmin']]],
     '/jornadas/regularizar' => ['POST' => ['jornadasRegularize', ['SuperAdmin']]],
