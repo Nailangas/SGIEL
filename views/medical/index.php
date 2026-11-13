@@ -119,20 +119,22 @@
                 <p><em>Sin restricciones alimentarias registradas.</em></p>
             <?php endif; ?>
 
-            <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente">
-                <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
-                <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
-                <input type="hidden" name="component_type" value="alergia">
-                <input type="text" name="alergeno_prohibido" placeholder="Alérgeno (ej: APLV, Maní, Celíaco)" required>
-                <input type="text" name="dieta_sustituta" placeholder="Dieta sustituta obligatoria" required>
-                <select name="nivel_gravedad">
-                    <option value="Leve">Leve</option>
-                    <option value="Moderada">Moderada</option>
-                    <option value="Severa">Severa</option>
-                </select>
-                <button type="submit">+ Registrar Alergia Comedor</button>
-            </form>
+            <?php if (!empty($canAddApto)): ?>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
+                    <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
+                    <input type="hidden" name="component_type" value="alergia">
+                    <input type="text" name="alergeno_prohibido" maxlength="100" placeholder="Alérgeno (ej: APLV, Maní, Celíaco)" required>
+                    <input type="text" name="dieta_sustituta" maxlength="255" placeholder="Dieta sustituta obligatoria" required>
+                    <select name="nivel_gravedad">
+                        <?php foreach (MedicalRecord::NIVELES_ALERGIA as $niv): ?>
+                            <option value="<?= escape($niv) ?>" <?= $niv === 'Moderada' ? 'selected' : '' ?>><?= escape($niv) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit">+ Registrar Alergia Comedor</button>
+                </form>
+            <?php endif; ?>
         </div>
 
         <!-- CU-34: Apto Físico Anual -->

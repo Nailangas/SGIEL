@@ -5,6 +5,12 @@ require_once __DIR__ . '/DirectorPolicy.php';
 
 final class MedicalRecord
 {
+    public const NIVELES_ALERGIA = [
+        'Leve',
+        'Moderada',
+        'Severa',
+    ];
+
     public const RESULTADOS_CARDIO = [
         'Normal',
         'Requiere Seguimiento',
@@ -118,14 +124,85 @@ final class MedicalRecord
         $ins->execute([$idFicha, $nombre, $dosis, $estado, $fecha ?: null]);
     }
 
-    public function addAllergy(int $idFicha, string $alergeno, string $dieta, string $gravedad, int $userId): void
-    {
+    public function addAllergy(
+        int $idFicha,
+        string $alergeno,
+        string $dieta,
+        string $gravedad,
+        int $userId,
+        ?int $idInfante = null
+    ): void {
+        if ($idFicha <= 0 || $userId <= 0 || ($idInfante !== null && $idInfante <= 0)) {
+            throw new InvalidArgumentException('Identificadores inválidos.');
+        }
+
         $alergeno = trim($alergeno);
         $dieta = trim($dieta);
-        if ($alergeno === '' || $dieta === '') throw new InvalidArgumentException('Alérgeno y dieta sustituta obligatorios.');
+        $gravedad = trim($gravedad);
 
-        $ins = $this->db->prepare('INSERT INTO alergia_infante (id_ficha, alergeno_prohibido, dieta_sustituta, nivel_gravedad, activa) VALUES (?, ?, ?, ?, 1)');
-        $ins->execute([$idFicha, $alergeno, $dieta, $gravedad]);
+        if ($alergeno === '' || $dieta === '') {
+            throw new InvalidArgumentException('Alérgeno prohibido y dieta sustituta son obligatorios.');
+        }
+        if (mb_strlen($alergeno, 'UTF-8') > 100 || mb_strlen($dieta, 'UTF-8') > 255) {
+            throw new InvalidArgumentException('Límites de caracteres excedidos en alérgeno o dieta sustituta.');
+        }
+        if (str_contains($alergeno, "\0") || str_contains($dieta, "\0") || str_contains($gravedad, "\0")) {
+            throw new InvalidArgumentException('Caracteres inválidos en los datos de la alergia.');
+        }
+        if (!in_array($gravedad, self::NIVELES_ALERGIA, true)) {
+            throw new InvalidArgumentException('Nivel de gravedad de alergia inválido.');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $qAct = $this->db->prepare("SELECT id_voluntario FROM personal_voluntario WHERE id_usuario = ? AND funcion_operativa = 'Directora' AND activo = 1" . $lock);
+            $qAct->execute([$userId]);
+            if (!$qAct->fetchColumn()) {
+                throw new DomainException('Acceso denegado: solo la Directora activa puede registrar alergias alimentarias.');
+            }
+
+            if ($idInfante !== null) {
+                $qFicha = $this->db->prepare("SELECT id_ficha FROM ficha_medica WHERE id_ficha = ? AND id_infante = ?" . $lock);
+                $qFicha->execute([$idFicha, $idInfante]);
+                if (!$qFicha->fetchColumn()) {
+                    throw new InvalidArgumentException('La ficha médica no corresponde al infante especificado.');
+                }
+            } else {
+                $qFicha = $this->db->prepare("SELECT id_ficha FROM ficha_medica WHERE id_ficha = ?" . $lock);
+                $qFicha->execute([$idFicha]);
+                if (!$qFicha->fetchColumn()) {
+                    throw new InvalidArgumentException('Ficha médica inexistente.');
+                }
+            }
+
+            $ins = $this->db->prepare(
+                'INSERT INTO alergia_infante (id_ficha, alergeno_prohibido, dieta_sustituta, nivel_gravedad, activa)
+                 VALUES (?, ?, ?, ?, 1)'
+            );
+            $ins->execute([$idFicha, $alergeno, $dieta, $gravedad]);
+            $idAlergia = (int)$this->db->lastInsertId();
+
+            $audit = $this->db->prepare(
+                'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $audit->execute([
+                $userId,
+                'Registrar Alergia Alimentaria',
+                'alergia_infante',
+                $idAlergia,
+                "Ficha $idFicha, Alergia registrada",
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            ]);
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function addCardio(

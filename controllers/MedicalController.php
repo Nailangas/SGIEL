@@ -74,13 +74,15 @@ final class MedicalController
             return;
         }
 
+        if ($type === 'alergia') {
+            $this->handleAddAllergy($idInfante, $idFicha, $user);
+            return;
+        }
+
         try {
             if ($type === 'vacuna') {
                 $this->model->addVaccine($idFicha, $_POST['nombre_vacuna'] ?? '', $_POST['dosis'] ?? '', $_POST['estado_vacunacion'] ?? 'Aplicada', $_POST['fecha_aplicacion'] ?? null, (int)$user['id_usuario']);
                 $_SESSION['med_success'] = 'Vacuna registrada en carnet digital.';
-            } elseif ($type === 'alergia') {
-                $this->model->addAllergy($idFicha, $_POST['alergeno_prohibido'] ?? '', $_POST['dieta_sustituta'] ?? '', $_POST['nivel_gravedad'] ?? 'Moderada', (int)$user['id_usuario']);
-                $_SESSION['med_success'] = 'Alergia alimentaria registrada y sincronizada con comedor.';
             }
         } catch (Exception $e) {
             http_response_code(409);
@@ -152,6 +154,42 @@ final class MedicalController
         } catch (PDOException) {
             http_response_code(500);
             echo 'Error interno al registrar el estudio cardiológico.';
+        } catch (Throwable) {
+            http_response_code(500);
+            echo 'Error inesperado.';
+        }
+    }
+
+    private function handleAddAllergy(int $idInfante, int $idFicha, array $user): void
+    {
+        foreach (['alergeno_prohibido', 'dieta_sustituta', 'nivel_gravedad'] as $f) {
+            if (isset($_POST[$f]) && !is_scalar($_POST[$f])) {
+                http_response_code(400);
+                echo 'Datos de alergia alimentaria inválidos.';
+                return;
+            }
+        }
+
+        try {
+            $this->model->addAllergy(
+                $idFicha,
+                (string)($_POST['alergeno_prohibido'] ?? ''),
+                (string)($_POST['dieta_sustituta'] ?? ''),
+                (string)($_POST['nivel_gravedad'] ?? 'Moderada'),
+                (int)($user['id_usuario'] ?? 0),
+                $idInfante
+            );
+            $_SESSION['med_success'] = 'Alergia alimentaria registrada y sincronizada con comedor.';
+            redirectTo('/infantes/medica?id=' . $idInfante);
+        } catch (DomainException $e) {
+            http_response_code(403);
+            echo escape($e->getMessage());
+        } catch (InvalidArgumentException $e) {
+            http_response_code(409);
+            echo escape($e->getMessage());
+        } catch (PDOException) {
+            http_response_code(500);
+            echo 'Error interno al registrar la alergia alimentaria.';
         } catch (Throwable) {
             http_response_code(500);
             echo 'Error inesperado.';

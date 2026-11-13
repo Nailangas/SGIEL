@@ -1,0 +1,225 @@
+<?php
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+$files = ['models/MedicalRecord.php', 'models/DirectorPolicy.php', 'controllers/MedicalController.php', 'views/medical/index.php', 'tests/medical-clearance-fixture.php'];
+$bytes = 0;
+foreach ($files as $f) {
+    if (!is_file("$root/$f")) throw new RuntimeException("Missing: $f");
+    $bytes += filesize("$root/$f"); echo "MANIFEST $f " . filesize("$root/$f") . " bytes\n";
+}
+$free = disk_free_space(sys_get_temp_dir());
+if ($free === false || $free < $bytes + 10485760) throw new RuntimeException('Insufficient scratch space');
+echo "MANIFEST total=$bytes scratch_free=$free reserve=10485760\n";
+$tmp = sys_get_temp_dir() . '/sgiel-allergy-' . bin2hex(random_bytes(6));
+mkdir($tmp, 0700, true);
+$server = null; $pipes = []; $checks = 0; $cookies = []; $port = 0;
+
+function check(bool $cond, string $lbl): void {
+    global $checks;
+    if (!$cond) throw new RuntimeException("FAIL: $lbl");
+    $checks++; echo "PASS $lbl\n";
+}
+function removeFixture(string $dir): void {
+    if (!is_dir($dir)) return;
+    foreach (scandir($dir) as $i) { if ($i !== '.' && $i !== '..') is_dir("$dir/$i") ? removeFixture("$dir/$i") : @unlink("$dir/$i"); }
+    @rmdir($dir);
+}
+function request(string $method, string $path, array|string|null $data = null, array $headers = []): array {
+    global $port, $cookies;
+    $ch = curl_init("http://127.0.0.1:$port$path");
+    $reqHeaders = $headers;
+    if ($cookies) $reqHeaders[] = 'Cookie: ' . implode('; ', array_map(fn($k, $v) => "$k=$v", array_keys($cookies), $cookies));
+    $respHeaders = [];
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_TIMEOUT => 5,
+        CURLOPT_HTTPHEADER => $reqHeaders,
+        CURLOPT_HEADERFUNCTION => function ($c, $line) use (&$respHeaders): int {
+            $t = trim($line); if ($t !== '') $respHeaders[] = $t; return strlen($line);
+        },
+    ]);
+    if ($method === 'POST') curl_setopt($ch, CURLOPT_POSTFIELDS, is_array($data) ? http_build_query($data) : (string)$data);
+    $body = curl_exec($ch);
+    if ($body === false) { $e = curl_error($ch); throw new RuntimeException("HTTP: $e"); }
+    $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    foreach ($respHeaders as $h) {
+        if (preg_match('/^Set-Cookie:\s*([^=]+)=([^;]*)/i', $h, $m)) {
+            if ($m[2] === '' || $m[2] === 'deleted') unset($cookies[$m[1]]); else $cookies[$m[1]] = $m[2];
+        }
+    }
+    return [$status, $body, $respHeaders];
+}
+function loginAs(string $username): void {
+    global $cookies; $cookies = [];
+    [$status, $body] = request('GET', '/login?user=' . urlencode($username));
+    if ($status !== 200 || !str_starts_with($body, 'OK ')) throw new RuntimeException("Login $username failed");
+}
+function extractCsrf(string $html): string {
+    if (preg_match('/name="csrf"\s+value="([a-f0-9]+)"/i', $html, $m)) return $m[1];
+    throw new RuntimeException('CSRF missing');
+}
+register_shutdown_function(function () use (&$server, $tmp) {
+    if (is_resource($server)) { proc_terminate($server); proc_close($server); }
+    removeFixture($tmp);
+});
+
+try {
+    foreach (['models', 'controllers', 'views/medical', 'config'] as $d) mkdir("$tmp/$d", 0700, true);
+    foreach (['models/MedicalRecord.php', 'models/DirectorPolicy.php', 'controllers/MedicalController.php', 'views/medical/index.php'] as $f) copy("$root/$f", "$tmp/$f");
+    copy("$root/tests/medical-clearance-fixture.php", "$tmp/router.php");
+    $bootstrap = file_get_contents("$root/config/bootstrap.php");
+    file_put_contents("$tmp/config/helpers.php", "<?php\n" . substr($bootstrap, (int)strpos($bootstrap, 'function escape(')));
+
+    $db = new PDO("sqlite:$tmp/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $db->exec('
+        CREATE TABLE infante (id_infante INTEGER PRIMARY KEY AUTOINCREMENT, dni TEXT, nombre TEXT, apellido TEXT);
+        CREATE TABLE ficha_medica (id_ficha INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, grupo_sanguineo TEXT DEFAULT "O", factor_rh TEXT DEFAULT "+", peso_kg REAL DEFAULT 0, talla_cm REAL DEFAULT 0, derivacion_caps23 INTEGER DEFAULT 0, seguimiento_escuela45 TEXT, ultima_actualizacion DATE);
+        CREATE TABLE vacuna_infante (id_vacuna INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER, nombre_vacuna TEXT, dosis TEXT, estado_vacunacion TEXT DEFAULT "Aplicada", fecha_aplicacion DATE);
+        CREATE TABLE alergia_infante (
+            id_alergia INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER NOT NULL,
+            alergeno_prohibido TEXT NOT NULL, dieta_sustituta TEXT NOT NULL,
+            nivel_gravedad TEXT NOT NULL CHECK (nivel_gravedad IN ("Leve", "Moderada", "Severa")),
+            activa INTEGER DEFAULT 1, CHECK (length(trim(dieta_sustituta)) > 0)
+        );
+        CREATE TABLE apto_fisico (id_apto INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER, profesional_firmante TEXT, matricula_profesional TEXT, fecha_emision DATE, fecha_vencimiento DATE, observaciones TEXT);
+        CREATE TABLE estudio_cardiograma (id_cardiograma INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER NOT NULL, fecha_estudio DATE NOT NULL, cardiologo_firmante TEXT, matricula_profesional TEXT, resultado_diagnostico TEXT NOT NULL, indicaciones_cuidado TEXT);
+        CREATE TABLE log_auditoria (id_log INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora DATETIME DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY AUTOINCREMENT, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER DEFAULT 1);
+        CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER DEFAULT 1, nombre TEXT, apellido TEXT, dni TEXT);
+        INSERT INTO usuario VALUES (1,1,"directora","h",1), (2,1,"inactiva","h",1), (3,1,"admin","h",1), (4,2,"auxiliar","h",1);
+        INSERT INTO personal_voluntario VALUES (10,1,"Directora",1,"A","D","201"), (11,2,"Directora",0,"I","D","202"), (12,4,"Auxiliar de Sala",1,"B","A","203");
+        INSERT INTO infante VALUES (1,"551","Mateo","González"), (2,"662","Lucía","Pérez");
+        INSERT INTO ficha_medica (id_ficha, id_infante, grupo_sanguineo, factor_rh, peso_kg, talla_cm) VALUES (1,1,"O","+",14.5,95.0), (2,2,"A","+",15.0,98.0);
+    ');
+    $db = null;
+
+    copy("$tmp/fixture.sqlite", "$tmp/auditfail.sqlite");
+    $dbFail = new PDO("sqlite:$tmp/auditfail.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $dbFail->exec("CREATE TRIGGER rej_alergia_audit BEFORE INSERT ON log_auditoria WHEN NEW.accion = 'Registrar Alergia Alimentaria' BEGIN SELECT RAISE(ABORT, 'fixture audit failure trigger'); END;");
+    $dbFail = null;
+
+    require_once "$tmp/models/MedicalRecord.php";
+
+    $dbDirect = new PDO("sqlite:$tmp/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $modelDirect = new MedicalRecord($dbDirect);
+
+    $threwActorDenied = false;
+    try { $modelDirect->addAllergy(1, 'Maní', 'Dieta sin maní', 'Severa', 4, 1); }
+    catch (DomainException) { $threwActorDenied = true; } catch (Throwable) {}
+    check($threwActorDenied, 'addAllergy denies unauthorized actor (auxiliar) with DomainException');
+
+    check(defined('MedicalRecord::NIVELES_ALERGIA') && MedicalRecord::NIVELES_ALERGIA === ['Leve', 'Moderada', 'Severa'], 'MedicalRecord::NIVELES_ALERGIA matches 3 canon severities');
+
+    $threwNegativeActor = false;
+    try { $modelDirect->addAllergy(1, 'Maní', 'Dieta sin maní', 'Severa', -1, 1); }
+    catch (InvalidArgumentException) { $threwNegativeActor = true; } catch (Throwable) {}
+    check($threwNegativeActor, 'addAllergy rejects negative actor id with InvalidArgumentException');
+
+    $threwSeverityInvalid = false;
+    try { $modelDirect->addAllergy(1, 'Maní', 'Dieta sin maní', 'Severa Anafilaxia', 1, 1); }
+    catch (InvalidArgumentException) { $threwSeverityInvalid = true; } catch (Throwable) {}
+    check($threwSeverityInvalid, 'addAllergy rejects Severa Anafilaxia schema enum with InvalidArgumentException');
+
+    $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+    $addr = stream_socket_get_name($socket, false); fclose($socket);
+    $port = (int)substr(strrchr($addr, ':'), 1);
+    $server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", "$tmp/router.php"], [0 => ['pipe', 'r'], 1 => ['file', "$tmp/server.out", 'a'], 2 => ['file', "$tmp/server.err", 'a']], $pipes, $tmp);
+    for ($i = 0; $i < 50; $i++) { if ($s = @fsockopen('127.0.0.1', $port, $e, $m, 0.05)) { fclose($s); break; } usleep(20000); }
+
+    loginAs('directora');
+    check(isset($cookies['SGIELSESSID']), 'login as directora successful');
+    [$status, $html] = request('GET', '/infantes/medica?id=1');
+    check($status === 200 && str_contains($html, 'name="component_type" value="alergia"'), 'directora view renders allergy form');
+    check(str_contains($html, 'value="Leve"') && str_contains($html, 'value="Moderada"') && str_contains($html, 'value="Severa"'), 'view options contain all 3 severity enums');
+    $csrf = extractCsrf($html);
+
+    $baseAllergy = [
+        'csrf' => $csrf, 'id_ficha' => 1, 'id_infante' => 1, 'component_type' => 'alergia',
+        'alergeno_prohibido' => 'Gluten / TACC <trigo>', 'dieta_sustituta' => 'Menu libre de gluten y harinas', 'nivel_gravedad' => 'Moderada',
+    ];
+
+    [$st] = request('POST', '/infantes/medica/componente', $baseAllergy);
+    check($st === 303, 'directora POST valid Moderada allergy redirects 303');
+    [, $html] = request('GET', '/infantes/medica?id=1');
+    check(str_contains($html, 'Gluten / TACC &lt;trigo&gt;') && str_contains($html, 'Severidad: Moderada'), 'allergy 1 rendered with escaped fields and severity');
+    $csrf = extractCsrf($html);
+
+    [$st] = request('POST', '/infantes/medica/componente', array_merge($baseAllergy, ['csrf' => $csrf, 'alergeno_prohibido' => 'APLV (Proteina de Leche)', 'dieta_sustituta' => 'Formula hidrolizada y libre de lacteos', 'nivel_gravedad' => 'Severa']));
+    check($st === 303, 'directora POST Severa allergy redirects 303');
+    $csrf = extractCsrf((string)request('GET', '/infantes/medica?id=1')[1]);
+
+    [$st] = request('POST', '/infantes/medica/componente', array_merge($baseAllergy, ['csrf' => $csrf, 'alergeno_prohibido' => 'Frutilla', 'dieta_sustituta' => 'Evitar postres con frutilla fresca', 'nivel_gravedad' => 'Leve']));
+    check($st === 303, 'directora POST Leve allergy redirects 303');
+
+    $dbSnap = new PDO("sqlite:$tmp/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $full = (new MedicalRecord($dbSnap))->getFullRecord(1);
+    check(count($full['alergias']) === 3, 'public getFullRecord confirms exactly 3 allergy records preserved');
+
+    $auditRows = $dbSnap->query("SELECT detalle_cambio FROM log_auditoria WHERE tabla_afectada = 'alergia_infante' ORDER BY id_log ASC")->fetchAll(PDO::FETCH_ASSOC);
+    check(count($auditRows) === 3, 'exactly 3 allergy audit log entries generated');
+    $auditFoodClean = true;
+    foreach ($auditRows as $ar) {
+        if (str_contains($ar['detalle_cambio'], 'Gluten') || str_contains($ar['detalle_cambio'], 'APLV') || str_contains($ar['detalle_cambio'], 'Frutilla') || str_contains($ar['detalle_cambio'], 'lacteos')) {
+            $auditFoodClean = false;
+        }
+    }
+    check($auditFoodClean, 'audit entries strictly omit sensitive clinical allergen and diet text');
+    $dbSnap = null;
+
+    loginAs('auxiliar');
+    [$status, $html] = request('GET', '/infantes/medica?id=1');
+    check($status === 200 && str_contains($html, 'Gluten / TACC &lt;trigo&gt;') && !str_contains($html, 'name="component_type" value="alergia"'), 'auxiliar views historical allergies but form is omitted');
+    [$st] = request('POST', '/infantes/medica/componente', array_merge($baseAllergy, ['csrf' => extractCsrf($html)]));
+    check($st === 403, 'auxiliar POST allergy denied 403');
+
+    loginAs('admin');
+    [$status, $html] = request('GET', '/infantes/medica?id=1');
+    check($status === 200 && !str_contains($html, 'name="component_type" value="alergia"'), 'generic superadmin view omits allergy form');
+    [$st] = request('POST', '/infantes/medica/componente', array_merge($baseAllergy, ['csrf' => extractCsrf($html)]));
+    check($st === 403, 'generic superadmin POST allergy denied 403 by DirectorPolicy');
+
+    loginAs('inactiva');
+    [$status, $html] = request('GET', '/infantes/medica?id=1');
+    [$st] = request('POST', '/infantes/medica/componente', array_merge($baseAllergy, ['csrf' => extractCsrf($html)]));
+    check($st === 403, 'inactive directora POST allergy denied 403');
+
+    loginAs('directora'); [, $html] = request('GET', '/infantes/medica?id=1'); $csrf = extractCsrf($html);
+    [$st, $body] = request('POST', '/infantes/medica/componente', 'csrf=' . urlencode($csrf) . '&id_ficha=1&id_infante=1&component_type=alergia&alergeno_prohibido[]=Mani&dieta_sustituta=Sin+mani&nivel_gravedad=Moderada');
+    check($st === 400 && $body === 'Datos de alergia alimentaria inválidos.', 'array parameter rejected with 400');
+
+    [$st] = request('POST', '/infantes/medica/componente', array_merge($baseAllergy, ['csrf' => 'bad-csrf-token']));
+    check($st === 403, 'invalid CSRF rejected with 403');
+
+    $valCases = [
+        [['alergeno_prohibido' => ''], 409, 'empty alergeno 409'],
+        [['dieta_sustituta' => ''], 409, 'empty dieta sustituta 409'],
+        [['nivel_gravedad' => 'Severa Anafilaxia'], 409, 'Severa Anafilaxia schema enum rejected 409'],
+        [['nivel_gravedad' => 'Desconocido'], 409, 'unknown severity enum rejected 409'],
+        [['alergeno_prohibido' => str_repeat('Alergeno Largo ', 10)], 409, 'alergeno length > 100 409'],
+        [['dieta_sustituta' => str_repeat('Dieta Sustituta Extensa ', 20)], 409, 'dieta length > 255 409'],
+        [['id_ficha' => 2, 'id_infante' => 1], 409, 'mismatch ficha and infante 409'],
+    ];
+    foreach ($valCases as [$p, $expSt, $lbl]) {
+        [$st] = request('POST', '/infantes/medica/componente', array_merge($baseAllergy, ['csrf' => $csrf], $p));
+        check($st === $expSt, $lbl);
+    }
+
+    [$st, $body] = request('POST', '/auditfail/infantes/medica/componente', array_merge($baseAllergy, ['csrf' => $csrf]));
+    check($st === 500 && !str_contains($body, 'SQL') && !str_contains($body, 'trigger'), 'audit failure returns generic 500 without internal DB disclosure');
+
+    $dbFailVerify = new PDO("sqlite:$tmp/auditfail.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $countAllergy = (int)$dbFailVerify->query('SELECT COUNT(*) FROM alergia_infante')->fetchColumn();
+    $dbFailVerify = null;
+    check($countAllergy === 0, 'atomic rollback ensures no allergy row remains after audit failure');
+
+    $dbModelTest = new PDO("sqlite:$tmp/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $mRec = new MedicalRecord($dbModelTest);
+    $mRec->addAllergy(1, 'Pescado', 'Sin pescados ni mariscos', 'Leve', 1);
+    $countFinal = (int)$dbModelTest->query("SELECT COUNT(*) FROM alergia_infante WHERE alergeno_prohibido = 'Pescado'")->fetchColumn();
+    check($countFinal === 1, 'legacy 5-argument addAllergy call succeeds for active Directora');
+
+    echo "ALL $checks CHECKS PASSED\n";
+} finally {
+    if (is_resource($server)) { proc_terminate($server); proc_close($server); $server = null; }
+    removeFixture($tmp);
+}
