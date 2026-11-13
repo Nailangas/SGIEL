@@ -45,5 +45,18 @@ Existe una discrepancia conocida entre las columnas utilizadas históricamente p
   3. Script de migración idempotente (`RENAME COLUMN` o mapeo con retención de datos históricos) ejecutado en ventana de mantenimiento con reversión ensayada.
 
 ## Evidencia y Pruebas
-- Suite hermética `tests/allergy.php` ejecutada sobre SQLite reproduciendo el contrato de almacenamiento actual con restricciones CHECK.
-- Verificación de 28 comprobaciones de regresión de CU-34 (`tests/medical-clearance.php`) y 41 de CU-35 (`tests/cardiogram.php`).
+- **Verificación independiente (`mwe80lkd-5m-xayn`) sobre índice limpio (HEAD `fb17ec1`):**
+  - 31 comprobaciones de registro y validación de alergias alimentarias (`tests/allergy.php`: bounded SQLite + loopback HTTP, no 31 HTTP puras) PASS.
+  - 41 comprobaciones de estudio de cardiograma (`tests/cardiogram.php`) PASS.
+  - 28 comprobaciones de certificado de apto físico infantil (`tests/medical-clearance.php`) PASS.
+  - Exit code 0, stderr 0.
+  - 4 lints PHP limpios (`models/MedicalRecord.php`, `policies/DirectorPolicy.php`, `controllers/MedicalController.php`, `views/medical/index.php`; notar que el 4.º lint independiente corresponde a la vista y no al archivo de pruebas, sin atribuir lints de pruebas del autor a la suite independiente del aplicativo).
+- **Límites de Ejecución y Datos:**
+  - Sin ejecución real de consultas SQL ni escrituras en base de datos MySQL 8.4 productiva.
+  - Sin comportamiento de persistencia automática de pedidos ni sincronización con comedor (CU-36 permanece pendiente y segregado).
+  - La discrepancia estructural de columnas y enums entre la aplicación y `database/schema.sql` permanece como bloqueo técnico documentado para despliegue bajo T4; no se realiza traducción automática que altere o degrade diagnósticos clínicos.
+- **Evaluación Nativa RDD y Seguridad:**
+  - Clasificada HIGH (ítem 2 de seguridad), declarada inasequible por requerir declaración explícita de archivos no rastreados en el workspace; sin START, aprobación ni cambio de consentimiento; la ruta de riesgo independiente quedó plenamente satisfecha para el alcance acotado.
+  - Sugerencia externa del verificador sobre `component_type[]` malformado: activa la guarda genérica previa de `addComponent` devolviendo HTTP 400 con `'Datos de apto físico inválidos.'`; se mantiene dicha guarda existente sin alteraciones (sugerencia cosmética, no nuevo defecto confirmado ni bloqueador; no se requieren reintentos y el alcance de T34 está en verde).
+- **Alcance Institucional:**
+  - Código confirmado en commit `fb17ec1` (`fix(medical): authorize and audit food allergy registration`). T34 completada en implementación acotada; despliegue e integración en MySQL segregados bajo T4. No se afirma entrega integral de CU-33 ni del Módulo 4 de extremo a extremo.
