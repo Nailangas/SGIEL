@@ -148,38 +148,7 @@ check(
     'reconciliacion-base-datos.md records 25-table mapping inventory and vacunas TODO'
 );
 
-// 6. Live MySQL 8.4 engine cross-check (when reachable)
-try {
-    $mysqli = @new mysqli('127.0.0.1', 'root', '', 'sgiel');
-    if (!$mysqli->connect_error) {
-        $res = $mysqli->query("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'sgiel' AND TABLE_TYPE = 'BASE TABLE'");
-        $liveTables = [];
-        while ($row = $res->fetch_row()) $liveTables[] = $row[0];
-        $missingLive = array_diff($all28, $liveTables);
-        check(empty($missingLive), 'live MySQL sgiel contains all 28 canonical tables');
-
-        // Check triggers
-        $trgRes = $mysqli->query("SELECT TRIGGER_NAME FROM INFORMATION_SCHEMA.TRIGGERS WHERE TRIGGER_SCHEMA = 'sgiel'");
-        $liveTriggers = [];
-        while ($tRow = $trgRes->fetch_row()) $liveTriggers[] = $tRow[0];
-        check(in_array('trg_impedir_delete_infante', $liveTriggers, true), 'live MySQL has trg_impedir_delete_infante');
-        check(in_array('trg_inmutabilidad_log_auditoria', $liveTriggers, true), 'live MySQL has trg_inmutabilidad_log_auditoria');
-        check(in_array('trg_validar_y_congelar_liquidacion', $liveTriggers, true), 'live MySQL has trg_validar_y_congelar_liquidacion');
-
-        // Check key named constraints
-        $ccRes = $mysqli->query("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'sgiel'");
-        $liveChecks = [];
-        while ($cRow = $ccRes->fetch_row()) $liveChecks[] = $cRow[0];
-        check(in_array('chk_cupo_coherente', $liveChecks, true), 'live MySQL has chk_cupo_coherente');
-        check(in_array('chk_alergia_activa', $liveChecks, true), 'live MySQL has chk_alergia_activa');
-        check(in_array('chk_vacuna_estado_fecha', $liveChecks, true), 'live MySQL has chk_vacuna_estado_fecha');
-        check(in_array('chk_human_in_the_loop_aprobacion', $liveChecks, true), 'live MySQL has chk_human_in_the_loop_aprobacion');
-        check(in_array('chk_indicaciones_cardiologicas_obligatorias', $liveChecks, true), 'live MySQL has chk_indicaciones_cardiologicas_obligatorias');
-
-        echo "PASS live MySQL 8.4 engine audit verified (tables, triggers, constraints)\n";
-    }
-} catch (Throwable $e) {
-    // Optional live check if server is offline
-}
+// Live engine checks require a separately authorized environment; never connect here.
+echo "SKIP live MySQL checks: isolated structural/SQLite runner only\n";
 
 echo "ALL $checks CHECKS PASSED\n";

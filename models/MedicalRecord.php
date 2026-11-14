@@ -278,7 +278,7 @@ final class MedicalRecord
                 throw new InvalidArgumentException('La fecha de aplicación no puede ser anterior a la fecha de nacimiento del infante.');
             }
 
-            $qExist = $this->db->prepare("SELECT id_vacuna, estado_vacunacion, fecha_aplicacion, lote, centro_salud_efector FROM vacuna_infante WHERE id_ficha = ? AND nombre_vacuna = ? AND dosis = ?" . $lock);
+            $qExist = $this->db->prepare("SELECT * FROM vacuna_infante WHERE id_ficha = ? AND nombre_vacuna = ? AND dosis = ?" . $lock);
             $qExist->execute([$idFicha, $nombre, $dosis]);
             $existing = $qExist->fetch(PDO::FETCH_ASSOC);
 
@@ -306,6 +306,12 @@ final class MedicalRecord
                     );
                     $upd->execute(['Aplicada', $fechaFinal, $lote, $centroSalud, $existingId]);
 
+                    // Legacy pending rows have no link: do not invent a resolved alert.
+                    if (($existing['id_alerta_pendiente'] ?? null) !== null) {
+                        $resolve = $this->db->prepare("UPDATE alerta_sistema SET leida = 1 WHERE id_alerta = ? AND tipo_alerta = 'Dosis Pendiente'");
+                        $resolve->execute([(int)$existing['id_alerta_pendiente']]);
+                    }
+
                     $audit = $this->db->prepare(
                         'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
                          VALUES (?, ?, ?, ?, ?, ?)'
@@ -330,6 +336,15 @@ final class MedicalRecord
             );
             $ins->execute([$idFicha, $nombre, $dosis, $estado, $fechaFinal, $lote, $centroSalud]);
             $idVacuna = (int)$this->db->lastInsertId();
+
+            if ($estado === 'Pendiente') {
+                // Same create-and-link pattern as NoticeOfAbsence, without identity in the general alert.
+                $alert = $this->db->prepare("INSERT INTO alerta_sistema(tipo_alerta, prioridad, mensaje) VALUES('Dosis Pendiente', 'Media', ?)");
+                $alert->execute(['Hay una dosis pendiente de seguimiento.']);
+                $alertId = (int)$this->db->lastInsertId();
+                $link = $this->db->prepare('UPDATE vacuna_infante SET id_alerta_pendiente = ? WHERE id_vacuna = ?');
+                $link->execute([$alertId, $idVacuna]);
+            }
 
             $audit = $this->db->prepare(
                 'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)

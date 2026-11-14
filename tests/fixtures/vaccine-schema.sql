@@ -8,6 +8,7 @@ CREATE TABLE vacuna_infante (
     fecha_aplicacion DATE,
     lote TEXT,
     centro_salud_efector TEXT,
+    id_alerta_pendiente INTEGER UNIQUE REFERENCES alerta_sistema(id_alerta),
     UNIQUE (id_ficha, nombre_vacuna, dosis),
     CONSTRAINT chk_vacuna_estado_fecha CHECK ((estado_vacunacion = 'Aplicada' AND fecha_aplicacion IS NOT NULL) OR (estado_vacunacion = 'Pendiente' AND fecha_aplicacion IS NULL))
 );

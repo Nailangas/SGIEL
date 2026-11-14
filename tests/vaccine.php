@@ -19,10 +19,7 @@ foreach ($files as $f) {
     echo "MANIFEST $f " . filesize("$root/$f") . " bytes\n";
 }
 
-$scratchBase = "$root/odd/scratch";
-if (!is_dir($scratchBase)) {
-    mkdir($scratchBase, 0700, true);
-}
+$scratchBase = sys_get_temp_dir();
 $free = disk_free_space($scratchBase);
 if ($free === false || $free < $bytes + 10485760) {
     throw new RuntimeException('Insufficient scratch space');
@@ -196,6 +193,7 @@ try {
     $memDb = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $memDb->exec(file_get_contents("$root/tests/fixtures/medical-schema.sql"));
     $memDb->exec(file_get_contents("$root/tests/fixtures/vaccine-schema.sql"));
+    $memDb->exec(file_get_contents("$root/tests/fixtures/vaccine-pending-alert-schema.sql"));
     $memDb->exec('
         CREATE TABLE infante (id_infante INTEGER PRIMARY KEY AUTOINCREMENT, dni TEXT, nombre TEXT, apellido TEXT, fecha_nacimiento DATE);
         CREATE TABLE ficha_medica (id_ficha INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER);
@@ -385,11 +383,13 @@ try {
     $db->exec(file_get_contents("$tmp/tests/fixtures/medical-schema.sql"));
     $db->exec(file_get_contents("$tmp/tests/fixtures/vaccine-schema.sql"));
     $db->exec($seedSql);
+    $db->exec(file_get_contents("$root/tests/fixtures/vaccine-pending-alert-schema.sql"));
 
     $dbFail = new PDO("sqlite:$tmp/auditfail.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $dbFail->exec(file_get_contents("$tmp/tests/fixtures/medical-schema.sql"));
     $dbFail->exec(file_get_contents("$tmp/tests/fixtures/vaccine-schema.sql"));
     $dbFail->exec($seedSql);
+    $dbFail->exec(file_get_contents("$root/tests/fixtures/vaccine-pending-alert-schema.sql"));
     $dbFail->exec('CREATE TRIGGER fail_audit_ins BEFORE INSERT ON log_auditoria BEGIN SELECT RAISE(FAIL, "simulated audit failure"); END;');
 
     $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);

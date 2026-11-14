@@ -58,7 +58,7 @@ CREATE TABLE `alergia_infante` (
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `alerta_sistema` (
   `id_alerta` int NOT NULL AUTO_INCREMENT,
-  `tipo_alerta` enum('Sala Descubierta','Alergia Comedor','Vencimiento Seguro EBY','Inasistencia Reiterada Infante','Vacante FIFO Expirada','Jornada Inconclusa') NOT NULL,
+  `tipo_alerta` enum('Sala Descubierta','Alergia Comedor','Vencimiento Seguro EBY','Inasistencia Reiterada Infante','Vacante FIFO Expirada','Jornada Inconclusa','Dosis Pendiente') NOT NULL,
   `prioridad` enum('Baja','Media','Critica') NOT NULL,
   `mensaje` varchar(255) NOT NULL,
   `enlace_whatsapp_uri` varchar(500) DEFAULT NULL,
@@ -537,7 +537,10 @@ CREATE TABLE `vacuna_infante` (
   `fecha_aplicacion` date DEFAULT NULL,
   `lote` varchar(40) DEFAULT NULL,
   `centro_salud_efector` varchar(100) DEFAULT NULL,
+  `id_alerta_pendiente` int DEFAULT NULL,
   PRIMARY KEY (`id_vacuna`),
+  UNIQUE KEY `uk_vacuna_alerta_pendiente` (`id_alerta_pendiente`),
+  CONSTRAINT `fk_vacuna_alerta_pendiente` FOREIGN KEY (`id_alerta_pendiente`) REFERENCES `alerta_sistema` (`id_alerta`),
   UNIQUE KEY `uk_ficha_vacuna_dosis` (`id_ficha`,`nombre_vacuna`,`dosis`),
   CONSTRAINT `fk_vacuna_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`),
   CONSTRAINT `chk_vacuna_estado_fecha` CHECK (((`estado_vacunacion` = 'Aplicada' and `fecha_aplicacion` is not null) or (`estado_vacunacion` = 'Pendiente' and `fecha_aplicacion` is null)))
