@@ -10,9 +10,13 @@ La aplicación usa `Database::getConexion()` con una guarda para una cuenta dedi
 
 ## Implementación T20 y despliegue pendiente
 
-El código incorpora `GET` y `POST /fichaje` protegidos por un token de navegador además de DNI y PIN. Una Directora activa entra a `/terminal` y habilita el navegador mediante un formulario protegido contra CSRF; su sesión administrativa se cierra. La cookie es HttpOnly, SameSite Strict y persistente durante 30 días, Secure con HTTPS. Solo se guarda su hash SHA-256 y vencimiento en el servidor; nunca el token en URL o LocalStorage. La migración `005_dispositivo_fichaje.sql` es estática y no se ha aplicado ni validado en MySQL. Sin la tabla, el servicio falla cerrado.
+El código incorpora `GET` y `POST /fichaje` protegidos por un token de navegador además de DNI y PIN. Una Directora activa entra a `/terminal` y habilita el navegador mediante un formulario protegido contra CSRF; su sesión administrativa se cierra. La cookie es HttpOnly, SameSite Strict y persistente durante el plazo configurado para nuevas habilitaciones (30 días por defecto), Secure con HTTPS. Cambiar el plazo no modifica vencimientos ya emitidos. Solo se guarda su hash SHA-256 y vencimiento en el servidor; nunca el token en URL o LocalStorage. La migración `005_dispositivo_fichaje.sql` es estática y no se ha aplicado ni validado en MySQL. Sin la tabla, el servicio falla cerrado.
 
 En la LAN se exige HTTPS; la única excepción de desarrollo HTTP requiere conexión real de loopback y host localhost, 127.0.0.1 o [::1]. No se confía en cabeceras de proxy para declarar HTTPS. El token es una credencial de portador: un perfil comprometido puede copiarlo y no demuestra hardware ni presencia física. No existe aún interfaz de revocación; el campo de revocación permite su futura implementación y el vencimiento limita su duración. No hay sincronización offline.
+
+### Estado actual del plazo configurable T26
+
+El verificador independiente `mwdxv3d5-4d-79fa` informó 16 comprobaciones de parámetros de token y 42 HTTP selectivas, además de comedor 19, seguros 16, configuración 28 y reservas 27; todas con exit 0 y stderr 0. La fuente conserva los vencimientos ya emitidos, pero aún falta la prueba pública de guardar el nuevo plazo y observar que un token anterior conserva su vencimiento. La migración 010 está preparada, no aplicada ni validada en MySQL; no se realizó una nueva prueba de privilegios. Esto no prueba TLS real ni despliegue. La evidencia y los límites históricos de T20 siguen abajo.
 
 ### Limitaciones de verificación
 

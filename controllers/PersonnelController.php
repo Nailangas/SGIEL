@@ -60,6 +60,21 @@ final class PersonnelController
         echo $body;
     }
 
+    public function exportPdf(): void
+    {
+        $parsed = $this->filters();
+        if ($parsed === null) { $this->invalid(); return; }
+        [$filters] = $parsed;
+        $result = $this->personnel->search($filters, 1, 1001);
+        if ($result['total'] > 1000 || count($result['rows']) > 1000) {
+            http_response_code(413);
+            echo 'Demasiados resultados. Aplicá filtros para exportar hasta 1000 registros.';
+            return;
+        }
+        $filename = 'nomina_personal_' . date('Ymd_His') . '.pdf';
+        renderPdf('personnel/pdf_list', ['result' => $result, 'filters' => $filters], $filename, 'portrait', true);
+    }
+
     public function detail(): void
     {
         $raw=$_GET['id']??null;

@@ -11,7 +11,7 @@ final class KioskTerminal
         if ($this->secure()) return true;
         $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
         return in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
-            && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/D', $host) === 1;
+            && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\]|sgiel\.test)(?::[0-9]{1,5})?$/D', $host) === 1;
     }
 
     private function secure(): bool
@@ -31,7 +31,9 @@ final class KioskTerminal
     public function enable(int $userId): void
     {
         $token = bin2hex(random_bytes(32));
-        $expires = time() + 30 * 86400;
+        $days = (new ParametroSistema($this->db))->current()['kiosco_token_dias'];
+        if (!is_numeric($days) || (int)$days < 1 || (int)$days > 365 || (string)(int)$days !== (string)$days) throw new RuntimeException('Invalid kiosk token duration.');
+        $expires = time() + (int)$days * 86400;
         $this->db->beginTransaction();
         try {
             $query = $this->db->prepare('INSERT INTO dispositivo_fichaje (id_usuario, token_hash, vence_en) VALUES (?, ?, ?)');

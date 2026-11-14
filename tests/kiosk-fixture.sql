@@ -1,3 +1,5 @@
+CREATE TABLE parametro_sistema (id INTEGER PRIMARY KEY, tarifa_hora TEXT, kiosco_token_dias INTEGER NOT NULL DEFAULT 30);
+INSERT INTO parametro_sistema (id) VALUES (1);
 CREATE TABLE rol (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT);
 CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER);
 CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER, nombre TEXT, apellido TEXT, dni TEXT, pin_fichaje TEXT);

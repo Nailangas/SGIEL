@@ -1,27 +1,17 @@
-<!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Liquidación Semanal de Honorarios — SGIEL</title>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-</head>
-<body>
-<main>
-    <h1>Liquidación Semanal de Honorarios (CU-16)</h1>
-    <nav>
-        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-        <a href="<?= escape(BASE_PATH) ?>/personal">Personal</a>
-        <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas">Jornadas Inconclusas</a>
-    </nav>
+<?php
+$pageHeading = 'Liquidación Semanal de Honorarios (CU-16)';
+require dirname(__DIR__) . '/layout/header.php';
+require dirname(__DIR__) . '/layout/nav.php';
+?>
 
     <?php if ($error !== ''): ?>
-        <p role="alert" style="color: red;"><?= escape($error) ?></p>
+        <p role="alert"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p role="status" style="color: green;"><?= escape($success) ?></p>
+        <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
+    <div style="background: var(--surface-alt); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
     <form method="get" action="<?= escape(BASE_PATH) ?>/liquidacion">
         <label>Colaborador:
             <select name="id_voluntario" required>
@@ -33,14 +23,17 @@
                 <?php endforeach; ?>
             </select>
         </label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <label>Desde:
             <input type="date" name="desde" value="<?= escape($dateFrom) ?>" required>
         </label>
         <label>Hasta:
             <input type="date" name="hasta" value="<?= escape($dateTo) ?>" required>
         </label>
-        <button type="submit">Calcular Haberes</button>
+        </div>
+        <button type="submit" class="btn btn-accent"><i class="fa-solid fa-calculator mr-1"></i> Calcular Haberes</button>
     </form>
+    </div>
 
     <?php if ($preview): ?>
         <h2>Pre-liquidación: <?= escape($preview['voluntario']['apellido'] . ', ' . $preview['voluntario']['nombre']) ?></h2>
@@ -88,12 +81,11 @@
                 <input type="hidden" name="id_voluntario" value="<?= (int)$preview['voluntario']['id_voluntario'] ?>">
                 <input type="hidden" name="desde" value="<?= escape($preview['fecha_desde']) ?>">
                 <input type="hidden" name="hasta" value="<?= escape($preview['fecha_hasta']) ?>">
-                <button type="submit" style="padding: 10px 16px; font-size: 1.1em; background: #27ae60; color: white;">
-                    Confirmar y Emitir Liquidación
+                <button type="submit" class="btn btn-accent" style="padding: 10px 20px; font-size: 1.05rem;">
+                    <i class="fa-solid fa-file-invoice mr-1"></i> Confirmar y Emitir Liquidación
                 </button>
             </form>
         <?php endif; ?>
     <?php endif; ?>
-</main>
-</body>
-</html>
+
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>

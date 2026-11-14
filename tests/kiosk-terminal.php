@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $files = ['tests/kiosk-fixture.php', 'tests/kiosk-fixture.sql', 'config/bootstrap.php',
-    'models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php',
+    'models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php', 'models/ParametroSistema.php',
     'models/KioskAttendance.php', 'models/KioskTerminal.php', 'middleware/AuthMiddleware.php',
     'controllers/AuthController.php', 'controllers/KioskController.php', 'controllers/JornadaController.php',
     'views/auth/login.php', 'views/kiosk/index.php', 'views/kiosk/terminal.php', 'views/jornadas/inconclusas.php'];
@@ -86,6 +86,14 @@ try {
     $seed->execute([hash('sha256', str_repeat('b', 64)), time()+3600, time()]);
     $seed->execute([hash('sha256', str_repeat('c', 64)), time()+3600, null]);
     $seed = null; $insert = null; $db = null;
+    copy($tmp . '/fixture.sqlite', $tmp . '/two.sqlite');
+    $two = new PDO('sqlite:' . $tmp . '/two.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $two->exec('UPDATE parametro_sistema SET kiosco_token_dias=2 WHERE id=1');
+    $two = null;
+    copy($tmp . '/fixture.sqlite', $tmp . '/fortyfive.sqlite');
+    $fortyfive = new PDO('sqlite:' . $tmp . '/fortyfive.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $fortyfive->exec('UPDATE parametro_sistema SET kiosco_token_dias=45 WHERE id=1');
+    $fortyfive = null;
     copy($tmp . '/fixture.sqlite', $tmp . '/missing.sqlite');
     copy($tmp . '/fixture.sqlite', $tmp . '/auditfail.sqlite');
     $missing = new PDO('sqlite:' . $tmp . '/missing.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -130,6 +138,23 @@ try {
     $page = request('GET', '/terminal');
     check($page[0] === 200 && preg_match('/name="csrf" value="([a-f0-9]+)"/', $page[1], $csrf) === 1, 'active director enrollment');
     check(request('POST', '/terminal', ['csrf'=>'bad'])[0] === 403, 'invalid CSRF denied');
+    $before = time();
+    $configured = request('POST', '/two/terminal', ['csrf'=>$csrf[1]]);
+    $configuredHeaders = implode("\n", $configured[2]);
+    preg_match('/expires=([^;]+)/i', $configuredHeaders, $expiry);
+    check($configured[0] === 303 && isset($expiry[1]) && abs(strtotime($expiry[1]) - ($before + 2 * 86400)) <= 2, 'configured two-day cookie expiry');
+    unset($cookies['SGIEL_KIOSK']);
+    login('directora');
+    $page = request('GET', '/terminal');
+    if (!preg_match('/name="csrf" value="([a-f0-9]+)"/', $page[1], $csrf)) throw new RuntimeException('Enrollment CSRF missing');
+    $before = time();
+    $configured = request('POST', '/fortyfive/terminal', ['csrf'=>$csrf[1]]);
+    preg_match('/expires=([^;]+)/i', implode("\n", $configured[2]), $expiry45);
+    check($configured[0] === 303 && isset($expiry45[1]) && abs(strtotime($expiry45[1]) - ($before + 45 * 86400)) <= 2, 'configured 45-day cookie expiry');
+    unset($cookies['SGIEL_KIOSK']);
+    login('directora');
+    $page = request('GET', '/terminal');
+    if (!preg_match('/name="csrf" value="([a-f0-9]+)"/', $page[1], $csrf)) throw new RuntimeException('Enrollment CSRF missing');
     $failed = request('POST', '/auditfail/terminal', ['csrf'=>$csrf[1]]);
     check($failed[0] === 503 && $failed[1] === 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.'
         && !isset($cookies['SGIEL_KIOSK']) && !preg_grep('/^Set-Cookie:\s*SGIEL_KIOSK=/i', $failed[2]), 'audit failure rejects enrollment without cookie or SQL disclosure');
@@ -139,7 +164,10 @@ try {
     login('directora');
     $page = request('GET', '/terminal');
     if (!preg_match('/name="csrf" value="([a-f0-9]+)"/', $page[1], $csrf)) throw new RuntimeException('Enrollment CSRF missing');
+    $before = time();
     $result = request('POST', '/terminal', ['csrf'=>$csrf[1]]);
+    preg_match('/expires=([^;]+)/i', implode("\n", $result[2]), $defaultExpiry);
+    check(isset($defaultExpiry[1]) && abs(strtotime($defaultExpiry[1]) - ($before + 30 * 86400)) <= 2, 'default 30-day cookie expiry');
     $token = $cookies['SGIEL_KIOSK'] ?? '';
     $headers = implode("\n", $result[2]);
     check($result[0] === 303 && strlen($token) === 64, 'enable succeeds');

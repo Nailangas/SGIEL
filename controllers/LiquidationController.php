@@ -85,8 +85,16 @@ final class LiquidationController
             http_response_code(404); echo 'Liquidación no encontrada.'; return;
         }
 
+        $downloadPdf = isset($_GET['pdf']) && $_GET['pdf'] === '1';
+        if ($downloadPdf) {
+            $filename = sprintf('recibo_liquidacion_%06d.pdf', $idLiq);
+            renderPdf('liquidation/receipt', ['r' => $receipt, 'isPdf' => true], $filename, 'portrait', true);
+            return;
+        }
+
         renderView('liquidation/receipt', [
             'r' => $receipt,
+            'isPdf' => false,
         ]);
     }
 }

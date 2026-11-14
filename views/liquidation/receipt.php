@@ -26,10 +26,13 @@
     </style>
 </head>
 <body>
-<div class="no-print" style="max-width: 800px; margin: 10px auto; text-align: right;">
+<?php if (empty($isPdf)): ?>
+<div class="no-print" style="max-width: 800px; margin: 10px auto; text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
     <a href="<?= escape(BASE_PATH) ?>/liquidacion">← Volver a liquidaciones</a>
-    <button onclick="window.print()" style="margin-left: 10px; padding: 6px 12px; cursor: pointer;">Imprimir Comprobante</button>
+    <a href="<?= escape(BASE_PATH) ?>/liquidacion/recibo?id=<?= (int)$r['id_liquidacion'] ?>&pdf=1" class="btn btn-pdf" style="padding: 6px 14px; text-decoration: none; font-size: 0.9rem;">📄 Descargar PDF Oficial (A4)</a>
+    <button onclick="window.print()" class="btn btn-secondary" style="margin: 0; padding: 6px 14px; cursor: pointer;">Imprimir</button>
 </div>
+<?php endif; ?>
 
 <main class="receipt-container">
     <div class="receipt-header">

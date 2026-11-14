@@ -1,28 +1,22 @@
-<!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Jornadas Inconclusas — SGIEL</title>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-</head>
-<body>
-<main>
-    <h1>Regularización de Jornadas Inconclusas</h1>
-    <nav>
-        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-        <a href="<?= escape(BASE_PATH) ?>/personal">Personal</a>
-        <a href="<?= escape(BASE_PATH) ?>/asignaciones">Asignaciones</a>
-    </nav>
+<?php
+$pageHeading = 'Regularización de Jornadas Inconclusas (RN-03)';
+require dirname(__DIR__) . '/layout/header.php';
+require dirname(__DIR__) . '/layout/nav.php';
+?>
 
     <?php if ($error !== ''): ?>
-        <p role="alert" style="color: red;"><?= escape($error) ?></p>
+        <p role="alert"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p role="status" style="color: green;"><?= escape($success) ?></p>
+        <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <p>Las jornadas sin marca de salida bloquean la liquidación semanal del voluntario hasta que sean regularizadas o anuladas con justificación obligatoria.</p>
+    <div style="background: var(--surface-alt); padding: 1rem 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">
+            <i class="fa-solid fa-triangle-exclamation text-amber mr-1"></i>
+            Las jornadas sin marca de salida a las 23:59 hs pasan automáticamente a estado <strong>Inconclusa</strong> y bloquean la liquidación semanal del voluntario hasta que sean regularizadas con justificación obligatoria.
+        </p>
+    </div>
 
     <?php if (empty($inconclusas)): ?>
         <p><em>No hay jornadas inconclusas pendientes de resolución.</em></p>
@@ -66,6 +60,5 @@
             </tbody>
         </table>
     <?php endif; ?>
-</main>
-</body>
-</html>
+
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>

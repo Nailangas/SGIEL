@@ -5,14 +5,14 @@ define('BASE_PATH', '');
 session_name('SGIELSESSID');
 session_start();
 require __DIR__ . '/config/helpers.php';
-foreach (['models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php',
+foreach (['models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php', 'models/ParametroSistema.php',
     'models/KioskAttendance.php', 'models/KioskTerminal.php', 'middleware/AuthMiddleware.php',
     'controllers/AuthController.php', 'controllers/KioskController.php', 'controllers/JornadaController.php'] as $file) {
     require __DIR__ . '/' . $file;
 }
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $scenario = 'fixture';
-foreach (['missing', 'auditfail', 'tls'] as $name) {
+foreach (['missing', 'auditfail', 'tls', 'two', 'fortyfive'] as $name) {
     if (str_starts_with($path, '/' . $name . '/')) {
         $scenario = $name === 'tls' ? 'fixture' : $name;
         $path = substr($path, strlen($name) + 1);
