@@ -8,7 +8,7 @@ final class TutorRegistry
     public function search(string $dni): array
     {
         $query = $this->db->prepare(
-            'SELECT dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio
+            'SELECT id_tutor,dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio
              FROM tutor_responsable WHERE (? = ? OR dni = ?) ORDER BY apellido,nombre,id_tutor'
         );
         $query->execute([$dni, '', $dni]);

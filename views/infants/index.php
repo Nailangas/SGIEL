@@ -1,21 +1,23 @@
+<?php
+$hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
+if ($hasLayout) {
+    $pageHeading = 'Padrón institucional de infantes (CU-18)';
+    require dirname(__DIR__) . '/layout/header.php';
+    require dirname(__DIR__) . '/layout/nav.php';
+} else { ?>
 <!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Padrón de Infantes — SGIEL</title>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-</head>
-<body>
-<main>
-    <h1>Padrón institucional de infantes (CU-18)</h1>
-    <nav>
-        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-        <?php if ($user['role'] === 'SuperAdmin'): ?>
-            <a href="<?= escape(BASE_PATH) ?>/infantes/espera">Lista de Espera FIFO</a>
-            <a href="<?= escape(BASE_PATH) ?>/tutores/alta">Tutores responsables</a>
-        <?php endif; ?>
-    </nav>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Padrón institucional de infantes — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<body><main>
+<h1>Padrón institucional de infantes</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+<?php } ?>
+
+<?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
+<div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+    <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-accent" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-child-reaching mr-1"></i> + Registrar Nuevo Infante</a>
+    <a href="<?= escape(BASE_PATH) ?>/infantes/espera" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-list-ol mr-1"></i> Lista de Espera FIFO</a>
+    <a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-user-group mr-1"></i> Tutores responsables</a>
+</div>
+<?php endif; ?>
 
     <form method="get" action="<?= escape(BASE_PATH) ?>/infantes">
         <label>DNI Infante:
@@ -88,7 +90,7 @@
                         </td>
                         <td><?= escape($row['tutor_apellido'] . ', ' . $row['tutor_nombre'] . ' (DNI ' . $row['tutor_dni'] . ')') ?></td>
                         <td><?= escape($row['tutor_telefono'] ?? '-') ?></td>
-                        <td><?= escape($row['estado_expediente']) ?></td><td><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>">Ver legajo</a><?php if ($user['role'] === 'SuperAdmin'): ?> · <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>">Modificar</a><?php endif; ?></td>
+                        <td><?= escape($row['estado_expediente']) ?></td><td><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>">Ver legajo</a><?php if (($user['role'] ?? '') === 'SuperAdmin'): ?> · <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>">Modificar</a> · <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$row['id_infante'] ?>">Consultar custodia</a><?php endif; ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -105,6 +107,9 @@
             <?php endif; ?>
         </nav>
     <?php endif; ?>
-</main>
-</body>
-</html>
+
+<?php if ($hasLayout): ?>
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>
+<?php else: ?>
+</main></body></html>
+<?php endif; ?>

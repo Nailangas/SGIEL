@@ -1,26 +1,31 @@
+<?php
+$hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
+if ($hasLayout) {
+    $pageHeading = 'Legajo Integral de Infante (CU-28)';
+    require dirname(__DIR__) . '/layout/header.php';
+    require dirname(__DIR__) . '/layout/nav.php';
+} else { ?>
 <!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Legajo de Infante — SGIEL</title>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-    <style>
-        .dossier-box { background: #fff; padding: 20px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 20px; }
-        .dossier-title { border-bottom: 2px solid #2c3e50; padding-bottom: 8px; color: #2c3e50; }
-        .badge-active { background: #d4edda; color: #155724; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
-    </style>
-</head>
-<body>
-<main>
-    <h1>Legajo Integral de Infante (CU-28)</h1>
-    <nav>
-        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-        <a href="<?= escape(BASE_PATH) ?>/infantes">Padrón de Infantes</a>
-        <?php if ($userRole === 'SuperAdmin'): ?>
-            <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$d['id_infante'] ?>">Matricular</a>
-        <?php endif; ?>
-    </nav>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Legajo Integral de Infante — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<body><main>
+<h1>Legajo Integral de Infante</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+<?php } ?>
+
+<div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+    <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Padrón de Infantes</a>
+    <a href="<?= escape(BASE_PATH) ?>/infantes/observaciones?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-book-open mr-1"></i> Observaciones pedagógicas</a>
+    <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica y Vacunas</a>
+    <?php if ($canArchive ?? false): ?><a href="<?= escape(BASE_PATH) ?>/infantes/baja?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary" style="color: var(--danger);"><i class="fa-solid fa-user-xmark mr-1"></i> Dar de baja matrícula</a><?php endif; ?>
+    <?php if ($userRole === 'SuperAdmin'): ?>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-id-card mr-1"></i> Matricular</a>
+    <?php endif; ?>
+</div>
+
+<style>
+    .dossier-box { background: var(--surface); padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+    .dossier-title { border-bottom: 2px solid var(--primary); padding-bottom: 8px; color: var(--primary); font-size: 1.2rem; }
+    .badge-active { background: var(--success-bg); color: var(--success-text); padding: 4px 8px; border-radius: 4px; font-weight: bold; border: 1px solid var(--success); }
+</style>
 
     <?php if ($success !== ''): ?>
         <p role="status" style="color: green; font-weight: bold;"><?= escape($success) ?></p>
@@ -77,10 +82,13 @@
         <?php else: ?>
             <p><em>El menor no registra matrícula activa en el ciclo lectivo vigente.</em></p>
             <?php if ($userRole === 'SuperAdmin'): ?>
-                <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$d['id_infante'] ?>">Iniciar trámite de matriculación</a>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$d['id_infante'] ?>" class="btn btn-accent">Iniciar trámite de matriculación</a>
             <?php endif; ?>
         <?php endif; ?>
     </div>
-</main>
-</body>
-</html>
+
+<?php if ($hasLayout): ?>
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>
+<?php else: ?>
+</main></body></html>
+<?php endif; ?>

@@ -33,6 +33,16 @@ final class InfantMatriculation
                 throw new DomainException('Sin cupo disponible en la salita seleccionada. Derive al postulante a la lista de espera (CU-22).');
             }
 
+            $reservations = new VacancyReservations($this->db);
+            $offers = $reservations->offers($idEspacio);
+            $ownOffer = false;
+            foreach ($offers as $offer) {
+                if ((int)$offer['id_infante'] === $idInfante) { $ownOffer = true; break; }
+            }
+            if (!$ownOffer && $reservations->unreserved((int)$esp['cupo_disponible'], $offers) < 1) {
+                throw new DomainException('Sin cupo disponible en la salita seleccionada. Derive al postulante a la lista de espera (CU-22).');
+            }
+
             // 3. Prevent duplicate active matricula in same school year
             $qDup = $this->db->prepare(
                 "SELECT COUNT(*) FROM matricula
@@ -64,12 +74,8 @@ final class InfantMatriculation
             );
             $updInf->execute([$idInfante]);
 
-            // 7. If infant was in waitlist for this space, update to Confirmada
-            $updWait = $this->db->prepare(
-                "UPDATE lista_espera SET estado_espera = 'Confirmada'
-                 WHERE id_infante = ? AND id_espacio_solicitado = ? AND estado_espera = 'En Cola FIFO'"
-            );
-            $updWait->execute([$idInfante, $idEspacio]);
+            // Only an active matching offer is claimed; queued and expired rows are untouched.
+            if ($ownOffer) $reservations->claim($offers, $idInfante);
 
             // 8. Audit log
             $audit = $this->db->prepare(
@@ -94,6 +100,123 @@ final class InfantMatriculation
 
             $this->db->commit();
             return $idMatricula;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function registerAndEnroll(array $infant, array $tutor, ?int $idEspacio, int $cicloLectivo, int $directoraUserId): array
+    {
+        $this->db->beginTransaction();
+        try {
+            $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+
+            // 1. Resolve or create Tutor
+            $idTutor = !empty($tutor['id_tutor']) ? (int)$tutor['id_tutor'] : null;
+            if (!$idTutor && !empty($tutor['dni'])) {
+                $dniTutor = trim((string)$tutor['dni']);
+                $qTut = $this->db->prepare('SELECT id_tutor FROM tutor_responsable WHERE dni = ?' . ($mysql ? ' FOR UPDATE' : ''));
+                $qTut->execute([$dniTutor]);
+                $idTutor = (int)($qTut->fetchColumn() ?: 0);
+                if (!$idTutor) {
+                    $insTut = $this->db->prepare(
+                        'INSERT INTO tutor_responsable (dni, nombre, apellido, parentesco, telefono_whatsapp, domicilio_barrio)
+                         VALUES (?, ?, ?, ?, ?, ?)'
+                    );
+                    $insTut->execute([
+                        $dniTutor,
+                        trim((string)($tutor['nombre'] ?? '')),
+                        trim((string)($tutor['apellido'] ?? '')),
+                        trim((string)($tutor['parentesco'] ?? 'Madre')),
+                        trim((string)($tutor['telefono_whatsapp'] ?? '')),
+                        trim((string)($tutor['domicilio_barrio'] ?? 'Barrio A-4')),
+                    ]);
+                    $idTutor = (int)$this->db->lastInsertId();
+                }
+            }
+
+            if (!$idTutor) {
+                throw new DomainException('Debe seleccionar o registrar un tutor responsable válido.');
+            }
+
+            // 2. Resolve or create Infante
+            $dniInfante = trim((string)$infant['dni']);
+            $qInf = $this->db->prepare('SELECT id_infante FROM infante WHERE dni = ?' . ($mysql ? ' FOR UPDATE' : ''));
+            $qInf->execute([$dniInfante]);
+            $existingInf = (int)($qInf->fetchColumn() ?: 0);
+            if ($existingInf) {
+                throw new DomainException("Ya existe un infante registrado con el DNI {$dniInfante}.");
+            }
+
+            $insInf = $this->db->prepare(
+                'INSERT INTO infante (id_tutor, dni, nombre, apellido, fecha_nacimiento, estado_expediente)
+                 VALUES (?, ?, ?, ?, ?, "Activo")'
+            );
+            $insInf->execute([
+                $idTutor,
+                $dniInfante,
+                trim((string)$infant['nombre']),
+                trim((string)$infant['apellido']),
+                $infant['fecha_nacimiento'],
+            ]);
+            $idInfante = (int)$this->db->lastInsertId();
+
+            // 3. Create initial Ficha Médica
+            $insFicha = $this->db->prepare(
+                'INSERT INTO ficha_medica (id_infante, grupo_sanguineo, factor_rh, peso_kg, talla_cm, derivacion_caps23, ultima_actualizacion)
+                 VALUES (?, "O", "+", 0, 0, 0, ?)'
+            );
+            $insFicha->execute([$idInfante, date('Y-m-d')]);
+
+            // 4. Enroll if space was selected
+            $idMatricula = null;
+            if ($idEspacio) {
+                $qEsp = $this->db->prepare('SELECT id_espacio, nombre_espacio, cupo_maximo, cupo_disponible FROM espacio_formativo WHERE id_espacio = ?' . ($mysql ? ' FOR UPDATE' : ''));
+                $qEsp->execute([$idEspacio]);
+                $esp = $qEsp->fetch(PDO::FETCH_ASSOC);
+
+                if (!$esp) {
+                    throw new OutOfBoundsException('Salita no encontrada.');
+                }
+                if ((int)$esp['cupo_disponible'] < 1) {
+                    throw new DomainException('Sin cupo disponible en la salita seleccionada. Derive al postulante a la lista de espera (CU-22).');
+                }
+
+                $today = date('Y-m-d');
+                $insMat = $this->db->prepare(
+                    "INSERT INTO matricula (id_infante, id_espacio, ciclo_lectivo, fecha_alta, estado_matricula)
+                     VALUES (?, ?, ?, ?, 'Vigente')"
+                );
+                $insMat->execute([$idInfante, $idEspacio, $cicloLectivo, $today]);
+                $idMatricula = (int)$this->db->lastInsertId();
+
+                $this->db->prepare('UPDATE espacio_formativo SET cupo_disponible = cupo_disponible - 1 WHERE id_espacio = ?')->execute([$idEspacio]);
+            }
+
+            // 5. Audit
+            $audit = $this->db->prepare(
+                'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $detail = json_encode([
+                'infante' => "{$infant['apellido']}, {$infant['nombre']} (DNI {$dniInfante})",
+                'id_tutor' => $idTutor,
+                'id_espacio' => $idEspacio,
+                'ciclo_lectivo' => $cicloLectivo,
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+            $audit->execute([
+                $directoraUserId,
+                'Alta Integral Infante',
+                'infante',
+                $idInfante,
+                $detail,
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            ]);
+
+            $this->db->commit();
+            return ['id_infante' => $idInfante, 'id_matricula' => $idMatricula];
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;

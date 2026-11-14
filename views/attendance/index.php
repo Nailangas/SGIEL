@@ -1,31 +1,82 @@
-<!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Toma de Asistencia Diaria — SGIEL</title>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-</head>
-<body>
-<main>
-    <h1>Toma de Asistencia Diaria en Salita (CU-30)</h1>
-    <nav>
-        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-        <a href="<?= escape(BASE_PATH) ?>/infantes">Padrón de Infantes</a>
-        <a href="<?= escape(BASE_PATH) ?>/comedor">Tablero de Comedor</a>
-    </nav>
+<?php
+$pageHeading = 'Control y Toma de Asistencia Diaria (CU-30)';
+require dirname(__DIR__) . '/layout/header.php';
+require dirname(__DIR__) . '/layout/nav.php';
+?>
 
     <?php if ($error !== ''): ?>
-        <p role="alert" style="color: red;"><?= escape($error) ?></p>
+        <p role="alert"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p role="status" style="color: green; font-weight: bold;"><?= escape($success) ?></p>
+        <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <div style="background: #eef2f7; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
-        <h2>Salita Asignada: <?= escape($custody['nombre_espacio']) ?> (Turno <?= escape($custody['turno']) ?>)</h2>
-        <p><strong>Fecha:</strong> <?= date('Y-m-d') ?> | <strong>Cadena de Custodia:</strong> Asignación directiva Nº <?= (int)$custody['id_asignacion'] ?></p>
+    <?php if (!empty($spacesOverview) && ($userRole ?? '') === 'SuperAdmin'): ?>
+    <section style="margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+            <h2 style="margin: 0;"><i class="fa-solid fa-chalkboard-user mr-1"></i> Tablero General de Salitas y Custodia (Hoy)</h2>
+            <span class="badge badge-purple"><i class="fa-solid fa-crown mr-1"></i> Modo Dirección General</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;">
+            Visión panorámica de todas las salas y turnos. Seleccione cualquier sala para gestionar su toma de asistencia o suplencia.
+        </p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+            <?php foreach ($spacesOverview as $sp): ?>
+                <?php $isSelected = ($selectedSpaceId ?? null) === (int)$sp['id_espacio']; ?>
+                <div style="background: var(--surface); border: 2px solid <?= $isSelected ? 'var(--primary)' : 'var(--border)' ?>; border-radius: var(--radius); padding: 1.25rem; box-shadow: <?= $isSelected ? 'var(--shadow)' : 'var(--shadow-sm)' ?>; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                            <span class="badge" style="background: var(--primary-light); color: var(--primary); font-weight: 700;">
+                                Turno <?= escape($sp['turno'] === 'Manana' ? 'Mañana' : $sp['turno']) ?>
+                            </span>
+                            <?php if ($sp['asignacion']): ?>
+                                <span class="badge badge-success"><i class="fa-solid fa-check mr-1"></i> Custodia Activa</span>
+                            <?php else: ?>
+                                <span class="badge-alert animate-pulse"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Descubierta</span>
+                            <?php endif; ?>
+                        </div>
+
+                        <h3 style="margin: 0.35rem 0 0.5rem; font-size: 1.15rem; color: var(--primary);"><?= escape($sp['nombre_espacio']) ?></h3>
+
+                        <p style="margin: 0 0 0.4rem; font-size: 0.85rem; color: var(--text);">
+                            <strong>Auxiliar a cargo:</strong>
+                            <?php if ($sp['asignacion']): ?>
+                                <?= escape($sp['asignacion']['apellido'] . ', ' . $sp['asignacion']['nombre']) ?>
+                            <?php else: ?>
+                                <em class="text-muted">Sin auxiliar (Control directo de Dirección)</em>
+                            <?php endif; ?>
+                        </p>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.75rem 0; font-size: 0.82rem; background: var(--surface-alt); padding: 0.5rem 0.75rem; border-radius: var(--radius-sm);">
+                            <div>Matrícula: <strong><?= $sp['total_matriculados'] ?></strong></div>
+                            <div>Presentes: <strong style="color: var(--success);"><?= $sp['presentes'] ?></strong></div>
+                            <div>Ausentes: <strong style="color: var(--danger);"><?= $sp['ausentes'] ?></strong></div>
+                            <?php if ($sp['alergicos'] > 0): ?>
+                                <div style="color: var(--danger); font-weight: 700;"><i class="fa-solid fa-shield-virus mr-1"></i> Alergias: <?= $sp['alergicos'] ?></div>
+                            <?php else: ?>
+                                <div class="text-muted">Sin alergias</div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 0.75rem;">
+                        <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= (int)$sp['id_espacio'] ?>&amp;turno=<?= escape($sp['turno']) ?>" class="btn <?= $isSelected ? 'btn-accent' : 'btn-secondary' ?>" style="width: 100%; text-decoration: none; padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                            <?= $isSelected ? '✓ Sala en Vista de Lista' : '📋 Tomar / Ver Asistencia' ?>
+                        </a>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($custody): ?>
+    <div style="background: var(--surface-alt); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
+        <h2 style="margin: 0 0 0.4rem; color: var(--accent);"><i class="fa-solid fa-clipboard-user mr-1"></i> Planilla de Asistencia: <?= escape($custody['nombre_espacio']) ?> (Turno <?= escape($custody['turno']) ?>)</h2>
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;"><strong>Fecha:</strong> <?= date('Y-m-d') ?> &bull; <strong>Cadena de Custodia:</strong> Asignación directiva Nº <?= (int)$custody['id_asignacion'] ?></p>
     </div>
+    <?php endif; ?>
 
     <?php if (empty($infants)): ?>
         <p><em>No hay infantes matriculados con estado activo en esta salita.</em></p>
@@ -76,11 +127,10 @@
                 </tbody>
             </table>
 
-            <button type="submit" style="padding: 12px 20px; font-size: 1.1em; background: #27ae60; color: white; margin-top: 15px; cursor: pointer;">
-                Guardar Asistencia y Sincronizar Comedor (CU-36)
+            <button type="submit" class="btn btn-accent" style="padding: 12px 24px; font-size: 1.05rem; margin-top: 15px;">
+                <i class="fa-solid fa-check-double mr-1"></i> Guardar Asistencia y Sincronizar Comedor (CU-36)
             </button>
         </form>
     <?php endif; ?>
-</main>
-</body>
-</html>
+
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>

@@ -27,6 +27,7 @@ final class InfantController
             'result' => $result,
             'spaces' => $spaces,
             'page' => $page,
+            'user' => $user,
         ]);
     }
 

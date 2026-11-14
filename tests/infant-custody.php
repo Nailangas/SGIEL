@@ -1,0 +1,89 @@
+<?php
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+$tmp = sys_get_temp_dir() . '/sgiel-custody-' . bin2hex(random_bytes(6));
+mkdir($tmp, 0700, true);
+$bootstrap = file_get_contents($root . '/config/bootstrap.php');
+preg_match_all("~require_once dirname\\(__DIR__\\) \\. '/((?:models|controllers|middleware|services)/[^']+)'~", $bootstrap, $matches);
+$files = array_merge($matches[1], ['index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css', 'views/auth/login.php', 'views/infants/index.php', 'views/infants/dossier.php', 'views/audit/index.php']);
+foreach (array_unique($files) as $file) {
+    if (!is_file($root . '/' . $file)) continue;
+    if (!is_dir(dirname($tmp . '/' . $file))) mkdir(dirname($tmp . '/' . $file), 0700, true);
+    copy($root . '/' . $file, $tmp . '/' . $file);
+}
+if (is_file($root . '/views/infants/custody.php')) copy($root . '/views/infants/custody.php', $tmp . '/views/infants/custody.php');
+mkdir($tmp . '/vendor');
+file_put_contents($tmp . '/vendor/autoload.php', '<?php require ' . var_export($root . '/vendor/autoload.php', true) . ';');
+$db = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
+$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,username TEXT,password_hash TEXT,activo INTEGER); CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY,id_usuario INTEGER,nombre TEXT,apellido TEXT,dni TEXT,funcion_operativa TEXT,activo INTEGER); CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY,id_voluntario INTEGER); CREATE TABLE espacio_formativo(id_espacio INTEGER PRIMARY KEY,nombre_espacio TEXT,cupo_maximo INTEGER,cupo_disponible INTEGER); CREATE TABLE infante(id_infante INTEGER PRIMARY KEY,id_tutor INTEGER,dni TEXT,nombre TEXT,apellido TEXT,fecha_nacimiento TEXT,escuela_contra_turno TEXT,estado_expediente TEXT); CREATE TABLE tutor_responsable(id_tutor INTEGER PRIMARY KEY,dni TEXT,nombre TEXT,apellido TEXT,parentesco TEXT,telefono_whatsapp TEXT,domicilio_barrio TEXT); CREATE TABLE matricula(id_matricula INTEGER PRIMARY KEY,id_infante INTEGER,id_espacio INTEGER,ciclo_lectivo INTEGER,fecha_alta TEXT,estado_matricula TEXT); CREATE TABLE asignacion_sala_turno(id_asignacion INTEGER PRIMARY KEY,id_auxiliar INTEGER,id_espacio INTEGER,fecha_asignacion TEXT,turno TEXT,estado_cobertura TEXT); CREATE TABLE jornada(id_jornada INTEGER PRIMARY KEY,id_voluntario INTEGER,fecha TEXT,hora_entrada TEXT,hora_salida TEXT,estado_jornada TEXT); CREATE TABLE asistencia_infante(id_asistencia INTEGER PRIMARY KEY,id_matricula INTEGER,id_asignacion_custodia INTEGER,fecha TEXT,estado_presentismo TEXT,hora_registro TEXT); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT,fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE parametro_sistema(id INTEGER PRIMARY KEY, paginacion_filas INTEGER); INSERT INTO parametro_sistema VALUES(1, 20);");
+$password = password_hash('Test-password-123', PASSWORD_DEFAULT);
+$db->exec("INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala'),(3,'SuperAdmin'); INSERT INTO usuario VALUES(1,1,'directora','$password',1),(2,2,'auxiliar','$password',1),(3,3,'admin','$password',1); INSERT INTO personal_voluntario VALUES(1,1,'Dora','Directora','111','Directora',1),(2,2,'Ana','Auxiliar','222','Auxiliar de Sala',1),(3,3,'Sam','Admin','333','Mantenimiento y Limpieza',1); INSERT INTO auxiliar_sala VALUES(1,2); INSERT INTO espacio_formativo VALUES(1,'Sala Uno',10,9); INSERT INTO tutor_responsable VALUES(1,'444','Tina','Tutor','Madre','123','Centro'); INSERT INTO infante VALUES(1,1,'555','Nina','Nino','2020-01-01',NULL,'Baja Logica'); INSERT INTO matricula VALUES(1,1,1,2024,'2024-01-01','Inactiva'); INSERT INTO asignacion_sala_turno VALUES(1,1,1,'2024-05-01','Manana','Finalizada'),(2,1,1,'2024-05-01','Tarde','Activa'),(3,1,1,'2024-05-03','Manana','Activa'); INSERT INTO jornada VALUES(1,2,'2024-05-01','08:01:02','12:03:04','Cerrada'); INSERT INTO asistencia_infante VALUES(1,1,1,'2024-05-01','Presente','09:12:13'),(2,1,3,'2024-05-03','Presente','09:00:00');");
+$db = null;
+file_put_contents($tmp . '/config/Database.php', '<?php class Database { public static function getConexion(): PDO { static $pdo; return $pdo ??= new PDO("sqlite:" . dirname(__DIR__) . "/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]); }}');
+$listener = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+$port = (int) substr(strrchr(stream_socket_get_name($listener, false), ':'), 1);
+fclose($listener);
+$process = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $tmp, $tmp . '/index.php'], [0=>['pipe','r'], 1=>['file',"$tmp/server.log",'a'], 2=>['file',"$tmp/server.log",'a']], $pipes, $tmp);
+$cookies = []; $checks = 0;
+function request(string $method, string $path, array $data = []): array {
+    global $port, $cookies;
+    $curl = curl_init("http://127.0.0.1:$port$path");
+    curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_FOLLOWLOCATION=>false, CURLOPT_CUSTOMREQUEST=>$method, CURLOPT_TIMEOUT=>5, CURLOPT_COOKIE=>http_build_query($cookies, '', '; '), CURLOPT_HEADERFUNCTION=>function ($curl, $line) use (&$cookies) { if (preg_match('/^Set-Cookie: ([^=]+)=([^;]*)/i', $line, $m)) $cookies[$m[1]] = $m[2]; return strlen($line); }]);
+    if ($method === 'POST') curl_setopt($curl, CURLOPT_POSTFIELDS, http_build_query($data));
+    $body = curl_exec($curl);
+    if ($body === false) throw new RuntimeException(curl_error($curl));
+    return [curl_getinfo($curl, CURLINFO_HTTP_CODE), $body];
+}
+function login(string $username): void {
+    global $cookies; $cookies = [];
+    [, $body] = request('GET', '/login');
+    preg_match('/name="csrf" value="([a-f0-9]+)"/', $body, $m) or throw new RuntimeException('Missing CSRF');
+    if (request('POST', '/login', ['username'=>$username, 'password'=>'Test-password-123', 'csrf'=>$m[1]])[0] !== 303) throw new RuntimeException('Login failed');
+}
+function check(bool $ok, string $message): void { global $checks; if (!$ok) throw new RuntimeException('FAIL: ' . $message); $checks++; echo "PASS: $message\n"; }
+function auditTotal(): int { [$status, $body] = request('GET', '/auditoria'); if ($status !== 200 || !preg_match('/Total: (\d+)/', $body, $m)) throw new RuntimeException('Audit unavailable'); return (int)$m[1]; }
+try {
+    for ($i = 0; $i < 30; $i++) { if ($socket = @fsockopen('127.0.0.1', $port, $n, $e, .1)) { fclose($socket); break; } usleep(100000); }
+    login('directora');
+    [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-05-01&turno=Manana');
+    check($status === 200 && str_contains($body, 'Ana Auxiliar') && str_contains($body, '222') && str_contains($body, '08:01:02') && str_contains($body, '12:03:04') && str_contains($body, 'Cerrada') && str_contains($body, 'Presente') && str_contains($body, '09:12:13') && str_contains($body, 'No consta en los registros disponibles'), 'historical inactive enrolment exposes recorded evidence without inventing recorder');
+    [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-05-01&turno=Tarde');
+    check($status === 200 && str_contains($body, 'Responsabilidad directiva asignada a Ana Auxiliar - Sin registro de toma de asistencia en aula') && !str_contains($body, '09:12:13') && !str_contains($body, 'Ausente'), 'shift filter and missing attendance alert do not invent absence');
+    [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-05-03&turno=Manana');
+    check($status === 200 && str_contains($body, 'Responsable designado registrado: Ana Auxiliar') && str_contains($body, 'DNI 222') && str_contains($body, 'Fichaje: No consta en los registros disponibles') && str_contains($body, 'Presente') && str_contains($body, '09:00:00') && str_contains($body, 'Responsabilidad directiva asignada a Ana Auxiliar - Sin registro de toma de asistencia en aula'), 'missing punch triggers exact alert while retaining assignment and recorded attendance');
+    [$status, $body] = request('GET', '/auditoria?accion=Consultar%20Custodia');
+    check($status === 200 && str_contains($body, 'directora') && str_contains($body, 'Consultar Custodia') && preg_match('/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/', $body) === 1, 'consultation publicly audited with actor and time');
+    $before = auditTotal();
+    [$snapshotStatus, $snapshot] = request('GET', '/infantes/legajo?id=1');
+    [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-02-30&turno=Manana');
+    check($status === 422 && $body === 'Datos de consulta inválidos.' && auditTotal() === $before, 'invalid date has no audit effect');
+    [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-05-01&turno=Otro');
+    check($status === 422 && $body === 'Datos de consulta inválidos.' && auditTotal() === $before, 'invalid shift has no audit effect');
+    [$afterStatus, $afterSnapshot] = request('GET', '/infantes/legajo?id=1');
+    check($snapshotStatus === 200 && $afterStatus === 200 && $snapshot === $afterSnapshot && auditTotal() === $before, 'invalid inputs leave public dossier and total audit unchanged');
+    login('admin');
+    $beforeDenied = auditTotal();
+    [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-05-01&turno=Manana');
+    check($status === 403 && $body === 'Solo la Directora activa puede consultar custodia.' && auditTotal() === $beforeDenied, 'unlinked SuperAdmin denied without audit');
+    login('auxiliar');
+    [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-05-01&turno=Manana');
+    check($status === 403 && $body === 'Acceso denegado.', 'auxiliary denied');
+    login('admin');
+    check(auditTotal() === $beforeDenied + 2, 'auxiliary denial adds no audit beyond the two subsequent logins');
+    login('auxiliar');
+    [$status, $body] = request('GET', '/infantes?dni=555');
+    check($status === 200 && str_contains($body, 'Nino, Nina') && str_contains($body, 'Ver legajo') && !str_contains($body, '/infantes/custodia'), 'existing CU18 search remains accessible to auxiliary without forensic link');
+    [$status, $body] = request('GET', '/infantes/legajo?id=1');
+    check($status === 200 && str_contains($body, 'Legajo Integral de Infante'), 'existing dossier remains accessible to auxiliary');
+    login('directora');
+    [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-05-02&turno=Manana');
+    check($status === 200 && !str_contains($body, 'Ana Auxiliar') && !str_contains($body, '08:01:02') && str_contains($body, 'Asignación: No consta'), 'date filter excludes other-day assignment and punches');
+    echo "CHECKS: $checks\n";
+} finally {
+    if (is_resource($process)) { proc_terminate($process); proc_close($process); }
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($iterator as $item) { if ($item->isDir()) rmdir($item->getPathname()); else unlink($item->getPathname()); }
+    rmdir($tmp);
+}

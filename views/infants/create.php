@@ -1,0 +1,130 @@
+<?php
+$pageHeading = 'Registrar Nuevo Infante y Matrícula (CU-20 / CU-23)';
+require dirname(__DIR__) . '/layout/header.php';
+require dirname(__DIR__) . '/layout/nav.php';
+?>
+
+<div style="margin-bottom: 1rem;">
+    <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Volver al padrón de infantes</a>
+</div>
+
+<?php if (!empty($error)): ?>
+    <p role="alert"><?= escape($error) ?></p>
+<?php endif; ?>
+
+<form method="post" action="<?= escape(BASE_PATH) ?>/infantes/alta" autocomplete="off">
+    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+
+    <!-- 1. DATOS DEL INFANTE -->
+    <fieldset style="border: 1.5px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem; background: var(--surface);">
+        <legend style="font-weight: 700; color: var(--primary); padding: 0 0.5rem; font-size: 1.05rem;">
+            👶 1. Datos del Niño / Niña
+        </legend>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
+            <label>DNI del Infante:
+                <input type="text" name="dni" maxlength="15" placeholder="Sin puntos" required>
+            </label>
+            <label>Nombres:
+                <input type="text" name="nombre" maxlength="80" placeholder="Ej: Mateo" required>
+            </label>
+            <label>Apellidos:
+                <input type="text" name="apellido" maxlength="80" placeholder="Ej: González" required>
+            </label>
+            <label>Fecha de Nacimiento:
+                <input type="date" name="fecha_nacimiento" required>
+            </label>
+        </div>
+    </fieldset>
+
+    <!-- 2. VINCULACIÓN DE TUTOR RESPONSABLE -->
+    <fieldset style="border: 1.5px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem; background: var(--surface);">
+        <legend style="font-weight: 700; color: var(--accent); padding: 0 0 0.5rem; font-size: 1.05rem;">
+            👥 2. Tutor Responsable
+        </legend>
+        
+        <label>Seleccionar Tutor ya Registrado:
+            <select name="id_tutor" id="select-tutor" onchange="toggleTutorNew(this.value)">
+                <option value="">-- Cargar un Tutor Nuevo a continuación --</option>
+                <?php foreach ($tutors as $t): ?>
+                    <option value="<?= (int)$t['id_tutor'] ?>">
+                        <?= escape($t['apellido'] . ', ' . $t['nombre']) ?> (DNI <?= escape($t['dni']) ?> — <?= escape($t['parentesco']) ?>)
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+
+        <div id="box-new-tutor" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border);">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+                <em>Si el tutor no figura en la lista superior, complete los siguientes datos para darlo de alta en el mismo acto:</em>
+            </p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+                <label>DNI del Tutor:
+                    <input type="text" name="tutor_dni" maxlength="15" placeholder="DNI del padre/madre">
+                </label>
+                <label>Nombre del Tutor:
+                    <input type="text" name="tutor_nombre" maxlength="80">
+                </label>
+                <label>Apellido del Tutor:
+                    <input type="text" name="tutor_apellido" maxlength="80">
+                </label>
+                <label>Parentesco:
+                    <select name="tutor_parentesco">
+                        <option value="Madre" selected>Madre</option>
+                        <option value="Padre">Padre</option>
+                        <option value="Tutor Legal">Tutor Legal</option>
+                        <option value="Abuelo/a">Abuelo/a</option>
+                        <option value="Tío/a">Tío/a</option>
+                    </select>
+                </label>
+                <label>Teléfono WhatsApp:
+                    <input type="tel" name="tutor_telefono" maxlength="25" placeholder="Ej: 3764...">
+                </label>
+                <label>Domicilio o Barrio:
+                    <input type="text" name="tutor_domicilio" maxlength="150" value="Barrio A-4">
+                </label>
+            </div>
+        </div>
+    </fieldset>
+
+    <!-- 3. ASIGNACIÓN DE SALITA Y MATRICULACIÓN -->
+    <fieldset style="border: 1.5px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem; background: var(--surface);">
+        <legend style="font-weight: 700; color: var(--primary); padding: 0 0.5rem; font-size: 1.05rem;">
+            🏫 3. Asignación de Sala y Matrícula (Opcional en el alta)
+        </legend>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+            <label>Salita o Taller Maternal:
+                <select name="id_espacio">
+                    <option value="">-- Dejar sin asignar por ahora --</option>
+                    <?php foreach ($spaces as $s): ?>
+                        <option value="<?= (int)$s['id_espacio'] ?>" <?= (int)$s['cupo_disponible'] < 1 ? 'disabled' : '' ?>>
+                            <?= escape($s['nombre_espacio']) ?> (Turno <?= escape($s['turno']) ?> — Vacantes: <?= (int)$s['cupo_disponible'] ?>/<?= (int)$s['cupo_maximo'] ?>)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>Ciclo Lectivo:
+                <input type="number" name="ciclo_lectivo" value="<?= (int)$currentYear ?>" min="2020" max="2035">
+            </label>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.5rem 0 0;">
+            Al confirmar el alta, se crea automáticamente la Ficha Médica inicial del menor para el seguimiento de vacunas y controles de salud.
+        </p>
+    </fieldset>
+
+    <button type="submit" class="btn btn-accent" style="padding: 12px 24px; font-size: 1.05rem;">
+        <i class="fa-solid fa-save mr-1"></i> Confirmar Alta del Infante y Expediente
+    </button>
+</form>
+
+<script>
+function toggleTutorNew(val) {
+    var box = document.getElementById('box-new-tutor');
+    if (val !== '') {
+        box.style.opacity = '0.5';
+    } else {
+        box.style.opacity = '1';
+    }
+}
+</script>
+
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>

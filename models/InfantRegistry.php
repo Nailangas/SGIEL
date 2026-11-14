@@ -7,8 +7,9 @@ final class InfantRegistry
 
     public function __construct(private PDO $db) {}
 
-    public function search(array $filters, int $page = 1, int $limit = 20): array
+    public function search(array $filters, int $page = 1, ?int $limit = null): array
     {
+        $limit ??= (int)(new ParametroSistema($this->db))->current()['paginacion_filas'];
         $where = [];
         $params = [];
 

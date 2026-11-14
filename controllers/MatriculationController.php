@@ -30,6 +30,64 @@ final class MatriculationController
         ]);
     }
 
+    public function createForm(array $user): void
+    {
+        $spaces = $this->db->query('SELECT id_espacio, nombre_espacio, turno, cupo_maximo, cupo_disponible FROM espacio_formativo WHERE activo = 1 ORDER BY id_espacio')->fetchAll(PDO::FETCH_ASSOC);
+        $tutors = $this->db->query('SELECT id_tutor, dni, nombre, apellido, parentesco FROM tutor_responsable ORDER BY apellido, nombre')->fetchAll(PDO::FETCH_ASSOC);
+
+        $error = $_SESSION['mat_create_error'] ?? '';
+        unset($_SESSION['mat_create_error']);
+
+        renderView('infants/create', [
+            'spaces' => $spaces,
+            'tutors' => $tutors,
+            'currentYear' => (int)date('Y'),
+            'error' => $error,
+        ]);
+    }
+
+    public function createSubmit(array $user): void
+    {
+        if (!validCsrf()) {
+            http_response_code(403); echo 'Solicitud inválida.'; return;
+        }
+
+        $infant = [
+            'dni' => trim((string)($_POST['dni'] ?? '')),
+            'nombre' => trim((string)($_POST['nombre'] ?? '')),
+            'apellido' => trim((string)($_POST['apellido'] ?? '')),
+            'fecha_nacimiento' => trim((string)($_POST['fecha_nacimiento'] ?? '')),
+        ];
+
+        $tutor = [
+            'id_tutor' => filter_input(INPUT_POST, 'id_tutor', FILTER_VALIDATE_INT) ?: null,
+            'dni' => trim((string)($_POST['tutor_dni'] ?? '')),
+            'nombre' => trim((string)($_POST['tutor_nombre'] ?? '')),
+            'apellido' => trim((string)($_POST['tutor_apellido'] ?? '')),
+            'parentesco' => trim((string)($_POST['tutor_parentesco'] ?? 'Madre')),
+            'telefono_whatsapp' => trim((string)($_POST['tutor_telefono'] ?? '')),
+            'domicilio_barrio' => trim((string)($_POST['tutor_domicilio'] ?? 'Barrio A-4')),
+        ];
+
+        $idEspacio = filter_input(INPUT_POST, 'id_espacio', FILTER_VALIDATE_INT) ?: null;
+        $cicloLectivo = filter_input(INPUT_POST, 'ciclo_lectivo', FILTER_VALIDATE_INT) ?: (int)date('Y');
+
+        if ($infant['dni'] === '' || $infant['nombre'] === '' || $infant['apellido'] === '' || $infant['fecha_nacimiento'] === '') {
+            $_SESSION['mat_create_error'] = 'Por favor complete todos los datos requeridos del infante.';
+            redirectTo('/infantes/alta');
+            return;
+        }
+
+        try {
+            $res = $this->model->registerAndEnroll($infant, $tutor, $idEspacio, $cicloLectivo, (int)$user['id_usuario']);
+            redirectTo('/infantes/legajo?id=' . $res['id_infante']);
+        } catch (DomainException $e) {
+            $_SESSION['mat_create_error'] = $e->getMessage();
+            redirectTo('/infantes/alta');
+            return;
+        }
+    }
+
     public function matriculate(array $user): void
     {
         if (!validCsrf()) {
@@ -77,6 +135,7 @@ final class MatriculationController
         renderView('infants/dossier', [
             'd' => $dossier,
             'userRole' => $user['role'],
+            'canArchive' => (new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario']),
             'success' => $success,
         ]);
     }

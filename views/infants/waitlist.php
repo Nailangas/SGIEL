@@ -1,28 +1,23 @@
-<!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Lista de Espera FIFO — SGIEL</title>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-</head>
-<body>
-<main>
-    <h1>Lista de Espera Dinámica (Política FIFO — CU-22)</h1>
-    <nav>
-        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-        <a href="<?= escape(BASE_PATH) ?>/infantes">Padrón de Infantes</a>
-    </nav>
+<?php
+$pageHeading = 'Lista de Espera Dinámica (Política FIFO — CU-22)';
+require dirname(__DIR__) . '/layout/header.php';
+require dirname(__DIR__) . '/layout/nav.php';
+?>
+
+<div style="margin-bottom: 1rem;">
+    <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Volver al padrón de infantes</a>
+</div>
 
     <?php if ($error !== ''): ?>
-        <p role="alert" style="color: red;"><?= escape($error) ?></p>
+        <p role="alert"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p role="status" style="color: green;"><?= escape($success) ?></p>
+        <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <h2>Inscribir nuevo aspirante en cola de espera</h2>
-    <p><em>Requisito de negocio (CU-22): Sólo se permite encolar en salitas cuyo cupo disponible se encuentre completamente agotado (0 vacantes).</em></p>
+    <div style="background: var(--surface-alt); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
+    <h2 style="margin: 0 0 0.5rem;"><i class="fa-solid fa-user-plus mr-1"></i> Inscribir nuevo aspirante en cola de espera</h2>
+    <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;"><em>Requisito de negocio (CU-22): Sólo se permite encolar en salitas cuyo cupo disponible se encuentre completamente agotado (0 vacantes).</em></p>
 
     <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/encolar">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
@@ -105,12 +100,11 @@
                         <td><?= escape($item['infante_dni']) ?></td>
                         <td><?= escape($item['tutor_apellido'] . ', ' . $item['tutor_nombre'] . ' (DNI ' . $item['tutor_dni'] . ')') ?></td>
                         <td><?= escape($item['telefono_whatsapp']) ?></td>
-                        <td><span style="color: blue;"><?= escape($item['estado_espera']) ?></span></td>
+                        <td><span class="badge badge-purple"><?= escape($item['estado_espera']) ?></span></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>
     <?php endif; ?>
-</main>
-</body>
-</html>
+
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>

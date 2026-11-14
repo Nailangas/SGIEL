@@ -30,10 +30,16 @@ foreach ([
     'models/PersonnelPinReset.php',
     'controllers/PersonnelPinResetController.php',
     'views/personnel/pin.php',
+    'models/PedagogicalObservation.php',
+    'controllers/PedagogicalObservationController.php',
+    'views/infants/observations.php',
     'models/InfantEditing.php',
     'controllers/InfantEditingController.php',
     'views/infants/edit.php',
     'models/TutorRegistry.php',
+    'models/TutorEditing.php',
+    'controllers/TutorEditingController.php',
+    'views/tutors/edit.php',
     'controllers/TutorController.php',
     'views/tutors/create.php',
     'models/SpaceRegistry.php',
@@ -76,6 +82,8 @@ PHP);
 $db = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec(<<<'SQL'
+    CREATE TABLE parametro_sistema (id INTEGER PRIMARY KEY, paginacion_filas INTEGER);
+    INSERT INTO parametro_sistema VALUES (1, 20);
     CREATE TABLE dispositivo_fichaje (id_dispositivo INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER NOT NULL REFERENCES usuario(id_usuario), token_hash TEXT NOT NULL UNIQUE, vence_en INTEGER NOT NULL, revocado_en INTEGER);
     CREATE TABLE rol (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT);
     CREATE TABLE usuario (
@@ -108,16 +116,16 @@ $db->exec(<<<'SQL'
 SQL);
 $hash = password_hash('Fixture-password-123', PASSWORD_DEFAULT);
 $seed = $db->prepare('INSERT INTO usuario VALUES (?, ?, ?, ?, 1)');
-foreach ([[1, 1, 'directora'], [2, 2, 'auxiliar'], [3, 3, 'admin']] as [$id, $role, $name]) {
+foreach ([[1, 1, 'directora'], [2, 2, 'auxiliar'], [3, 3, 'admin'], [4, 4, 'cocina'], [5, 4, 'gabinete'], [6, 2, 'auxinactiva']] as [$id, $role, $name]) {
     $seed->execute([$id, $role, $name, $hash]);
 }
 $db->exec(<<<'SQL'
-    INSERT INTO rol VALUES (1,'Directora'), (2,'Auxiliar de Sala'), (3,'SuperAdmin');
+    INSERT INTO rol VALUES (1,'Directora'), (2,'Auxiliar de Sala'), (3,'SuperAdmin'), (4,'Personal Pedagogico');
     INSERT INTO personal_voluntario VALUES
         (1,1,'Directora',1), (2,3,'Mantenimiento y Limpieza',1);
     INSERT INTO tutor_responsable (dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio)
         VALUES ('123','Ana','Tutor','Madre','+5491134567890','Centro');
-    INSERT INTO infante VALUES (1,1,'456','Nina','Nino','2020-01-01','Activo');
+    INSERT INTO infante VALUES (1,1,'456','Nina','Nino','2020-01-01','Baja Logica');
 SQL);
 $db->exec(<<<'SQL'
     ALTER TABLE infante ADD COLUMN escuela_contra_turno TEXT;
@@ -139,6 +147,7 @@ SQL);
 $db->exec(<<<'SQL'
     ALTER TABLE personal_voluntario ADD COLUMN telefono_whatsapp TEXT;
     CREATE TABLE auxiliar_sala (id_auxiliar INTEGER PRIMARY KEY, id_voluntario INTEGER);
+    CREATE TABLE observacion_pedagogica (id_observacion INTEGER PRIMARY KEY, id_infante INTEGER NOT NULL REFERENCES infante(id_infante), id_usuario INTEGER NOT NULL REFERENCES usuario(id_usuario), observacion TEXT NOT NULL, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE disponibilidad_auxiliar (id_auxiliar INTEGER, dia_semana TEXT, turno TEXT, disponible INTEGER);
     CREATE TABLE asignacion_sala_turno (id_auxiliar INTEGER, id_espacio INTEGER, turno TEXT, fecha_asignacion TEXT, estado_cobertura TEXT);
     ALTER TABLE personal_voluntario ADD COLUMN dni TEXT;
@@ -151,9 +160,19 @@ $db->exec(<<<'SQL'
         VALUES (10,'Cocina',1,'100010','Fixture','Uno'), (11,'Cocina',1,'100011','Fixture','Dos'),
                (12,'Cocina',1,'100012','Fixture','Tres'), (13,'Cocina',0,'100013','Fixture','Inactivo'),
                (14,'Cocina',1,'100014','Fixture','Cuatro');
+    INSERT INTO personal_voluntario (id_voluntario,id_usuario,funcion_operativa,activo,nombre,apellido) VALUES (20,2,'Auxiliar de Sala',1,'Aux','Prueba');
+    INSERT INTO personal_voluntario (id_voluntario,id_usuario,funcion_operativa,activo,nombre,apellido) VALUES
+        (21,4,'Cocina',1,'Cocina','Fixture'), (22,5,'Gabinete',1,'Gabinete','Fixture'),
+        (23,6,'Auxiliar de Sala',0,'Inactiva','Fixture');
+    INSERT INTO auxiliar_sala VALUES (20,20), (23,23);
     INSERT INTO jornada (id_voluntario, fecha, hora_entrada, estado_jornada)
         VALUES (14, date('now', '-3 hours'), '23:59:59', 'Abierta');
 SQL);
+$historySeed = $db->prepare("INSERT INTO observacion_pedagogica (id_infante,id_usuario,observacion,fecha_hora) VALUES (1,1,?, '2000-01-01 00:00:00')");
+for ($i = 1; $i <= 25; $i++) {
+    $historySeed->execute([sprintf('Historia %02d', $i)]);
+}
+$historySeed = null;
 $pinSeed = $db->prepare('UPDATE personal_voluntario SET pin_fichaje = ? WHERE id_voluntario IN (10,11,12,13,14)');
 $pinSeed->execute([password_hash('4826', PASSWORD_DEFAULT)]);
 $pinSeed = null;
@@ -186,6 +205,12 @@ $db->exec(<<<'SQL'
     WHEN NEW.accion = 'Modificar Infante' AND NEW.detalle_cambio LIKE '%Falla auditoria%'
     BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END
 SQL);
+$db->exec(<<<'SQL'
+    CREATE TRIGGER reject_tutor_edit_audit BEFORE INSERT ON log_auditoria
+    WHEN NEW.accion = 'Modificar Tutor' AND NEW.detalle_cambio LIKE '%Falla auditoria%'
+    BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END
+SQL);
+$db->exec("CREATE TRIGGER reject_observation_audit BEFORE INSERT ON log_auditoria WHEN NEW.accion = 'Registrar Observación Pedagógica' AND NEW.id_registro_afectado IN (SELECT id_observacion FROM observacion_pedagogica WHERE observacion = 'Falla auditoria') BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END");
 $seed = null;
 $db = null;
 $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
@@ -732,9 +757,210 @@ try {
         $beforeRows === $afterRows && tutorRows() === $allTutors && auditTotal() === $before + 3,
         'denied posts preserve tutor and audit apart from logins'
     );
+    login('directora');
+    [$obsStatus, $obsPage] = request('GET', '/infantes/observaciones?id=1');
+    check($obsStatus === 200 && preg_match('/name="csrf" value="([a-f0-9]+)"/', $obsPage, $obsToken) === 1, 'observation page and CSRF');
+    $observation = ['id' => '1', 'csrf' => $obsToken[1], 'observacion' => "Párrafo <script>\n\tSegundo", 'id_usuario' => '3', 'fecha_hora' => '1900-01-01'];
+    $firstHistory = request('GET', '/infantes/observaciones?id=1&pagina=1');
+    $secondHistory = request('GET', '/infantes/observaciones?id=1&pagina=2');
+    preg_match_all('/Historia [0-9]{2}/', $firstHistory[1], $firstMatches);
+    preg_match_all('/Historia [0-9]{2}/', $secondHistory[1], $secondMatches);
+    $expectedHistory = array_map(fn($i) => sprintf('Historia %02d', $i), range(1, 25));
+    check($firstHistory[0] === 200 && $secondHistory[0] === 200
+        && count($firstMatches[0]) === 20 && count($secondMatches[0]) === 5
+        && array_merge($firstMatches[0], $secondMatches[0]) === $expectedHistory
+        && count(array_unique(array_merge($firstMatches[0], $secondMatches[0]))) === 25,
+        'archived infant history paginated in deterministic order without overlap');
+    $obsBefore = auditTotal();
+    check(request('POST', '/infantes/observaciones', $observation) === [303, ''], 'director creates observation');
+    $obsPage = request('GET', '/infantes/observaciones?id=1&pagina=2');
+    check($obsPage[0] === 200 && preg_match('~<p>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} — directora</p>\s*<p>Párrafo &lt;script&gt;<br\s*/?>\n\tSegundo</p>~u', $obsPage[1]) === 1
+        && !str_contains($obsPage[1], 'Párrafo <script>') && !str_contains($obsPage[1], '1900-01-01'),
+        'archived infant creation preserves escaped paragraphs and server author and timestamp');
+    $obsAudit = request('GET', '/auditoria?accion=Registrar%20Observaci%C3%B3n%20Pedag%C3%B3gica');
+    check(auditTotal() === $obsBefore + 1 && str_contains($obsAudit[1], 'directora') && !str_contains($obsAudit[1], 'Párrafo'), 'observation audit excludes text');
+    $obsSnapshot = function (): array {
+        $total = auditTotal();
+        $auditPages = [];
+        for ($page = 1; $page <= max(1, (int) ceil($total / 20)); $page++) {
+            [$status, $audit] = request('GET', '/auditoria?pagina=' . $page);
+            if ($status !== 200 || !preg_match('~<tbody>.*?</tbody>~s', $audit, $rows)) {
+                throw new RuntimeException('Observation audit snapshot unavailable');
+            }
+            $auditPages[] = $rows[0];
+        }
+        return [request('GET', '/infantes/observaciones?id=1&pagina=1'),
+            request('GET', '/infantes/observaciones?id=1&pagina=2'), $total, $auditPages];
+    };
+    $boundaryObservation = $observation;
+    $boundaryObservation['observacion'] = str_repeat('x', 2000);
+    $beforeBoundary = auditTotal();
+    check(request('POST', '/infantes/observaciones', $boundaryObservation) === [303, '']
+        && str_contains(request('GET', '/infantes/observaciones?id=1&pagina=2')[1], str_repeat('x', 2000))
+        && auditTotal() === $beforeBoundary + 1, '2000 character observation accepted and audited');
+    foreach (['', '   ', str_repeat('x', 2001), "A\x00B", "A\x01B", ['x']] as $invalid) {
+        $bad = $observation; $bad['observacion'] = $invalid; $beforeObs = $obsSnapshot();
+        check(request('POST', '/infantes/observaciones', $bad) === [422, 'Observación inválida.'] && $obsSnapshot() === $beforeObs, 'invalid observation unchanged');
+    }
+    $missingObservation = $observation;
+    unset($missingObservation['observacion']);
+    $beforeObs = $obsSnapshot();
+    check(request('POST', '/infantes/observaciones', $missingObservation) === [422, 'Observación inválida.']
+        && $obsSnapshot() === $beforeObs, 'missing observation unchanged');
+    foreach ([['csrf', 'bad', 403, 'Solicitud inválida.'], ['observacion', 'Falla auditoria', 503, 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.']] as [$field, $value, $code, $message]) {
+        $bad = $observation; $bad[$field] = $value; $beforeObs = $obsSnapshot();
+        check(request('POST', '/infantes/observaciones', $bad) === [$code, $message] && $obsSnapshot() === $beforeObs, 'observation rejection rollback');
+    }
+    foreach (['0','abc','99999999999999'] as $badId) {
+        $beforeObs = $obsSnapshot(); $bad = $observation; $bad['id'] = $badId;
+        check(request('GET', '/infantes/observaciones?id=' . $badId) === [400, 'Identificador inválido.'] && request('POST', '/infantes/observaciones', $bad) === [400, 'Identificador inválido.'] && $obsSnapshot() === $beforeObs, 'invalid observation infant id');
+    }
+    $missingInfant = $observation; $missingInfant['id'] = '99999'; $beforeObs = $obsSnapshot();
+    check(request('GET', '/infantes/observaciones?id=99999') === [404, 'Infante no encontrado.']
+        && request('POST', '/infantes/observaciones', $missingInfant) === [404, 'Infante no encontrado.']
+        && $obsSnapshot() === $beforeObs, 'observation missing infant GET and POST unchanged');
+    $directorObs = $cookies;
+    foreach (['guest','admin','cocina','gabinete','auxinactiva'] as $role) {
+        if ($role === 'guest') $cookies = []; else login($role);
+        $actor = $cookies; $cookies = $directorObs; $beforeObs = $obsSnapshot(); $cookies = $actor;
+        $get = request('GET', '/infantes/observaciones?id=1'); $post = request('POST', '/infantes/observaciones', $observation);
+        $cookies = $directorObs;
+        check($get[0] === ($role === 'guest' ? 303 : 403) && $post[0] === ($role === 'guest' ? 303 : 403) && $obsSnapshot() === $beforeObs, 'observation role denied without effects');
+    }
+    login('auxiliar');
+    [$auxStatus, $auxPage] = request('GET', '/infantes/observaciones?id=1');
+    check($auxStatus === 200 && str_contains($auxPage, 'Historia 01') && preg_match('/name="csrf" value="([a-f0-9]+)"/', $auxPage, $auxToken) === 1, 'actual auxiliary reads archived infant history');
+    $observation['csrf'] = $auxToken[1]; $observation['observacion'] = 'Escrito por auxiliar';
+    check(request('POST', '/infantes/observaciones', $observation) === [303, '']
+        && preg_match('~<p>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} — auxiliar</p>\s*<p>Escrito por auxiliar</p>~u', request('GET', '/infantes/observaciones?id=1&pagina=2')[1]) === 1,
+        'actual auxiliary creates archived infant observation with session author');
+    $cookies = $directorObs;
+    $beforeObs = $obsSnapshot();
+    check(request('PUT', '/infantes/observaciones?id=1') === [405, 'Método no permitido.']
+        && request('DELETE', '/infantes/observaciones?id=1') === [405, 'Método no permitido.']
+        && request('POST', '/infantes/observaciones/eliminar') === [404, 'Página no encontrada.']
+        && request('POST', '/infantes/observaciones/editar') === [404, 'Página no encontrada.']
+        && $obsSnapshot() === $beforeObs, 'no observation mutation routes and history retained');
+    if (defined('KIOSK_FOCUSED')) {
+        check(request('GET', '/fichaje') === [403, 'Terminal no habilitada.'], 'anonymous kiosk denied');
+        check(request('POST', '/fichaje', ['dni'=>'100010', 'pin'=>'4826']) === [403, 'Terminal no habilitada.'], 'anonymous punch denied');
+        login('admin');
+        check(request('GET', '/terminal') === [403, 'Solo la Directora activa puede habilitar la terminal.'], 'non-director denied');
+        login('directora');
+        [$status, $html] = request('GET', '/terminal');
+        check($status === 200 && preg_match('/name="csrf" value="([a-f0-9]+)"/', $html, $match) === 1, 'director enrollment page');
+        check(request('POST', '/terminal', ['csrf'=>'bad']) === [403, 'Solicitud inválida.'], 'invalid csrf denied');
+        check(request('POST', '/terminal', ['csrf'=>$match[1]]) === [303, ''], 'enrollment succeeds');
+        check(!empty($cookies['SGIEL_KIOSK']) && request('GET', '/terminal') === [303, ''], 'persistent terminal and logout');
+        check(request('GET', '/fichaje')[0] === 200, 'enabled kiosk accessible');
+        check(request('POST', '/fichaje', ['dni'=>'100010','pin'=>'0000']) === [409, 'Credenciales de fichaje incorrectas.'], 'wrong pin denied');
+        check(request('POST', '/fichaje', ['dni'=>'100010','pin'=>'4826'])[0] === 303, 'valid pin accepted');
+        $cookies['SGIEL_KIOSK'] = 'bad';
+        check(request('GET', '/fichaje') === [403, 'Terminal no habilitada.'], 'malformed terminal denied');
+        return;
+    }
     verifySpaceRegistration();
     verifyInfantEditing();
     verifyPinReset();
+    login('directora');
+    [$status, $editPage] = request('GET', '/tutores/editar?id=2');
+    check($status === 200 && str_contains($editPage, '98765432')
+        && str_contains($editPage, 'value="Maria"')
+        && preg_match('/name="csrf" value="([a-f0-9]+)"/', $editPage, $editToken) === 1,
+        'tutor edit page prefilled');
+    $edit = ['id' => '2', 'csrf' => $editToken[1], 'dni' => '87654321', 'nombre' => 'Nueva', 'apellido' => 'Familia',
+        'parentesco' => 'Padre', 'telefono_whatsapp' => '+5491134567891', 'domicilio_barrio' => 'Norte'];
+    $snapshot = fn() => [publicSnapshot(), request('GET', '/infantes/legajo?id=2'), request('GET', '/infantes/legajo?id=3')];
+    $before = auditTotal();
+    check(request('POST', '/tutores/editar', $edit) === [303, ''], 'tutor edit with corrected DNI succeeds');
+    check(str_contains($editPage, 'name="dni"') && str_contains($editPage, 'maxlength="15"'), 'DNI editable and bounded');
+    $listing = request('GET', '/tutores/alta?dni=87654321');
+    $oldListing = request('GET', '/tutores/alta?dni=98765432');
+    $siblings = request('GET', '/infantes?dni_tutor=87654321');
+    check(!str_contains($oldListing[1], 'Familia, Nueva') && str_contains($siblings[1], 'Hermano, Uno')
+        && str_contains($siblings[1], 'Hermano, Dos') && str_contains(tutorRows(), 'Tutor, Ana'), 'DNI search changes without merging tutors');
+    $audit = request('GET', '/auditoria?accion=Modificar%20Tutor');
+    $expectedChanges = [
+        'dni' => ['before' => '98765432', 'after' => '87654321'],
+        'nombre' => ['before' => 'Maria', 'after' => 'Nueva'],
+        'apellido' => ['before' => 'Prueba', 'after' => 'Familia'],
+        'parentesco' => ['before' => 'Madre', 'after' => 'Padre'],
+        'telefono_whatsapp' => ['before' => '+5491134567890', 'after' => '+5491134567891'],
+        'domicilio_barrio' => ['before' => 'Centro', 'after' => 'Norte'],
+    ];
+    $expectedDetail = htmlspecialchars(json_encode($expectedChanges, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    check(str_contains($audit[1], $expectedDetail) && str_contains($audit[1], 'tutor_responsable'),
+        'audit contains exact before and after for all changed fields');
+    check(str_contains($listing[1], 'Familia, Nueva') && str_contains($listing[1], 'Padre')
+        && str_contains($listing[1], '+5491134567891') && str_contains($listing[1], 'Norte')
+        && auditTotal() === $before + 1 && str_contains($audit[1], 'directora')
+        && str_contains($audit[1], 'Maria') && str_contains($audit[1], 'Nueva')
+        && preg_match('/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/', $audit[1]) === 1, 'tutor fields and audit visible');
+    foreach ([2, 3] as $childId) {
+        $dossier = request('GET', '/infantes/legajo?id=' . $childId);
+        check($dossier[0] === 200 && str_contains($dossier[1], 'Familia, Nueva')
+            && str_contains($dossier[1], '87654321'), 'sibling retains updated tutor');
+    }
+    $same = $edit; $same['dni'] = ' 87654321 ';
+    $before = $snapshot();
+    check(request('POST', '/tutores/editar', $same) === [303, ''] && $snapshot() === $before, 'same DNI and no-op accepted');
+    $cases = [
+        ['dni', '123'], ['dni', ['98765432']], ['dni', ''], ['dni', '12x'], ['dni', "1\x017"],
+        ['dni', '１２'], ['dni', str_repeat('1', 16)], ['nombre', ''], ['nombre', ['x']],
+        ['nombre', "A\x01B"], ['nombre', str_repeat('N', 81)], ['apellido', str_repeat('A', 81)],
+        ['parentesco', str_repeat('P', 41)], ['domicilio_barrio', str_repeat('D', 151)],
+        ['telefono_whatsapp', '123'], ['telefono_whatsapp', str_repeat('1', 26)],
+    ];
+    foreach ($cases as [$field, $value]) {
+        $bad = $edit; $bad[$field] = $value; $before = $snapshot();
+        check(request('POST', '/tutores/editar', $bad) === [422, 'Datos inválidos o DNI ya registrado. Revisá los campos.']
+            && $snapshot() === $before, 'invalid tutor edit ' . $field . ' unchanged');
+    }
+    foreach (['dni', 'nombre', 'apellido', 'parentesco', 'telefono_whatsapp', 'domicilio_barrio'] as $field) {
+        $bad = $edit; unset($bad[$field]); $before = $snapshot();
+        check(request('POST', '/tutores/editar', $bad) === [422, 'Datos inválidos o DNI ya registrado. Revisá los campos.']
+            && $snapshot() === $before, 'missing tutor edit ' . $field . ' unchanged');
+    }
+    foreach ([['csrf', 'bad', 403, 'Solicitud inválida.'], ['nombre', 'Falla auditoria', 503, 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.']] as [$field, $value, $code, $message]) {
+        $bad = $edit; $bad[$field] = $value; if ($field === 'nombre') $bad['dni'] = '87654322'; $before = $snapshot();
+        check(request('POST', '/tutores/editar', $bad) === [$code, $message] && $snapshot() === $before
+            && !str_contains(request('GET', '/tutores/alta?dni=87654322')[1], 'Familia, Nueva'), 'tutor edit ' . $field . ' rollback');
+    }
+    foreach (['0', 'abc', '99999999999999'] as $id) {
+        $before = $snapshot();
+        check(request('GET', '/tutores/editar?id=' . $id) === [400, 'Identificador inválido.'] && $snapshot() === $before, 'invalid tutor id unchanged');
+    }
+    check(request('GET', '/tutores/editar?id=99999') === [404, 'Tutor no encontrado.'], 'missing tutor 404');
+    foreach (['0', 'abc', '99999999999999', ['2'], '99999'] as $id) {
+        $bad = $edit;
+        $bad['id'] = $id;
+        $before = $snapshot();
+        $expected = $id === '99999' ? [404, 'Tutor no encontrado.'] : [400, 'Identificador inválido.'];
+        check(request('POST', '/tutores/editar', $bad) === $expected && $snapshot() === $before,
+            'invalid or missing tutor POST id unchanged');
+    }
+    $boundary = $edit;
+    $boundary['dni'] = str_repeat('9', 15);
+    $boundary['nombre'] = str_repeat('N', 80);
+    $boundary['apellido'] = str_repeat('A', 80);
+    $boundary['parentesco'] = str_repeat('P', 40);
+    $boundary['domicilio_barrio'] = str_repeat('D', 150);
+    $before = auditTotal();
+    $saved = request('POST', '/tutores/editar', $boundary);
+    $boundaryList = request('GET', '/tutores/alta?dni=999999999999999');
+    check($saved === [303, ''] && auditTotal() === $before + 1
+        && str_contains($boundaryList[1], $boundary['nombre']) && str_contains($boundaryList[1], $boundary['apellido'])
+        && str_contains($boundaryList[1], $boundary['parentesco']) && str_contains($boundaryList[1], $boundary['domicilio_barrio']),
+        'maximum tutor edit boundaries accepted and audited');
+    $director = $cookies;
+    foreach (['guest', 'admin', 'auxiliar'] as $role) {
+        if ($role === 'guest') $cookies = []; else login($role);
+        $actor = $cookies; $cookies = $director; $before = $snapshot(); $cookies = $actor;
+        $get = request('GET', '/tutores/editar?id=2'); $post = request('POST', '/tutores/editar', $edit);
+        $cookies = $director;
+        $expected = $role === 'guest' ? [303, ''] : [403, $role === 'admin' ? 'Solo la Directora activa puede modificar tutores.' : 'Acceso denegado.'];
+        check($get === $expected && $post === $expected && $snapshot() === $before, 'tutor edit role denied unchanged');
+    }
 } finally {
     if (is_resource($process)) {
         proc_terminate($process);

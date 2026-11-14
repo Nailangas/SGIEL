@@ -10,16 +10,30 @@ final class AttendanceController
         $role = $user['role'];
         $spaceId = filter_input(INPUT_GET, 'id_espacio', FILTER_VALIDATE_INT) ?: null;
         $shift = $_GET['turno'] ?? null;
+        $today = date('Y-m-d');
+
+        $spacesOverview = [];
+        if ($role === 'SuperAdmin') {
+            $spacesOverview = $this->model->allSpacesOverview($today);
+            if ($spaceId === null && !empty($spacesOverview)) {
+                $spaceId = (int)$spacesOverview[0]['id_espacio'];
+                $shift ??= $spacesOverview[0]['turno'];
+            }
+        }
 
         $custody = $this->model->getActiveCustody((int)$user['id_usuario'], $role, $spaceId, is_string($shift) ? $shift : null);
 
-        if (!$custody) {
+        if (!$custody && $role === 'SuperAdmin' && $spaceId) {
+            $custody = $this->model->ensureDirectoraCustody((int)$user['id_usuario'], $spaceId, is_string($shift) ? $shift : 'Manana');
+        }
+
+        if (!$custody && $role !== 'SuperAdmin') {
             http_response_code(403);
             echo 'Usted no posee una salita asignada por la Dirección en el turno actual (CU-12).';
             return;
         }
 
-        $infants = $this->model->rollCall((int)$custodiaSpace = $custody['id_espacio']);
+        $infants = $custody ? $this->model->rollCall((int)$custody['id_espacio']) : [];
 
         $error = $_SESSION['att_error'] ?? '';
         $success = $_SESSION['att_success'] ?? '';
@@ -28,6 +42,8 @@ final class AttendanceController
         renderView('attendance/index', [
             'custody' => $custody,
             'infants' => $infants,
+            'spacesOverview' => $spacesOverview,
+            'selectedSpaceId' => $spaceId,
             'userRole' => $role,
             'error' => $error,
             'success' => $success,
@@ -72,12 +88,74 @@ final class AttendanceController
             http_response_code(400); echo 'Parámetros inválidos.'; return;
         }
 
-        $orden = $this->model->computeKitchenOrder($date, $shift);
+        $orden = $this->model->previewKitchenOrder($date, $shift);
+
+        $error = $_SESSION['kitchen_error'] ?? '';
+        $success = $_SESSION['kitchen_success'] ?? '';
+        unset($_SESSION['kitchen_error'], $_SESSION['kitchen_success']);
 
         renderView('kitchen/index', [
             'orden' => $orden,
             'date' => $date,
             'shift' => $shift,
+            'error' => $error,
+            'success' => $success,
         ]);
+    }
+
+    public function emit(array $user): void
+    {
+        if (!validCsrf()) {
+            http_response_code(403);
+            echo 'Solicitud inválida.';
+            return;
+        }
+
+        $userId = (int)($user['id_usuario'] ?? 0);
+        $qActor = $this->db->prepare(
+            "SELECT id_voluntario FROM personal_voluntario
+             WHERE id_usuario = ? AND activo = 1 AND funcion_operativa IN ('Directora', 'Auxiliar de Sala')"
+        );
+        $qActor->execute([$userId]);
+        if (!$qActor->fetchColumn()) {
+            http_response_code(403);
+            echo 'Acceso denegado: solo personal activo con rol Directora o Auxiliar de Sala puede emitir la orden.';
+            return;
+        }
+
+        $date = $_POST['fecha'] ?? null;
+        $shift = $_POST['turno'] ?? null;
+
+        if (!is_string($date) || !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $date)) {
+            http_response_code(400);
+            echo 'Fecha inválida.';
+            return;
+        }
+        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$d || $d->format('Y-m-d') !== $date) {
+            http_response_code(400);
+            echo 'Fecha calendario inválida.';
+            return;
+        }
+
+        if (!is_string($shift) || !in_array($shift, ['Manana', 'Tarde'], true)) {
+            http_response_code(400);
+            echo 'Turno inválido.';
+            return;
+        }
+
+        try {
+            $orden = $this->model->emitKitchenOrder($date, $shift, $userId);
+            $_SESSION['kitchen_success'] = "¡Orden de comedor emitida exitosamente! Total presentes: {$orden['total_presentes']} ({$orden['raciones_estandar']} menús comunes, {$orden['raciones_especiales']} menús especiales).";
+            redirectTo('/comedor?' . http_build_query(['fecha' => $date, 'turno' => $shift]));
+        } catch (DomainException $e) {
+            http_response_code(403);
+            echo escape($e->getMessage());
+            return;
+        } catch (Throwable $e) {
+            http_response_code(500);
+            echo 'Error interno al emitir la orden de comedor.';
+            return;
+        }
     }
 }
