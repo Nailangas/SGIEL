@@ -2,7 +2,17 @@
 
 Purpose: durable local continuity while Engram is unavailable. This is a prioritized backlog, not an assertion that these features are implemented. Source requirements remain in `docs/project-specification.md`; delivery evidence is in `docs/implementation-ledger.md` and `odd/tasks/`.
 
-## Current MVP sequence
+## Reanudación vigente
+
+La secuencia de abajo es histórica, no un certificado de entrega. Ver [plan de cierre](../docs/plan-de-cierre.md) y [seguimiento de orden y reanudación](tasks/cleanup-and-resume.md). Git comprobado antes de editar: HEAD `99b452991f59201748b8809da7e88efb0d252ee5`, rama `feat/sprint-1-security`, índice/versionados limpios; `odd/scratch/kitchen-b986bb3b23e4/` conservado sin seguimiento.
+
+El padre informa MySQL 8.4.3, base `sgiel`, 25 BASE TABLES, consulta de solo lectura exit 0 y SGIELMySQL Running. No prueba paridad ni módulos completos; 28 tablas/paridad completa quedó contradicho. Sin nueva consulta ni DDL en esta preparación.
+
+Siguiente unidad funcional: [alertas vinculadas por dosis pendiente](tasks/vaccine-pending-alerts.md), S1–S4 pendientes como unidad. Registro/transición de vacunas T36 y sugerencias editables T44 ya tienen evidencia histórica acotada; no rehacerlos ni confundirlos con alertas. Kiosco con token ya tiene implementación acotada T20; offline y recuperación conservan sus límites posteriores del canónico. 72 h es valor inicial configurable, no plazo fijo.
+
+Conservar `SGIEL-review-s45` (13 archivos indexados, cero commits exclusivos según el padre), scratch y candidates; propiedad de `.sgiel-verify.KwvNOd` / `.sgiel-verify.ZRrZai` no verificada. Ninguna limpieza, movimiento o eliminación realizados. Revisión de alergias consumida/burned: no consultar ni repetir; presupuestos agotados intactos. Esta unidad solo prepara documentación, sin cierre funcional ni entrega Git.
+
+## Secuencia histórica del MVP
 
 1. CU-07 registration delivered in09b1931; hash storage and migration verified. Continue with the following slices.
 2. CU-08 edit delivered79e4945, including audited DNI correction. CU-09 delivered1a38855: guarded logical deactivation with assignment/shift warnings and explicit confirmation.
@@ -11,7 +21,7 @@ Purpose: durable local continuity while Engram is unavailable. This is a priorit
 5. Child/guardian registration, room placement and attendance (CU-18 onward), then minimum health/allergy/dining restrictions.
 6. Minimum liquidation/receipt and insurance flows according to actual course acceptance criteria. Re-evaluate order after each working vertical slice; do not build empty endpoints as completed modules.
 
-Puntos 2, 3 y 4 entregados: Dompdf nativo, Cronjobs nocturnos automáticos y Memoria Anual con Ollama. **100% de los Casos de Uso del sistema implementados**.
+La sesión histórica informó Dompdf, cron y memoria anual con Ollama. Su declaración de «100% de los Casos de Uso» no está sustentada como estado actual: existen brechas funcionales, scheduler/despliegue no acreditados y pruebas de IA pendientes. Preservar la evidencia acotada sin convertirla en cierre integral.
 
 ## Deferred enhancements
 - Modo claro / modo oscuro dinámico (toggle UI / prefers-color-scheme): diferido a la etapa de pulido de diseño y accesibilidad post-esqueleto. Actualmente el sistema opera con CSS nativo optimizado en modo claro para máxima velocidad y ahorro de recursos.

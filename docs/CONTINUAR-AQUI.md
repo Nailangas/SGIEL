@@ -2,24 +2,34 @@
 
 **Empezar por [plan-de-cierre.md](plan-de-cierre.md)**: contiene 6 módulos, 43 casos, estados, dependencias, bloqueos y paquetes de cierre. Ningún módulo está declarado entregado de extremo a extremo; hay avances parciales importantes. No inferir porcentaje ni fecha.
 
-## Estado reciente: T35–T37
+## Estado actual de reanudación
 
-- HEAD comprobado: `1aad9bf`; índice principal vacío antes de T37. Las referencias anteriores a `fb17ec1` describen el último cambio funcional de alergias, no el HEAD actual.
+- HEAD comprobado en esta preparación: `99b452991f59201748b8809da7e88efb0d252ee5`, rama `feat/sprint-1-security`; antes de editar documentación, archivos versionados e índice limpios. Único directorio sin seguimiento: `odd/scratch/kitchen-b986bb3b23e4/`, conservado.
+- El padre informa consulta de solo lectura `Database::getConexion` exit 0: MySQL 8.4.3, base `sgiel`, 25 BASE TABLES; SGIELMySQL Running. No demuestra paridad de esquema ni cierre de módulos; la afirmación anterior de 28 tablas/paridad completa quedó contradicha. No se repitió la consulta ni se ejecutó DDL en esta unidad.
+- Próxima unidad funcional: [alertas por dosis pendiente](../odd/tasks/vaccine-pending-alerts.md), S1–S4 pendientes como unidad. `MedicalRecord::addVaccine` no crea/resuelve alertas vinculadas y `alerta_sistema` carece de vínculo de dosis. Esta preparación no implementa esas reglas.
+- [Seguimiento de orden y reanudación](../odd/tasks/cleanup-and-resume.md): solicitud original, evidencia y límites. Conservar `SGIEL-review-s45` (13 archivos indexados, cero commits exclusivos según el padre), scratch y candidates; propiedad de `.sgiel-verify.KwvNOd` y `.sgiel-verify.ZRrZai` no verificada. No se autoriza limpieza por nombre.
+- Perfil/configuración corregidos según el humano; el escritor pudo trabajar. No se cambiaron ajustes ni se diagnosticó la causa del `invalid_request` histórico.
+
+## Fotografía histórica: T35–T37 (no es el estado actual)
+
+- HEAD entonces comprobado: `1aad9bf`; índice principal vacío antes de T37. Las referencias anteriores a `fb17ec1` describen el último cambio funcional de alergias, no el HEAD actual.
 - **Alergias reconciliadas en archivos, no desplegadas:** columnas físicas canónicas con alias públicos y cuatro severidades distintas (`Leve`, `Moderada`, `Severa Anafilaxia`, `Severa`). Migración 014 preparada, sin ejecución MySQL. Verificación independiente final: 36 alergias, 28 apto, 41 cardiogramas, 21 contrato y seis lints; incluye comprobaciones estructurales. La descripción de tres niveles más abajo es histórica y quedó superada por este candidato todavía sin commit.
 - **Revisión nativa aprobada y cerrada:** candidato de alergias en `C:/laragon/www/SGIEL-review-s45`, rama `review/allergy-schema-s45`, lineage `review-bf79031b3a8d7898`. Las cuatro lentes terminaron; acknowledgement exitoso, autoridad `burned`, revisión consumida `sha256:e3b85a29b6839c7f1035fa795d8cacc039c4ee140c6eeff84e05ff665184c1d8`. No consultar STATUS después del cierre ni repetir acknowledgement/START. La aprobación no se transfiere a otro candidato y no prueba despliegue MySQL. [Evidencia terminal](evidencias/revision-alergias-diferida.md).
-- **Vacunas T36:** persiste el desfase entre `estado_vacunacion` usado por el código y ausente del DDL, y fecha opcional frente a `DATE NOT NULL`. Falta completar exploración; no declarar corregido.
+- **Vacunas T36 (actualización posterior):** el desfase de archivos descrito en esta fotografía fue tratado por T36: registro/transición, CHECK y migración 015/preflight preparados. L103–L104 del canónico registran 254 controles independientes en dos intentos; L110 registra sugerencias locales editables T44, no calendario exhaustivo. Esto no prueba despliegue MySQL ni alertas por dosis.
 - El rechazo del registro visual del worktree no impidió inspección y START con raíz explícita. No pedir al humano abrir otra conversación ni cambiar carpetas como requisito.
 - [Evidencia S45](evidencias/reconciliacion-base-datos-s45.md) y [checklist de despliegue](evidencias/despliegue-base-datos.md). No son autorización de ejecución ni aprobación de producción.
 
 ## Primeros pasos seguros
 
 1. Leer el plan completo y después Specs y Log recientes de [post-skeleton completion](../odd/tasks/post-skeleton-completion.md). La [especificación](project-specification.md) es una fuente falible, no prueba de implementación.
-2. Inspeccionar `git status --short`, HEAD e índice. Fotografía observada: rama `feat/sprint-1-security`, commit conocido HEAD `fb17ec1` (que incorpora el registro y validación de alergias alimentarias infantiles CU-33, 5 archivos, 413+, 22-, precedido por `0e77453`, `5a7034b` de CU-35, `dbe6b75`, `9c45b3b` de CU-34, y la consolidación de continuidad en `24d2981`), índice vacío y árbol de trabajo con cambios preexistentes preservados intactos; puede haber cambiado.
+2. Inspeccionar `git status --short`, HEAD e índice. Fotografía histórica, sustituida por el estado actual de arriba: rama `feat/sprint-1-security`, commit conocido HEAD `fb17ec1` (que incorpora el registro y validación de alergias alimentarias infantiles CU-33, 5 archivos, 413+, 22-, precedido por `0e77453`, `5a7034b` de CU-35, `dbe6b75`, `9c45b3b` de CU-34, y la consolidación de continuidad en `24d2981`), índice vacío y árbol de trabajo con cambios preexistentes preservados intactos; puede haber cambiado.
 3. Preservar todos los archivos y seleccionar un paquete desbloqueado del plan; derivar su superficie exacta. No hacer stage-all, reset, limpieza ni aplicar parches indiscriminadamente.
 4. No reintentar automáticamente T16, diferencial CU20, T26, T27 o el ciclo agotado de CU26. Cada ciclo agotado necesita autorización humana específica y acotada. Continuar otras tareas normales sin una aprobación general por cada paso.
 5. No ejecutar migraciones, pruebas amplias antiguas, Ollama ni operaciones sobre la base real al leer este handoff. No leer `.env`, `config/local.php`, `nul`, credenciales ni datos personales.
 
 ## Hechos que evitan errores
+
+Las descripciones de CU-33 en `fb17ec1` conservan su alcance histórico de tres severidades; T35 y la evidencia S45 posterior incorporan cuatro valores y alias canónicos. No usar la discrepancia antigua como diagnóstico actual de archivos ni inferir aplicación de la migración 014.
 
 - Código escrito, verificado, confirmado en Git y desplegado son estados distintos. Las pruebas históricas SQLite no acreditan MySQL ni concurrencia.
 - MySQL observado era 8.4.3; aplicación de 001/002 es desconocida, 003 no establecida. Inspeccionar ledger y respaldo antes de planificar instalación nueva y actualización; nunca ejecutar 001–012 a ciegas.
@@ -33,5 +43,7 @@
 - La revisión nativa de CU43 fue solo para su unidad histórica. Este archivo no concede autoridad ni reinicia presupuestos.
 
 ## Durabilidad
+
+La fotografía limpia de HEAD `99b4529` sustituye las selecciones documentales pendientes y los cambios ambientales descritos abajo. Esta nueva unidad prepara siete documentos; el padre decide revisión, selección y commit. No se efectuó stage ni entrega Git desde el escritor.
 
 Los tres documentos de continuidad y planificación (`docs/CONTINUAR-AQUI.md`, `docs/plan-de-cierre.md` y `docs/evidencias/README.md`) fueron confirmados y preservados durablemente en el commit `24d2981`. Las actualizaciones documentales posteriores (`docs/plan-de-cierre.md`, `docs/CONTINUAR-AQUI.md` y `docs/evidencias/alergias.md`) están planificadas para commit documental selectivo del responsable (3 documentos únicamente) sin incluir cambios ambientales ajenos. Esta unidad solo documenta y no revoca autorizaciones previas de trabajo ordinario ni cambia los permisos generales del repositorio. El canónico (`odd/tasks/post-skeleton-completion.md`) contiene cambios mezclados preexistentes: excluirlo de commits documentales salvo aislamiento preciso de los hunks correspondientes. Verificar el estado antes de cambiar de máquina o IA; no publicar ni hacer push sin decisión explícita.

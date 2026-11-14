@@ -13,13 +13,23 @@ Este documento es un punto de reanudación durable, no una autorización para re
 - **Cierre**: requiere traza de requisitos, comportamiento público, datos, permisos, revisión aplicable y aceptación/despliegue según corresponda.
 - Los conteos acumulativos de un fixture no se suman como pruebas independientes; SQLite no demuestra concurrencia ni migraciones MySQL.
 
-## Fotografía de partida
+## Reanudación actual: preparación documental
 
-HEAD informado y comprobado al redactar esta actualización: `fb17ec1` (`fix(medical): authorize and audit food allergy registration`), base `0e77453`, rama `feat/sprint-1-security`. El árbol contiene numerosos cambios y archivos sin seguimiento preexistentes preservados intactos. El índice estaba vacío. El estado cambia: una nueva IA debe inspeccionarlo sin modificarlo. El archivo `docs/evidencias/corte-comedor.md` está materializado e idéntico a HEAD, según verificación del padre y comparación Git de esta corrección. Si en el futuro aparece eliminado, investigar su titularidad y estado antes de actuar; no realizar limpieza automática.
+- Git comprobado: HEAD `99b452991f59201748b8809da7e88efb0d252ee5`, rama `feat/sprint-1-security`; índice y archivos versionados limpios antes de esta edición. Se conserva `odd/scratch/kitchen-b986bb3b23e4/`, único directorio sin seguimiento observado inicialmente.
+- Evidencia del padre: consulta `Database::getConexion` exit 0, MySQL 8.4.3, base `sgiel`, 25 BASE TABLES, SGIELMySQL Running. No es prueba de paridad ni cierre; sustituye la afirmación contradictoria de 28 tablas/paridad completa. El escritor no consultó la base ni ejecutó migraciones.
+- T36 y T43 conservan evidencia acotada posterior: L103–L104 acreditan 254 controles independientes en dos intentos para registro/guardas de vacunas; L109 acredita 344 para comedor; L98 acredita 170 para ficha básica T42. Son resultados históricos, no ejecuciones de esta preparación.
+- Siguiente código: [alertas por dosis pendiente](../odd/tasks/vaccine-pending-alerts.md), S1–S4 no implementadas como unidad; faltan creación/resolución y vínculo persistido en `alerta_sistema`. T44 ofrece sugerencias editables, no catálogo exhaustivo ni calendario clínico.
+- [Orden y reanudación](../odd/tasks/cleanup-and-resume.md) conserva solicitud y trazabilidad. Retener review S45, scratch y candidates; las dos carpetas hermanas de verificación no tienen propiedad acreditada. No hubo limpieza ni movimiento. Padre controla entrega Git; sin revisión nativa ni reinicio de presupuestos en esta unidad.
+
+## Fotografía histórica de partida (no vigente)
+
+Las referencias a HEAD, árbol ambiental y candidatos sin commit de esta sección describen sus momentos respectivos, no el índice actual. La evidencia posterior de revisión de alergias está en [revisión cerrada](evidencias/revision-alergias-diferida.md); su aprobación es solo del candidato consumido, no transferible. Los límites de despliegue siguen pendientes.
+
+HEAD informado y comprobado al redactar aquella actualización: `fb17ec1` (`fix(medical): authorize and audit food allergy registration`), base `0e77453`, rama `feat/sprint-1-security`. El árbol contiene numerosos cambios y archivos sin seguimiento preexistentes preservados intactos. El índice estaba vacío. El estado cambia: una nueva IA debe inspeccionarlo sin modificarlo. El archivo `docs/evidencias/corte-comedor.md` está materializado e idéntico a HEAD, según verificación del padre y comparación Git de esta corrección. Si en el futuro aparece eliminado, investigar su titularidad y estado antes de actuar; no realizar limpieza automática.
 
 `fb17ec1` contiene el registro auditado de alergias e intolerancias alimentarias (CU-33, 5 archivos, 413+, 22-) con 31 comprobaciones independientes PASS (`tests/allergy.php`: bounded SQLite + loopback HTTP, stderr 0, 4 lints PHP; `mwe80lkd-5m-xayn`), preservando 41 comprobaciones de cardiograma (CU-35) y 28 de apto físico (CU-34). `0e77453` documentó el contrato verificado y límites de migración de cardiograma. `5a7034b` contiene el registro auditado de estudios de cardiograma (CU-35, 7 archivos, 470+, 31-) con 41 comprobaciones independientes PASS (`tests/cardiogram.php`: 39 comprobaciones previas (incluyen controles estructurales) + 2 estáticas de idempotencia de migración, stderr 0, 4 lints PHP; `mwe6xtrt-5h-ts55`), preservando 28 comprobaciones de apto físico (CU-34). `9c45b3b` contiene el registro auditado de apto físico infantil (CU-34) con 28 comprobaciones independientes PASS (`mwe5bkpa-5b-ds4y`, stderr 0, 5 lints PHP); ninguno de ellos acredita MySQL 8.4, despliegue TLS ni revisión RDD nativa. `24d2981` consolidó los tres documentos iniciales de continuidad y plan. `c28ef12` contiene seis archivos de comedor; el índice exacto tuvo 21 comprobaciones independientes en total: 19 SQLite y dos SQL estáticas, más cuatro lint. No acredita HTTP ni MySQL. `39f101e` contiene la declaración humana CU43 y tuvo 208 comprobaciones HTTP independientes para ese alcance; la revisión nativa histórica cerró **solo esa unidad**, no el proyecto. `656137f` (CU19), `3455fec` (CU21), `71dc538` (CU25 parcial), `78a5d84` (PIN CU03), `6a57d2e` (kiosco acotado), `5ee931c` (evidencias) y `a1a972e` (recomendación de infraestructura) son hitos históricos, no certificados globales.
 
-Los candidatos sin commit incluyen CU11, CU20, observaciones, parámetros, reservas, CU26 y la integración reciente de alertas de seguros (T31). No se debe confundir el árbol ambiental con un candidato aislado ni aplicar indiscriminadamente parches de `odd/candidates/`: son artefactos fuente, no una versión productiva canónica. El índice y la selección pueden divergir.
+En aquella fotografía, los candidatos sin commit incluían CU11, CU20, observaciones, parámetros, reservas, CU26 y la integración reciente de alertas de seguros (T31). La limpieza actual de Git no acredita por sí sola su cierre funcional. No se debe confundir el árbol ambiental con un candidato aislado ni aplicar indiscriminadamente parches de `odd/candidates/`: son artefactos fuente, no una versión productiva canónica. El índice y la selección pueden divergir.
 
 ### Reconciliación de base de datos y contrato canónico de alergias (T35 / CU-33 / CU-36)
 
@@ -65,6 +75,8 @@ Sobre HEAD `24d2981`, se preparó el candidato aislado de anticipación configur
 - **Estado de la tarea:** T31 permanece como candidato aislado pendiente de verificación / bloqueado; requiere un nuevo intento independiente acotado explícito con la raíz exacta de blobs indexados tras verificar guardas. No se debe agregar una dependencia ficticia a `VacancyReservations` (lo cual arrastraría CU26 bloqueado). No se afirma unidad funcional completa.
 
 ## Los seis módulos
+
+La matriz conserva alcances y conteos de sus versiones históricas (p. ej. 72/84 vacunas y 17/21 contrato), no corridas actuales ni totales sumables. Para vacunas, T36/L104 acredita registro/guardas acotados; T44/L110 añade sugerencias locales. Las alertas vinculadas siguen pendientes en su especificación propia. Las discrepancias de alergias previas a T35 fueron reconciliadas en archivos, sin prueba de migración real.
 
 | Módulo oficial | CU | Situación conocida | Próximo resultado verificable |
 |---|---:|---|---|
@@ -271,7 +283,7 @@ Cada paquete futuro requiere derivar sus rutas exactas al inspeccionar dependenc
 | Técnico/preparación | T26 cero pruebas por selección 010; causa desconocida. | Inspección del contexto y solicitud humana explícita de nuevo verificador, sin retry automático. |
 | Prueba insegura | T27 intentó Ollama local; recepción desconocida. | Grafo de llamadas y guardia hermética, luego ciclo acotado autorizado. |
 | Presupuesto consumido | T16, diferencial CU20 y ciclo CU26 tienen límites históricos. | Nueva autorización humana específica con alcance, ejecutor, límite y verificaciones; no resetear presupuesto. |
-| Permisos/operación | MySQL real, migraciones y respaldo no demostrados. | Administrador confirma acceso y entorno; primero ledger y recuperación. |
+| Permisos/operación | Lectura real MySQL demostrada por el padre (8.4.3, `sgiel`, 25 BASE TABLES); paridad, migraciones, respaldo y concurrencia no demostrados. | Antes de escrituras: administrador confirma entorno, ledger y recuperación; no inferir permisos DDL de una lectura exitosa. |
 | Autoridad nativa | Candidatos no rastreados requieren selección explícita; no hubo aprobación ni START nuevo. START anterior retenido por discrepancia workspace/commit, `mutation=false`, `automatic_retry=false`. | El proveedor de revisión y el padre resuelven autoridad; texto del plan no la concede, no resetear ni inventar recuperación. |
 | Evidencia faltante | CU29 no conserva toda la historia; PDF real y scheduler no acreditados. | Mostrar desconocido y demostrar con fuentes o decidir tratamiento; jamás inventar hechos. |
 | Producto/legal | Retención, metadatos de custodia y comportamiento offline sin servidor. | Investigar normativa fiable y presentar opciones concretas a responsable; no detener tareas independientes. |
@@ -288,6 +300,8 @@ Cada paquete futuro requiere derivar sus rutas exactas al inspeccionar dependenc
 7. Guardar evidencia junto a la unidad y actualizar la matriz sin sobrescribir contexto histórico; el registro canónico conserva decisiones y secuencia.
 
 ## Durabilidad y próxima sesión
+
+Actualización: HEAD actual `99b4529` reemplaza la fotografía de hunks mezclados/selección pendiente descrita a continuación. La preparación actual es solo documental y queda pendiente de revisión y entrega selectiva del padre; no resetea los ciclos históricos ni entrega comportamiento de alertas.
 
 La versión inicial de este plan, `docs/CONTINUAR-AQUI.md` y `docs/evidencias/README.md` quedó preservada durablemente en el commit `24d2981`. Con el avance de CU-34 en `9c45b3b`, CU-35 en `5a7034b` y CU-33 en `fb17ec1`, las actualizaciones documentales (`docs/plan-de-cierre.md`, `docs/CONTINUAR-AQUI.md` y `docs/evidencias/alergias.md`) quedan preparadas para commit documental selectivo del responsable (3 documentos únicamente). `odd/tasks/post-skeleton-completion.md` contiene cambios preexistentes mezclados: excluirlo del commit documental salvo aislamiento preciso de los nuevos hunks. No stage-all, no descartar cambios y no publicar sin decisión del responsable. Un archivo no confirmado puede perderse al cambiar de máquina o IA: revisar el commit antes de cerrar sesión.
 
