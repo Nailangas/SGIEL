@@ -11,16 +11,47 @@
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `parametro_sistema` (
+  `id` int NOT NULL PRIMARY KEY,
+  `version` int NOT NULL DEFAULT 1,
+  `vacante_horas` int NOT NULL DEFAULT 72,
+  `disponibilidad_horas` int NOT NULL DEFAULT 12,
+  `manana_inicio` varchar(5) DEFAULT NULL,
+  `manana_fin` varchar(5) DEFAULT NULL,
+  `tarde_inicio` varchar(5) DEFAULT NULL,
+  `tarde_fin` varchar(5) DEFAULT NULL,
+  `faltas_limite` int DEFAULT NULL,
+  `tarifa_hora` decimal(10,2) DEFAULT NULL,
+  `alerta_seguro_dias` int NOT NULL DEFAULT 7,
+  `comedor_corte_turno_hora` varchar(5) NOT NULL DEFAULT '13:00',
+  `kiosco_token_dias` int NOT NULL DEFAULT 30,
+  `ia_modelo` varchar(100) NOT NULL DEFAULT 'llama3',
+  `ia_timeout_segundos` int NOT NULL DEFAULT 45,
+  `paginacion_filas` int NOT NULL DEFAULT 20,
+  CHECK (`id` = 1), CHECK (`version` > 0),
+  CHECK (`vacante_horas` BETWEEN 1 AND 9999),
+  CHECK (`disponibilidad_horas` BETWEEN 1 AND 9999),
+  CHECK (`faltas_limite` IS NULL OR `faltas_limite` BETWEEN 1 AND 9999),
+  CHECK (`tarifa_hora` IS NULL OR `tarifa_hora` > 0),
+  CHECK (`alerta_seguro_dias` BETWEEN 1 AND 365),
+  CHECK (`kiosco_token_dias` BETWEEN 1 AND 365),
+  CHECK (`ia_timeout_segundos` BETWEEN 1 AND 300),
+  CHECK (`paginacion_filas` BETWEEN 5 AND 100),
+  CHECK (REGEXP_LIKE(`comedor_corte_turno_hora`, '^(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$', 'c'))
+) ENGINE=InnoDB;
+INSERT INTO `parametro_sistema` (`id`) VALUES (1);
 CREATE TABLE `alergia_infante` (
   `id_alergia` int NOT NULL AUTO_INCREMENT,
   `id_ficha` int NOT NULL,
   `alergeno` varchar(100) NOT NULL,
-  `severidad` enum('Leve','Moderada','Severa Anafilaxia') NOT NULL,
+  `severidad` enum('Leve','Moderada','Severa Anafilaxia','Severa') NOT NULL,
   `menu_sustituto_indicado` varchar(255) NOT NULL,
+  `activa` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id_alergia`),
   KEY `fk_alergia_ficha` (`id_ficha`),
   CONSTRAINT `fk_alergia_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`),
-  CONSTRAINT `chk_menu_sustituto_obligatorio` CHECK ((char_length(trim(`menu_sustituto_indicado`)) > 0))
+  CONSTRAINT `chk_menu_sustituto_obligatorio` CHECK ((char_length(trim(`menu_sustituto_indicado`)) > 0)),
+  CONSTRAINT `chk_alergia_activa` CHECK (`activa` in (0,1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -108,6 +139,13 @@ CREATE TABLE `aviso_inasistencia` (
   `turno` enum('Manana','Tarde') NOT NULL,
   `motivo` varchar(255) NOT NULL,
   `fecha_hora_aviso` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `tipo_novedad` enum('Inasistencia Total','Llegada Tardía') DEFAULT NULL,
+  `observacion` varchar(255) DEFAULT NULL,
+  `estado` enum('Vigente','Cancelación Pendiente de Revisión','Cancelado Confirmado') NOT NULL DEFAULT 'Vigente',
+  `id_asignacion_original` int DEFAULT NULL,
+  `id_auxiliar_original` int DEFAULT NULL,
+  `id_alerta_cobertura` int DEFAULT NULL,
+  `actualizado_en` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_aviso`),
   KEY `fk_aviso_auxiliar` (`id_auxiliar`),
   CONSTRAINT `fk_aviso_auxiliar` FOREIGN KEY (`id_auxiliar`) REFERENCES `auxiliar_sala` (`id_auxiliar`)
@@ -125,6 +163,20 @@ CREATE TABLE `disponibilidad_auxiliar` (
   PRIMARY KEY (`id_disponibilidad`),
   UNIQUE KEY `uk_auxiliar_dia_turno` (`id_auxiliar`,`dia_semana`,`turno`),
   CONSTRAINT `fk_disp_auxiliar` FOREIGN KEY (`id_auxiliar`) REFERENCES `auxiliar_sala` (`id_auxiliar`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `dispositivo_fichaje` (
+  `id_dispositivo` int NOT NULL AUTO_INCREMENT,
+  `id_usuario` int NOT NULL,
+  `token_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `vence_en` bigint NOT NULL,
+  `revocado_en` bigint DEFAULT NULL,
+  PRIMARY KEY (`id_dispositivo`),
+  UNIQUE KEY `token_hash` (`token_hash`),
+  KEY `fk_dispositivo_usuario` (`id_usuario`),
+  CONSTRAINT `fk_dispositivo_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -286,9 +338,9 @@ CREATE TABLE `lista_espera` (
   `id_infante` int NOT NULL,
   `id_espacio_solicitado` int NOT NULL,
   `fecha_hora_inscripcion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `estado_espera` enum('En Cola FIFO','Vacante Notificada','Confirmada','Expirada 120hs','Rechazada') NOT NULL DEFAULT 'En Cola FIFO',
+  `estado_espera` enum('En Cola FIFO','Vacante Notificada','Confirmada','Expirada','Rechazada') NOT NULL DEFAULT 'En Cola FIFO',
   `fecha_hora_notificacion` datetime DEFAULT NULL,
-  `fecha_hora_vencimiento_120hs` datetime DEFAULT NULL,
+  `fecha_hora_vencimiento` datetime DEFAULT NULL,
   `token_confirmacion_tutor` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id_espera`),
   UNIQUE KEY `token_confirmacion_tutor` (`token_confirmacion_tutor`),
@@ -369,6 +421,21 @@ CREATE TABLE `memoria_anual_ia` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `observacion_pedagogica` (
+  `id_observacion` int NOT NULL AUTO_INCREMENT,
+  `id_infante` int NOT NULL,
+  `id_usuario` int NOT NULL,
+  `observacion` text NOT NULL,
+  `fecha_hora` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_observacion`),
+  KEY `idx_observacion_historia` (`id_infante`,`fecha_hora`,`id_observacion`),
+  KEY `fk_observacion_autor` (`id_usuario`),
+  CONSTRAINT `fk_observacion_autor` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`),
+  CONSTRAINT `fk_observacion_infante` FOREIGN KEY (`id_infante`) REFERENCES `infante` (`id_infante`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `orden_comedor` (
   `id_orden` int NOT NULL AUTO_INCREMENT,
   `fecha` date NOT NULL,
@@ -391,7 +458,7 @@ CREATE TABLE `personal_voluntario` (
   `apellido` varchar(80) NOT NULL,
   `telefono_whatsapp` varchar(25) NOT NULL,
   `funcion_operativa` enum('Directora','Auxiliar de Sala','Cocina y Comedor','Mantenimiento y Limpieza','Gabinete Profesional') NOT NULL,
-  `pin_fichaje` char(4) NOT NULL,
+  `pin_fichaje` varchar(255) NOT NULL,
   `valor_hora` decimal(10,2) NOT NULL DEFAULT '0.00',
   `activo` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id_voluntario`),
@@ -451,6 +518,7 @@ CREATE TABLE `usuario` (
   `expiracion_token` datetime DEFAULT NULL,
   `activo` tinyint(1) NOT NULL DEFAULT '1',
   `creado_en` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `debe_cambiar_password` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id_usuario`),
   UNIQUE KEY `username` (`username`),
   UNIQUE KEY `email` (`email`),
@@ -465,10 +533,14 @@ CREATE TABLE `vacuna_infante` (
   `id_ficha` int NOT NULL,
   `nombre_vacuna` varchar(100) NOT NULL,
   `dosis` varchar(50) NOT NULL,
-  `fecha_aplicacion` date NOT NULL,
+  `estado_vacunacion` enum('Aplicada','Pendiente') NOT NULL DEFAULT 'Aplicada',
+  `fecha_aplicacion` date DEFAULT NULL,
+  `lote` varchar(40) DEFAULT NULL,
+  `centro_salud_efector` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id_vacuna`),
   UNIQUE KEY `uk_ficha_vacuna_dosis` (`id_ficha`,`nombre_vacuna`,`dosis`),
-  CONSTRAINT `fk_vacuna_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`)
+  CONSTRAINT `fk_vacuna_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`),
+  CONSTRAINT `chk_vacuna_estado_fecha` CHECK (((`estado_vacunacion` = 'Aplicada' and `fecha_aplicacion` is not null) or (`estado_vacunacion` = 'Pendiente' and `fecha_aplicacion` is null)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
