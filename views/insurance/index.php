@@ -1,28 +1,24 @@
+<?php
+$hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
+if ($hasLayout) {
+    $pageHeading = 'Pólizas de Seguro Institucional (Convenio EBY — CU-37)';
+    require dirname(__DIR__) . '/layout/header.php';
+    require dirname(__DIR__) . '/layout/nav.php';
+} else { ?>
 <!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Pólizas de Seguro Institucional — SGIEL</title>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-</head>
-<body>
-<main>
-    <h1>Pólizas de Seguro Institucional (Convenio EBY — CU-37)</h1>
-    <nav>
-        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-        <a href="<?= escape(BASE_PATH) ?>/personal">Personal</a>
-        <a href="<?= escape(BASE_PATH) ?>/infantes">Infantes</a>
-    </nav>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pólizas de Seguro Institucional (CU-37) — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<body><main>
+<h1>Pólizas de Seguro Institucional (CU-37)</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+<?php } ?>
 
     <?php if ($error !== ''): ?>
-        <p role="alert" style="color: red;"><?= escape($error) ?></p>
+        <p role="alert"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p role="status" style="color: green; font-weight: bold;"><?= escape($success) ?></p>
+        <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <h2>Registrar Nueva Póliza</h2>
+    <h2><i class="fa-solid fa-file-circle-plus mr-1"></i> Registrar Nueva Póliza</h2>
     <form method="post" action="<?= escape(BASE_PATH) ?>/seguros/guardar">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
         <label>Número de Póliza:
@@ -70,12 +66,23 @@
                         <td><?= escape($p['tipo_cobertura']) ?></td>
                         <td><?= escape($p['fecha_vigencia_desde']) ?></td>
                         <td><?= escape($p['fecha_vencimiento']) ?></td>
-                        <td><span style="color: green; font-weight: bold;"><?= escape($p['estado_poliza']) ?></span></td>
+                        <td>
+                            <?php if ($p['estado_poliza'] === 'Vigente'): ?>
+                                <span class="badge badge-success"><i class="fa-solid fa-shield-check mr-1"></i> Vigente</span>
+                            <?php elseif ($p['estado_poliza'] === 'Proxima a Vencer'): ?>
+                                <span class="badge badge-warning animate-pulse"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Próxima a Vencer</span>
+                            <?php else: ?>
+                                <span class="badge badge-danger"><i class="fa-solid fa-circle-xmark mr-1"></i> Vencida</span>
+                            <?php endif; ?>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>
     <?php endif; ?>
-</main>
-</body>
-</html>
+
+<?php if ($hasLayout): ?>
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>
+<?php else: ?>
+</main></body></html>
+<?php endif; ?>

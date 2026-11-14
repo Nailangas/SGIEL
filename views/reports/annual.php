@@ -1,37 +1,24 @@
+<?php
+$hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
+if ($hasLayout) {
+    $pageHeading = 'Memoria Anual con IA Local (CU-42 y CU-43)';
+    require dirname(__DIR__) . '/layout/header.php';
+    require dirname(__DIR__) . '/layout/nav.php';
+} else { ?>
 <!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Memoria Anual con IA — SGIEL</title>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-    <style>
-        .metrics-bar { display: flex; gap: 15px; margin-bottom: 25px; }
-        .metric-item { flex: 1; background: #eef2f7; padding: 15px; border-radius: 6px; text-align: center; }
-        .metric-val { font-size: 1.8em; font-weight: bold; color: #2c3e50; }
-        .report-textarea { width: 100%; min-height: 280px; font-family: monospace; font-size: 1.05em; padding: 12px; box-sizing: border-box; }
-        .status-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-weight: bold; }
-        .badge-draft { background: #fff3cd; color: #856404; }
-        .badge-approved { background: #d4edda; color: #155724; }
-    </style>
-</head>
-<body>
-<main>
-    <h1>Memoria Anual con IA Local (CU-42 y CU-43)</h1>
-    <nav>
-        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-        <a href="<?= escape(BASE_PATH) ?>/personal">Personal</a>
-        <a href="<?= escape(BASE_PATH) ?>/infantes">Infantes</a>
-    </nav>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Memoria Anual con IA Local (CU-42 y CU-43) — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<body><main>
+<h1>Memoria Anual con IA Local (CU-42 y CU-43)</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+<?php } ?>
 
-    <?php if ($error !== ''): ?><p role="alert" style="color: red;"><?= escape($error) ?></p><?php endif; ?>
-    <?php if ($success !== ''): ?><p role="status" style="color: green; font-weight: bold;"><?= escape($success) ?></p><?php endif; ?>
+    <?php if ($error !== ''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
+    <?php if ($success !== ''): ?><p class="alert alert-success"><?= escape($success) ?></p><?php endif; ?>
 
     <form method="get" action="<?= escape(BASE_PATH) ?>/memoria-anual">
         <label>Ejercicio / Año:
             <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required>
         </label>
-        <button type="submit">Consultar Ejercicio</button>
+        <button type="submit" class="btn btn-secondary"><i class="fa-solid fa-calendar-days mr-1"></i> Consultar Ejercicio</button>
     </form>
 
     <h2>Métricas Cuantitativas del Período <?= (int)$year ?></h2>
@@ -85,22 +72,25 @@
                 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                 <input type="hidden" name="anio" value="<?= (int)$year ?>">
                 <label>Texto de la Memoria (Edición y Corrección Manual de la Directora):
-                    <textarea name="texto_final" class="report-textarea"><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></textarea>
+                    <textarea name="texto_final" class="report-textarea watermark-ia" style="min-height: 260px; font-family: monospace;"><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></textarea>
                 </label>
-                <label style="display: block; margin-top: 12px;">
+                <label style="display: block; margin-top: 12px; font-weight: 600; color: var(--accent);">
                     <input type="checkbox" name="declaracion_revision_humana" value="1" required>
                     Declaro bajo juramento que revisé y validé humanamente el contenido de esta memoria antes de aprobar su exportación definitiva a PDF.
                 </label>
-                <button type="submit" style="padding: 12px 20px; background: #27ae60; color: white; margin-top: 10px; font-weight: bold;">
-                    Aprobar Oficialmente y Sellar Memoria Anual
+                <button type="submit" class="btn btn-accent" style="padding: 12px 24px; margin-top: 10px; font-weight: bold;">
+                    <i class="fa-solid fa-stamp mr-1"></i> Aprobar Oficialmente y Sellar Memoria Anual
                 </button>
             </form>
         <?php else: ?>
-            <div style="background: #fff; padding: 20px; border: 1px solid #ddd; border-radius: 6px; white-space: pre-wrap;">
+            <div style="background: var(--surface-alt); padding: 20px; border: 1.5px solid var(--border); border-radius: var(--radius); white-space: pre-wrap; font-family: inherit;">
                 <?= escape($report['texto_final_editado']) ?>
             </div>
         <?php endif; ?>
     <?php endif; ?>
-</main>
-</body>
-</html>
+
+<?php if ($hasLayout): ?>
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>
+<?php else: ?>
+</main></body></html>
+<?php endif; ?>

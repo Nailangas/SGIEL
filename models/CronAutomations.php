@@ -50,19 +50,23 @@ final class CronAutomations
         return $upd->rowCount();
     }
 
-    /** CU-38: Alertas preventivas por vencimiento de seguros EBY a 7 días y aptos físicos */
+    /** CU-38: Alertas preventivas por vencimiento de seguros EBY. */
     public function checkExpiringPoliciesAndMedicals(): int
     {
         $today = date('Y-m-d');
-        $limit7Days = date('Y-m-d', strtotime('+7 days'));
+        $settings = $this->db->query('SELECT * FROM parametro_sistema WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+        if (!$settings) throw new RuntimeException('System settings missing.');
+        $days = $settings['alerta_seguro_dias'] ?? 7;
+        if (!preg_match('/^[1-9][0-9]{0,2}$/D', (string)$days) || (int)$days > 365) throw new RuntimeException('Invalid insurance alert setting.');
+        $limit = date('Y-m-d', strtotime('+' . (int)$days . ' days'));
 
-        // Policies expiring in 7 days or less that are still marked Vigente
+        // Policies within the configured window that are still marked Vigente
         $qPol = $this->db->prepare(
             "SELECT id_poliza, numero_poliza, compania_aseguradora, tipo_cobertura, fecha_vencimiento
              FROM poliza_seguro
              WHERE fecha_vencimiento <= ? AND estado_poliza = 'Vigente'"
         );
-        $qPol->execute([$limit7Days]);
+        $qPol->execute([$limit]);
         $policies = $qPol->fetchAll(PDO::FETCH_ASSOC);
 
         $created = 0;
@@ -116,47 +120,31 @@ final class CronAutomations
         return $alerts;
     }
 
-    /** CU-41: Expiración de vacantes no confirmadas en 72hs y efecto dominó FIFO */
+    /** CU-41: Expiración de vacantes no confirmadas y efecto dominó FIFO. */
     public function expireWaitlistVacancies(): int
     {
-        $qParam = $this->db->query('SELECT vacante_horas FROM parametro_sistema WHERE id=1');
-        $horas = (int)($qParam->fetchColumn() ?: 72);
-        $thresholdTime = date('Y-m-d H:i:s', strtotime("-{$horas} hours"));
-
-        // Vacantes notificadas que superaron las horas de plazo
-        $qExp = $this->db->prepare(
-            "SELECT id_espera, id_infante, id_espacio_solicitado
-             FROM lista_espera
-             WHERE estado_espera = 'Vacante Notificada' AND fecha_hora_notificacion <= ?"
-        );
-        $qExp->execute([$thresholdTime]);
-        $expired = $qExp->fetchAll(PDO::FETCH_ASSOC);
-
+        if (!$this->db->inTransaction()) throw new LogicException('Se requiere una transacción activa.');
+        $reservations = new VacancyReservations($this->db);
+        $reservations->hours();
+        $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+        $spaces = $this->db->query("SELECT DISTINCT id_espacio_solicitado FROM lista_espera WHERE estado_espera = 'Vacante Notificada' ORDER BY id_espacio_solicitado")->fetchAll(PDO::FETCH_COLUMN);
         $count = 0;
-        foreach ($expired as $ex) {
-            $upd = $this->db->prepare("UPDATE lista_espera SET estado_espera = 'Expirada 120hs' WHERE id_espera = ?");
-            $upd->execute([$ex['id_espera']]);
-
-            // Promote next in FIFO queue
-            $qNext = $this->db->prepare(
-                "SELECT id_espera, id_infante FROM lista_espera
-                 WHERE id_espacio_solicitado = ? AND estado_espera = 'En Cola FIFO'
-                 ORDER BY fecha_hora_inscripcion ASC LIMIT 1"
-            );
-            $qNext->execute([$ex['id_espacio_solicitado']]);
-            $next = $qNext->fetch(PDO::FETCH_ASSOC);
-
-            if ($next) {
-                $now = date('Y-m-d H:i:s');
-                $token = bin2hex(random_bytes(16));
-                $updNext = $this->db->prepare(
-                    "UPDATE lista_espera
-                     SET estado_espera = 'Vacante Notificada', fecha_hora_notificacion = ?, token_confirmacion_tutor = ?
-                     WHERE id_espera = ?"
-                );
-                $updNext->execute([$now, $token, $next['id_espera']]);
+        foreach ($spaces as $space) {
+            $lock = $this->db->prepare('SELECT cupo_disponible FROM espacio_formativo WHERE id_espacio = ?' . ($mysql ? ' FOR UPDATE' : ''));
+            $lock->execute([$space]);
+            $physical = $lock->fetchColumn();
+            if ($physical === false) throw new RuntimeException('Salita no encontrada.');
+            $active = $reservations->offers((int)$space);
+            $activeIds = array_column($active, 'id_espera');
+            $query = $this->db->prepare("SELECT le.id_espera FROM lista_espera le WHERE le.id_espacio_solicitado = ? AND le.estado_espera = 'Vacante Notificada' AND NOT EXISTS (SELECT 1 FROM matricula m WHERE m.id_infante = le.id_infante AND m.id_espacio = le.id_espacio_solicitado AND m.estado_matricula = 'Vigente')" . ($mysql ? ' FOR UPDATE' : ''));
+            $query->execute([$space]);
+            foreach ($query->fetchAll(PDO::FETCH_COLUMN) as $id) {
+                if (in_array($id, $activeIds)) continue;
+                $update = $this->db->prepare("UPDATE lista_espera SET estado_espera = 'Expirada' WHERE id_espera = ?");
+                $update->execute([$id]);
+                $count++;
+                $reservations->promoteAvailable((int)$space, 1);
             }
-            $count++;
         }
         return $count;
     }

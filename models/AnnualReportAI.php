@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class AnnualReportAI
 {
-    public function __construct(private PDO $db) {}
+    public function __construct(private PDO $db, private ?Closure $transport = null) {}
 
     public function getMetrics(int $year): array
     {
@@ -36,8 +36,10 @@ final class AnnualReportAI
         ];
     }
 
-    public function generateDraftWithOllama(int $year, string $model = 'llama3'): string
+    public function generateDraftWithOllama(int $year, ?string $model = null): string
     {
+        $settings = (new ParametroSistema($this->db))->current();
+        $model ??= $settings['ia_modelo'];
         $metrics = $this->getMetrics($year);
 
         $prompt = "Actúa como redactor institucional para la Fundación 'Esperanza de Luz' (Barrio A-4, Posadas, Misiones). " .
@@ -47,25 +49,27 @@ final class AnnualReportAI
             "- Raciones de almuerzo servidas: {$metrics['raciones_comedor']} (incluyendo {$metrics['raciones_especiales']} menús especiales por alergias)\n\n" .
             "Estructura el informe en: 1. Introducción y Misión, 2. Logros Pedagógicos y Comunitarios, 3. Seguridad Alimentaria y Cuidados, 4. Conclusión y Agradecimientos.";
 
-        // Attempt local Ollama API call
-        $ch = curl_init('http://127.0.0.1:11434/api/generate');
         $payload = json_encode([
             'model' => $model,
             'prompt' => $prompt,
             'stream' => false,
         ], JSON_THROW_ON_ERROR);
 
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 45,
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $payload,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-        ]);
-
-        $response = curl_exec($ch);
-        $err = curl_error($ch);
-        curl_close($ch);
+        if ($this->transport !== null) {
+            [$response, $err] = ($this->transport)($payload, (int)$settings['ia_timeout_segundos']);
+        } else {
+            $ch = curl_init('http://127.0.0.1:11434/api/generate');
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => (int)$settings['ia_timeout_segundos'],
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => $payload,
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            ]);
+            $response = curl_exec($ch);
+            $err = curl_error($ch);
+            // curl_close is no-op in PHP 8.0+
+        }
 
         if ($response === false || $err !== '') {
             // High reliability deterministic fallback if Ollama server daemon is off
@@ -132,5 +136,12 @@ final class AnnualReportAI
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }
+    }
+
+    public function getReport(int $year): ?array
+    {
+        $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE anio_ejercicio = ?');
+        $q->execute([$year]);
+        return $q->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 }
