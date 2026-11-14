@@ -42,9 +42,9 @@ try {
     }
     $children = [];
     sort($results);
-    $row = $admin->query('SELECT version,vacante_horas FROM parametro_sistema')->fetch(PDO::FETCH_ASSOC);
+    $row = $admin->query('SELECT * FROM parametro_sistema')->fetch(PDO::FETCH_ASSOC);
     $count = (int)$admin->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn();
-    if ($results !== ['CONFLICT','SAVED'] || (int)$row['version']!==2 || !in_array((int)$row['vacante_horas'],[48,96],true) || $count!==1) throw new RuntimeException('Concurrent save invariant failed');
+    if ($results !== ['CONFLICT','SAVED'] || (int)$row['version']!==2 || !in_array((int)$row['vacante_horas'],[48,96],true) || (int)$row['disponibilidad_horas']!==12 || $row['manana_inicio'] !== null || $row['manana_fin'] !== null || $row['tarde_inicio'] !== null || $row['tarde_fin'] !== null || $row['faltas_limite'] !== null || $row['tarifa_hora'] !== null || $count!==1) throw new RuntimeException('Concurrent save invariant failed');
     echo "PASS: two independent MySQL workers; one saved, one conflict; version2; exactly one audit row.\n";
 } catch(Throwable $error) {
     fwrite(STDERR,$error->getMessage()."\n"); $failed=true;

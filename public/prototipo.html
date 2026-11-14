@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S.G.I.E.L. - Prototipo Interactivo de Interfaces (UI-01 a UI-05)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ginura: {
+                            green: '#1E4D2B',
+                            greenLight: '#2A6B3C',
+                            purple: '#4A235A',
+                            purpleLight: '#633078',
+                            bg: '#F8F9FA'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8F9FA;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        .tab-active {
+            background-color: #4A235A !important;
+            color: #FFFFFF !important;
+            border-bottom: 4px solid #A569BD;
+        }
+        .watermark-ia {
+            background-image: repeating-linear-gradient(
+                -45deg,
+                rgba(74, 35, 90, 0.03),
+                rgba(74, 35, 90, 0.03) 20px,
+                transparent 20px,
+                transparent 40px
+            );
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- CABECERA INSTITUCIONAL MAESTRA Y SELECTOR DE VISTAS (UI-01 A UI-05) -->
+    <header class="bg-ginura-green text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full bg-ginura-purple flex items-center justify-center border-2 border-emerald-300 shadow">
+                    <i class="fa-solid fa-seedling text-emerald-300 text-xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-lg tracking-wide">S.G.I.E.L.</h1>
+                        <span class="text-xs bg-emerald-800 text-emerald-100 px-2 py-0.5 rounded-full border border-emerald-600">Sección 4.5 - Wireframes Navegables</span>
+                    </div>
+                    <p class="text-xs text-emerald-200">Fundación "Esperanza de Luz" • Jardín Maternal Rayito de Luz (Barrio A-4, Posadas)</p>
+                </div>
+            </div>
+
+            <!-- Pestañas de Navegación entre las 5 Pantallas -->
+            <nav class="flex flex-wrap gap-1.5 justify-center">
+                <button onclick="switchTab('ui01')" id="tab-ui01" class="tab-btn tab-active px-3 py-2 rounded-t-lg text-xs font-semibold bg-emerald-900/60 hover:bg-ginura-purple/80 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-clock"></i> UI-01: Fichaje Rápido
+                </button>
+                <button onclick="switchTab('ui02')" id="tab-ui02" class="tab-btn px-3 py-2 rounded-t-lg text-xs font-semibold bg-emerald-900/60 hover:bg-ginura-purple/80 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-chalkboard-user"></i> UI-02: Salas y Custodia
+                </button>
+                <button onclick="switchTab('ui03')" id="tab-ui03" class="tab-btn px-3 py-2 rounded-t-lg text-xs font-semibold bg-emerald-900/60 hover:bg-ginura-purple/80 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-mobile-screen-button"></i> UI-03: Asistencia Móvil
+                </button>
+                <button onclick="switchTab('ui04')" id="tab-ui04" class="tab-btn px-3 py-2 rounded-t-lg text-xs font-semibold bg-emerald-900/60 hover:bg-ginura-purple/80 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-utensils"></i> UI-04: Alerta Comedor (CU-36)
+                </button>
+                <button onclick="switchTab('ui05')" id="tab-ui05" class="tab-btn px-3 py-2 rounded-t-lg text-xs font-semibold bg-emerald-900/60 hover:bg-ginura-purple/80 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-robot"></i> UI-05: Memoria Anual IA
+                </button>
+                <button onclick="switchTab('pdfs')" id="tab-pdfs" class="tab-btn px-3 py-2 rounded-t-lg text-xs font-semibold bg-amber-500/90 text-slate-950 hover:bg-amber-400 transition flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-file-pdf"></i> 4.5.2: Maquetas PDF A4 (PDF-01 y PDF-02)
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL DE VISTAS -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6">
+
+        <!-- ===================================================================
+             PANTALLA 1 (UI-01): TERMINAL WEB DE FICHAJE RÁPIDO (CU-13 / CU-14)
+        ==================================================================== -->
+        <section id="view-ui01" class="view-section">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-2 text-sm">
+                    <span class="px-2.5 py-1 bg-ginura-purple text-white font-bold rounded text-xs">UI-01</span>
+                    <span class="font-semibold text-slate-700">Terminal Web de Fichaje Rápido (Modo Quiosco sin Menú Administrativo)</span>
+                </div>
+                <span class="text-xs text-slate-500"><i class="fa-solid fa-shield-halved text-ginura-green mr-1"></i>Cubre: <strong>CU-13 (Entrada)</strong> y <strong>CU-14 (Salida)</strong> • RN-03 (Cierre 23:59 hs)</span>
+            </div>
+
+            <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200 grid grid-cols-1 md:grid-cols-12">
+                <!-- Columna Izquierda: Reloj en vivo e instrucciones -->
+                <div class="md:col-span-5 bg-ginura-green text-white p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs uppercase tracking-widest text-emerald-200 font-semibold">Terminal Ingreso A-4</span>
+                            <span class="inline-flex items-center gap-1.5 text-xs bg-emerald-800 px-2.5 py-1 rounded-full text-emerald-200">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Online LAN
+                            </span>
+                        </div>
+                        <h2 class="text-xl font-bold mt-4">Registro Horario del Voluntariado</h2>
+                        <p class="text-xs text-emerald-100 mt-1">Auxiliares de Sala, Cocina y Mantenimiento</p>
+
+                        <div class="my-8 bg-emerald-950/60 border border-emerald-700 rounded-xl p-5 text-center shadow-inner">
+                            <p id="live-date" class="text-xs text-emerald-200 uppercase tracking-wider">Miércoles, 04 de Noviembre 2026</p>
+                            <p id="live-clock" class="text-4xl font-mono font-extrabold tracking-widest mt-1 text-white">07:58:42</p>
+                            <p class="text-[11px] text-emerald-300 mt-2">Turno Mañana Activo (07:30 a 12:30 hs)</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 text-xs bg-emerald-900/50 p-3.5 rounded-lg border border-emerald-700/60">
+                        <p class="font-semibold text-emerald-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-info"></i> Datos de Prueba Precargados:
+                        </p>
+                        <p class="text-emerald-100">• <strong>DNI:</strong> 38452910 | <strong>PIN:</strong> 4821 (Auxiliar)</p>
+                        <p class="text-emerald-100">• <strong>DNI:</strong> 29110334 | <strong>PIN:</strong> 1234 (Cocinera)</p>
+                        <p class="text-[11px] text-amber-200 pt-1 border-t border-emerald-800">
+                            <i class="fa-solid fa-triangle-exclamation mr-1"></i>RN-03: Entradas sin salida a las 23:59 hs pasan a estado <strong>Inconclusa</strong>.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Inputs y Teclado Numérico Táctil -->
+                <div class="md:col-span-7 p-6 bg-white flex flex-col justify-between">
+                    <div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                            <div onclick="setActiveInput('dni')" id="box-dni" class="p-3 rounded-xl border-2 border-ginura-purple bg-purple-50/40 cursor-pointer transition">
+                                <label class="block text-[11px] font-bold uppercase text-ginura-purple">1. Número de DNI</label>
+                                <input id="input-dni" type="text" readonly value="38452910" placeholder="Ej: 38452910" class="w-full bg-transparent text-xl font-mono font-bold text-slate-800 focus:outline-none mt-1">
+                            </div>
+                            <div onclick="setActiveInput('pin')" id="box-pin" class="p-3 rounded-xl border-2 border-slate-200 bg-slate-50 cursor-pointer transition">
+                                <label class="block text-[11px] font-bold uppercase text-slate-500">2. PIN Secreto (4 Dígitos)</label>
+                                <input id="input-pin" type="password" readonly value="4821" maxlength="4" placeholder="••••" class="w-full bg-transparent text-xl font-mono font-bold tracking-widest text-slate-800 focus:outline-none mt-1">
+                            </div>
+                        </div>
+
+                        <!-- Teclado Numérico -->
+                        <div class="grid grid-cols-3 gap-2.5 my-3">
+                            <button onclick="pressKey('1')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-ginura-purple active:text-white font-bold text-lg shadow-sm transition">1</button>
+                            <button onclick="pressKey('2')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-ginura-purple active:text-white font-bold text-lg shadow-sm transition">2</button>
+                            <button onclick="pressKey('3')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-ginura-purple active:text-white font-bold text-lg shadow-sm transition">3</button>
+                            <button onclick="pressKey('4')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-ginura-purple active:text-white font-bold text-lg shadow-sm transition">4</button>
+                            <button onclick="pressKey('5')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-ginura-purple active:text-white font-bold text-lg shadow-sm transition">5</button>
+                            <button onclick="pressKey('6')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-ginura-purple active:text-white font-bold text-lg shadow-sm transition">6</button>
+                            <button onclick="pressKey('7')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-ginura-purple active:text-white font-bold text-lg shadow-sm transition">7</button>
+                            <button onclick="pressKey('8')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-ginura-purple active:text-white font-bold text-lg shadow-sm transition">8</button>
+                            <button onclick="pressKey('9')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-ginura-purple active:text-white font-bold text-lg shadow-sm transition">9</button>
+                            <button onclick="clearKeys()" class="py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs shadow-sm transition"><i class="fa-solid fa-trash-can mr-1"></i>Limpiar</button>
+                            <button onclick="pressKey('0')" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-ginura-purple active:text-white font-bold text-lg shadow-sm transition">0</button>
+                            <button onclick="backspaceKey()" class="py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-sm shadow-sm transition"><i class="fa-solid fa-delete-left"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Botones de Acción de Fichaje -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                        <button onclick="triggerFichaje('ENTRADA')" class="py-3.5 px-4 rounded-xl bg-ginura-green hover:bg-ginura-greenLight text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-right-to-bracket"></i> FICHAR ENTRADA (CU-13)
+                        </button>
+                        <button onclick="triggerFichaje('SALIDA')" class="py-3.5 px-4 rounded-xl bg-ginura-purple hover:bg-ginura-purpleLight text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-right-from-bracket"></i> FICHAR SALIDA (CU-14)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL EMERGENTE DE 3 SEGUNDOS (UI-01) -->
+            <div id="modal-fichaje" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-t-8 border-emerald-600 text-center animate-bounce-short">
+                    <div id="modal-fichaje-icon" class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center text-3xl mb-3">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <span id="modal-fichaje-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 uppercase">Marca de Entrada Registrada</span>
+                    <h3 id="modal-fichaje-name" class="text-xl font-bold text-slate-800 mt-2">Romero, Valeria Soledad</h3>
+                    <p class="text-xs text-slate-500">DNI 38.452.910 • Perfil: Auxiliar de Sala</p>
+
+                    <div class="my-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-left text-xs space-y-1">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Fecha y Hora Exacta:</span>
+                            <span id="modal-fichaje-time" class="font-mono font-bold text-slate-800">04/11/2026 - 07:58:45 hs</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Salita Asignada (Custodia):</span>
+                            <span class="font-semibold text-ginura-green">Sala de 2 Años (Turno Mañana)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Estado de Jornada:</span>
+                            <span id="modal-fichaje-status" class="font-bold text-emerald-700">Abierta (En Curso)</span>
+                        </div>
+                    </div>
+
+                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                        <div id="fichaje-progress" class="bg-ginura-purple h-full transition-all duration-1000" style="width: 100%"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2">
+                        Limpiando pantalla automáticamente en <span id="fichaje-countdown" class="font-bold text-ginura-purple">3</span> segundos...
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             PANTALLA 2 (UI-02): TABLERO DIRECTIVO DE ORGANIZACIÓN DE SALAS
+        ==================================================================== -->
+        <section id="view-ui02" class="view-section hidden">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-2 text-sm">
+                    <span class="px-2.5 py-1 bg-ginura-purple text-white font-bold rounded text-xs">UI-02</span>
+                    <span class="font-semibold text-slate-700">Tablero Directivo de Organización de Salas y Cadena de Custodia (Ex-Ante)</span>
+                </div>
+                <span class="text-xs text-slate-500"><i class="fa-solid fa-user-shield text-ginura-green mr-1"></i>Cubre: <strong>CU-11</strong>, <strong>CU-12</strong> y <strong>CU-29</strong> • RN-05 y RN-06 (Ventana 12 hs)</span>
+            </div>
+
+            <!-- Barra Superior Directiva -->
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 mb-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-ginura-green flex items-center gap-2">
+                        <i class="fa-solid fa-sitemap"></i> Asignación Directiva de Auxiliares por Sala y Turno
+                    </h2>
+                    <p class="text-xs text-slate-600 mt-0.5">
+                        Instituye de forma previa (Ex-Ante) el adulto responsable legal y pedagógico de cada grupo infantil (RN-05).
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="text-xs bg-slate-100 px-3 py-2 rounded-lg border border-slate-200">
+                        <span class="text-slate-500">Fecha Operativa:</span>
+                        <strong class="text-slate-800 ml-1">04/11/2026</strong>
+                    </div>
+                    <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden text-xs font-semibold">
+                        <button onclick="switchShift('MANANA')" id="btn-shift-manana" class="px-3.5 py-2 bg-ginura-purple text-white">Turno Mañana (07:30 - 12:30)</button>
+                        <button onclick="switchShift('TARDE')" id="btn-shift-tarde" class="px-3.5 py-2 bg-white text-slate-700 hover:bg-slate-100">Turno Tarde (13:30 - 18:00)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerta Banner de Aviso de Inasistencia Recibido (CU-11) -->
+            <div id="banner-suplente" class="bg-rose-50 border-l-4 border-rose-600 p-4 rounded-r-xl shadow-sm mb-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid fa-bell"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider bg-rose-600 text-white px-2 py-0.5 rounded">Alerta Crítica CU-11</span>
+                            <h3 class="font-bold text-rose-900 text-sm">Sala de 3 Años descubierta por Aviso de Inasistencia</h3>
+                        </div>
+                        <p class="text-xs text-rose-800 mt-1">
+                            La Auxiliar Titular <strong>Gómez, Mariana (DNI 36.890.112)</strong> notificó inasistencia por <em>"Turno médico impostergable"</em> dentro de las 12 hs previas (RN-06). Seleccione una auxiliar suplente disponible para restablecer la Cadena de Custodia.
+                        </p>
+                    </div>
+                </div>
+                <span class="text-xs font-mono bg-white px-2.5 py-1 rounded border border-rose-200 text-rose-700 shrink-0">Log #9482 • 06:40 hs</span>
+            </div>
+
+            <!-- Grilla de Espacios Formativos del Turno -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <!-- Tarjeta 1: Sala 2 Años (Cubierta) -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                    <div>
+                        <div class="bg-ginura-green text-white px-4 py-3 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] uppercase tracking-wider text-emerald-200 font-semibold">Jardín Rayito de Luz</span>
+                                <h3 class="font-bold text-base">Sala de 2 Años</h3>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-700 text-emerald-100 border border-emerald-500">
+                                <i class="fa-solid fa-check mr-1"></i>Custodia Activa
+                            </span>
+                        </div>
+                        <div class="p-4 space-y-3 text-xs">
+                            <div class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="text-slate-500">Matrícula Activa / Cupo:</span>
+                                <span class="font-bold text-slate-800">14 / 15 Infantes</span>
+                            </div>
+                            <div class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="text-slate-500">Auxiliar Designada (CU-12):</span>
+                                <span class="font-bold text-ginura-green">Romero, Valeria (Titular)</span>
+                            </div>
+                            <div class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="text-slate-500">Fichaje Reloj Hoy:</span>
+                                <span class="font-semibold text-emerald-700"><i class="fa-solid fa-clock mr-1"></i>Entrada 07:25 hs</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+                        <span class="text-slate-500">ID Custodia: <strong class="font-mono">#AST-2026-801</strong></span>
+                        <span class="text-emerald-700 font-semibold">Habilitada p/ CU-30</span>
+                    </div>
+                </div>
+
+                <!-- Tarjeta 2: Sala 3 Años (REQUIERE SUPLENTE -> INTERACTIVA) -->
+                <div id="card-sala3" class="bg-white rounded-xl border-2 border-rose-500 shadow-md overflow-hidden flex flex-col justify-between">
+                    <div>
+                        <div id="header-sala3" class="bg-rose-700 text-white px-4 py-3 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] uppercase tracking-wider text-rose-200 font-semibold">Jardín Rayito de Luz</span>
+                                <h3 class="font-bold text-base">Sala de 3 Años</h3>
+                            </div>
+                            <span id="badge-sala3" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white text-rose-700 animate-pulse">
+                                <i class="fa-solid fa-triangle-exclamation mr-1"></i>Requiere Suplente
+                            </span>
+                        </div>
+
+                        <div class="p-4 space-y-3 text-xs">
+                            <div class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="text-slate-500">Matrícula Activa / Cupo:</span>
+                                <span class="font-bold text-slate-800">16 / 16 Infantes</span>
+                            </div>
+                            <div class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="text-slate-500">Titular Ausente (CU-11):</span>
+                                <span class="line-through text-rose-600 font-semibold">Gómez, Mariana</span>
+                            </div>
+                            <div class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="text-slate-500">Responsable Actual:</span>
+                                <span id="responsable-sala3" class="font-bold text-rose-600">SIN ASIGNAR (Bloquea CU-30)</span>
+                            </div>
+
+                            <!-- Selector pre-filtrado por DisponibilidadAuxiliar (CU-10) -->
+                            <div class="pt-1">
+                                <label class="block text-[11px] font-bold text-ginura-purple uppercase mb-1">
+                                    Sugerencia Activa de Suplentes Disponibles (CU-10):
+                                </label>
+                                <select id="select-suplente" class="w-full p-2 rounded-lg border border-slate-300 text-xs font-semibold bg-purple-50/40 focus:outline-none focus:border-ginura-purple">
+                                    <option value="">-- Seleccionar Auxiliar Disponible en Turno Mañana --</option>
+                                    <option value="Benítez, Lucía Fernanda (Suplente - Disp. Confirmada)" selected>Benítez, Lucía Fernanda (Disp. Mañana Confirmada)</option>
+                                    <option value="Acosta, Camila Belén (Suplente - Disp. Confirmada)">Acosta, Camila Belén (Disp. Mañana Confirmada)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-rose-50/60 border-t border-rose-200">
+                        <button onclick="asignarSuplenteSala3()" id="btn-asignar-suplente" class="w-full py-2.5 px-3 rounded-lg bg-ginura-purple hover:bg-ginura-purpleLight text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-user-check"></i> Confirmar Suplente e Instituir Custodia (CU-12)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjeta 3: Sala 4 Años (Cubierta) -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                    <div>
+                        <div class="bg-ginura-green text-white px-4 py-3 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] uppercase tracking-wider text-emerald-200 font-semibold">Jardín Rayito de Luz</span>
+                                <h3 class="font-bold text-base">Sala de 4 Años</h3>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-700 text-emerald-100 border border-emerald-500">
+                                <i class="fa-solid fa-check mr-1"></i>Custodia Activa
+                            </span>
+                        </div>
+                        <div class="p-4 space-y-3 text-xs">
+                            <div class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="text-slate-500">Matrícula Activa / Cupo:</span>
+                                <span class="font-bold text-slate-800">15 / 15 Infantes</span>
+                            </div>
+                            <div class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="text-slate-500">Auxiliar Designada (CU-12):</span>
+                                <span class="font-bold text-ginura-green">Villalba, Rocío (Titular)</span>
+                            </div>
+                            <div class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="text-slate-500">Fichaje Reloj Hoy:</span>
+                                <span class="font-semibold text-emerald-700"><i class="fa-solid fa-clock mr-1"></i>Entrada 07:29 hs</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+                        <span class="text-slate-500">ID Custodia: <strong class="font-mono">#AST-2026-803</strong></span>
+                        <span class="text-emerald-700 font-semibold">Habilitada p/ CU-30</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             PANTALLA 3 (UI-03): VISTA MÓVIL DE TOMA DE ASISTENCIA (CU-30)
+        ==================================================================== -->
+        <section id="view-ui03" class="view-section hidden">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-2 text-sm">
+                    <span class="px-2.5 py-1 bg-ginura-purple text-white font-bold rounded text-xs">UI-03</span>
+                    <span class="font-semibold text-slate-700">Vista Móvil de Toma de Asistencia de Infantes (Diseño Mobile-First con Deep Link JWT)</span>
+                </div>
+                <span class="text-xs text-slate-500"><i class="fa-solid fa-link text-ginura-green mr-1"></i>Cubre: <strong>CU-30</strong> e incluye obligatoriamente <strong>&lt;&lt;include&gt;&gt; CU-36</strong></span>
+            </div>
+
+            <!-- Marco de Dispositivo Móvil -->
+            <div class="max-w-md mx-auto bg-slate-900 p-3 rounded-[2.2rem] shadow-2xl border-4 border-slate-700">
+                <div class="bg-ginura-bg rounded-[1.7rem] overflow-hidden flex flex-col">
+                    <!-- Cabecera Móvil Ginura -->
+                    <div class="bg-ginura-green text-white p-4">
+                        <div class="flex items-center justify-between text-[11px] text-emerald-200 mb-1">
+                            <span><i class="fa-solid fa-key mr-1"></i>Sesión JWT Activa</span>
+                            <span>04/11/2026 • Turno Mañana</span>
+                        </div>
+                        <h3 class="font-bold text-base">Sala de 3 Años • Toma de Asistencia</h3>
+                        <p class="text-xs text-emerald-100 mt-0.5">
+                            Custodia Asignada (RN-05): <strong id="mobile-custodia-name" class="underline">Benítez, Lucía (Suplente)</strong>
+                        </p>
+
+                        <!-- Resumen Rápido en Vivo -->
+                        <div class="grid grid-cols-3 gap-2 mt-3 bg-emerald-950/50 p-2 rounded-xl text-center text-xs border border-emerald-700">
+                            <div>
+                                <span class="block text-[10px] text-emerald-300">Matriculados</span>
+                                <strong class="text-sm">5</strong>
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-emerald-300">Presentes Hoy</span>
+                                <strong id="mob-count-presentes" class="text-sm text-emerald-300">4</strong>
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-rose-300">Alérgicos Pres.</span>
+                                <strong id="mob-count-alergicos" class="text-sm text-rose-300">2</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Infantes de la Sala -->
+                    <div class="p-3 space-y-2.5 max-h-[420px] overflow-y-auto">
+                        <!-- Niño 1: Alergia APLV -->
+                        <div class="bg-white p-3 rounded-xl border-l-4 border-rose-600 shadow-sm">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-bold text-sm text-slate-800">1. Duarte, Mateo Ezequiel</p>
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full mt-1">
+                                        <i class="fa-solid fa-Staff-Snake"></i> ALERGIA SEVERA: APLV (Leche Vacuna)
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 mt-2.5">
+                                <button onclick="setAttendance(0, true)" id="att-btn-0-p" class="py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm">
+                                    <i class="fa-solid fa-check mr-1"></i>Presente
+                                </button>
+                                <button onclick="setAttendance(0, false)" id="att-btn-0-a" class="py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">
+                                    <i class="fa-solid fa-xmark mr-1"></i>Ausente
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Niño 2: Celiaquía Sin TACC -->
+                        <div class="bg-white p-3 rounded-xl border-l-4 border-rose-600 shadow-sm">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-bold text-sm text-slate-800">2. Ferreira, Sofía Valentina</p>
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full mt-1">
+                                        <i class="fa-solid fa-wheat-awn-circle-exclamation"></i> ALERGIA: Celiaquía (Sin TACC)
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 mt-2.5">
+                                <button onclick="setAttendance(1, true)" id="att-btn-1-p" class="py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm">
+                                    <i class="fa-solid fa-check mr-1"></i>Presente
+                                </button>
+                                <button onclick="setAttendance(1, false)" id="att-btn-1-a" class="py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">
+                                    <i class="fa-solid fa-xmark mr-1"></i>Ausente
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Niño 3: Sin restricciones -->
+                        <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-bold text-sm text-slate-800">3. Ledesma, Bautista</p>
+                                    <span class="inline-block text-[11px] text-slate-500 mt-0.5">Menú Común • Apto Físico Vigente</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 mt-2.5">
+                                <button onclick="setAttendance(2, true)" id="att-btn-2-p" class="py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm">
+                                    <i class="fa-solid fa-check mr-1"></i>Presente
+                                </button>
+                                <button onclick="setAttendance(2, false)" id="att-btn-2-a" class="py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">
+                                    <i class="fa-solid fa-xmark mr-1"></i>Ausente
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Niño 4: Sin restricciones -->
+                        <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-bold text-sm text-slate-800">4. Maidana, Alma Jazmín</p>
+                                    <span class="inline-block text-[11px] text-slate-500 mt-0.5">Menú Común • Hermanos en Sala 2</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 mt-2.5">
+                                <button onclick="setAttendance(3, true)" id="att-btn-3-p" class="py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm">
+                                    <i class="fa-solid fa-check mr-1"></i>Presente
+                                </button>
+                                <button onclick="setAttendance(3, false)" id="att-btn-3-a" class="py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">
+                                    <i class="fa-solid fa-xmark mr-1"></i>Ausente
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Niño 5: Ausente por defecto -->
+                        <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-bold text-sm text-slate-800">5. Quintana, Thiago Benjamín</p>
+                                    <span class="inline-block text-[11px] text-amber-700 font-semibold mt-0.5">2 inasistencias previas</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 mt-2.5">
+                                <button onclick="setAttendance(4, true)" id="att-btn-4-p" class="py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">
+                                    <i class="fa-solid fa-check mr-1"></i>Presente
+                                </button>
+                                <button onclick="setAttendance(4, false)" id="att-btn-4-a" class="py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm">
+                                    <i class="fa-solid fa-xmark mr-1"></i>Ausente
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botón Inferior de Guardado y Disparo <<include>> CU-36 -->
+                    <div class="p-3 bg-white border-t border-slate-200">
+                        <button onclick="guardarAsistenciaYSincronizar()" class="w-full py-3 px-4 rounded-xl bg-ginura-purple hover:bg-ginura-purpleLight text-white font-bold text-xs shadow-lg flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Guardar Asistencia y Emitir Alerta a Comedor (CU-36)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             SECCIÓN 4.5.2: MAQUETAS A4 VERTICALES (PDF-01 Y PDF-02)
+        ==================================================================== -->
+        <section id="view-pdfs" class="view-section hidden">
+            <!-- Barra de Control y Selector de Maqueta A4 -->
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-2.5 text-sm">
+                    <span class="px-2.5 py-1 bg-ginura-purple text-white font-bold rounded text-xs">Sección 4.5.2</span>
+                    <span class="font-bold text-slate-800">Maquetas Oficiales A4 Verticales Listas para Capturar / Exportar</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="switchPdfDoc('pdf01')" id="btn-doc-pdf01" class="px-4 py-2 rounded-lg text-xs font-bold bg-ginura-green text-white shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-invoice-dollar"></i> PDF-01: Recibo Liquidación Semanal (CU-17)
+                    </button>
+                    <button onclick="switchPdfDoc('pdf02')" id="btn-doc-pdf02" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-book-bookmark"></i> PDF-02: Memoria Anual Foliada EBY (CU-43)
+                    </button>
+                    <button onclick=" toggleVistaSimultaneaPDF()" class="px-3 py-2 rounded-lg text-xs font-semibold border border-ginura-purple text-ginura-purple hover:bg-purple-50 transition">
+                        <i class="fa-solid fa-columns mr-1"></i> Ver Ambos Lado a Lado
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenedor de Hojas A4 -->
+            <div id="pdf-sheets-container" class="flex flex-col items-center gap-10 pb-10">
+
+                <!-- ===========================================================
+                     HOJA A4 #1 (PDF-01): RECIBO INTERNO DE LIQUIDACIÓN SEMANAL (CU-17)
+                ============================================================ -->
+                <div id="sheet-pdf01" class="w-full max-w-[794px] min-h-[1123px] bg-white shadow-2xl border border-slate-300 p-10 flex flex-col justify-between relative text-slate-800">
+                    <div>
+                        <!-- Membrete Institucional Superior -->
+                        <div class="border-b-4 border-ginura-green pb-4 flex items-start justify-between gap-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-14 h-14 rounded-xl bg-ginura-green flex items-center justify-center border-2 border-ginura-purple shadow-md shrink-0">
+                                    <i class="fa-solid fa-seedling text-emerald-300 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase tracking-widest text-ginura-purple block">Organización Comunitaria Sin Fines de Lucro</span>
+                                    <h2 class="text-xl font-extrabold text-ginura-green tracking-tight">FUNDACIÓN "ESPERANZA DE LUZ"</h2>
+                                    <p class="text-xs font-semibold text-slate-600">Jardín Maternal "Rayito de Luz" • Barrio A-4, Posadas, Misiones</p>
+                                    <p class="text-[11px] text-slate-500">Personería Jurídica Prov. Misiones • Convenio Cooperación EBY / INTA</p>
+                                </div>
+                            </div>
+
+                            <div class="text-right bg-slate-50 p-3 rounded-xl border border-slate-200 shrink-0">
+                                <span class="px-2 py-0.5 rounded bg-ginura-purple text-white font-bold text-[10px] uppercase">Salida PDF-01 • CU-16 / CU-17</span>
+                                <p class="font-mono font-extrabold text-sm text-slate-900 mt-1">RECIBO N° #LIQ-2026-0148</p>
+                                <p class="text-[11px] text-slate-600"><strong>Fecha Emisión:</strong> 06/11/2026</p>
+                                <p class="text-[10px] text-slate-500 font-mono">Folio: Página 1 de 1</p>
+                            </div>
+                        </div>
+
+                        <!-- Banda de Aviso No Fiscal (RN-08) -->
+                        <div class="my-4 bg-purple-50 border-l-4 border-ginura-purple px-3.5 py-2 rounded-r-lg flex items-center justify-between text-[11px]">
+                            <span class="font-bold text-ginura-purple uppercase tracking-wide">
+                                <i class="fa-solid fa-scale-balanced mr-1"></i>Comprobante Interno de Liquidación Semanal de Voluntariado
+                            </span>
+                            <span class="text-slate-600 font-medium">Documento No Fiscal (Excluido AFIP/ARCA conforme RN-08)</span>
+                        </div>
+
+                        <!-- Bloque de Datos del Voluntario y Período -->
+                        <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs mb-5">
+                            <div class="space-y-1.5">
+                                <p class="text-[10px] font-bold uppercase text-ginura-green tracking-wider">Datos del Colaborador Voluntario</p>
+                                <p><span class="text-slate-500">Apellido y Nombres:</span> <strong class="text-slate-900">ROMERO, Valeria Soledad</strong></p>
+                                <p><span class="text-slate-500">DNI N°:</span> <strong class="font-mono text-slate-900">38.452.910</strong></p>
+                                <p><span class="text-slate-500">Rol / Función:</span> <strong class="text-ginura-purple">Auxiliar de Sala (Titular Sala 2 Años)</strong></p>
+                            </div>
+                            <div class="space-y-1.5 border-l border-slate-200 pl-4">
+                                <p class="text-[10px] font-bold uppercase text-ginura-green tracking-wider">Período y Validación de Precondición</p>
+                                <p><span class="text-slate-500">Semana Liquidada:</span> <strong class="font-mono text-slate-900">02/11/2026 al 06/11/2026</strong></p>
+                                <p><span class="text-slate-500">Turno Habitual:</span> <strong>Mañana (07:30 a 11:30 hs)</strong></p>
+                                <p class="text-emerald-800 font-bold flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-check text-emerald-600"></i> 100% Jornadas Cerradas / Sin Pendientes Inconclusos
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Tabla de Desglose Diario de Lunes a Viernes -->
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-ginura-green mb-2 flex items-center gap-1.5">
+                            <i class="fa-solid fa-calendar-check"></i> Desglose Diario de Jornadas Auditadas (Entidad: Jornada)
+                        </h3>
+                        <div class="overflow-hidden rounded-xl border border-slate-300 mb-6">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-ginura-green text-white text-[11px] uppercase">
+                                        <th class="py-2.5 px-3">Día / Fecha</th>
+                                        <th class="py-2.5 px-3">Espacio / Custodia</th>
+                                        <th class="py-2.5 px-3 text-center">Hora Entrada</th>
+                                        <th class="py-2.5 px-3 text-center">Hora Salida</th>
+                                        <th class="py-2.5 px-3">Estado Jornada</th>
+                                        <th class="py-2.5 px-3 text-right">Horas Trabajadas</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 font-mono text-xs">
+                                    <tr class="bg-white">
+                                        <td class="py-2.5 px-3 font-sans font-semibold">Lunes 02/11/2026</td>
+                                        <td class="py-2.5 px-3 font-sans">Sala de 2 Años (Mañana)</td>
+                                        <td class="py-2.5 px-3 text-center">07:30 hs</td>
+                                        <td class="py-2.5 px-3 text-center">11:30 hs</td>
+                                        <td class="py-2.5 px-3 font-sans"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Cerrada Válida</span></td>
+                                        <td class="py-2.5 px-3 text-right font-bold">4,00 hs</td>
+                                    </tr>
+                                    <tr class="bg-slate-50">
+                                        <td class="py-2.5 px-3 font-sans font-semibold">Martes 03/11/2026</td>
+                                        <td class="py-2.5 px-3 font-sans">Sala de 2 Años (Mañana)</td>
+                                        <td class="py-2.5 px-3 text-center">07:30 hs</td>
+                                        <td class="py-2.5 px-3 text-center">11:30 hs</td>
+                                        <td class="py-2.5 px-3 font-sans"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Cerrada Válida</span></td>
+                                        <td class="py-2.5 px-3 text-right font-bold">4,00 hs</td>
+                                    </tr>
+                                    <tr class="bg-white">
+                                        <td class="py-2.5 px-3 font-sans font-semibold">Miércoles 04/11/2026</td>
+                                        <td class="py-2.5 px-3 font-sans">Sala de 2 Años (Mañana)</td>
+                                        <td class="py-2.5 px-3 text-center">07:30 hs</td>
+                                        <td class="py-2.5 px-3 text-center">11:30 hs</td>
+                                        <td class="py-2.5 px-3 font-sans"><span class="px-2 py-0.5 rounded-full bg-purple-100 text-ginura-purple font-bold text-[10px]">Regularizada (CU-15)</span></td>
+                                        <td class="py-2.5 px-3 text-right font-bold">4,00 hs</td>
+                                    </tr>
+                                    <tr class="bg-slate-50">
+                                        <td class="py-2.5 px-3 font-sans font-semibold">Jueves 05/11/2026</td>
+                                        <td class="py-2.5 px-3 font-sans">Sala de 2 Años (Mañana)</td>
+                                        <td class="py-2.5 px-3 text-center">07:30 hs</td>
+                                        <td class="py-2.5 px-3 text-center">11:30 hs</td>
+                                        <td class="py-2.5 px-3 font-sans"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Cerrada Válida</span></td>
+                                        <td class="py-2.5 px-3 text-right font-bold">4,00 hs</td>
+                                    </tr>
+                                    <tr class="bg-white">
+                                        <td class="py-2.5 px-3 font-sans font-semibold">Viernes 06/11/2026</td>
+                                        <td class="py-2.5 px-3 font-sans">Sala de 2 Años (Mañana)</td>
+                                        <td class="py-2.5 px-3 text-center">07:30 hs</td>
+                                        <td class="py-2.5 px-3 text-center">11:30 hs</td>
+                                        <td class="py-2.5 px-3 font-sans"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Cerrada Válida</span></td>
+                                        <td class="py-2.5 px-3 text-right font-bold">4,00 hs</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr class="bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-900">
+                                        <td colspan="5" class="py-2.5 px-3 text-right uppercase text-[11px]">Sumatoria Total de Horas Válidas en la Semana:</td>
+                                        <td class="py-2.5 px-3 text-right font-mono text-sm text-ginura-green">20,00 hs</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <!-- Recuadro Destacado de Inmutabilidad Tarifaria (RN-04) y Total Liquidado -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div class="bg-slate-50 border border-slate-300 rounded-xl p-4 text-center">
+                                <span class="text-[10px] font-bold uppercase text-slate-500 block">Total Horas Liquidadas</span>
+                                <p class="text-xl font-mono font-extrabold text-slate-800 mt-1">20,00 Horas</p>
+                                <span class="text-[10px] text-emerald-700 font-semibold">Estado: Liquidadas</span>
+                            </div>
+
+                            <div class="bg-purple-50 border-2 border-ginura-purple rounded-xl p-4 text-center">
+                                <span class="text-[10px] font-bold uppercase text-ginura-purple block">Tarifa Hora Congelada (RN-04)</span>
+                                <p class="text-xl font-mono font-extrabold text-ginura-purple mt-1">$3.500,00</p>
+                                <span class="text-[10px] text-slate-600">Atributo: tarifa_hora_congelada</span>
+                            </div>
+
+                            <div class="bg-ginura-green text-white rounded-xl p-4 text-center shadow-md">
+                                <span class="text-[10px] font-bold uppercase text-emerald-200 block">Total Liquidado a Percibir</span>
+                                <p class="text-2xl font-mono font-extrabold text-white mt-1">$70.000,00</p>
+                                <span class="text-[10px] text-emerald-200">Son pesos setenta mil con 00/100</span>
+                            </div>
+                        </div>
+
+                        <!-- Declaración de Conformidad -->
+                        <p class="text-[11px] text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                            Recibí de la Dirección de la <strong>Fundación "Esperanza de Luz"</strong> la suma de <strong>$70.000,00 (Pesos setenta mil)</strong> en concepto de reintegro y estipendio semanal de voluntariado comunitario correspondiente al período detallado precedentemente, prestando total conformidad con el cronograma horario registrado en el sistema S.G.I.E.L.
+                        </p>
+                    </div>
+
+                    <!-- Bloque Inferior de Firmas y Trazabilidad en LogAuditoria -->
+                    <div class="pt-8">
+                        <div class="grid grid-cols-2 gap-12 text-center text-xs mb-6">
+                            <div class="pt-10 border-t-2 border-slate-400">
+                                <p class="font-bold text-slate-800">ROMERO, Valeria Soledad</p>
+                                <p class="text-[11px] text-slate-500">Firma y Aclaración del Voluntario (DNI 38.452.910)</p>
+                            </div>
+                            <div class="pt-10 border-t-2 border-slate-400">
+                                <p class="font-bold text-ginura-green">Lic. Andrea V. Motte</p>
+                                <p class="text-[11px] text-slate-500">Directora • Fundación "Esperanza de Luz"</p>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-200 pt-3 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                            <span>S.G.I.E.L. v1.0 • Trazabilidad LogAuditoria ID #LOG-2026-88412</span>
+                            <span>Hash SHA-256: 9f86d081884c7d659a2feaa0c55ad015a3</span>
+                            <span>Página 1 de 1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===========================================================
+                     HOJA A4 #2 (PDF-02): MEMORIA ANUAL INSTITUCIONAL FOLIADA (CU-43)
+                ============================================================ -->
+                <div id="sheet-pdf02" class="w-full max-w-[794px] min-h-[1123px] bg-white shadow-2xl border border-slate-300 p-10 flex flex-col justify-between relative text-slate-800 hidden">
+                    <div>
+                        <!-- Encabezado Foliado Oficial -->
+                        <div class="border-b-4 border-ginura-green pb-4 flex items-start justify-between gap-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-14 h-14 rounded-xl bg-ginura-purple flex items-center justify-center border-2 border-ginura-green shadow-md shrink-0">
+                                    <i class="fa-solid fa-landmark text-white text-2xl"></i>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase tracking-widest text-ginura-green block">Rendición Anual de Gestión e Impacto Comunitario</span>
+                                    <h2 class="text-lg font-extrabold text-slate-900">MEMORIA ANUAL INSTITUCIONAL FOLIADA - CICLO 2026</h2>
+                                    <p class="text-xs font-semibold text-ginura-purple">Fundación "Esperanza de Luz" • Jardín Maternal "Rayito de Luz" (Barrio A-4)</p>
+                                </div>
+                            </div>
+
+                            <div class="text-right bg-slate-50 p-3 rounded-xl border border-slate-200 shrink-0">
+                                <span class="px-2 py-0.5 rounded bg-ginura-green text-white font-bold text-[10px] uppercase">Salida PDF-02 • CU-43</span>
+                                <p class="font-mono font-extrabold text-xs text-slate-900 mt-1">FOLIO OFICIAL: 001 / 001</p>
+                                <p class="text-[11px] text-slate-600"><strong>Expediente:</strong> #MEM-IA-2026-01</p>
+                                <p class="text-[10px] text-emerald-700 font-bold">Estado: Aprobado Oficial</p>
+                            </div>
+                        </div>
+
+                        <!-- Destinatario Institucional (Convenio EBY) -->
+                        <div class="my-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-col sm:flex-row justify-between gap-2">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase text-slate-400">Organismo Fiscalizador Destinatario:</p>
+                                <p class="font-bold text-slate-800">ENTIDAD BINACIONAL YACYRETÁ (EBY) - Sector Reasentamiento / Dirección de Personas Jurídicas</p>
+                                <p class="text-[11px] text-slate-600">At.: Lic. Alicia Karasawa • Convenio de Cooperación Edilicia y Social 2026</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="inline-block px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px] border border-emerald-300">
+                                    <i class="fa-solid fa-user-shield mr-1"></i>Anonimizado Ley N° 25.326
+                                </span>
+                                <p class="text-[11px] text-slate-500 mt-1">Posadas, Misiones, 04/11/2026</p>
+                            </div>
+                        </div>
+
+                        <!-- Cuadros Estadísticos Anuales Anonimizados (4 Ejes) -->
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-ginura-green mb-2 flex items-center gap-1.5">
+                            <i class="fa-solid fa-chart-pie"></i> 1. Tablero Consolidado de Indicadores Anuales Anonimizados (MySQL 3FN)
+                        </h3>
+
+                        <div class="grid grid-cols-4 gap-2.5 mb-4 text-center">
+                            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                                <span class="text-[10px] font-bold uppercase text-ginura-green block">Matrículas Activas</span>
+                                <p class="text-lg font-extrabold text-slate-900">68 Infantes</p>
+                                <span class="text-[10px] text-slate-600">Salas 2, 3 y 4 Años (89,4% Asist.)</span>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
+                                <span class="text-[10px] font-bold uppercase text-ginura-purple block">Raciones Comedor</span>
+                                <p class="text-lg font-extrabold text-slate-900">14.820 Platos</p>
+                                <span class="text-[10px] text-rose-700 font-semibold">890 Menús Alergia (CU-36)</span>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-300">
+                                <span class="text-[10px] font-bold uppercase text-slate-700 block">Horas Voluntariado</span>
+                                <p class="text-lg font-extrabold text-slate-900">4.320,00 Hs</p>
+                                <span class="text-[10px] text-slate-600">100% Auditadas y Liquidadas</span>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                                <span class="text-[10px] font-bold uppercase text-ginura-green block">Pólizas Convenio EBY</span>
+                                <p class="text-lg font-extrabold text-emerald-800">3 / 3 Vigentes</p>
+                                <span class="text-[10px] text-slate-600">0 Siniestros Registrados</span>
+                            </div>
+                        </div>
+
+                        <!-- Tabla de Desglose de Pólizas y Articulación Sanitaria -->
+                        <div class="overflow-hidden rounded-xl border border-slate-300 mb-4">
+                            <table class="w-full text-left border-collapse text-[11px]">
+                                <thead>
+                                    <tr class="bg-ginura-purple text-white uppercase">
+                                        <th class="py-2 px-3">Eje de Auditoría Institucional</th>
+                                        <th class="py-2 px-3">Detalle Técnico / Cobertura</th>
+                                        <th class="py-2 px-3 text-center">Indicador Anual</th>
+                                        <th class="py-2 px-3 text-right">Estado / Cumplimiento</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    <tr>
+                                        <td class="py-2 px-3 font-bold">Primera Infancia y Custodia</td>
+                                        <td class="py-2 px-3">Salas 2, 3 y 4 años (Turno Mañana y Tarde) + Cola FIFO 120 hs</td>
+                                        <td class="py-2 px-3 text-center font-mono font-bold">68 Familias</td>
+                                        <td class="py-2 px-3 text-right text-emerald-700 font-bold">100% Custodia Ex-Ante</td>
+                                    </tr>
+                                    <tr class="bg-slate-50">
+                                        <td class="py-2 px-3 font-bold">Salud Preventiva (3FN)</td>
+                                        <td class="py-2 px-3">Articulación CAPS N° 23, Esc. Esp. N° 45, Vacunas y ECG (CU-35)</td>
+                                        <td class="py-2 px-3 text-center font-mono font-bold">68 Legajos</td>
+                                        <td class="py-2 px-3 text-right text-emerald-700 font-bold">100% Auditado</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-3 font-bold">Seguros Convenio EBY (CU-37)</td>
+                                        <td class="py-2 px-3">Póliza Edilicia #8841 • Resp. Civil #8842 • Acc. Personales #8843</td>
+                                        <td class="py-2 px-3 text-center font-mono font-bold">Vto. 06/2027</td>
+                                        <td class="py-2 px-3 text-right text-emerald-700 font-bold">Vigentes (Indemnidad EBY)</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Cuerpo Narrativo Institucional Validado -->
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-ginura-green mb-1.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-align-left"></i> 2. Síntesis Narrativa de Gestión Socio-Educativa, Alimentaria y Sanitaria
+                        </h3>
+                        <div class="text-[11.5px] leading-relaxed text-justify space-y-2.5 bg-slate-50/70 p-4 rounded-xl border border-slate-200 font-serif">
+                            <p>
+                                <strong>I. Gestión Pedagógica y Equidad en el Acceso:</strong> En mi carácter de Directora de la Fundación "Esperanza de Luz", elevo ante la Entidad Binacional Yacyretá (EBY) y la Dirección General de Personas Jurídicas el balance consolidado del ciclo lectivo 2026. Durante este período, el Jardín Maternal "Rayito de Luz" brindó contención pedagógica gratuita a 68 niños y niñas de entre 2 y 4 años en situación de vulnerabilidad del Barrio A-4. La asignación de vacantes operó bajo estricto orden cronológico (política FIFO con ventana de confirmación de 120 horas), garantizando en cada jornada la designación directiva previa del adulto responsable de sala (Cadena de Custodia Ex-Ante).
+                            </p>
+                            <p>
+                                <strong>II. Seguridad Alimentaria y Prevención en Salud:</strong> En articulación permanente con el CAPS N° 23 y el gabinete psicopedagógico de la Escuela Especial N° 45, se completó el relevamiento de esquemas de vacunación, certificados de apto físico y estudios de electrocardiograma obligatorios. El Comedor Saludable elaboró 14.820 raciones anuales con insumos de la huerta orgánica (Convenio INTA), aplicando un filtrado bromatológico automatizado en tiempo real que aseguró la entrega de 890 menús sustitutos seguros para infantes con celiaquía (Sin TACC), intolerancia a la lactosa y APLV, resguardando en todo momento el secreto clínico exigido por la Ley Nacional N° 25.326.
+                            </p>
+                            <p>
+                                <strong>III. Voluntariado Social e Indemnidad Edilicia EBY:</strong> El cuerpo de auxiliares y colaboradoras de cocina cumplió 4.320 horas de servicio comunitario registradas por terminal digital y liquidadas semanalmente. Se deja constancia con carácter de Declaración Jurada que durante el período informado no se registraron siniestros edilicios ni incidentes personales, manteniéndose plenamente vigentes las pólizas de seguro edilicio, responsabilidad civil y accidentes personales exigidas por convenio.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Sello de Validación Humana (Human-in-the-loop RF-07) y Firma Directiva -->
+                    <div class="pt-4">
+                        <div class="p-3.5 rounded-xl bg-purple-50 border-2 border-ginura-purple flex items-center justify-between gap-4 mb-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-lg bg-ginura-purple text-white flex items-center justify-center text-xl shrink-0">
+                                    <i class="fa-solid fa-stamp"></i>
+                                </div>
+                                <div class="text-[10.5px] leading-snug">
+                                    <p class="font-extrabold text-ginura-purple uppercase">
+                                        SELLO OFICIAL: VALIDADO POR SUPERVISIÓN HUMANA - HUMAN-IN-THE-LOOP (RF-07 / RN-09)
+                                    </p>
+                                    <p class="text-slate-700 mt-0.5">
+                                        Documento redactado con asistencia de procesamiento local offline (Ollama / Llama 3) sobre métricas anonimizadas y revisado, editado y validado bajo Declaración Jurada por la Dirección (Ley N° 25.326).
+                                    </p>
+                                    <p class="font-mono text-[10px] text-slate-600 mt-0.5">
+                                        declaracion_revision_humana = TRUE • fecha_hora_aprobacion: 04/11/2026 11:42:18 hs
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-10 items-end text-xs mb-3">
+                            <div class="text-[10px] text-slate-500 space-y-0.5 font-mono">
+                                <p><strong>ID Registro BD:</strong> memoria_anual_ia #MEM-2026-01</p>
+                                <p><strong>Auditoría Inmutable:</strong> LogAuditoria #LOG-2026-99104</p>
+                                <p><strong>Servidor:</strong> Docker Local LAN (192.168.1.10)</p>
+                            </div>
+                            <div class="pt-8 border-t-2 border-ginura-green text-center">
+                                <p class="font-bold text-ginura-green">Lic. Andrea V. Motte</p>
+                                <p class="text-[11px] text-slate-600">Presidente / Directora General • Fundación "Esperanza de Luz"</p>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-200 pt-2 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                            <span>S.G.I.E.L. • Sistema de Gestión Integral "Esperanza de Luz"</span>
+                            <span>Documento Oficial Foliado • Página 1 de 1</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Notificación Toast Flotante Global -->
+    <div id="toast-notification" class="hidden fixed bottom-5 right-5 max-w-sm bg-ginura-green text-white px-4 py-3 rounded-xl shadow-2xl border-l-4 border-emerald-400 text-xs z-50 flex items-center gap-3">
+        <i class="fa-solid fa-circle-check text-emerald-300 text-lg"></i>
+        <div id="toast-text">Operación registrada en LogAuditoria.</div>
+    </div>
+
+    <!-- LÓGICA INTERACTIVA DE LAS 5 VISTAS -->
+    <script>
+        // 1. Navegación entre las 5 pestañas UI-01 a UI-05
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('tab-active'));
+            document.getElementById('tab-' + tabId).classList.add('tab-active');
+        }
+
+        // 2. Reloj digital en tiempo real para UI-01
+        function updateClock() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
+            const clockEl = document.getElementById('live-clock');
+            if (clockEl) clockEl.textContent = `${hh}:${mm}:${ss}`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // 3. Teclado numérico y Modal de 3 segundos en UI-01
+        let activeInput = 'dni';
+        let modalTimer = null;
+
+        function setActiveInput(field) {
+            activeInput = field;
+            const boxDni = document.getElementById('box-dni');
+            const boxPin = document.getElementById('box-pin');
+            if (field === 'dni') {
+                boxDni.className = 'p-3 rounded-xl border-2 border-ginura-purple bg-purple-50/40 cursor-pointer transition';
+                boxPin.className = 'p-3 rounded-xl border-2 border-slate-200 bg-slate-50 cursor-pointer transition';
+            } else {
+                boxPin.className = 'p-3 rounded-xl border-2 border-ginura-purple bg-purple-50/40 cursor-pointer transition';
+                boxDni.className = 'p-3 rounded-xl border-2 border-slate-200 bg-slate-50 cursor-pointer transition';
+            }
+        }
+
+        function pressKey(num) {
+            const el = document.getElementById('input-' + activeInput);
+            if (activeInput === 'dni' && el.value.length < 8) {
+                el.value += num;
+                if (el.value.length === 8) setActiveInput('pin');
+            } else if (activeInput === 'pin' && el.value.length < 4) {
+                el.value += num;
+            }
+        }
+
+        function backspaceKey() {
+            const el = document.getElementById('input-' + activeInput);
+            el.value = el.value.slice(0, -1);
+        }
+
+        function clearKeys() {
+            document.getElementById('input-dni').value = '';
+            document.getElementById('input-pin').value = '';
+            setActiveInput('dni');
+        }
+
+        function triggerFichaje(tipo) {
+            const dni = document.getElementById('input-dni').value.trim();
+            const pin = document.getElementById('input-pin').value.trim();
+
+            if (dni.length < 7 || pin.length < 4) {
+                showToast('Por favor ingrese un DNI válido y su PIN de 4 dígitos.');
+                return;
+            }
+
+            const modal = document.getElementById('modal-fichaje');
+            const badge = document.getElementById('modal-fichaje-badge');
+            const nameEl = document.getElementById('modal-fichaje-name');
+            const statusEl = document.getElementById('modal-fichaje-status');
+            const timeEl = document.getElementById('modal-fichaje-time');
+            const countdownEl = document.getElementById('fichaje-countdown');
+            const progressEl = document.getElementById('fichaje-progress');
+
+            const Colaboradores = {
+                '38452910': 'Romero, Valeria Soledad (Auxiliar de Sala)',
+                '29110334': 'Benítez, Marta Elena (Personal Cocina)'
+            };
+            nameEl.textContent = Colaboradores[dni] || `Voluntario/a DNI ${dni}`;
+
+            const now = new Date();
+            timeEl.textContent = `04/11/2026 - ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')} hs`;
+
+            if (tipo === 'ENTRADA') {
+                badge.textContent = 'Marca de Entrada Registrada (CU-13)';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 uppercase';
+                statusEl.textContent = 'Jornada Abierta (En Curso)';
+            } else {
+                badge.textContent = 'Marca de Salida y Cierre (CU-14)';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-ginura-purple uppercase';
+                statusEl.textContent = 'Jornada Completada (4.5 hs computadas)';
+            }
+
+            modal.classList.remove('hidden');
+            let secondsLeft = 3;
+            countdownEl.textContent = secondsLeft;
+            progressEl.style.width = '100%';
+
+            if (modalTimer) clearInterval(modalTimer);
+            modalTimer = setInterval(() => {
+                secondsLeft--;
+                countdownEl.textContent = secondsLeft;
+                progressEl.style.width = (secondsLeft / 3 * 100) + '%';
+                if (secondsLeft <= 0) {
+                    clearInterval(modalTimer);
+                    modal.classList.add('hidden');
+                    clearKeys();
+                }
+            }, 1000);
+        }
+
+        // 4. Asignación de Suplente en Sala de 3 Años (UI-02)
+        function asignarSuplenteSala3() {
+            const select = document.getElementById('select-suplente');
+            if (!select.value) {
+                showToast('Seleccione una auxiliar suplente disponible de la lista.');
+                return;
+            }
+            document.getElementById('card-sala3').className = 'bg-white rounded-xl border-2 border-emerald-600 shadow-md overflow-hidden flex flex-col justify-between';
+            document.getElementById('header-sala3').className = 'bg-ginura-green text-white px-4 py-3 flex items-center justify-between';
+            const badge = document.getElementById('badge-sala3');
+            badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-700 text-emerald-100 border border-emerald-400';
+            badge.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Suplencia Asignada';
+
+            document.getElementById('responsable-sala3').className = 'font-bold text-emerald-700';
+            document.getElementById('responsable-sala3').textContent = select.value;
+            document.getElementById('mobile-custodia-name').textContent = select.value.split('(')[0].trim();
+
+            const btn = document.getElementById('btn-asignar-suplente');
+            btn.className = 'w-full py-2.5 px-3 rounded-lg bg-emerald-700 text-white font-bold text-xs shadow flex items-center justify-center gap-1.5';
+            btn.innerHTML = '<i class="fa-solid fa-shield-check"></i> Custodia Ex-Ante Instituida en LogAuditoria';
+
+            showToast('Suplente asignada a Sala de 3 Años. Cadena de Custodia actualizada (CU-12).');
+        }
+
+        function switchShift(turno) {
+            const btnM = document.getElementById('btn-shift-manana');
+            const btnT = document.getElementById('btn-shift-tarde');
+            if (turno === 'MANANA') {
+                btnM.className = 'px-3.5 py-2 bg-ginura-purple text-white';
+                btnT.className = 'px-3.5 py-2 bg-white text-slate-700 hover:bg-slate-100';
+            } else {
+                btnT.className = 'px-3.5 py-2 bg-ginura-purple text-white';
+                btnM.className = 'px-3.5 py-2 bg-white text-slate-700 hover:bg-slate-100';
+            }
+            showToast('Visualizando programación de salas para Turno ' + (turno === 'MANANA' ? 'Mañana' : 'Tarde'));
+        }
+
+        // 5. Toma de Asistencia Móvil (UI-03) y sincronización con Comedor (UI-04)
+        const attendanceState = [true, true, true, true, false];
+        const isAllergic = [true, true, false, false, false];
+
+        function setAttendance(index, present) {
+            attendanceState[index] = present;
+            const btnP = document.getElementById(`att-btn-${index}-p`);
+            const btnA = document.getElementById(`att-btn-${index}-a`);
+
+            if (present) {
+                btnP.className = 'py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm';
+                btnA.className = 'py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+            } else {
+                btnP.className = 'py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+                btnA.className = 'py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm';
+            }
+
+            const totalPres = attendanceState.filter(Boolean).length;
+            const totalAler = attendanceState.filter((v, i) => v && isAllergic[i]).length;
+
+            document.getElementById('mob-count-presentes').textContent = totalPres;
+            document.getElementById('mob-count-alergicos').textContent = totalAler;
+        }
+
+        function guardarAsistenciaYSincronizar() {
+            showToast('Asistencia guardada (CU-30). Ejecutando <<include>> CU-36: Emitir alerta de alergias para comedor...');
+            setTimeout(() => {
+                switchTab('ui04');
+            }, 900);
+        }
+
+        function confirmarLecturaComedor() {
+            const btn = document.getElementById('btn-confirmar-comedor');
+            btn.className = 'px-4 py-2 rounded-lg bg-emerald-700 text-white font-bold shrink-0';
+            btn.innerHTML = '<i class="fa-solid fa-check-double mr-1"></i> Orden de Cocina Auditada y Confirmada';
+            showToast('OrdenComedor confirmada y sellada en LogAuditoria (CU-36).');
+        }
+
+        // 6. Simulación de Timeout 15s y Protocolo Human-in-the-loop (UI-05)
+        function simularInferenciaIA() {
+            const bar = document.getElementById('ia-progress-bar');
+            const label = document.getElementById('ia-timer-label');
+            const msg = document.getElementById('ia-status-msg');
+
+            bar.style.width = '5%';
+            label.textContent = '0.5s / 15.0s máx';
+            msg.innerHTML = 'Consultando contenedor local <strong>Ollama (Llama 3)</strong> con métricas anonimizadas...';
+
+            let elapsed = 0.5;
+            const interval = setInterval(() => {
+                elapsed += 0.8;
+                const pct = Math.min((elapsed / 15) * 100, 100);
+                bar.style.width = pct + '%';
+                label.textContent = `${elapsed.toFixed(1)}s / 15.0s máx`;
+
+                if (elapsed >= 3.7) {
+                    clearInterval(interval);
+                    msg.innerHTML = ' Inferencia completada en <strong>3.7s</strong> (&le; 15s). Documento instanciado en estado <strong>borrador_editable</strong>.';
+                    showToast('Borrador de Memoria Anual generado por Ollama Local (CU-42).');
+                }
+            }, 220);
+        }
+
+        function toggleHumanLoop() {
+            const chk = document.getElementById('chk-human-loop');
+            const btn = document.getElementById('btn-download-pdf');
+            const msg = document.getElementById('msg-human-loop');
+
+            if (chk.checked) {
+                btn.disabled = false;
+                btn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl bg-ginura-purple hover:bg-ginura-purpleLight text-white font-bold text-xs shadow-lg cursor-pointer transition flex items-center justify-center gap-2';
+                msg.className = 'text-xs text-emerald-700 font-bold';
+                msg.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i>Supervisión humana verificada (RN-09). Exportación oficial habilitada.';
+            } else {
+                btn.disabled = true;
+                btn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-300 text-slate-500 font-bold text-xs cursor-not-allowed transition flex items-center justify-center gap-2';
+                msg.className = 'text-xs text-rose-700 font-semibold';
+                msg.innerHTML = '<i class="fa-solid fa-lock mr-1"></i>Descarga bloqueada: Debe marcar la casilla de Declaración Jurada para habilitar la exportación oficial.';
+            }
+        }
+
+        function aprobarYDescargarPDF() {
+            const badge = document.getElementById('badge-estado-memoria');
+            badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-400 text-slate-900';
+            badge.textContent = 'APROBADO OFICIAL Y FOLIADO';
+            showToast('Memoria Anual aprobada (Estado: aprobado_oficial). Abriendo Maqueta PDF-02 Foliada...');
+            setTimeout(() => {
+                switchTab('pdfs');
+                switchPdfDoc('pdf02');
+            }, 900);
+        }
+
+        // 7. Conmutador entre las 2 Maquetas A4 (PDF-01 y PDF-02) en la pestaña 4.5.2
+        function switchPdfDoc(docId) {
+            const sheet1 = document.getElementById('sheet-pdf01');
+            const sheet2 = document.getElementById('sheet-pdf02');
+            const btn1 = document.getElementById('btn-doc-pdf01');
+            const btn2 = document.getElementById('btn-doc-pdf02');
+
+            if (docId === 'pdf01') {
+                sheet1.classList.remove('hidden');
+                sheet2.classList.add('hidden');
+                btn1.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-ginura-green text-white shadow transition flex items-center gap-1.5';
+                btn2.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5';
+            } else {
+                sheet1.classList.add('hidden');
+                sheet2.classList.remove('hidden');
+                btn2.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-ginura-purple text-white shadow transition flex items-center gap-1.5';
+                btn1.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5';
+            }
+        }
+
+        function toggleVistaSimultaneaPDF() {
+            const sheet1 = document.getElementById('sheet-pdf01');
+            const sheet2 = document.getElementById('sheet-pdf02');
+            sheet1.classList.remove('hidden');
+            sheet2.classList.remove('hidden');
+            showToast('Mostrando ambas hojas A4 (PDF-01 y PDF-02) en cascada para captura completa.');
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('toast-notification');
+            document.getElementById('toast-text').textContent = text;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3500);
+        }
+    </script>
+</body>
+</html>

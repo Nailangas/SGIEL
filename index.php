@@ -4,7 +4,7 @@ declare(strict_types=1);
 ini_set('display_errors', '0');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: default-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+header("Content-Security-Policy: default-src 'self'; font-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 header('Cache-Control: no-store');
 header('Content-Type: text/html; charset=UTF-8');
 
@@ -15,10 +15,20 @@ define('BASE_PATH', $base);
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 if ($base !== '' && str_starts_with($path, $base . '/')) $path = substr($path, strlen($base));
 if ($path === '/index.php') $path = '/';
-// Only this stylesheet is public; never let the built-in server serve arbitrary disk files.
+// Only these public assets are allowed through direct front-controller bypass.
 if ($path === '/public/style.css' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
     header('Content-Type: text/css; charset=UTF-8');
     readfile(__DIR__ . '/public/style.css');
+    exit;
+}
+if ($path === '/public/theme.js' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    header('Content-Type: application/javascript; charset=UTF-8');
+    readfile(__DIR__ . '/public/theme.js');
+    exit;
+}
+if ($path === '/prototipo' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    header('Content-Type: text/html; charset=UTF-8');
+    readfile(__DIR__ . '/public/prototipo.html');
     exit;
 }
 $routes = require __DIR__ . '/config/routes.php';
@@ -46,13 +56,22 @@ try {
     $db = Database::getConexion();
     $users = new Usuario($db);
     $auth = new AuthController($users, new LogAuditoria($db));
-    $user = $roles ? (new AuthMiddleware($users))->requireUser($roles) : null;
+    $user = $roles ? (new AuthMiddleware($users))->requireUser($roles, in_array($action, ['changePassword', 'changePasswordSave', 'logout'], true)) : null;
     match ($action) {
         'login' => $auth->login(),
         'logout' => $auth->logout($user),
+        'changePassword' => $auth->changePassword($user),
+        'changePasswordSave' => $auth->changePassword($user, true),
+        'personnelWebReset' => (new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db), new DirectorPolicy($db)))->handle($user),
+        'personnelWebResetSave' => (new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db), new DirectorPolicy($db)))->handle($user, true),
         'dashboard' => (new DashboardController())->show($user),
         'availability' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user),
         'availabilitySave' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user,true),
+        'absenceNotice' => (new NoticeOfAbsenceController(new NoticeOfAbsence($db)))->handle($user),
+        'absenceNoticeSave' => (new NoticeOfAbsenceController(new NoticeOfAbsence($db)))->handle($user,true),
+        'absenceNoticeCancel' => (new NoticeOfAbsenceController(new NoticeOfAbsence($db)))->cancel($user),
+        'absenceNoticeReview' => (new NoticeOfAbsenceController(new NoticeOfAbsence($db)))->review($user),
+        'absenceNoticeReviewConfirm' => (new NoticeOfAbsenceController(new NoticeOfAbsence($db)))->confirmReview($user),
         'assignmentBoard' => (new AssignmentController(new RoomShiftAssignment($db)))->board($user),
         'assignmentSave' => (new AssignmentController(new RoomShiftAssignment($db)))->assign($user),
         'terminalShow' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db)))->manage($user),
@@ -68,11 +87,20 @@ try {
         'spaceSave' => (new SpaceController(new SpaceRegistry($db), new DirectorPolicy($db)))->handle($user, true),
         'tutorList' => (new TutorController(new TutorRegistry($db), new DirectorPolicy($db)))->handle($user),
         'tutorSave' => (new TutorController(new TutorRegistry($db), new DirectorPolicy($db)))->handle($user, true),
+        'tutorEdit' => (new TutorEditingController(new TutorEditing($db), new DirectorPolicy($db)))->handle($user),
+        'tutorUpdate' => (new TutorEditingController(new TutorEditing($db), new DirectorPolicy($db)))->handle($user, true),
+        'infantSearch' => (new InfantController(new InfantRegistry($db), $db))->search($user),
+        'observationList' => (new PedagogicalObservationController(new PedagogicalObservation($db, new DirectorPolicy($db))))->handle($user),
+        'observationCreate' => (new PedagogicalObservationController(new PedagogicalObservation($db, new DirectorPolicy($db))))->handle($user, true),
         'infantEdit' => (new InfantEditingController(new InfantEditing($db), new DirectorPolicy($db)))->handle($user),
         'infantUpdate' => (new InfantEditingController(new InfantEditing($db), new DirectorPolicy($db)))->handle($user, true),
-        'infantSearch' => (new InfantController(new InfantRegistry($db), $db))->search($user),
+        'infantCustody' => (new InfantCustodyController(new InfantCustody($db)))->show($user),
+        'infantCreateForm' => (new MatriculationController(new InfantMatriculation($db), $db))->createForm($user),
+        'infantCreateSubmit' => (new MatriculationController(new InfantMatriculation($db), $db))->createSubmit($user),
         'matriculateForm' => (new MatriculationController(new InfantMatriculation($db), $db))->form($user),
         'matriculateSubmit' => (new MatriculationController(new InfantMatriculation($db), $db))->matriculate($user),
+        'infantArchive' => (new InfantArchivalController(new InfantArchival($db), new DirectorPolicy($db)))->handle($user),
+        'infantArchiveSave' => (new InfantArchivalController(new InfantArchival($db), new DirectorPolicy($db)))->handle($user, true),
         'infantDossier' => (new MatriculationController(new InfantMatriculation($db), $db))->dossier($user),
         'medicalShow' => (new MedicalController(new MedicalRecord($db)))->show($user),
         'medicalSaveBasic' => (new MedicalController(new MedicalRecord($db)))->saveBasic($user),
@@ -86,6 +114,7 @@ try {
         'attendanceForm' => (new AttendanceController(new InfantAttendance($db), $db))->form($user),
         'attendanceSubmit' => (new AttendanceController(new InfantAttendance($db), $db))->submit($user),
         'kitchenOrder' => (new AttendanceController(new InfantAttendance($db), $db))->kitchen($user),
+        'kitchenEmit' => (new AttendanceController(new InfantAttendance($db), $db))->emit($user),
         'infantWaitlist' => (new InfantController(new InfantRegistry($db), $db))->waitlist($user),
         'infantEnqueue' => (new InfantController(new InfantRegistry($db), $db))->enqueue($user),
         'personnel' => (new PersonnelController(new PersonalVoluntario($db)))->index(),
@@ -98,6 +127,7 @@ try {
         'personnelEdit' => (new PersonnelEditingController(new PersonnelEditing($db)))->handle($user),
         'personnelUpdate' => (new PersonnelEditingController(new PersonnelEditing($db)))->handle($user, true),
         'personnelExport' => (new PersonnelController(new PersonalVoluntario($db)))->export(),
+        'personnelExportPdf' => (new PersonnelController(new PersonalVoluntario($db)))->exportPdf(),
         'personnelDetail' => (new PersonnelController(new PersonalVoluntario($db)))->detail(),
         'settings' => (new SettingsController(new ParametroSistema($db)))->show(),
         'saveSettings' => (new SettingsController(new ParametroSistema($db)))->save($user),
@@ -106,7 +136,7 @@ try {
     };
 } catch (Throwable $error) {
     // Never log query parameters, passwords, session tokens or raw database exceptions.
-    error_log('SGIEL: request failed (' . get_class($error) . ').');
+    error_log('SGIEL: request failed (' . get_class($error) . '): ' . $error->getMessage() . ' in ' . $error->getFile() . ':' . $error->getLine());
     http_response_code(503);
     echo 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.';
 }

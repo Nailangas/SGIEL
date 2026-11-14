@@ -259,7 +259,7 @@ try {
     $fixture->exec("CREATE TABLE IF NOT EXISTS tutor_responsable(id_tutor INTEGER PRIMARY KEY, dni TEXT UNIQUE, nombre TEXT, apellido TEXT, parentesco TEXT, telefono_whatsapp TEXT, domicilio_barrio TEXT)");
     $fixture->exec("CREATE TABLE IF NOT EXISTS infante(id_infante INTEGER PRIMARY KEY, id_tutor INTEGER, dni TEXT UNIQUE, nombre TEXT, apellido TEXT, fecha_nacimiento TEXT, escuela_contra_turno TEXT, estado_expediente TEXT DEFAULT 'Activo')");
     $fixture->exec("CREATE TABLE IF NOT EXISTS matricula(id_matricula INTEGER PRIMARY KEY, id_infante INTEGER, id_espacio INTEGER, ciclo_lectivo INTEGER, fecha_alta TEXT, estado_matricula TEXT DEFAULT 'Vigente')");
-    $fixture->exec("CREATE TABLE IF NOT EXISTS lista_espera(id_espera INTEGER PRIMARY KEY, id_infante INTEGER, id_espacio_solicitado INTEGER, fecha_hora_inscripcion TEXT DEFAULT CURRENT_TIMESTAMP, estado_espera TEXT DEFAULT 'En Cola FIFO', fecha_hora_notificacion TEXT, fecha_hora_vencimiento_120hs TEXT, token_confirmacion_tutor TEXT UNIQUE)");
+    $fixture->exec("CREATE TABLE IF NOT EXISTS lista_espera(id_espera INTEGER PRIMARY KEY, id_infante INTEGER, id_espacio_solicitado INTEGER, fecha_hora_inscripcion TEXT DEFAULT CURRENT_TIMESTAMP, estado_espera TEXT DEFAULT 'En Cola FIFO', fecha_hora_notificacion TEXT, fecha_hora_vencimiento TEXT, token_confirmacion_tutor TEXT UNIQUE)");
 
     $fixture->exec("INSERT INTO tutor_responsable VALUES(1, '11111111', 'Carlos', 'Gomez', 'Padre', '123456', 'Barrio A-4')");
     $fixture->exec("INSERT INTO infante VALUES(1, 1, '50000001', 'Lucas', 'Gomez', '2022-05-10', NULL, 'Activo')");
@@ -671,7 +671,7 @@ try {
     $settings['version']='2';
     check(request('POST','/configuracion',$settings)[0]===303 && auditCount()===$settingsAudit+1, 'unchanged settings do not increment or audit');
     $fixture->exec("CREATE TRIGGER reject_settings_audit BEFORE INSERT ON log_auditoria WHEN NEW.accion='Modificar Parametros' BEGIN SELECT RAISE(ABORT,'fixture'); END");
-    $badSettings=$settings; $badSettings['vacante_horas']='48';
+    $badSettings=$settings; $badSettings['disponibilidad_horas']='48';
     check(request('POST','/configuracion',$badSettings)[0]===503 && auditCount()===$settingsAudit+1, 'settings audit failure rejects save');
     [$settingsStatus,$settingsBody]=request('GET','/configuracion');
     check(str_contains($settingsBody,'name="vacante_horas" value="72"') && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');

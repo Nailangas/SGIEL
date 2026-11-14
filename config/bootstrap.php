@@ -17,9 +17,13 @@ require_once dirname(__DIR__) . '/controllers/PersonnelController.php';
 require_once dirname(__DIR__) . '/models/PersonnelRegistration.php';
 require_once dirname(__DIR__) . '/models/PersonnelEditing.php';
 require_once dirname(__DIR__) . '/models/PersonnelPinReset.php';
+if (is_file(dirname(__DIR__) . '/models/PersonnelWebAccountReset.php')) require_once dirname(__DIR__) . '/models/PersonnelWebAccountReset.php';
+if (is_file(dirname(__DIR__) . '/controllers/PersonnelWebAccountResetController.php')) require_once dirname(__DIR__) . '/controllers/PersonnelWebAccountResetController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelPinResetController.php';
 require_once dirname(__DIR__) . '/models/PersonnelDeactivation.php';
 require_once dirname(__DIR__) . '/models/AuxiliaryAvailability.php';
+require_once dirname(__DIR__) . '/models/NoticeOfAbsence.php';
+require_once dirname(__DIR__) . '/controllers/NoticeOfAbsenceController.php';
 require_once dirname(__DIR__) . '/controllers/AvailabilityController.php';
 require_once dirname(__DIR__) . '/models/RoomShiftAssignment.php';
 require_once dirname(__DIR__) . '/controllers/AssignmentController.php';
@@ -29,16 +33,25 @@ require_once dirname(__DIR__) . '/controllers/KioskController.php';
 require_once dirname(__DIR__) . '/controllers/JornadaController.php';
 require_once dirname(__DIR__) . '/models/WeeklyLiquidation.php';
 require_once dirname(__DIR__) . '/controllers/LiquidationController.php';
+require_once dirname(__DIR__) . '/models/InfantCustody.php';
+require_once dirname(__DIR__) . '/controllers/InfantCustodyController.php';
 require_once dirname(__DIR__) . '/models/DirectorPolicy.php';
 require_once dirname(__DIR__) . '/models/SpaceRegistry.php';
 require_once dirname(__DIR__) . '/controllers/SpaceController.php';
 require_once dirname(__DIR__) . '/models/TutorRegistry.php';
+require_once dirname(__DIR__) . '/models/TutorEditing.php';
+require_once dirname(__DIR__) . '/controllers/TutorEditingController.php';
 require_once dirname(__DIR__) . '/controllers/TutorController.php';
+require_once dirname(__DIR__) . '/models/PedagogicalObservation.php';
+require_once dirname(__DIR__) . '/controllers/PedagogicalObservationController.php';
 require_once dirname(__DIR__) . '/models/InfantEditing.php';
 require_once dirname(__DIR__) . '/controllers/InfantEditingController.php';
 require_once dirname(__DIR__) . '/models/InfantRegistry.php';
 require_once dirname(__DIR__) . '/controllers/InfantController.php';
+if (is_file(dirname(__DIR__) . '/models/VacancyReservations.php')) require_once dirname(__DIR__) . '/models/VacancyReservations.php';
 require_once dirname(__DIR__) . '/models/InfantMatriculation.php';
+if (is_file(dirname(__DIR__) . '/models/InfantArchival.php')) require_once dirname(__DIR__) . '/models/InfantArchival.php';
+if (is_file(dirname(__DIR__) . '/controllers/InfantArchivalController.php')) require_once dirname(__DIR__) . '/controllers/InfantArchivalController.php';
 require_once dirname(__DIR__) . '/controllers/MatriculationController.php';
 require_once dirname(__DIR__) . '/models/MedicalRecord.php';
 require_once dirname(__DIR__) . '/controllers/MedicalController.php';
@@ -87,8 +100,34 @@ function destroyWebSession(): void
     session_destroy();
 }
 
+function currentUser(): ?array
+{
+    static $cached = null;
+    if ($cached !== null) return $cached;
+    if (!isset($_SESSION['user_id'])) return null;
+    try {
+        $db = Database::getConexion();
+        $cached = (new Usuario($db))->byId((int)$_SESSION['user_id']);
+        return $cached;
+    } catch (Throwable) {
+        return null;
+    }
+}
+
 function renderView(string $view, array $data = []): void
 {
     extract($data, EXTR_SKIP);
     require dirname(__DIR__) . '/views/' . $view . '.php';
+}
+
+function renderPdf(string $view, array $data = [], string $filename = 'documento.pdf', string $orientation = 'portrait', bool $attachment = true): void
+{
+    ob_start();
+    renderView($view, $data);
+    $html = ob_get_clean();
+    if ($html === false || trim($html) === '') {
+        http_response_code(500);
+        exit('Error generando el documento PDF.');
+    }
+    PdfService::renderHtml($html, $filename, $orientation, $attachment);
 }
