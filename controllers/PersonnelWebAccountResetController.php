@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+
+final class PersonnelWebAccountResetController
+{
+    public function __construct(private PersonnelWebAccountReset $reset, private DirectorPolicy $directors) {}
+
+    public function handle(array $user, bool $save = false): void
+    {
+        header('Cache-Control: no-store');
+        if (!$this->directors->isDirector((int)$user['id_usuario'])) { http_response_code(403); echo 'Solo la Directora activa puede restablecer cuentas.'; return; }
+        if ($save && !validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        $id = ($save ? $_POST : $_GET)['id'] ?? null;
+        if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,9}$/D', $id)) { http_response_code(400); echo 'Identificador inválido.'; return; }
+        $row = $this->reset->find((int)$id);
+        if (!$row) { http_response_code(404); echo 'Personal no encontrado.'; return; }
+        if ((int)$row['activo'] !== 1 || !$row['id_usuario'] || (int)$row['usuario_activo'] !== 1) { http_response_code(409); echo 'Cuenta activa no disponible.'; return; }
+        $temporary = null;
+        if ($save) {
+            if (($_POST['confirmar'] ?? null) !== '1') { http_response_code(422); echo 'Confirmación requerida.'; return; }
+            $temporary = bin2hex(random_bytes(16));
+            try { $target = $this->reset->reset((int)$id, (int)$user['id_usuario'], password_hash($temporary, PASSWORD_DEFAULT)); }
+            catch (DomainException) { http_response_code(409); echo 'Cuenta activa no disponible.'; return; }
+            if ($target === (int)$user['id_usuario']) destroyWebSession();
+        }
+        renderView('personnel/reset_web', ['row' => $row, 'temporary' => $temporary]);
+    }
+}

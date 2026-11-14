@@ -5,8 +5,15 @@ final class LogAuditoria
 {
     public function __construct(private PDO $db) {}
 
-    public function history(array $filters, int $page): array
+    public function history(array $filters, int $page, ?int $limit = null): array
     {
+        if ($limit === null) {
+            try {
+                $limit = (int)(new ParametroSistema($this->db))->current()['paginacion_filas'];
+            } catch (Throwable) {
+                $limit = 20;
+            }
+        }
         $where = []; $params = [];
         foreach (['usuario' => 'u.username', 'accion' => 'l.accion'] as $key => $column) {
             if ($filters[$key] !== '') { $where[] = "$column = :$key"; $params[$key] = $filters[$key]; }
@@ -21,10 +28,10 @@ final class LogAuditoria
         $count = $this->db->prepare('SELECT COUNT(*)' . $from);
         $count->execute($params);
         $total = (int) $count->fetchColumn();
-        $offset = ($page - 1) * 20;
-        $query = $this->db->prepare('SELECT l.*, u.username' . $from . ' ORDER BY l.fecha_hora DESC, l.id_log DESC LIMIT 20 OFFSET ' . $offset);
+        $offset = ($page - 1) * $limit;
+        $query = $this->db->prepare('SELECT l.*, u.username' . $from . ' ORDER BY l.fecha_hora DESC, l.id_log DESC LIMIT ' . $limit . ' OFFSET ' . $offset);
         $query->execute($params);
-        return ['total' => $total, 'rows' => $query->fetchAll(PDO::FETCH_ASSOC)];
+        return ['total' => $total, 'limit' => $limit, 'rows' => $query->fetchAll(PDO::FETCH_ASSOC)];
     }
 
     public function record(int $userId, string $action): void

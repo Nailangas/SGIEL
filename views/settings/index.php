@@ -1,10 +1,26 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Parámetros — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
-<body><main><h1>Parámetros del sistema</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-<p>Los campos vacíos están Sin configurar. No se aplican cambios retroactivos a registros existentes.</p>
+<?php
+$pageHeading = 'Parámetros del Sistema (Configuración Operativa)';
+require dirname(__DIR__) . '/layout/header.php';
+require dirname(__DIR__) . '/layout/nav.php';
+?>
+
+<div style="background: var(--surface-alt); padding: 1rem 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
+    <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">
+        <i class="fa-solid fa-circle-info text-primary mr-1"></i>
+        Los campos vacíos están <em>Sin configurar</em>. Los ajustes aplican a nuevos eventos y no tienen efecto retroactivo sobre registros inmutables.
+    </p>
+</div>
+
 <form method="post" action="<?= escape(BASE_PATH) ?>/configuracion">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>"><input type="hidden" name="version" value="<?= (int) $settings['version'] ?>">
-<?php foreach (['vacante_horas' => 'Confirmación de vacantes (horas)', 'comedor_corte_turno_hora' => 'Comedor: inicio del turno tarde', 'disponibilidad_horas' => 'Anticipación de disponibilidad (horas)', 'manana_inicio' => 'Mañana: inicio', 'manana_fin' => 'Mañana: fin', 'tarde_inicio' => 'Tarde: inicio', 'tarde_fin' => 'Tarde: fin', 'faltas_limite' => 'Inasistencias consecutivas para alerta', 'tarifa_hora' => 'Tarifa horaria general'] as $key => $label): ?>
-<label><?= escape($label) ?> <input type="<?= str_contains($key, 'inicio') || str_contains($key, 'fin') || $key === 'comedor_corte_turno_hora' ? 'time' : 'text' ?>" name="<?= $key ?>" value="<?= escape((string) ($settings[$key] ?? '')) ?>" <?= in_array($key, ['vacante_horas','disponibilidad_horas','comedor_corte_turno_hora'], true) ? 'required' : '' ?>></label>
-<?php endforeach; ?><button type="submit">Guardar parámetros</button></form>
-</main></body></html>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem 1.5rem;">
+<?php foreach (['paginacion_filas' => 'Filas por página (5–100)', 'ia_modelo' => 'Modelo local de IA (predeterminado: llama3)', 'ia_timeout_segundos' => 'Tiempo máximo IA en segundos (predeterminado: 45)', 'vacante_horas' => 'Confirmación de vacantes (horas)', 'kiosco_token_dias' => 'Duración habilitación de terminal (días)', 'alerta_seguro_dias' => 'Anticipación alerta seguro (días)', 'comedor_corte_turno_hora' => 'Comedor: inicio del turno tarde', 'disponibilidad_horas' => 'Anticipación de disponibilidad (horas)', 'manana_inicio' => 'Mañana: inicio', 'manana_fin' => 'Mañana: fin', 'tarde_inicio' => 'Tarde: inicio', 'tarde_fin' => 'Tarde: fin', 'faltas_limite' => 'Inasistencias consecutivas para alerta', 'tarifa_hora' => 'Tarifa horaria general'] as $key => $label): ?>
+<label><?= escape($label) ?> <input type="<?= in_array($key, ['vacante_horas','alerta_seguro_dias','kiosco_token_dias','ia_timeout_segundos','paginacion_filas'], true) ? 'number' : (str_contains($key, 'inicio') || str_contains($key, 'fin') || $key === 'comedor_corte_turno_hora' ? 'time' : 'text') ?>" name="<?= $key ?>" value="<?= escape((string) ($settings[$key] ?? '')) ?>" <?= in_array($key, ['vacante_horas','disponibilidad_horas','alerta_seguro_dias','comedor_corte_turno_hora','kiosco_token_dias','ia_modelo','ia_timeout_segundos','paginacion_filas'], true) ? 'required' : '' ?> <?= $key === 'paginacion_filas' ? 'min="5" max="100" step="1"' : ($key === 'ia_modelo' ? 'maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}"' : ($key === 'ia_timeout_segundos' ? 'min="1" max="300" step="1"' : ($key === 'vacante_horas' ? 'min="1" max="9999" step="1"' : (in_array($key, ['alerta_seguro_dias','kiosco_token_dias'], true) ? 'min="1" max="365" step="1"' : '')))) ?>></label>
+<?php endforeach; ?>
+</div>
+<button type="submit" class="btn btn-accent" style="margin-top: 1.5rem; padding: 0.75rem 1.75rem;">
+    <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar parámetros
+</button>
+</form>
+
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>

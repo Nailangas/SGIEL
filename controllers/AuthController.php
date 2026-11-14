@@ -26,8 +26,32 @@ final class AuthController
         }
         $this->audit->record((int)$user['id_usuario'], 'Inicio de Sesion');
         session_regenerate_id(true);
-        $_SESSION = ['user_id' => (int)$user['id_usuario'], 'csrf' => bin2hex(random_bytes(32))];
-        redirectTo('/');
+        $_SESSION = ['user_id' => (int)$user['id_usuario'], 'csrf' => bin2hex(random_bytes(32)),
+            'password_binding' => hash('sha256', $user['password_hash'])];
+        redirectTo((int)($user['debe_cambiar_password'] ?? 0) === 1 ? '/cambiar-contrasena' : '/');
+    }
+
+    public function changePassword(array $user, bool $save = false): void
+    {
+        if ((int)($user['debe_cambiar_password'] ?? 0) !== 1) { redirectTo('/'); }
+        $error = '';
+        if ($save) {
+            if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+            $current = $_POST['actual'] ?? null; $new = $_POST['nueva'] ?? null; $confirm = $_POST['confirmar'] ?? null;
+            if (!is_string($current) || strlen($current) > 4096 || !password_verify($current, $user['password_hash'])
+                || !is_string($new) || $new === '' || strlen($new) > 72 || $new !== $confirm || $new === $current) {
+                http_response_code(422); $error = 'Contraseña inválida o confirmación incorrecta.';
+            } else {
+                $hash = password_hash($new, PASSWORD_DEFAULT);
+                if (!$this->users->changePassword((int)$user['id_usuario'], $user['password_hash'], $hash)) {
+                    destroyWebSession(); redirectTo('/login');
+                }
+                session_regenerate_id(true);
+                $_SESSION = ['user_id' => (int)$user['id_usuario'], 'csrf' => bin2hex(random_bytes(32)), 'password_binding' => hash('sha256', $hash)];
+                redirectTo('/');
+            }
+        }
+        renderView('auth/change_password', ['error' => $error]);
     }
 
     public function logout(array $user): void

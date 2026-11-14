@@ -3,13 +3,19 @@ declare(strict_types=1);
 
 final class ParametroSistema
 {
-    public const FIELDS = ['vacante_horas', 'disponibilidad_horas', 'manana_inicio', 'manana_fin', 'tarde_inicio', 'tarde_fin', 'faltas_limite', 'tarifa_hora', 'comedor_corte_turno_hora'];
+    public const VACANTE_HORAS = 72;
+    public const FIELDS = ['vacante_horas', 'disponibilidad_horas', 'manana_inicio', 'manana_fin', 'tarde_inicio', 'tarde_fin', 'faltas_limite', 'tarifa_hora', 'alerta_seguro_dias', 'comedor_corte_turno_hora', 'kiosco_token_dias', 'ia_modelo', 'ia_timeout_segundos', 'paginacion_filas'];
     public function __construct(private PDO $db) {}
 
     public function current(): array
     {
         $row = $this->db->query('SELECT * FROM parametro_sistema WHERE id=1')->fetch(PDO::FETCH_ASSOC);
         if (!$row) throw new RuntimeException('System settings missing.');
+        $row['paginacion_filas'] ??= 20;
+        $row['ia_modelo'] ??= 'llama3';
+        $row['ia_timeout_segundos'] ??= 45;
+        $row['kiosco_token_dias'] ??= 30;
+        $row['alerta_seguro_dias'] ??= 7;
         $row['comedor_corte_turno_hora'] ??= '13:00';
         if ($row['tarifa_hora'] !== null) $row['tarifa_hora'] = number_format((float) $row['tarifa_hora'], 2, '.', '');
         return $row;
@@ -19,15 +25,32 @@ final class ParametroSistema
     {
         $values = [];
         foreach (self::FIELDS as $key) {
-            if ($key === 'comedor_corte_turno_hora' && !array_key_exists($key, $input)) continue;
+            if (in_array($key, ['alerta_seguro_dias', 'comedor_corte_turno_hora', 'kiosco_token_dias', 'ia_modelo', 'ia_timeout_segundos', 'paginacion_filas'], true) && !array_key_exists($key, $input)) continue;
             $value = $input[$key] ?? null;
-            if (!is_string($value) || strlen($value) > 20) throw new InvalidArgumentException();
+            if (!is_string($value) || strlen($value) > ($key === 'ia_modelo' ? 100 : 20)) throw new InvalidArgumentException();
             $values[$key] = trim($value) === '' ? null : trim($value);
+        }
+        if (array_key_exists('paginacion_filas', $values)) {
+            if (!preg_match('/^[1-9][0-9]{0,2}$/D', $values['paginacion_filas'] ?? '') || (int)$values['paginacion_filas'] < 5 || (int)$values['paginacion_filas'] > 100) throw new InvalidArgumentException();
+            $values['paginacion_filas'] = (int)$values['paginacion_filas'];
+        }
+        if (array_key_exists('ia_modelo', $values) && !preg_match('~^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$~D', $values['ia_modelo'] ?? '')) throw new InvalidArgumentException();
+        if (array_key_exists('ia_timeout_segundos', $values)) {
+            if (!preg_match('/^[1-9][0-9]{0,2}$/D', $values['ia_timeout_segundos'] ?? '') || (int)$values['ia_timeout_segundos'] > 300) throw new InvalidArgumentException();
+            $values['ia_timeout_segundos'] = (int)$values['ia_timeout_segundos'];
         }
         foreach (['vacante_horas', 'disponibilidad_horas', 'faltas_limite'] as $key) {
             if ($key === 'faltas_limite' && $values[$key] === null) continue;
             if (!preg_match('/^[1-9][0-9]{0,3}$/D', $values[$key] ?? '')) throw new InvalidArgumentException();
             $values[$key] = (int) $values[$key];
+        }
+        if (array_key_exists('kiosco_token_dias', $values)) {
+            if (!preg_match('/^[1-9][0-9]{0,2}$/D', $values['kiosco_token_dias'] ?? '') || (int)$values['kiosco_token_dias'] > 365) throw new InvalidArgumentException();
+            $values['kiosco_token_dias'] = (int)$values['kiosco_token_dias'];
+        }
+        if (array_key_exists('alerta_seguro_dias', $values)) {
+            if (!preg_match('/^[1-9][0-9]{0,2}$/D', $values['alerta_seguro_dias'] ?? '') || (int)$values['alerta_seguro_dias'] > 365) throw new InvalidArgumentException();
+            $values['alerta_seguro_dias'] = (int)$values['alerta_seguro_dias'];
         }
         if (array_key_exists('comedor_corte_turno_hora', $values) && !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $values['comedor_corte_turno_hora'] ?? '')) throw new InvalidArgumentException();
         if ($values['tarifa_hora'] !== null) {
@@ -43,15 +66,34 @@ final class ParametroSistema
         return $values;
     }
 
+    public function isDirector(int $userId): bool
+    {
+        return (new DirectorPolicy($this->db))->isDirector($userId);
+    }
+
     public function save(array $values, int $version, int $userId): bool
     {
+        if (!isset($values['vacante_horas']) || !is_int($values['vacante_horas']) || $values['vacante_horas'] < 1 || $values['vacante_horas'] > 9999) throw new InvalidArgumentException();
         $this->db->beginTransaction();
         try {
             $old = $this->current();
             if ((int) $old['version'] !== $version) { $this->db->rollBack(); return false; }
+            $this->db->query('SELECT paginacion_filas FROM parametro_sistema WHERE id=1');
+            $values['paginacion_filas'] ??= (int)$old['paginacion_filas'];
+            if (!is_int($values['paginacion_filas']) || $values['paginacion_filas'] < 5 || $values['paginacion_filas'] > 100) throw new InvalidArgumentException();
+            $this->db->query('SELECT ia_modelo, ia_timeout_segundos FROM parametro_sistema WHERE id=1');
+            $values['ia_modelo'] ??= $old['ia_modelo'];
+            $values['ia_timeout_segundos'] ??= (int)$old['ia_timeout_segundos'];
+            if (!is_string($values['ia_modelo']) || !preg_match('~^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$~D', $values['ia_modelo']) || !is_int($values['ia_timeout_segundos']) || $values['ia_timeout_segundos'] < 1 || $values['ia_timeout_segundos'] > 300) throw new InvalidArgumentException();
+            $this->db->query('SELECT kiosco_token_dias FROM parametro_sistema WHERE id=1');
+            $values['kiosco_token_dias'] ??= (int)$old['kiosco_token_dias'];
+            if (!is_int($values['kiosco_token_dias']) || $values['kiosco_token_dias'] < 1 || $values['kiosco_token_dias'] > 365) throw new InvalidArgumentException();
+            $this->db->query('SELECT alerta_seguro_dias FROM parametro_sistema WHERE id=1');
             $this->db->query('SELECT comedor_corte_turno_hora FROM parametro_sistema WHERE id=1');
             $values['comedor_corte_turno_hora'] ??= $old['comedor_corte_turno_hora'];
             if (!is_string($values['comedor_corte_turno_hora']) || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $values['comedor_corte_turno_hora'])) throw new InvalidArgumentException();
+            $values['alerta_seguro_dias'] ??= (int)$old['alerta_seguro_dias'];
+            if (!is_int($values['alerta_seguro_dias']) || $values['alerta_seguro_dias'] < 1 || $values['alerta_seguro_dias'] > 365) throw new InvalidArgumentException();
             $changed = false;
             foreach ($values as $key => $value) {
                 $before = $old[$key] === null ? null : (string) $old[$key];

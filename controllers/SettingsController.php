@@ -10,6 +10,7 @@ final class SettingsController
     }
     public function save(array $user): void
     {
+        if (!$this->settings->isDirector((int) $user['id_usuario'])) { http_response_code(403); echo 'Solo la Directora activa puede modificar parámetros.'; return; }
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         try {
             $rawVersion = $_POST['version'] ?? null;
