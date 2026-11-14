@@ -1,3 +1,10 @@
+<?php
+$hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
+if ($hasLayout) {
+    $pageHeading = 'Tablero de Raciones y Alertas de Comedor (CU-36)';
+    require dirname(__DIR__) . '/layout/header.php';
+    require dirname(__DIR__) . '/layout/nav.php';
+} else { ?>
 <!doctype html>
 <html lang="es">
 <head>
@@ -22,8 +29,24 @@
         <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
         <a href="<?= escape(BASE_PATH) ?>/asistencia">Toma de Asistencia</a>
     </nav>
+<?php } ?>
 
-    <form method="get" action="<?= escape(BASE_PATH) ?>/comedor" style="margin-bottom: 20px;">
+<div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+    <button type="button" onclick="window.print()" class="btn btn-secondary no-print" style="margin: 0; padding: 0.4rem 0.9rem; font-size: 0.85rem;"><i class="fa-solid fa-print mr-1"></i> Imprimir / Guardar en PDF A4</button>
+</div>
+
+    <?php if (!empty($error)): ?>
+        <div style="padding: 10px; margin-bottom: 15px; background: #fadbd8; color: #78281f; border-left: 5px solid #e74c3c; border-radius: 4px;">
+            <?= escape($error) ?>
+        </div>
+    <?php endif; ?>
+    <?php if (!empty($success)): ?>
+        <div style="padding: 10px; margin-bottom: 15px; background: #d4efdf; color: #145a32; border-left: 5px solid #27ae60; border-radius: 4px;">
+            <?= escape($success) ?>
+        </div>
+    <?php endif; ?>
+
+    <form method="get" action="<?= escape(BASE_PATH) ?>/comedor" style="margin-bottom: 10px;">
         <label>Fecha:
             <input type="date" name="fecha" value="<?= escape($date) ?>" required>
         </label>
@@ -34,6 +57,13 @@
             </select>
         </label>
         <button type="submit">Consultar Raciones</button>
+    </form>
+
+    <form method="post" action="<?= escape(BASE_PATH) ?>/comedor/emitir" style="margin-bottom: 20px;">
+        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+        <input type="hidden" name="fecha" value="<?= escape($date) ?>">
+        <input type="hidden" name="turno" value="<?= escape($shift) ?>">
+        <button type="submit">Emitir Orden de Comedor</button>
     </form>
 
     <p><em>En cumplimiento de la Ley N° 25.326 de Protección de Datos Personales, el personal de cocina visualiza únicamente las restricciones alimentarias y la dieta sustituta, sin acceso al historial clínico del menor.</em></p>
@@ -70,6 +100,11 @@
             </div>
         <?php endforeach; ?>
     <?php endif; ?>
+
+<?php if ($hasLayout): ?>
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>
+<?php else: ?>
 </main>
 </body>
 </html>
+<?php endif; ?>

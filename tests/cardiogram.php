@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$files = ['models/MedicalRecord.php', 'models/DirectorPolicy.php', 'controllers/MedicalController.php', 'views/medical/index.php', 'tests/medical-clearance-fixture.php', 'database/schema.sql', 'database/migrations/013_cardiograma_profesional.sql'];
+$files = ['models/MedicalRecord.php', 'models/DirectorPolicy.php', 'controllers/MedicalController.php', 'views/medical/index.php', 'tests/medical-clearance-fixture.php', 'database/schema.sql', 'database/migrations/013_cardiograma_profesional.sql', 'tests/fixtures/medical-schema.sql'];
 $bytes = 0;
 foreach ($files as $f) {
     if (!is_file("$root/$f")) throw new RuntimeException("Missing: $f");
@@ -64,18 +64,19 @@ register_shutdown_function(function () use (&$server, $tmp) {
 });
 
 try {
-    foreach (['models', 'controllers', 'views/medical', 'config'] as $d) mkdir("$tmp/$d", 0700, true);
+    foreach (['models', 'controllers', 'views/medical', 'config', 'tests/fixtures'] as $d) mkdir("$tmp/$d", 0700, true);
     foreach (['models/MedicalRecord.php', 'models/DirectorPolicy.php', 'controllers/MedicalController.php', 'views/medical/index.php'] as $f) copy("$root/$f", "$tmp/$f");
     copy("$root/tests/medical-clearance-fixture.php", "$tmp/router.php");
+    copy("$root/tests/fixtures/medical-schema.sql", "$tmp/tests/fixtures/medical-schema.sql");
     $bootstrap = file_get_contents("$root/config/bootstrap.php");
     file_put_contents("$tmp/config/helpers.php", "<?php\n" . substr($bootstrap, (int)strpos($bootstrap, 'function escape(')));
 
     $db = new PDO("sqlite:$tmp/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $db->exec(file_get_contents("$tmp/tests/fixtures/medical-schema.sql"));
     $db->exec('
         CREATE TABLE infante (id_infante INTEGER PRIMARY KEY AUTOINCREMENT, dni TEXT, nombre TEXT, apellido TEXT);
         CREATE TABLE ficha_medica (id_ficha INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, grupo_sanguineo TEXT DEFAULT "O", factor_rh TEXT DEFAULT "+", peso_kg REAL DEFAULT 0, talla_cm REAL DEFAULT 0, derivacion_caps23 INTEGER DEFAULT 0, seguimiento_escuela45 TEXT, ultima_actualizacion DATE);
         CREATE TABLE vacuna_infante (id_vacuna INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER, nombre_vacuna TEXT, dosis TEXT, estado_vacunacion TEXT DEFAULT "Aplicada", fecha_aplicacion DATE);
-        CREATE TABLE alergia_infante (id_alergia INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER, alergeno_prohibido TEXT, dieta_sustituta TEXT, nivel_gravedad TEXT DEFAULT "Moderada", activa INTEGER DEFAULT 1);
         CREATE TABLE apto_fisico (id_apto INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER, profesional_firmante TEXT, matricula_profesional TEXT, fecha_emision DATE, fecha_vencimiento DATE, observaciones TEXT);
         CREATE TABLE estudio_cardiograma (
             id_cardiograma INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER NOT NULL, fecha_estudio DATE NOT NULL,

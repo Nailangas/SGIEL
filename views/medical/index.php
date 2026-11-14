@@ -1,3 +1,10 @@
+<?php
+$hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
+if ($hasLayout) {
+    $pageHeading = 'Ficha Médica Infantil (CU-31 a CU-35)';
+    require dirname(__DIR__) . '/layout/header.php';
+    require dirname(__DIR__) . '/layout/nav.php';
+} else { ?>
 <!doctype html>
 <html lang="es">
 <head>
@@ -5,12 +12,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Ficha Médica 3FN — SGIEL</title>
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-    <style>
-        .med-section { background: #fff; padding: 20px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 25px; }
-        .med-badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 0.9em; }
-        .badge-red { background: #fadbd8; color: #78281f; }
-        .badge-green { background: #d4edda; color: #155724; }
-    </style>
 </head>
 <body>
 <main>
@@ -20,6 +21,19 @@
         <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$r['infante']['id_infante'] ?>">Ver Legajo</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes">Padrón de Infantes</a>
     </nav>
+<?php } ?>
+
+<div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+    <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$r['infante']['id_infante'] ?>" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-folder-open mr-1"></i> Ver Legajo Completo</a>
+    <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-children mr-1"></i> Padrón de Infantes</a>
+</div>
+
+<style>
+    .med-section { background: var(--surface); padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 25px; box-shadow: var(--shadow-sm); }
+    .med-badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 0.9em; }
+    .badge-red { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); }
+    .badge-green { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success); }
+</style>
 
     <h2>Infante: <?= escape($r['infante']['apellido'] . ', ' . $r['infante']['nombre']) ?> (DNI <?= escape($r['infante']['dni']) ?>)</h2>
 
@@ -74,10 +88,12 @@
                     <?php foreach ($r['vacunas'] as $v): ?>
                         <li>
                             <strong><?= escape($v['nombre_vacuna']) ?></strong> (<?= escape($v['dosis']) ?>):
-                            <span class="med-badge <?= $v['estado_vacunacion'] === 'Aplicada' ? 'badge-green' : 'badge-red' ?>">
-                                <?= escape($v['estado_vacunacion']) ?>
+                            <span class="med-badge <?= ($v['estado_vacunacion'] ?? $v['estado_dosis'] ?? '') === 'Aplicada' ? 'badge-green' : 'badge-red' ?>">
+                                <?= escape($v['estado_vacunacion'] ?? $v['estado_dosis'] ?? '') ?>
                             </span>
-                            <?= $v['fecha_aplicacion'] ? ' - Fecha: ' . escape($v['fecha_aplicacion']) : '' ?>
+                            <?= !empty($v['fecha_aplicacion']) ? ' - Fecha: ' . escape($v['fecha_aplicacion']) : '' ?>
+                            <?= !empty($v['lote']) ? ' - Lote: ' . escape($v['lote']) : '' ?>
+                            <?= !empty($v['centro_salud_efector']) ? ' - Centro: ' . escape($v['centro_salud_efector']) : (!empty($v['centro_salud']) ? ' - Centro: ' . escape($v['centro_salud']) : '') ?>
                         </li>
                     <?php endforeach; ?>
                 </ul>
@@ -85,20 +101,37 @@
                 <p><em>Sin vacunas registradas en el carnet digital.</em></p>
             <?php endif; ?>
 
-            <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente">
-                <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
-                <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
-                <input type="hidden" name="component_type" value="vacuna">
-                <input type="text" name="nombre_vacuna" placeholder="Ej: Triple Viral" required>
-                <input type="text" name="dosis" placeholder="Ej: 1ra Dosis" required>
-                <select name="estado_vacunacion">
-                    <option value="Aplicada">Aplicada</option>
-                    <option value="Pendiente">Pendiente</option>
-                </select>
-                <input type="date" name="fecha_aplicacion" value="<?= date('Y-m-d') ?>">
-                <button type="submit">+ Agregar Vacuna</button>
-            </form>
+            <?php if (!empty($canAddApto) || !empty($canAddVaccine)): ?>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
+                    <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
+                    <input type="hidden" name="component_type" value="vacuna">
+                    <input type="text" name="nombre_vacuna" list="vaccine-names" maxlength="100" placeholder="Ej: Triple Viral" required>
+                    <datalist id="vaccine-names">
+                        <?php // Local, editable suggestions; never a clinical schedule or an input allowlist.
+                        foreach (['Neumococo conjugada', 'Poliomielitis (IPV o Salk)', 'Quíntuple (o pentavalente)', 'Rotavirus', 'Meningococo', 'Antigripal', 'Hepatitis A', 'Triple viral'] as $name): ?>
+                            <option value="<?= escape($name) ?>"></option>
+                        <?php endforeach; ?>
+                    </datalist>
+                    <input type="text" name="dosis" list="vaccine-doses" maxlength="50" placeholder="Ej: 1ra Dosis" required>
+                    <datalist id="vaccine-doses">
+                        <?php foreach (['1ra', '2da', '3ra', 'Refuerzo', 'Única'] as $dose): ?>
+                            <option value="<?= escape($dose) ?>"></option>
+                        <?php endforeach; ?>
+                    </datalist>
+                    <p>Las sugerencias no reemplazan la indicación del equipo de salud. Podés ingresar otra denominación según el carnet.
+                        Referencia: <a href="https://www.argentina.gob.ar/salud/vacunas/vacunacion-lactantes">Ministerio de Salud — vacunas hasta un año</a>.</p>
+                    <select name="estado_vacunacion">
+                        <option value="Aplicada">Aplicada</option>
+                        <option value="Pendiente">Pendiente</option>
+                    </select>
+                    <input type="date" name="fecha_aplicacion">
+                    <input type="text" name="lote" maxlength="40" placeholder="Lote (opcional)">
+                    <input type="text" name="centro_salud_efector" maxlength="100" placeholder="Centro de salud efector (opcional)">
+                    <button type="submit">+ Agregar Vacuna</button>
+                </form>
+            <?php endif; ?>
         </div>
 
         <!-- CU-33: Alergias Alimentarias -->
@@ -223,11 +256,16 @@
                     <label>Indicaciones Médicas de Cuidado:
                         <input type="text" name="indicaciones_cuidado" maxlength="255" placeholder="Indicaciones médicas de cuidado">
                     </label>
-                    <button type="submit">+ Registrar Estudio Cardiológico</button>
+                    <button type="submit" class="btn btn-accent">+ Registrar Estudio Cardiológico</button>
                 </form>
             <?php endif; ?>
         </div>
     <?php endif; ?>
+
+<?php if ($hasLayout): ?>
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>
+<?php else: ?>
 </main>
 </body>
 </html>
+<?php endif; ?>

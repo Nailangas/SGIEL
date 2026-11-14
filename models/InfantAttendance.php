@@ -37,6 +37,110 @@ final class InfantAttendance
         return $q->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
+    public function ensureDirectoraCustody(int $userId, int $spaceId, string $shift): ?array
+    {
+        $today = date('Y-m-d');
+        $q = $this->db->prepare(
+            'SELECT s.id_asignacion, s.id_espacio, s.id_auxiliar, s.fecha_asignacion, s.turno, s.estado_cobertura,
+                    e.nombre_espacio
+             FROM asignacion_sala_turno s
+             JOIN espacio_formativo e ON e.id_espacio = s.id_espacio
+             WHERE s.id_espacio = ? AND s.fecha_asignacion = ? AND s.turno = ? AND s.estado_cobertura = "Activa"
+             ORDER BY s.id_asignacion DESC LIMIT 1'
+        );
+        $q->execute([$spaceId, $today, $shift]);
+        $found = $q->fetch(PDO::FETCH_ASSOC);
+        if ($found) return $found;
+
+        $qSp = $this->db->prepare('SELECT id_espacio, nombre_espacio, turno FROM espacio_formativo WHERE id_espacio = ?');
+        $qSp->execute([$spaceId]);
+        $sp = $qSp->fetch(PDO::FETCH_ASSOC);
+        if (!$sp) return null;
+
+        $qAux = $this->db->query('SELECT id_auxiliar FROM auxiliar_sala LIMIT 1')->fetchColumn();
+        if (!$qAux) {
+            $qVol = $this->db->query('SELECT id_voluntario FROM personal_voluntario LIMIT 1')->fetchColumn();
+            if ($qVol) {
+                $this->db->prepare('INSERT INTO auxiliar_sala (id_voluntario) VALUES (?)')->execute([(int)$qVol]);
+                $qAux = (int)$this->db->lastInsertId();
+            }
+        }
+
+        if ($qAux) {
+            $ins = $this->db->prepare(
+                'INSERT INTO asignacion_sala_turno (id_auxiliar, id_espacio, fecha_asignacion, turno, estado_cobertura, asignado_por_directora)
+                 VALUES (?, ?, ?, ?, "Activa", ?)'
+            );
+            $ins->execute([(int)$qAux, $spaceId, $today, $shift, $userId]);
+            $newId = (int)$this->db->lastInsertId();
+            return [
+                'id_asignacion' => $newId,
+                'id_espacio' => (int)$sp['id_espacio'],
+                'id_auxiliar' => (int)$qAux,
+                'fecha_asignacion' => $today,
+                'turno' => $shift,
+                'estado_cobertura' => 'Activa',
+                'nombre_espacio' => $sp['nombre_espacio'],
+            ];
+        }
+        return null;
+    }
+
+    public function allSpacesOverview(string $date): array
+    {
+        $q = $this->db->query("SELECT id_espacio, nombre_espacio, tipo_espacio, turno, cupo_maximo, cupo_disponible FROM espacio_formativo WHERE activo = 1 ORDER BY id_espacio ASC");
+        $spaces = $q ? $q->fetchAll(PDO::FETCH_ASSOC) : [];
+        foreach ($spaces as &$s) {
+            $spaceId = (int)$s['id_espacio'];
+
+            // Custodia activa
+            $qCust = $this->db->prepare(
+                "SELECT s.id_asignacion, s.estado_cobertura, p.nombre, p.apellido, p.telefono_whatsapp
+                 FROM asignacion_sala_turno s
+                 JOIN auxiliar_sala a ON a.id_auxiliar = s.id_auxiliar
+                 JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario
+                 WHERE s.id_espacio = ? AND s.fecha_asignacion = ? AND s.estado_cobertura = 'Activa'
+                 ORDER BY s.id_asignacion DESC LIMIT 1"
+            );
+            $qCust->execute([$spaceId, $date]);
+            $s['asignacion'] = $qCust->fetch(PDO::FETCH_ASSOC) ?: null;
+
+            // Matriculados
+            $qMat = $this->db->prepare(
+                "SELECT COUNT(*) FROM matricula m JOIN infante i ON i.id_infante = m.id_infante WHERE m.id_espacio = ? AND m.estado_matricula = 'Vigente' AND i.estado_expediente = 'Activo'"
+            );
+            $qMat->execute([$spaceId]);
+            $s['total_matriculados'] = (int)$qMat->fetchColumn();
+
+            // Asistencias tomadas hoy
+            $qAtt = $this->db->prepare(
+                "SELECT a.estado_presentismo, COUNT(*) as cnt
+                 FROM matricula m
+                 JOIN asistencia_infante a ON a.id_matricula = m.id_matricula AND a.fecha = ?
+                 WHERE m.id_espacio = ? AND m.estado_matricula = 'Vigente'
+                 GROUP BY a.estado_presentismo"
+            );
+            $qAtt->execute([$date, $spaceId]);
+            $attCounts = $qAtt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+            $s['presentes'] = (int)($attCounts['Presente'] ?? 0);
+            $s['ausentes'] = (int)($attCounts['Ausente'] ?? 0);
+            $s['justificados'] = (int)($attCounts['Justificado'] ?? 0);
+
+            // Alergias en esta salita
+            $qAlg = $this->db->prepare(
+                "SELECT COUNT(DISTINCT f.id_infante)
+                 FROM matricula m
+                 JOIN ficha_medica f ON f.id_infante = m.id_infante
+                 JOIN alergia_infante al ON al.id_ficha = f.id_ficha
+                 WHERE m.id_espacio = ? AND m.estado_matricula = 'Vigente' AND (al.activa IS NULL OR al.activa = 1)"
+            );
+            $qAlg->execute([$spaceId]);
+            $s['alergicos'] = (int)$qAlg->fetchColumn();
+        }
+        unset($s);
+        return $spaces;
+    }
+
     public function rollCall(int $idEspacio): array
     {
         $today = date('Y-m-d');
@@ -56,7 +160,10 @@ final class InfantAttendance
 
         // Fetch allergy warnings for children in this room
         $qAlergias = $this->db->prepare(
-            "SELECT f.id_infante, al.alergeno_prohibido, al.dieta_sustituta, al.nivel_gravedad
+            "SELECT f.id_infante,
+                    al.alergeno AS alergeno_prohibido,
+                    al.menu_sustituto_indicado AS dieta_sustituta,
+                    al.severidad AS nivel_gravedad
              FROM matricula m
              JOIN ficha_medica f ON f.id_infante = m.id_infante
              JOIN alergia_infante al ON al.id_ficha = f.id_ficha AND al.activa = 1
@@ -131,8 +238,12 @@ final class InfantAttendance
                 $countGuardados++;
             }
 
-            // Trigger CU-36: Update OrdenComedor in real-time
-            $orden = $this->computeKitchenOrder($today, $custodia['turno']);
+            // Trigger CU-36: Update OrdenComedor in real-time atomically with emission audit
+            $orden = $this->emitKitchenOrder($today, $custodia['turno'], $userId);
+
+            $qOrd = $this->db->prepare('SELECT id_orden FROM orden_comedor WHERE fecha = ? AND turno = ?');
+            $qOrd->execute([$today, $custodia['turno']]);
+            $idOrden = (int)$qOrd->fetchColumn();
 
             // Audit
             $audit = $this->db->prepare(
@@ -143,7 +254,14 @@ final class InfantAttendance
                 'salita' => $custodia['nombre_espacio'],
                 'turno' => $custodia['turno'],
                 'asistencias_cargadas' => $countGuardados,
-                'orden_comedor' => $orden,
+                'orden_comedor' => [
+                    'id_orden' => $idOrden,
+                    'fecha' => $today,
+                    'turno' => $custodia['turno'],
+                    'total_presentes' => $orden['total_presentes'],
+                    'raciones_estandar' => $orden['raciones_estandar'],
+                    'raciones_especiales' => $orden['raciones_especiales'],
+                ],
             ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
             $audit->execute([
@@ -163,7 +281,76 @@ final class InfantAttendance
         }
     }
 
+    public function previewKitchenOrder(string $date, string $turno): array
+    {
+        return $this->computeReport($date, $turno);
+    }
+
+    public function emitKitchenOrder(string $date, string $turno, int $userId): array
+    {
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+            $lock = $mysql ? ' FOR UPDATE' : '';
+            $qAct = $this->db->prepare(
+                "SELECT id_voluntario FROM personal_voluntario
+                 WHERE id_usuario = ? AND activo = 1 AND funcion_operativa IN ('Directora', 'Auxiliar de Sala')" . $lock
+            );
+            $qAct->execute([$userId]);
+            if (!$qAct->fetchColumn()) {
+                throw new DomainException('Acceso denegado: se requiere personal voluntario activo con rol Directora o Auxiliar de Sala.');
+            }
+
+            $report = $this->computeReport($date, $turno);
+            $idOrden = $this->persistOrder($date, $turno, $report);
+
+            $audit = $this->db->prepare(
+                'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $detail = json_encode([
+                'id_orden' => $idOrden,
+                'fecha' => $date,
+                'turno' => $turno,
+                'total_presentes' => $report['total_presentes'],
+                'raciones_estandar' => $report['raciones_estandar'],
+                'raciones_especiales' => $report['raciones_especiales'],
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+            $audit->execute([
+                $userId,
+                'Emitir Orden Comedor',
+                'orden_comedor',
+                $idOrden,
+                $detail,
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            ]);
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+
+            return $report;
+        } catch (Throwable $e) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function computeKitchenOrder(string $date, string $turno): array
+    {
+        $report = $this->computeReport($date, $turno);
+        $this->persistOrder($date, $turno, $report);
+        return $report;
+    }
+
+    private function computeReport(string $date, string $turno): array
     {
         // Count total Presentes for today across all rooms that have recorded attendance in this turno
         $qPres = $this->db->prepare(
@@ -180,13 +367,17 @@ final class InfantAttendance
 
         $totalPresentes = count($presentes);
         $especiales = [];
+        $infantesEspeciales = [];
 
         if ($totalPresentes > 0) {
             $idsInfantes = array_column($presentes, 'id_infante');
             $inClause = implode(',', array_map('intval', $idsInfantes));
 
             $qAlergias = $this->db->query(
-                "SELECT f.id_infante, al.alergeno_prohibido, al.dieta_sustituta, al.nivel_gravedad
+                "SELECT f.id_infante,
+                        al.alergeno AS alergeno_prohibido,
+                        al.menu_sustituto_indicado AS dieta_sustituta,
+                        al.severidad AS nivel_gravedad
                  FROM ficha_medica f
                  JOIN alergia_infante al ON al.id_ficha = f.id_ficha AND al.activa = 1
                  WHERE f.id_infante IN ($inClause)"
@@ -199,6 +390,7 @@ final class InfantAttendance
             foreach ($presentes as $p) {
                 $id = (int)$p['id_infante'];
                 if (!empty($alergiasMap[$id])) {
+                    $infantesEspeciales[$id] = true;
                     foreach ($alergiasMap[$id] as $al) {
                         $especiales[] = [
                             'infante' => "{$p['apellido']}, {$p['nombre']}",
@@ -212,30 +404,9 @@ final class InfantAttendance
             }
         }
 
-        $totalEspeciales = count($especiales);
+        // Each child receives one ration; retain every allergy in the warning list.
+        $totalEspeciales = count($infantesEspeciales);
         $totalEstandar = max(0, $totalPresentes - $totalEspeciales);
-
-        // Upsert into orden_comedor
-        $qCheck = $this->db->prepare('SELECT id_orden FROM orden_comedor WHERE fecha = ? AND turno = ?');
-        $qCheck->execute([$date, $turno]);
-        $idOrden = $qCheck->fetchColumn();
-
-        $detalleJson = json_encode($especiales, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-
-        if ($idOrden) {
-            $upd = $this->db->prepare(
-                'UPDATE orden_comedor
-                 SET total_presentes = ?, raciones_estandar = ?, raciones_especiales_alergia = ?, detalle_alertas_nominales = ?, generado_en = CURRENT_TIMESTAMP
-                 WHERE id_orden = ?'
-            );
-            $upd->execute([$totalPresentes, $totalEstandar, $totalEspeciales, $detalleJson, $idOrden]);
-        } else {
-            $ins = $this->db->prepare(
-                'INSERT INTO orden_comedor (fecha, turno, total_presentes, raciones_estandar, raciones_especiales_alergia, detalle_alertas_nominales)
-                 VALUES (?, ?, ?, ?, ?, ?)'
-            );
-            $ins->execute([$date, $turno, $totalPresentes, $totalEstandar, $totalEspeciales, $detalleJson]);
-        }
 
         return [
             'fecha' => $date,
@@ -245,5 +416,44 @@ final class InfantAttendance
             'raciones_especiales' => $totalEspeciales,
             'alertas_dieta' => $especiales,
         ];
+    }
+
+    private function persistOrder(string $date, string $turno, array $report): int
+    {
+        $qCheck = $this->db->prepare('SELECT id_orden FROM orden_comedor WHERE fecha = ? AND turno = ?');
+        $qCheck->execute([$date, $turno]);
+        $idOrden = $qCheck->fetchColumn();
+
+        $detalleJson = json_encode($report['alertas_dieta'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+        if ($idOrden) {
+            $upd = $this->db->prepare(
+                'UPDATE orden_comedor
+                 SET total_presentes = ?, raciones_estandar = ?, raciones_especiales_alergia = ?, detalle_alertas_nominales = ?, generado_en = CURRENT_TIMESTAMP
+                 WHERE id_orden = ?'
+            );
+            $upd->execute([
+                $report['total_presentes'],
+                $report['raciones_estandar'],
+                $report['raciones_especiales'],
+                $detalleJson,
+                (int)$idOrden
+            ]);
+            return (int)$idOrden;
+        }
+
+        $ins = $this->db->prepare(
+            'INSERT INTO orden_comedor (fecha, turno, total_presentes, raciones_estandar, raciones_especiales_alergia, detalle_alertas_nominales)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $ins->execute([
+            $date,
+            $turno,
+            $report['total_presentes'],
+            $report['raciones_estandar'],
+            $report['raciones_especiales'],
+            $detalleJson
+        ]);
+        return (int)$this->db->lastInsertId();
     }
 }

@@ -22,6 +22,7 @@ final class MedicalController
         unset($_SESSION['med_error'], $_SESSION['med_success']);
 
         $canAddApto = $this->model->canRegisterApto((int)($user['id_usuario'] ?? 0));
+        $canAddVaccine = $this->model->canRegisterVaccine((int)($user['id_usuario'] ?? 0));
 
         renderView('medical/index', [
             'r' => $record,
@@ -29,6 +30,7 @@ final class MedicalController
             'error' => $error,
             'success' => $success,
             'canAddApto' => $canAddApto,
+            'canAddVaccine' => $canAddVaccine,
         ]);
     }
 
@@ -41,8 +43,12 @@ final class MedicalController
         try {
             $this->model->saveBasic($idInfante, $_POST, (int)$user['id_usuario']);
             $_SESSION['med_success'] = 'Datos clínicos básicos actualizados.';
-        } catch (Exception $e) {
-            $_SESSION['med_error'] = $e->getMessage();
+        } catch (InvalidArgumentException $e) {
+            http_response_code(400); echo $e->getMessage(); return;
+        } catch (DomainException $e) {
+            http_response_code(403); echo $e->getMessage(); return;
+        } catch (Throwable) {
+            http_response_code(500); echo 'No se pudo actualizar la ficha médica.'; return;
         }
         redirectTo('/infantes/medica?id=' . $idInfante);
     }
@@ -79,18 +85,59 @@ final class MedicalController
             return;
         }
 
-        try {
-            if ($type === 'vacuna') {
-                $this->model->addVaccine($idFicha, $_POST['nombre_vacuna'] ?? '', $_POST['dosis'] ?? '', $_POST['estado_vacunacion'] ?? 'Aplicada', $_POST['fecha_aplicacion'] ?? null, (int)$user['id_usuario']);
-                $_SESSION['med_success'] = 'Vacuna registrada en carnet digital.';
-            }
-        } catch (Exception $e) {
-            http_response_code(409);
-            echo escape($e->getMessage());
+        if ($type === 'vacuna') {
+            $this->handleAddVaccine($idInfante, $idFicha, $user);
             return;
         }
 
         redirectTo('/infantes/medica?id=' . $idInfante);
+    }
+
+    private function handleAddVaccine(int $idInfante, int $idFicha, array $user): void
+    {
+        foreach (['nombre_vacuna', 'dosis', 'estado_vacunacion', 'fecha_aplicacion', 'lote', 'centro_salud', 'centro_salud_efector'] as $f) {
+            if (isset($_POST[$f]) && !is_scalar($_POST[$f])) {
+                http_response_code(400);
+                echo 'Datos de vacuna inválidos.';
+                return;
+            }
+        }
+
+        $lote = isset($_POST['lote']) && trim((string)$_POST['lote']) !== '' ? trim((string)$_POST['lote']) : null;
+        $centro = isset($_POST['centro_salud_efector']) && trim((string)$_POST['centro_salud_efector']) !== ''
+            ? trim((string)$_POST['centro_salud_efector'])
+            : (isset($_POST['centro_salud']) && trim((string)$_POST['centro_salud']) !== '' ? trim((string)$_POST['centro_salud']) : null);
+        $fecha = isset($_POST['fecha_aplicacion']) && trim((string)$_POST['fecha_aplicacion']) !== ''
+            ? trim((string)$_POST['fecha_aplicacion'])
+            : null;
+
+        try {
+            $this->model->addVaccine(
+                $idFicha,
+                (string)($_POST['nombre_vacuna'] ?? ''),
+                (string)($_POST['dosis'] ?? ''),
+                (string)($_POST['estado_vacunacion'] ?? 'Aplicada'),
+                $fecha,
+                (int)($user['id_usuario'] ?? 0),
+                $idInfante,
+                $lote,
+                $centro
+            );
+            $_SESSION['med_success'] = 'Dosis de vacuna registrada en carnet digital.';
+            redirectTo('/infantes/medica?id=' . $idInfante);
+        } catch (DomainException $e) {
+            http_response_code(403);
+            echo escape($e->getMessage());
+        } catch (InvalidArgumentException $e) {
+            http_response_code(409);
+            echo escape($e->getMessage());
+        } catch (PDOException) {
+            http_response_code(500);
+            echo 'Error interno al registrar la dosis de vacuna.';
+        } catch (Throwable) {
+            http_response_code(500);
+            echo 'Error inesperado.';
+        }
     }
 
     private function handleAddApto(int $idInfante, int $idFicha, array $user): void

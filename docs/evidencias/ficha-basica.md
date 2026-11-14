@@ -1,0 +1,13 @@
+# CU31: validación de magnitudes clínicas (T41)
+
+`MedicalRecord::saveBasic()` rechaza campos no escalares y exige peso y talla numéricos, finitos y mayores que cero antes de abrir la transacción. Conserva la creación y edición válidas y la identidad de la ficha. No incorpora límites clínicos inventados ni cambia autorización, controlador o auditoría.
+
+Evidencia: `php tests/medical-basic.php` falló primero con exit255 al aceptar peso cero, después de dos controles válidos PASS. Esa ejecución también mostró una deprecación PHP8.5 del registro de función SQLite; el test ahora usa createFunction cuando está disponible y conserva compatibilidad con versiones anteriores. GREEN job15 exit0: 20 controles del método público, incluidos negativos, texto parcialmente numérico, arrays, infinito y NaN; cada rechazo comprueba ficha pública idéntica, cero eventos nuevos en el sumidero sintético de auditoría y ausencia de transacción abierta. Regresión: 6 raciones,36 alergias,28 aptos,41 cardiogramas,21 contrato; dos lints y diffcheck exit0. No prueba HTTP nueva.
+
+Ejecutar: `php tests/medical-basic.php`. Solo SQLite en memoria; no usa credenciales ni MySQL real.
+
+Actualización T42: autorización con DirectorPolicy dentro de la transacción, existencia del infante y errores controlados400/403/500 implementados; éxito conserva redirección. Padre observó RED exit255 al aceptar actor0; GREEN job16:28 básicos+6 raciones+36/28/41/21 regresiones y3lints/diff exit0. La deprecación SQLite se resolvió finalmente instanciando Pdo\Sqlite cuando existe. Verificador independiente mwf6die0-63-0013: preparación falló por heredoc incompleto, CERO pruebas/probes ejecutados, sin reintento. Por ello autorización y HTTP permanecen sin prueba independiente; T42 bloqueada. Límites DECIMAL(5,2) pendientes; MySQL y concurrencia no acreditados. No se declara CU31 completo. Assess nativo no pudo delimitar candidato por archivos nuevos sin declarar; su plan medium no exige verificador independiente y no otorga aprobación nativa. Sin commit/push/despliegue.
+
+Actualización posterior al perfil actualizado: verificador mwf7rmm8-66-xs9w ejecutó el script completo `tests/medical-basic-http.php` (10 controles) y seis suites focalizadas (28/6/36/28/41/21):170 controles, siete comandos exit0 y stderr vacío. T42 MET en alcance SQLite/HTTP: permisos, CSRF, magnitudes inválidas, inexistencia, identidad estable, creación y auditoría atómica con rollback. Los intentos fallidos anteriores permanecen como historia. Esto sustituye el estado bloqueado de T42 indicado arriba; no acredita todo el módulo ni MySQL/TLS/concurrencia.
+
+Risk T41: none — validación local. Risk T42: item 2 (autorización clínica), prueba independiente acotada aprobada; revisión nativa y entrega separadas.
