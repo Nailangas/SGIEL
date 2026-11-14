@@ -1,0 +1,187 @@
+diff --git a/database/migrations/008_alerta_seguro_dias.sql b/database/migrations/008_alerta_seguro_dias.sql
+new file mode 100644
+index 0000000..a36a414
+--- /dev/null
++++ b/database/migrations/008_alerta_seguro_dias.sql
+@@ -0,0 +1,2 @@
++-- Prepared only; verify backup and MySQL 8.4 compatibility before deployment.
++ALTER TABLE parametro_sistema ADD COLUMN alerta_seguro_dias INT NOT NULL DEFAULT 7 CHECK (alerta_seguro_dias BETWEEN 1 AND 365);
+diff --git a/docs/evidencias/alertas-seguros.md b/docs/evidencias/alertas-seguros.md
+new file mode 100644
+index 0000000..36459cd
+--- /dev/null
++++ b/docs/evidencias/alertas-seguros.md
+@@ -0,0 +1,21 @@
++# Anticipación de alerta por vencimiento de seguros
++
++La anticipación para emitir alertas de pólizas de seguro próximas a vencer se
++configura en Parámetros del sistema en días (rango 1–365, valor inicial 7 días).
++El proceso de automatización evalúa las pólizas vigentes con fecha de vencimiento
++dentro de la ventana configurada respecto a la fecha actual y genera alertas críticas
++nominales, deduplicando avisos no leídos para evitar repeticiones en el mismo día.
++
++En una instalación nueva se aplica la migración 001 y posteriormente la 008 en orden
++numérico. En una instalación existente con 001 aplicada, la migración 008 añade
++exclusivamente la columna `alerta_seguro_dias`. Verificar respaldo y compatibilidad
++con MySQL 8.4 antes de migrar. Ante esquemas heredados sin la columna, la lectura
++utiliza el valor por defecto de 7 días y la operación de guardado falla de forma
++segura (fail-closed) sin modificar el registro ni registrar auditoría espuria.
++
++La configuración conserva versión y auditoría (`log_auditoria`) mediante el modelo
++`ParametroSistema`. No modifica la vigencia de vacantes (120hs en esquema histórico y
++72hs por defecto configurable) ni altera el corte de turno de comedor (13:00).
++
++La verificación se ejecuta en SQLite en memoria aislado; no demuestra integración
++HTTP completa, concurrencia en MySQL 8.4 ni programador de tareas en producción.
+diff --git a/models/CronAutomations.php b/models/CronAutomations.php
+index bc36a80..e2cdbf4 100644
+--- a/models/CronAutomations.php
++++ b/models/CronAutomations.php
+@@ -50,19 +50,23 @@ final class CronAutomations
+         return $upd->rowCount();
+     }
+ 
+-    /** CU-38: Alertas preventivas por vencimiento de seguros EBY a 7 días y aptos físicos */
++    /** CU-38: Alertas preventivas por vencimiento de seguros EBY. */
+     public function checkExpiringPoliciesAndMedicals(): int
+     {
+         $today = date('Y-m-d');
+-        $limit7Days = date('Y-m-d', strtotime('+7 days'));
++        $settings = $this->db->query('SELECT * FROM parametro_sistema WHERE id=1')->fetch(PDO::FETCH_ASSOC);
++        if (!$settings) throw new RuntimeException('System settings missing.');
++        $days = $settings['alerta_seguro_dias'] ?? 7;
++        if (!preg_match('/^[1-9][0-9]{0,2}$/D', (string)$days) || (int)$days > 365) throw new RuntimeException('Invalid insurance alert setting.');
++        $limit = date('Y-m-d', strtotime('+' . (int)$days . ' days'));
+ 
+-        // Policies expiring in 7 days or less that are still marked Vigente
++        // Policies within the configured window that are still marked Vigente
+         $qPol = $this->db->prepare(
+             "SELECT id_poliza, numero_poliza, compania_aseguradora, tipo_cobertura, fecha_vencimiento
+              FROM poliza_seguro
+              WHERE fecha_vencimiento <= ? AND estado_poliza = 'Vigente'"
+         );
+-        $qPol->execute([$limit7Days]);
++        $qPol->execute([$limit]);
+         $policies = $qPol->fetchAll(PDO::FETCH_ASSOC);
+ 
+         $created = 0;
+diff --git a/models/ParametroSistema.php b/models/ParametroSistema.php
+index 36ce4b4..a49ef8a 100644
+--- a/models/ParametroSistema.php
++++ b/models/ParametroSistema.php
+@@ -3,13 +3,14 @@ declare(strict_types=1);
+ 
+ final class ParametroSistema
+ {
+-    public const FIELDS = ['vacante_horas', 'disponibilidad_horas', 'manana_inicio', 'manana_fin', 'tarde_inicio', 'tarde_fin', 'faltas_limite', 'tarifa_hora', 'comedor_corte_turno_hora'];
++    public const FIELDS = ['vacante_horas', 'disponibilidad_horas', 'manana_inicio', 'manana_fin', 'tarde_inicio', 'tarde_fin', 'faltas_limite', 'tarifa_hora', 'alerta_seguro_dias', 'comedor_corte_turno_hora'];
+     public function __construct(private PDO $db) {}
+ 
+     public function current(): array
+     {
+         $row = $this->db->query('SELECT * FROM parametro_sistema WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+         if (!$row) throw new RuntimeException('System settings missing.');
++        $row['alerta_seguro_dias'] = isset($row['alerta_seguro_dias']) ? (int) $row['alerta_seguro_dias'] : 7;
+         $row['comedor_corte_turno_hora'] ??= '13:00';
+         if ($row['tarifa_hora'] !== null) $row['tarifa_hora'] = number_format((float) $row['tarifa_hora'], 2, '.', '');
+         return $row;
+@@ -19,7 +20,7 @@ final class ParametroSistema
+     {
+         $values = [];
+         foreach (self::FIELDS as $key) {
+-            if ($key === 'comedor_corte_turno_hora' && !array_key_exists($key, $input)) continue;
++            if (in_array($key, ['alerta_seguro_dias', 'comedor_corte_turno_hora'], true) && !array_key_exists($key, $input)) continue;
+             $value = $input[$key] ?? null;
+             if (!is_string($value) || strlen($value) > 20) throw new InvalidArgumentException();
+             $values[$key] = trim($value) === '' ? null : trim($value);
+@@ -29,6 +30,10 @@ final class ParametroSistema
+             if (!preg_match('/^[1-9][0-9]{0,3}$/D', $values[$key] ?? '')) throw new InvalidArgumentException();
+             $values[$key] = (int) $values[$key];
+         }
++        if (array_key_exists('alerta_seguro_dias', $values)) {
++            if (!preg_match('/^[1-9][0-9]{0,2}$/D', (string) ($values['alerta_seguro_dias'] ?? '')) || (int) $values['alerta_seguro_dias'] > 365) throw new InvalidArgumentException();
++            $values['alerta_seguro_dias'] = (int) $values['alerta_seguro_dias'];
++        }
+         if (array_key_exists('comedor_corte_turno_hora', $values) && !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $values['comedor_corte_turno_hora'] ?? '')) throw new InvalidArgumentException();
+         if ($values['tarifa_hora'] !== null) {
+             if (!preg_match('/^(?:0|[1-9][0-9]{0,7})(?:\.[0-9]{1,2})?$/D', $values['tarifa_hora']) || (float) $values['tarifa_hora'] <= 0) throw new InvalidArgumentException();
+@@ -49,7 +54,10 @@ final class ParametroSistema
+         try {
+             $old = $this->current();
+             if ((int) $old['version'] !== $version) { $this->db->rollBack(); return false; }
++            $this->db->query('SELECT alerta_seguro_dias FROM parametro_sistema WHERE id=1');
+             $this->db->query('SELECT comedor_corte_turno_hora FROM parametro_sistema WHERE id=1');
++            $values['alerta_seguro_dias'] ??= (int) $old['alerta_seguro_dias'];
++            if (!is_int($values['alerta_seguro_dias']) || $values['alerta_seguro_dias'] < 1 || $values['alerta_seguro_dias'] > 365) throw new InvalidArgumentException();
+             $values['comedor_corte_turno_hora'] ??= $old['comedor_corte_turno_hora'];
+             if (!is_string($values['comedor_corte_turno_hora']) || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $values['comedor_corte_turno_hora'])) throw new InvalidArgumentException();
+             $changed = false;
+diff --git a/tests/dining-cutoff-parameters.php b/tests/dining-cutoff-parameters.php
+index d71f061..8aaac75 100644
+--- a/tests/dining-cutoff-parameters.php
++++ b/tests/dining-cutoff-parameters.php
+@@ -8,7 +8,7 @@ function checkDining(bool $ok, string $name): void { if (!$ok) throw new Runtime
+ function fixtureDining(bool $legacy = false): array {
+     $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+     $column = $legacy ? '' : ", comedor_corte_turno_hora TEXT NOT NULL DEFAULT '13:00'";
+-    $db->exec("CREATE TABLE parametro_sistema (id INTEGER, version INTEGER, vacante_horas INTEGER, disponibilidad_horas INTEGER, manana_inicio TEXT, manana_fin TEXT, tarde_inicio TEXT, tarde_fin TEXT, faltas_limite INTEGER, tarifa_hora TEXT $column); INSERT INTO parametro_sistema (id,version,vacante_horas,disponibilidad_horas) VALUES (1,1,72,12); CREATE TABLE log_auditoria (id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT); CREATE TABLE asistencia_infante (id_matricula INTEGER,id_asignacion_custodia INTEGER,fecha TEXT,estado_presentismo TEXT,hora_registro TEXT); CREATE TABLE matricula (id_matricula INTEGER,id_infante INTEGER); CREATE TABLE infante (id_infante INTEGER,nombre TEXT,apellido TEXT); CREATE TABLE asignacion_sala_turno (id_asignacion INTEGER,id_espacio INTEGER,turno TEXT); CREATE TABLE espacio_formativo (id_espacio INTEGER,nombre_espacio TEXT); CREATE TABLE orden_comedor (id_orden INTEGER PRIMARY KEY, fecha TEXT, turno TEXT, total_presentes INTEGER,raciones_estandar INTEGER,raciones_especiales_alergia INTEGER,detalle_alertas_nominales TEXT,generado_en TEXT)");
++    $db->exec("CREATE TABLE parametro_sistema (id INTEGER, version INTEGER, vacante_horas INTEGER, disponibilidad_horas INTEGER, manana_inicio TEXT, manana_fin TEXT, tarde_inicio TEXT, tarde_fin TEXT, faltas_limite INTEGER, tarifa_hora TEXT, alerta_seguro_dias INTEGER NOT NULL DEFAULT 7 $column); INSERT INTO parametro_sistema (id,version,vacante_horas,disponibilidad_horas) VALUES (1,1,72,12); CREATE TABLE log_auditoria (id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT); CREATE TABLE asistencia_infante (id_matricula INTEGER,id_asignacion_custodia INTEGER,fecha TEXT,estado_presentismo TEXT,hora_registro TEXT); CREATE TABLE matricula (id_matricula INTEGER,id_infante INTEGER); CREATE TABLE infante (id_infante INTEGER,nombre TEXT,apellido TEXT); CREATE TABLE asignacion_sala_turno (id_asignacion INTEGER,id_espacio INTEGER,turno TEXT); CREATE TABLE espacio_formativo (id_espacio INTEGER,nombre_espacio TEXT); CREATE TABLE orden_comedor (id_orden INTEGER PRIMARY KEY, fecha TEXT, turno TEXT, total_presentes INTEGER,raciones_estandar INTEGER,raciones_especiales_alergia INTEGER,detalle_alertas_nominales TEXT,generado_en TEXT)");
+     return [new ParametroSistema($db), $db];
+ }
+ function diningInput(): array { return ['vacante_horas'=>'72','disponibilidad_horas'=>'12','manana_inicio'=>'','manana_fin'=>'','tarde_inicio'=>'','tarde_fin'=>'','faltas_limite'=>'','tarifa_hora'=>'']; }
+diff --git a/tests/insurance-alert-parameters.php b/tests/insurance-alert-parameters.php
+new file mode 100644
+index 0000000..875a57f
+--- /dev/null
++++ b/tests/insurance-alert-parameters.php
+@@ -0,0 +1,36 @@
++<?php
++declare(strict_types=1);
++require dirname(__DIR__) . '/models/ParametroSistema.php';
++require dirname(__DIR__) . '/models/CronAutomations.php';
++function checkInsurance(bool $ok, string $name): void { if (!$ok) throw new RuntimeException('FAIL ' . $name); echo "PASS $name\n"; }
++function fixtureInsurance(bool $legacy = false): array {
++    $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
++    $column = $legacy ? '' : ', alerta_seguro_dias INTEGER NOT NULL DEFAULT 7';
++    $db->exec("CREATE TABLE parametro_sistema (id INTEGER, version INTEGER, vacante_horas INTEGER, disponibilidad_horas INTEGER, manana_inicio TEXT, manana_fin TEXT, tarde_inicio TEXT, tarde_fin TEXT, faltas_limite INTEGER, tarifa_hora TEXT, comedor_corte_turno_hora TEXT NOT NULL DEFAULT '13:00' $column); INSERT INTO parametro_sistema (id,version,vacante_horas,disponibilidad_horas) VALUES (1,1,72,12); CREATE TABLE log_auditoria (id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT); CREATE TABLE jornada (estado_jornada TEXT, fecha TEXT); CREATE TABLE poliza_seguro (id_poliza INTEGER, numero_poliza TEXT, compania_aseguradora TEXT, tipo_cobertura TEXT, fecha_vencimiento TEXT, estado_poliza TEXT); CREATE TABLE asistencia_infante (id_asistencia INTEGER, id_matricula INTEGER, estado_presentismo TEXT); CREATE TABLE matricula (id_matricula INTEGER, id_infante INTEGER, id_espacio INTEGER, estado_matricula TEXT); CREATE TABLE infante (id_infante INTEGER, nombre TEXT, apellido TEXT); CREATE TABLE alerta_sistema (tipo_alerta TEXT, prioridad TEXT, mensaje TEXT, leida INTEGER DEFAULT 0); CREATE TABLE lista_espera (id_espera INTEGER PRIMARY KEY, id_infante INTEGER, id_espacio_solicitado INTEGER, estado_espera TEXT, fecha_hora_inscripcion TEXT, fecha_hora_notificacion TEXT, token_confirmacion_tutor TEXT); CREATE TABLE espacio_formativo (id_espacio INTEGER, cupo_disponible INTEGER)");
++    return [new ParametroSistema($db), new CronAutomations($db), $db];
++}
++function inputInsurance(): array { return ['vacante_horas'=>'72','disponibilidad_horas'=>'12','manana_inicio'=>'','manana_fin'=>'','tarde_inicio'=>'','tarde_fin'=>'','faltas_limite'=>'','tarifa_hora'=>'','comedor_corte_turno_hora'=>'13:00']; }
++[$model,$cron,$db]=fixtureInsurance();
++checkInsurance((int)$model->current()['alerta_seguro_dias']===7, 'default 7');
++$values=ParametroSistema::validate(inputInsurance()+['alerta_seguro_dias'=>'14']);
++checkInsurance($model->save($values,1,1) && (int)$model->current()['alerta_seguro_dias']===14 && (int)$model->current()['version']===2 && (int)$db->query('SELECT COUNT(*) FROM log_auditoria WHERE accion="Modificar Parametros"')->fetchColumn()===1, '14 saved');
++$insert=$db->prepare("INSERT INTO poliza_seguro VALUES (?,?,'A','Salud',?,'Vigente')");
++foreach ([14,15,30,31] as $n) $insert->execute([$n,(string)$n,date('Y-m-d',strtotime("+$n days"))]);
++checkInsurance($cron->runAll()['alertas_seguros']===1, '14 boundary');
++checkInsurance($cron->runAll()['alertas_seguros']===0, 'no duplicate');
++$current=$model->current(); $old=ParametroSistema::validate(inputInsurance());
++checkInsurance($model->save($old,(int)$current['version'],1) && (int)$model->current()['alerta_seguro_dias']===14, 'omitted field preserves stored value');
++$values=ParametroSistema::validate(inputInsurance()+['alerta_seguro_dias'=>'30']);
++checkInsurance($model->save($values,(int)$model->current()['version'],1), '30 saved');
++checkInsurance($cron->runAll()['alertas_seguros']===2, '30 boundary');
++$before=$model->current(); $audit=(int)$db->query("SELECT COUNT(*) FROM log_auditoria")->fetchColumn();
++foreach (['0','-1','bad','366','999999999999999999999',[]] as $invalid) {
++    $rejected=false; try { ParametroSistema::validate(inputInsurance()+['alerta_seguro_dias'=>$invalid]); } catch (InvalidArgumentException) { $rejected=true; }
++    checkInsurance($rejected && $model->current()===$before && (int)$db->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()===$audit, 'invalid rejected without change');
++}
++[$legacy,$legacyCron,$legacyDb]=fixtureInsurance(true);
++checkInsurance((int)$legacy->current()['alerta_seguro_dias']===7, 'legacy default');
++$legacyDb->prepare("INSERT INTO poliza_seguro VALUES (1,'legacy','A','Salud',?,'Vigente')")->execute([date('Y-m-d',strtotime('+7 days'))]);
++checkInsurance($legacyCron->runAll()['alertas_seguros']===1, 'legacy cron 7');
++$failed=false; try { $legacy->save(ParametroSistema::validate(inputInsurance()+['alerta_seguro_dias'=>'14']),1,1); } catch (PDOException) { $failed=true; }
++checkInsurance($failed && (int)$legacy->current()['version']===1 && (int)$legacyDb->query('SELECT COUNT(*) FROM log_auditoria WHERE accion = "Modificar Parametros"')->fetchColumn()===0, 'missing migration fails closed');
+diff --git a/views/settings/index.php b/views/settings/index.php
+index 6031490..e2296e7 100644
+--- a/views/settings/index.php
++++ b/views/settings/index.php
+@@ -4,7 +4,7 @@
+ <p>Los campos vacíos están Sin configurar. No se aplican cambios retroactivos a registros existentes.</p>
+ <form method="post" action="<?= escape(BASE_PATH) ?>/configuracion">
+ <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>"><input type="hidden" name="version" value="<?= (int) $settings['version'] ?>">
+-<?php foreach (['vacante_horas' => 'Confirmación de vacantes (horas)', 'comedor_corte_turno_hora' => 'Comedor: inicio del turno tarde', 'disponibilidad_horas' => 'Anticipación de disponibilidad (horas)', 'manana_inicio' => 'Mañana: inicio', 'manana_fin' => 'Mañana: fin', 'tarde_inicio' => 'Tarde: inicio', 'tarde_fin' => 'Tarde: fin', 'faltas_limite' => 'Inasistencias consecutivas para alerta', 'tarifa_hora' => 'Tarifa horaria general'] as $key => $label): ?>
+-<label><?= escape($label) ?> <input type="<?= str_contains($key, 'inicio') || str_contains($key, 'fin') || $key === 'comedor_corte_turno_hora' ? 'time' : 'text' ?>" name="<?= $key ?>" value="<?= escape((string) ($settings[$key] ?? '')) ?>" <?= in_array($key, ['vacante_horas','disponibilidad_horas','comedor_corte_turno_hora'], true) ? 'required' : '' ?>></label>
++<?php foreach (['vacante_horas' => 'Confirmación de vacantes (horas)', 'comedor_corte_turno_hora' => 'Comedor: inicio del turno tarde', 'alerta_seguro_dias' => 'Anticipación alerta seguro (días)', 'disponibilidad_horas' => 'Anticipación de disponibilidad (horas)', 'manana_inicio' => 'Mañana: inicio', 'manana_fin' => 'Mañana: fin', 'tarde_inicio' => 'Tarde: inicio', 'tarde_fin' => 'Tarde: fin', 'faltas_limite' => 'Inasistencias consecutivas para alerta', 'tarifa_hora' => 'Tarifa horaria general'] as $key => $label): ?>
++<label><?= escape($label) ?> <input type="<?= str_contains($key, 'inicio') || str_contains($key, 'fin') || $key === 'comedor_corte_turno_hora' ? 'time' : 'text' ?>" name="<?= $key ?>" value="<?= escape((string) ($settings[$key] ?? '')) ?>" <?= in_array($key, ['vacante_horas','disponibilidad_horas','comedor_corte_turno_hora','alerta_seguro_dias'], true) ? 'required' : '' ?>></label>
+ <?php endforeach; ?><button type="submit">Guardar parámetros</button></form>
+ </main></body></html>

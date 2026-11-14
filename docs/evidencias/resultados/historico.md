@@ -10,6 +10,10 @@ Fuente: [registro canónico, sección Log](../../../odd/tasks/post-skeleton-comp
 | L39 | Verificador independiente: CU25 parcial y anteriores, 110 PASS, salida 0, stderr vacío; commit `71dc538`. |
 | L40 | Verificador independiente: CU03 PIN administrativo y anteriores, 138 PASS, salida 0, stderr vacío; commit `78a5d84`. |
 | L44 | Verificador independiente: árbol con CU20 pendiente, 179 PASS, salida 0, stderr vacío; no existe commit CU20. No es un resultado del HEAD limpio. |
+| L54 | Verificador independiente `mwdmgpsg-2y-yi93`: T17 S27/S28 funcional en SQLite, 220 PASS, salida 0, stdout 8464 bytes, stderr 0; ocho lints PHP y diff PASS. Migración 004 solo estática, sin aplicar; revisión RDD y despliegue pendientes. |
+| L53 | Implementación T17: fixture SQLite ampliado, 220 PASS acumulados, salida 0, stderr vacío; no es verificación independiente ni prueba MySQL. |
+| L52 | Implementación T17: RED en la ruta ausente tras 44 PASS; GREEN del fixture ampliado en SQLite. No constituye verificación independiente ni prueba MySQL. |
+| L50 | Implementación T18: RED al intentar corregir DNI con la regla anterior; GREEN del fixture actualizado. No es verificación independiente y no resuelve el diferencial de L44–L45. |
 | L24 | Verificador independiente: CU11, 22 PASS de revisión y 22 de alta en fixtures separados; suite amplia 208 PASS. Solo SQLite para reglas; MySQL y despliegue pendientes. |
 | L27 | Equipo de implementación: CU29, 13 PASS; verificación independiente pendiente. |
 

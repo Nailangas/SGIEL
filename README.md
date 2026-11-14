@@ -1,4 +1,8 @@
-# SGIEL — Sprint 1
+# SGIEL
+
+### Restablecimiento administrativo de cuenta web
+
+La Directora activa puede restablecer cuentas web activas vinculadas a personal activo desde la ficha. Se emite una contraseña temporal una sola vez, se exige su cambio y se invalidan las sesiones previas. No hay rotación anual automática. Ver [funcionamiento y despliegue](docs/evidencias/restablecimiento-cuenta-web.md); la migración 006 está preparada, no aplicada.
 
 ### CU03 — regeneración administrativa de PIN (parcial)
 
@@ -6,22 +10,32 @@ La Directora activa con rol SuperAdmin puede abrir `GET /personal/pin?id=...` de
 
 Antes de desplegar se requiere que un administrador verifique y, si corresponde, aplique la migración existente `database/migrations/002_personnel_pin_hash.sql`: el esquema legado `CHAR(4)` no admite hashes. No se ejecutó la migración ni se verificaron escrituras o concurrencia en MySQL.
 
+### CU25 — observaciones pedagógicas
+
+Desde el legajo, `/infantes/observaciones?id=...` permite leer y registrar observaciones a la Directora activa y a auxiliares de sala activas vinculadas como tales; otros usuarios no tienen acceso. El POST requiere CSRF y usa el autor de la sesión y fecha de la base. El texto admite párrafos y tabulaciones, UTF-8 válido, hasta 2000 caracteres (límite técnico); texto vacío o con controles no admitidos responde 422 `Observación inválida.`. ID inválido responde 400 y el infante inexistente 404. El historial se pagina en orden cronológico; no hay rutas para editar o eliminar. La auditoría registra identificadores, no el texto.
+
+La migración aditiva `database/migrations/004_observacion_pedagogica.sql` debe aplicarse manualmente solo después de verificar respaldo y permisos efectivos; no fue aplicada ni se verificó MySQL. No se afirma disponibilidad de la tabla en el despliegue actual.
 
 ### CU25 — modificación de infantes (parcial)
 
 Desde la búsqueda CU18, la Directora activa puede acceder a `/infantes/editar?id=...` y modificar DNI, nombre, apellido, fecha de nacimiento, escuela de contraturno y tutor existente. El POST a `/infantes/editar` requiere CSRF; valida datos y DNI único y registra los cambios antes/después en auditoría de forma transaccional. Datos inválidos o DNI duplicado responden 422 (`Datos inválidos o DNI ya registrado. Revisá los campos.`); identificador inválido 400 y registro inexistente 404. No modifica estado, matrícula ni datos médicos. Las observaciones pedagógicas quedan pendientes de una decisión sobre almacenamiento aprobado; CU25 no está completo.
 
 
-
 ### Registro de sala o taller (CU-21)
 
 La Directora activa vinculada puede listar y registrar espacios en `GET/POST /salas/alta`; POST exige CSRF. Nombre obligatorio de hasta 80 caracteres sin controles, tipo Salita Maternal, Apoyo Escolar o Taller Comunitario, turno Mañana o Tarde y cupo entero de 1 a 2147483647. El formulario ayuda con esas restricciones y el servidor las valida; datos inválidos devuelven 422 «Datos inválidos. Revisá los campos.», CSRF inválido 403 «Solicitud inválida.». Apoyo Escolar se guarda como `Taller Apoyo Escolar`, y Mañana como `Manana`, según el esquema físico. El cupo disponible inicial iguala al máximo; el alta y la auditoría `RegistrarSala` se confirman o revierten juntas. No se impone unicidad ni se registran edades adicionales. El acceso requiere SuperAdmin y Directora activa. Requiere permisos mínimos SELECT/INSERT en las columnas de `espacio_formativo` utilizadas e INSERT de auditoría; no se han verificado escrituras MySQL ni permisos en producción.
 
+### CU20 — modificación de tutor (parcial)
+
+La Directora activa abre `GET /tutores/editar?id=N` desde el padrón y envía `POST /tutores/editar` con id y CSRF para modificar DNI, nombre, apellido, parentesco, WhatsApp y domicilio. El DNI requiere entre 1 y 15 dígitos ASCII y debe ser único; datos inválidos o DNI duplicado devuelven 422 «Datos inválidos o DNI ya registrado. Revisá los campos.». La corrección conserva la identidad y los vínculos de infantes, sin fusionar tutores. Identificador inválido devuelve 400, tutor inexistente 404 y CSRF inválido 403; fallo de servicio 503. Los cambios y su auditoría antes/después son atómicos; una operación sin cambios no agrega auditoría. Escrituras MySQL y diferencial histórico de búsqueda no verificados.
 
 ### Registro de tutor responsable (CU-19)
 
 La Directora activa vinculada a su cuenta puede listar y buscar por DNI tutores en `GET /tutores/alta`, y registrarlos mediante `POST /tutores/alta` con CSRF. Se requieren DNI, nombre, apellido, parentesco, WhatsApp válido y domicilio o barrio. El DNI duplicado o los datos inválidos reciben HTTP 422: «Datos inválidos o DNI ya registrado. Revisá los campos.»; no se modifica el tutor existente. El alta y su auditoría son atómicas. El alta no vincula automáticamente infantes ni crea una cuenta de acceso; un mismo tutor puede reutilizarse para hermanos en los flujos existentes.
 
+### Consulta de custodia (CU-29, parcial)
+
+Desde la búsqueda de infantes, la Directora activa vinculada a su cuenta puede consultar una fecha y turno. La consulta se registra en auditoría. Las matrículas inactivas del ciclo también se consideran: no existe fecha de baja y no se puede probar que estuvieran vigentes ese día. La asignación es la actualmente registrada para esa fecha y turno y puede haber sido reemplazada; no es un historial inmutable. Las jornadas se muestran por fecha, sin atribuirlas a un turno. El registro de asistencia no identifica al usuario que la cargó; se muestra «No consta en los registros disponibles». Por estas limitaciones la consulta no satisface íntegramente la trazabilidad histórica de CU-29. — Sprint 1
 
 Native PHP MVC application: front controller, web login/logout, and role-based access.
 Requires PHP 8.2+ with PDO MySQL and sessions, MySQL 8.0+, and Apache with mod_rewrite/AllowOverride All, or the PHP development server.
@@ -81,6 +95,18 @@ Directora/SuperAdmin manages room and shift assignment board at `GET /asignacion
 - Hourly collision protection: an auxiliary cannot be assigned to two different rooms simultaneously on the same date and shift.
 - Atomic updates: creates or updates assignment in `asignacion_sala_turno`, sets `estado_cobertura = 'Activa'`, marks matching `alerta_sistema` ('Sala Descubierta') as resolved (`leida = 1`), and writes audit entry to `log_auditoria`.
 - Access restricted exclusively to `SuperAdmin`.
+
+## CU-11 aviso de inasistencia — T3b1 (creación y actualización)
+
+La Auxiliar de Sala con legajo activo vinculado puede abrir `GET /ausencias` y enviar `POST /ausencias` con tipo (`Inasistencia Total` o `Llegada Tardía`), fecha actual o futura, turno, motivo tipificado y observación breve. El formulario usa `required` y fecha mínima como ayuda de navegador; el modelo repite toda la validación en el servidor. Si ya existe un aviso de la misma auxiliar, fecha y turno, responde con `Ya existe una notificación cargada para este turno` y actualiza el motivo y la observación sin borrar el historial ni cambiar el tipo originalmente registrado.
+
+Al crear un aviso para una asignación activa, una transacción PDO preparada conserva la asignación original, cambia su cobertura a `Requiere Suplente`, crea una alerta crítica enlazada y audita tanto el aviso como la transición con usuario y fecha/hora del registro de auditoría. La auxiliar propietaria puede solicitar `POST /ausencias/anular`: el aviso pasa a `Cancelación Pendiente de Revisión`, sin borrar su historial, alterar la cobertura ni cerrar alertas. Solo una Directora activa vinculada en `personal_voluntario` puede abrir `GET /ausencias/revision` y confirmar por `POST /ausencias/revision/confirmar`; un SuperAdmin sin esa función no puede hacerlo. La Directora puede restaurar la cobertura original únicamente si la asignación enlazada aún corresponde a la auxiliar original y sigue en `Requiere Suplente`; de otro modo, o si selecciona continuar, conserva el reemplazo/cobertura existente. Cada transición se audita dentro de la misma transacción.
+
+Esta implementación T3b2 está pendiente de verificación independiente. No hay prueba aislada de migración MySQL ni afirmación de preparación para despliegue; la prueba SQLite no sustituye ese requisito.
+
+Para instalaciones existentes, un administrador debe aplicar `database/migrations/003_aviso_inasistencia.sql` después de un respaldo privado verificado. La migración es aditiva y no añade una restricción única, por lo que preserva avisos heredados duplicados y deja su tipo/procedencia como datos históricos no inferidos. No se ejecuta desde la aplicación web.
+
+**Requisitos administrativos pendientes:** antes de desplegar, un administrador independiente debe probar la migración en un esquema desechable, aplicarla de manera controlada y revisar los permisos mínimos de ejecución para CU-11. El código requiere SELECT/INSERT/UPDATE sobre las columnas usadas de `aviso_inasistencia`, SELECT sobre las columnas consultadas de `personal_voluntario`, `auxiliar_sala` y `asignacion_sala_turno`, UPDATE de `asignacion_sala_turno.estado_cobertura`, SELECT/INSERT de las columnas usadas de `alerta_sistema` e INSERT en `log_auditoria` (además de los permisos de autenticación existentes). La cuenta de ejecución actual tiene restricciones por tabla/columna y carece de CREATE, ALTER, DROP y GRANT OPTION; no debe ampliarse a privilegios de esquema ni DELETE. No se han aplicado ni verificado estos permisos nuevos.
 
 ## CU-10 availability management
 

@@ -1,0 +1,30 @@
+{
+  "base": "24d2981c4fc930ee0a01947992011fa2268ba87d",
+  "patch": "odd/candidates/insurance-alert.patch",
+  "changed_paths": [
+    "database/migrations/008_alerta_seguro_dias.sql",
+    "docs/evidencias/alertas-seguros.md",
+    "models/CronAutomations.php",
+    "models/ParametroSistema.php",
+    "tests/dining-cutoff-parameters.php",
+    "tests/insurance-alert-parameters.php",
+    "views/settings/index.php"
+  ],
+  "test_dependencies": [
+    "config/helpers.php",
+    "controllers/AttendanceController.php",
+    "controllers/SettingsController.php",
+    "database/migrations/001_system_settings.sql",
+    "database/migrations/009_comedor_corte_turno.sql",
+    "models/DirectorPolicy.php",
+    "models/InfantAttendance.php"
+  ],
+  "parent_commands": [
+    "git apply --cached --check odd/candidates/insurance-alert.patch",
+    "git apply --cached odd/candidates/insurance-alert.patch",
+    "git checkout-index --prefix=<fresh-scratch-dir>/ -- config/helpers.php controllers/AttendanceController.php controllers/SettingsController.php database/migrations/001_system_settings.sql database/migrations/008_alerta_seguro_dias.sql database/migrations/009_comedor_corte_turno.sql docs/evidencias/alertas-seguros.md models/CronAutomations.php models/DirectorPolicy.php models/InfantAttendance.php models/ParametroSistema.php tests/dining-cutoff-parameters.php tests/insurance-alert-parameters.php views/settings/index.php",
+    "cd <fresh-scratch-dir> && php tests/insurance-alert-parameters.php",
+    "cd <fresh-scratch-dir> && php tests/dining-cutoff-parameters.php"
+  ],
+  "notes": "Candidate isolates insurance alert anticipation (alerta_seguro_dias) on HEAD 24d2981. No production working-tree files modified."
+}

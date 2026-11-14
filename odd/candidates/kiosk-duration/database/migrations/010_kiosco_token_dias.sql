@@ -1,0 +1,1 @@
+ALTER TABLE parametro_sistema ADD COLUMN kiosco_token_dias SMALLINT UNSIGNED NOT NULL DEFAULT 30;

@@ -2,6 +2,15 @@
 
 **Empezar por [plan-de-cierre.md](plan-de-cierre.md)**: contiene 6 módulos, 43 casos, estados, dependencias, bloqueos y paquetes de cierre. Ningún módulo está declarado entregado de extremo a extremo; hay avances parciales importantes. No inferir porcentaje ni fecha.
 
+## Estado reciente: T35–T37
+
+- HEAD comprobado: `1aad9bf`; índice principal vacío antes de T37. Las referencias anteriores a `fb17ec1` describen el último cambio funcional de alergias, no el HEAD actual.
+- **Alergias reconciliadas en archivos, no desplegadas:** columnas físicas canónicas con alias públicos y cuatro severidades distintas (`Leve`, `Moderada`, `Severa Anafilaxia`, `Severa`). Migración 014 preparada, sin ejecución MySQL. Verificación independiente final: 36 alergias, 28 apto, 41 cardiogramas, 21 contrato y seis lints; incluye comprobaciones estructurales. La descripción de tres niveles más abajo es histórica y quedó superada por este candidato todavía sin commit.
+- **Revisión nativa aprobada y cerrada:** candidato de alergias en `C:/laragon/www/SGIEL-review-s45`, rama `review/allergy-schema-s45`, lineage `review-bf79031b3a8d7898`. Las cuatro lentes terminaron; acknowledgement exitoso, autoridad `burned`, revisión consumida `sha256:e3b85a29b6839c7f1035fa795d8cacc039c4ee140c6eeff84e05ff665184c1d8`. No consultar STATUS después del cierre ni repetir acknowledgement/START. La aprobación no se transfiere a otro candidato y no prueba despliegue MySQL. [Evidencia terminal](evidencias/revision-alergias-diferida.md).
+- **Vacunas T36:** persiste el desfase entre `estado_vacunacion` usado por el código y ausente del DDL, y fecha opcional frente a `DATE NOT NULL`. Falta completar exploración; no declarar corregido.
+- El rechazo del registro visual del worktree no impidió inspección y START con raíz explícita. No pedir al humano abrir otra conversación ni cambiar carpetas como requisito.
+- [Evidencia S45](evidencias/reconciliacion-base-datos-s45.md) y [checklist de despliegue](evidencias/despliegue-base-datos.md). No son autorización de ejecución ni aprobación de producción.
+
 ## Primeros pasos seguros
 
 1. Leer el plan completo y después Specs y Log recientes de [post-skeleton completion](../odd/tasks/post-skeleton-completion.md). La [especificación](project-specification.md) es una fuente falible, no prueba de implementación.

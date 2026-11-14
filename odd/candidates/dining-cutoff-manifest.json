@@ -1,0 +1,19 @@
+{
+  "base": "6a57d2e03e7eababa3a85d7ba68dcf042ae9f4f0",
+  "patch": "odd/candidates/dining-cutoff.patch",
+  "changed_paths": [
+    "controllers/AttendanceController.php",
+    "database/migrations/009_comedor_corte_turno.sql",
+    "docs/evidencias/corte-comedor.md",
+    "models/ParametroSistema.php",
+    "tests/dining-cutoff-parameters.php",
+    "views/settings/index.php"
+  ],
+  "test_dependency_unchanged": ["models/InfantAttendance.php", "database/migrations/001_system_settings.sql"],
+  "parent_commands": [
+    "git apply --cached --check odd/candidates/dining-cutoff.patch",
+    "git apply --cached odd/candidates/dining-cutoff.patch",
+    "git checkout-index --prefix=<fresh-scratch-dir>/ -- controllers/AttendanceController.php database/migrations/001_system_settings.sql database/migrations/009_comedor_corte_turno.sql docs/evidencias/corte-comedor.md models/InfantAttendance.php models/ParametroSistema.php tests/dining-cutoff-parameters.php views/settings/index.php",
+    "cd <fresh-scratch-dir> && php tests/dining-cutoff-parameters.php"
+  ]
+}
