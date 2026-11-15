@@ -1,6 +1,6 @@
 # Finalización funcional de SGIEL
 Seguimiento de los cinco bloques aceptados y del cierre integrado. T1 completada en alcance acotado; iniciativa completa aún pendiente.
-Base: `38b2259`, rama original `feat/sprint-1-security`. Rama de seguimiento actual contrastada: `feat/functional-completion`; commit de T1 pendiente del padre.
+Base: `38b2259`, rama original `feat/sprint-1-security`. Rama de seguimiento actual: `feat/functional-completion`; commit de T1 comunicado por el padre: `647f3564a9d5f9200fe753c4a746ae9f3d491fd6`.
 
 ## Specs
 
@@ -14,6 +14,12 @@ S4. Decisión humana literal: «''ahora has rechazo seguro y contingencia manual
 
 S5. Decisión humana literal: «Cadena sobre rama de seguimiento — recomendado». Estrategia aceptada: deliverystrategy auto-chain, chain_strategy feature-branch-chain; sin push/PR y rama de seguimiento a cargo del padre.
 
+S6. Decisión humana para CU27 futuro: `reactivation_new_enrollment`, «Crear una matrícula nueva — recomendado». La reactivación creará matrícula para el nuevo período conservando el historial inactivo y validando capacidad y ausencia de otra matrícula vigente. Decisión registrada, no implementada en la subunidad CU26.
+
+S7. Decisión humana de superficie CU26: `approve_cu26_archive_view`, «Autorizar la vista real archive.php». Sustituye únicamente la superficie inexistente `views/infants/archival.php` por `views/infants/archive.php`; no autoriza una interfaz paralela.
+
+S8. Nueva autorización humana literal: «si autorizo las veces que sean necesarias hasta que termines todas las tareas». Se registra para la continuidad controlada por el padre; no equivale a cierre global ni elimina límites nativos, superficies delegadas o controles de entrega.
+
 ## Alcance y continuidad
 
 Esta iniciativa organiza el trabajo autorizado en S1–S2; no redefine las reglas de producto de los módulos existentes. El bootstrap fue únicamente documental; el cierre acotado de T1 y su evidencia posterior se distinguen debajo de esa preparación histórica. No se afirma cierre global ni despliegue del sistema.
@@ -26,8 +32,8 @@ Offline se separa del resto del quinto bloque. S4 resolvió la decisión: rechaz
 
 ## Tasks
 
-T1 | S1–S2 | Ruta: escritor acotado; CU23 aceptación/rechazo y guardas FIFO, contratos existentes antes de editar | Estado: done — alcance CU23 acotado aceptado tras PASS independiente mwhd9g6e-11-joy5; límites explícitos conservados | Commit: pendiente del padre.
-T2 | S1–S2 | Ruta: escritor acotado; CU26/CU27, capacidad compartida y ciclo de vida, continuidad del contrato de T1 | Estado: pending | Commit: ninguno.
+T1 | S1–S2 | Ruta: escritor acotado; CU23 aceptación/rechazo y guardas FIFO, contratos existentes antes de editar | Estado: done — alcance CU23 acotado aceptado tras PASS independiente mwhd9g6e-11-joy5; límites explícitos conservados | Commit: `647f3564a9d5f9200fe753c4a746ae9f3d491fd6` (comunicado por padre).
+T2 | S1–S2,S6–S7 | Ruta: escritor acotado; CU26/CU27, capacidad compartida y ciclo de vida, continuidad del contrato de T1 | Estado: in_progress — CU26 done acotada tras PASS independiente mwhempyp-18-we5b; preparación resuelta bajo S8; CU27 próxima, decisión S6 sin implementación | Commit: CU26 pendiente del padre.
 T3 | S1–S2 | Ruta: unidades acotadas de tutor, observaciones y custodia; reconciliar implementación y evidencia existentes | Estado: pending | Commit: ninguno.
 T4 | S1–S2 | Ruta: unidades acotadas de ausencias y kiosco; conservar contratos existentes y separar offline en T7 | Estado: pending | Commit: ninguno.
 T5 | S1–S2 | Ruta: unidades acotadas de recuperación de cuentas, seguros y parámetros; respetar límites históricos de verificación | Estado: pending | Commit: ninguno.
@@ -37,7 +43,7 @@ T8 | S1–S2 | Ruta: padre; aceptación integrada y cierre documental según res
 
 ## Ruta de ejecución y control
 
-- Primera unidad prevista: T1. Unidades en ejecución al iniciar este documento: 0. T1 done acotada, T2 próxima pending; 0 unidades en ejecución. Commits de tareas de esta iniciativa: ninguno, commit cohesivo de T1 pendiente del padre.
+- Primera unidad completada: T1. T2 in_progress: CU26 done acotada tras PASS independiente; bloqueo de preparación resuelto bajo S8. CU27 próxima, no implementada; demás frentes pendientes. T1 commit comunicado por padre: `647f3564a9d5f9200fe753c4a746ae9f3d491fd6`; aprobación nativa consumida, review ID `review-1e8722b6765478f9` (no `burnreview-` como prefijo del ID), sin consulta ni repetición.
 - Cada unidad de implementación tendrá su propia delimitación, clasificación de riesgo y contrato de validación; este seguimiento no autoriza comandos de prueba ni cambios de base real por sí solo.
 - Los ítems de riesgo 2, 3 y 4 aplican como referencia general de la iniciativa; no se adjudican automáticamente todos a cada unidad. El padre clasifica cada unidad antes de ejecutarla.
 - Previsión de entrega: más de 400 líneas cambiadas en el conjunto de la iniciativa, no en este bootstrap ni como cuota de implementación.
@@ -59,7 +65,21 @@ S1–S2 cubiertas en la unidad CU23 manual y guardas de cola, no en todos los fr
 
 Limpieza comunicada por padre exit0: DROP USER cu23_26ddf9ed625309f3@127.0.0.1 y DROP DATABASE sgiel_cu23_verify_23fad681c2405fe3; archivo vacío propio tests/vacancy-reservations.php.tmp retirado por padre. No reejecutar modos mutantes contra artefactos eliminados. No consta limpieza del residual temporal exterior anterior. Presupuestos agotados negocio2/2 y harness1/1, sin reinicio. T2 próxima pendiente; sin CU26/CU27, T7 ni cierre global acreditados.
 
-S3–S5 están presentes literalmente en el archivo actual: una referencia de verificador que solo mencione S1–S2 no representa su contenido vigente. S4/T7 pending por implementación, no por decisión. Backlog offline diferido preservado. Rama observada feat/functional-completion; commit pendiente del padre, sin push/PR.
+S3–S5 están presentes literalmente en el archivo actual: una referencia de verificador que solo mencione S1–S2 no representa su contenido vigente. S4/T7 pending por implementación, no por decisión. Backlog offline diferido preservado. Rama feat/functional-completion; commit T1 comunicado posteriormente por padre: `647f3564a9d5f9200fe753c4a746ae9f3d491fd6`, aprobación nativa consumida `review-1e8722b6765478f9`; sin push/PR.
+
+## Evidencia actual de subunidad CU26 (T2)
+
+S1–S2: verificación del comportamiento CU26 existente, sin cambios de negocio, rutas, index ni vista. Se conserva la política de Directora activa en controlador/modelo, selección explícita de matrícula, rechazo 409 de repetición/inactiva sin efectos, liberación física única, promoción compartida FIFO y auditoría en la misma transacción. S7 permite la vista real; no fue necesario modificarla. S6 queda pendiente exclusivamente para CU27; no hay lote, traslado ni reactivación nueva implementados.
+
+Excepción RED justificada por evidencia: primera ejecución de `php tests/infant-archival-http.php` exit0, 42 PASS, sin stderr de comando; el contrato probado ya funcionaba. No se fabricó una falla ni se alteró negocio para obtener RED. HTTP con router SQLite aislado, controlador/rutas/vista reales y autenticación/CSRF de fixture explícitos; no equivale a index/AuthMiddleware/login reales. Estado completo observable mediante endpoint exclusivo de fixture, incluyendo secuencias SQLite, historial clínico/asistencia y auditoría anterior. Éxitos comparan estado esperado completo; rechazos y fallos de promoción/auditoría no cambian datos ni contadores. Incluye Directora con rol web pedagógico, auxiliar, Directora inactiva y SuperAdmin no Directora.
+
+`php tests/infant-archival-http.php --differential 647f3564a9d5f9200fe753c4a746ae9f3d491fd6` exit0: 42 controles por lado, stdout de controles idéntico, respuestas HTTP exactas y estados/counters completos idénticos normalizando solo tokens aleatorios. Fuentes base extraídas exclusivamente con git show en temporal del sistema; pruebas normales no leen historia Git. `php tests/vacancy-reservations.php` exit0, 27 PASS, SQLite ordinario. stdout del servidor vacío; stderr del servidor admite solo transporte, sin diagnósticos PHP detectados. Temporales propios retirados por teardown.
+
+Antecedente preservado (superado por la continuación independiente indicada debajo): `mwhe5ma0-16-up0j` sin prueba runtime disponible. La preparación falló antes de las pruebas por discrepancia de raíz/ruta temporal Windows/MSYS; 0 probes ejecutados. Inspección de fuentes sin defecto observado y controles de lint con exit0 no acreditan runtime independiente. El padre reejecutó `php tests/infant-archival-http.php`: 42 PASS, y `php tests/infant-archival-http.php --differential 647f3564a9d5f9200fe753c4a746ae9f3d491fd6`: 42 por lado PASS; `git diff --check` exit0. Estas comprobaciones del padre no sustituyen la prueba independiente requerida.
+
+Estado vigente comunicado por padre: continuación del mismo verificador `mwhempyp-18-we5b`, autorizada bajo S8, SUCCESS tras una corrección de preparación: raíz temporal canónica de Node `os.tmpdir()`, `C:/WINDOWS/temp`, aceptada. Independiente: `php tests/infant-archival-http.php` exit0, 42 PASS, stderr0; `php tests/infant-archival-http.php --differential 647f3564a9d5f9200fe753c4a746ae9f3d491fd6` exit0, 42 por lado PASS, stderr0; `php tests/vacancy-reservations.php` exit0, 27 PASS, stderr0; lints y diff check exit0. Evidencia recibida del padre, no reejecutada en esta actualización documental.
+
+Bloqueo externo resuelto; CU26 done solo en alcance SQLite/HTTP de fixture, sin cambios de negocio necesarios y sin afirmación de concurrencia MySQL ni index/autenticación reales. T2 permanece in_progress; CU27 próxima y aún no implementada, demás frentes pendientes. Commit CU26 pendiente del padre: primero entrega de pruebas/documentos y después nueva continuación de escritor CU27. Negocio CU26 0/2 correcciones consumidas; una corrección de preparación independiente no reinicia presupuestos históricos ni modifica revisión T1. Residual exterior comunicado: `C:/WINDOWS/temp/sgiel-cu26-8ee5Nh` persistente, no limpiado ni autorizado para limpieza aquí. Sin cierre global, push ni ejecución funcional en esta actualización.
 
 ## Verificación del bootstrap (historia)
 
@@ -68,6 +88,12 @@ Cambio documental pasivo: no corresponde RED/GREEN funcional porque no cambia co
 Las validaciones futuras se fijarán en cada delegación; aquí no se presentan comandos ni resultados funcionales nuevos. Tampoco se declara superado ningún bloqueo de verificación histórico.
 
 ## Log
+
+L16. S8 humana literal: «si autorizo las veces que sean necesarias hasta que termines todas las tareas». Padre informa SUCCESS de continuación del mismo verificador mwhempyp-18-we5b: una corrección de preparación con Node os.tmpdir() canónico C:/WINDOWS/temp aceptada; HTTP42 exit0 stderr0, diferencial42 por lado contra 647f3564a9d5f9200fe753c4a746ae9f3d491fd6 exit0 stderr0, reservas27 exit0 stderr0, lints/diff exit0. Supera bloqueo L15 sin borrar su historia. CU26 done acotada, sin cambios de negocio ni prueba MySQL/concurrencia; T2 in_progress, CU27 próxima no implementada y demás frentes pendientes. Commit CU26 pendiente del padre, luego nueva continuación CU27. Negocio CU26 0/2, presupuestos históricos y revisión T1 intactos. Residual comunicado C:/WINDOWS/temp/sgiel-cu26-8ee5Nh persistente; sin limpieza exterior autorizada. Solo documentos, sin reejecución funcional ni cierre global.
+
+L15. Actualización documental T2/S1–S2 por informe del padre: independiente mwhe5ma0-16-up0j sin runtime por discrepancia de raíz/ruta temporal Windows/MSYS durante preparación, antes de pruebas; 0 probes ejecutados. Inspección fuente sin defecto y lint exit0, no PASS runtime. Padre reejecutó `php tests/infant-archival-http.php` 42 PASS y `php tests/infant-archival-http.php --differential 647f3564a9d5f9200fe753c4a746ae9f3d491fd6` 42 por lado PASS; `git diff --check` exit0; no sustituyen prueba independiente. T2 blocked externo, CU26 sin cierre/commit; requiere nueva continuación acotada humana, sin autoretry/nuevo verificador. Negocio CU26 0/2 consumidas, 2/2 restantes, no autoridad para retry de verificación ni reinicio histórico. CU27 no implementado, demás frentes pendientes. Se corrige identificación T1: commit 647f356, aprobación nativa consumida, ID review-1e8722b6765478f9; “burn” describe consumo, no prefijo del ID. Sin ejecución funcional, cambios fuente/tests, revisión, DB, commit ni limpieza exterior en esta actualización.
+
+L14. Subunidad T2/CU26, S1–S2: primera ejecución HTTP42 PASS, diferencial contra 647f3564a9d5f9200fe753c4a746ae9f3d491fd6 42 por lado idénticos y regresión SQLite27 PASS, exit0; sin defecto de negocio observado ni cambios fuente. Excepción RED por comportamiento ya satisfecho. S6 registra elección humana exacta para CU27 futuro: nueva matrícula/nuevo período, preservar inactivas, validar capacidad y ninguna otra vigente; no implementado. S7 autoriza vista real archive.php, sin interfaz paralela ni cambio necesario. T2 in_progress/CU26 awaiting_independent, CU27 pendiente. Padre comunica commit T1 647f356 y aprobación nativa consumida, ID corregido `review-1e8722b6765478f9`; no consulta/repetición. Presupuesto nuevo CU26 0/2, históricos intactos; sin MySQL, staging, commit, revisión ni push.
 
 L13. Cierre documental T1/S1–S2 por instrucción del padre: independiente mwhd9g6e-11-joy5 PASS 52 HTTP/27 regresión/diferencial; inspeccionó evidencia nativa27/index8, sin afirmar nueva ejecución independiente nativa; padre spot52 PASS. Límite no bloqueante aceptado: rechazo exitoso y snapshots completos por index real no ejecutados, sin defecto observado. T1 done acotada, T2 pending, cero escrituras fuente en este cierre. Rama feat/functional-completion contrastada. Padre comunica limpieza exit0 de cuenta cu23_26ddf9ed625309f3@127.0.0.1, DB sgiel_cu23_verify_23fad681c2405fe3 y tmp vacío; no reejecución mutante. S3–S5 vigentes y T7 decisión resuelta, trabajo pendiente; to do offline posterior conservado. Negocio2/2 y harness1/1 agotados; commit pendiente del padre, sin cierre de iniciativa.
 
