@@ -56,6 +56,7 @@ if ($hasLayout) {
                     <th>Desde</th>
                     <th>Vencimiento</th>
                     <th>Estado</th>
+                    <th>Acciones e historial</th>
                 </tr>
             </thead>
             <tbody>
@@ -74,6 +75,10 @@ if ($hasLayout) {
                             <?php else: ?>
                                 <span class="badge badge-danger"><i class="fa-solid fa-circle-xmark mr-1"></i> Vencida</span>
                             <?php endif; ?>
+                        </td>
+                        <td>
+                            <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $p['id_poliza'] . '&accion=actualizar') ?>">Actualizar / historial</a>
+                            <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $p['id_poliza'] . '&accion=renovar') ?>">Renovar</a>
                         </td>
                     </tr>
                 <?php endforeach; ?>

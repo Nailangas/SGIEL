@@ -53,29 +53,7 @@ final class InfantMatriculation
                 throw new DomainException("El infante ya posee una matrícula activa vigente para el ciclo lectivo {$cicloLectivo}.");
             }
 
-            // 4. Insert Matricula
-            $today = date('Y-m-d');
-            $insMat = $this->db->prepare(
-                "INSERT INTO matricula (id_infante, id_espacio, ciclo_lectivo, fecha_alta, estado_matricula)
-                 VALUES (?, ?, ?, ?, 'Vigente')"
-            );
-            $insMat->execute([$idInfante, $idEspacio, $cicloLectivo, $today]);
-            $idMatricula = (int)$this->db->lastInsertId();
-
-            // 5. Decrement available seats in space
-            $updEsp = $this->db->prepare(
-                'UPDATE espacio_formativo SET cupo_disponible = cupo_disponible - 1 WHERE id_espacio = ?'
-            );
-            $updEsp->execute([$idEspacio]);
-
-            // 6. Update infant status to Activo
-            $updInf = $this->db->prepare(
-                "UPDATE infante SET estado_expediente = 'Activo' WHERE id_infante = ?"
-            );
-            $updInf->execute([$idInfante]);
-
-            // Only an active matching offer is claimed; queued and expired rows are untouched.
-            if ($ownOffer) $reservations->claim($offers, $idInfante);
+            $idMatricula = $this->insertEnrollment($idInfante, $idEspacio, $cicloLectivo, date('Y-m-d'), $offers);
 
             // 8. Audit log
             $audit = $this->db->prepare(
@@ -104,6 +82,30 @@ final class InfantMatriculation
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }
+    }
+
+    /** Caller owns transaction, locks, eligibility/capacity validation and audit. Never commits. */
+    public function createInTransaction(int $infant, int $space, int $cycle, string $date, array $offers, int $batchActor): int
+    {
+        if (!$this->db->inTransaction()) throw new LogicException('Se requiere una transacción activa.');
+        $lock=$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql' ? ' FOR UPDATE' : '';
+        $q=$this->db->prepare('SELECT id_voluntario FROM personal_voluntario WHERE id_usuario=?' . $lock);
+        $q->execute([$batchActor]); $q->fetchAll();
+        if (!(new DirectorPolicy($this->db))->isDirector($batchActor)) throw new UnexpectedValueException('Acceso denegado.');
+        return $this->insertEnrollment($infant,$space,$cycle,$date,$offers);
+    }
+
+    /** Legacy public matriculate keeps its existing caller-controlled policy. */
+    private function insertEnrollment(int $infant, int $space, int $cycle, string $date, array $offers): int
+    {
+        if (!$this->db->inTransaction()) throw new LogicException('Se requiere una transacción activa.');
+        $q = $this->db->prepare("INSERT INTO matricula (id_infante,id_espacio,ciclo_lectivo,fecha_alta,estado_matricula) VALUES (?,?,?,?,'Vigente')");
+        $q->execute([$infant,$space,$cycle,$date]);
+        $id = (int)$this->db->lastInsertId();
+        $this->db->prepare('UPDATE espacio_formativo SET cupo_disponible=cupo_disponible-1 WHERE id_espacio=?')->execute([$space]);
+        $this->db->prepare("UPDATE infante SET estado_expediente='Activo' WHERE id_infante=?")->execute([$infant]);
+        (new VacancyReservations($this->db))->claim($offers,$infant);
+        return $id;
     }
 
     public function registerAndEnroll(array $infant, array $tutor, ?int $idEspacio, int $cicloLectivo, int $directoraUserId): array

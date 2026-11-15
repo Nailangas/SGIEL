@@ -57,6 +57,10 @@ try {
     $users = new Usuario($db);
     $auth = new AuthController($users, new LogAuditoria($db));
     $user = $roles ? (new AuthMiddleware($users))->requireUser($roles, in_array($action, ['changePassword', 'changePasswordSave', 'logout'], true)) : null;
+    if (in_array($action, ['infantBatch','infantBatchSave'], true)) {
+        require_once __DIR__ . '/models/InfantBatch.php';
+        require_once __DIR__ . '/controllers/InfantBatchController.php';
+    }
     match ($action) {
         'login' => $auth->login(),
         'logout' => $auth->logout($user),
@@ -99,6 +103,8 @@ try {
         'infantCreateSubmit' => (new MatriculationController(new InfantMatriculation($db), $db))->createSubmit($user),
         'matriculateForm' => (new MatriculationController(new InfantMatriculation($db), $db))->form($user),
         'matriculateSubmit' => (new MatriculationController(new InfantMatriculation($db), $db))->matriculate($user),
+        'infantBatch' => (new InfantBatchController(new InfantBatch($db), new DirectorPolicy($db)))->handle($user),
+        'infantBatchSave' => (new InfantBatchController(new InfantBatch($db), new DirectorPolicy($db)))->handle($user, true),
         'infantArchive' => (new InfantArchivalController(new InfantArchival($db), new DirectorPolicy($db)))->handle($user),
         'infantArchiveSave' => (new InfantArchivalController(new InfantArchival($db), new DirectorPolicy($db)))->handle($user, true),
         'infantDossier' => (new MatriculationController(new InfantMatriculation($db), $db))->dossier($user),
@@ -107,6 +113,8 @@ try {
         'medicalAddComponent' => (new MedicalController(new MedicalRecord($db)))->addComponent($user),
         'insuranceList' => (new InsuranceController(new InsurancePolicy($db)))->list($user),
         'insuranceSave' => (new InsuranceController(new InsurancePolicy($db)))->save($user),
+        'insuranceEdit' => (new InsuranceController(new InsurancePolicy($db)))->edit($user),
+        'insuranceChange' => (new InsuranceController(new InsurancePolicy($db)))->change($user),
         'annualReport' => (new AnnualReportController(new AnnualReportAI($db), $db))->show($user),
         'annualReportGenerate' => (new AnnualReportController(new AnnualReportAI($db), $db))->generate($user),
         'annualReportApprove' => (new AnnualReportController(new AnnualReportAI($db), $db))->approve($user),

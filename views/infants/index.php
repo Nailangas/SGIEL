@@ -11,6 +11,7 @@ if ($hasLayout) {
 <h1>Padrón institucional de infantes</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
+<p><a href="<?= escape(BASE_PATH) ?>/infantes/lote">Gestión Múltiple de Infantes en Lote (solo Directora activa)</a></p>
 <?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
 <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
     <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-accent" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-child-reaching mr-1"></i> + Registrar Nuevo Infante</a>
