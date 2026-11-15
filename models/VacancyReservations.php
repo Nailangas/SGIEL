@@ -49,7 +49,7 @@ final class VacancyReservations
         $active = $this->offers($space);
         $now = $this->now(); $hours = $this->hours(); $promoted = [];
         while ($this->unreserved((int)$physical, $active) > 0 && ($limit === null || count($promoted) < $limit)) {
-            $q = $this->db->prepare("SELECT id_espera FROM lista_espera WHERE id_espacio_solicitado=? AND estado_espera='En Cola FIFO' ORDER BY fecha_hora_inscripcion ASC, id_espera ASC LIMIT 1" . $lock);
+            $q = $this->db->prepare("SELECT id_espera FROM lista_espera le WHERE id_espacio_solicitado=? AND estado_espera='En Cola FIFO' AND NOT EXISTS (SELECT 1 FROM matricula m WHERE m.id_infante=le.id_infante AND m.id_espacio=le.id_espacio_solicitado AND m.estado_matricula='Vigente') ORDER BY fecha_hora_inscripcion ASC, id_espera ASC LIMIT 1" . $lock);
             $q->execute([$space]); $id = $q->fetchColumn();
             if ($id === false) break;
             $q = $this->db->prepare("UPDATE lista_espera SET estado_espera='Vacante Notificada', fecha_hora_notificacion=?, fecha_hora_vencimiento=?, token_confirmacion_tutor=? WHERE id_espera=?");
@@ -57,6 +57,54 @@ final class VacancyReservations
             $promoted[] = (int)$id; $active[] = ['id_espera' => $id];
         }
         return $promoted;
+    }
+
+    /** Manual CU23 response: confirmation reserves, matriculation alone consumes capacity. */
+    public function respond(int $id, int $space, int $actor, bool $accept): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            // Lock actor before policy evaluation, then serialize with cron/matriculation on space.
+            $q = $this->db->prepare('SELECT id_voluntario FROM personal_voluntario WHERE id_usuario=?' . $lock);
+            $q->execute([$actor]); $q->fetchAll();
+            if (!(new DirectorPolicy($this->db))->isDirector($actor)) throw new UnexpectedValueException('Acceso denegado.');
+            $q = $this->db->prepare('SELECT cupo_disponible FROM espacio_formativo WHERE id_espacio=?' . $lock);
+            $q->execute([$space]); $physical = $q->fetchColumn();
+            $q = $this->db->prepare('SELECT * FROM lista_espera WHERE id_espera=? AND id_espacio_solicitado=?' . $lock);
+            $q->execute([$id,$space]); $row = $q->fetch(PDO::FETCH_ASSOC);
+            if ($physical === false || !$row) throw new OutOfBoundsException('Oferta no encontrada.');
+            $target = $accept ? 'Confirmada' : 'Rechazada';
+            if ($row['estado_espera'] === $target) { $this->db->commit(); return; }
+            if ($row['estado_espera'] === 'Expirada') throw new DomainException('La oferta ha vencido.');
+            if ($row['estado_espera'] !== 'Vacante Notificada') throw new DomainException('La oferta ya fue resuelta.');
+            $active = $this->offers($space);
+            $matching = array_filter($active, fn(array $offer): bool => (int)$offer['id_espera'] === $id);
+            if (!$matching) throw new DomainException('La oferta ha vencido.');
+            if ($accept && $this->unreserved((int)$physical, array_filter($active, fn(array $offer): bool => (int)$offer['id_espera'] !== $id)) < 1) throw new DomainException('Sin cupo disponible para confirmar la oferta.');
+            $q = $this->db->prepare('UPDATE lista_espera SET estado_espera=? WHERE id_espera=? AND estado_espera=\'Vacante Notificada\'');
+            $q->execute([$target,$id]);
+            if ($q->rowCount() !== 1) throw new RuntimeException('La oferta cambió durante la respuesta.');
+            // Rejection releases a reservation, not a physical seat. Replace only that offer.
+            if (!$accept) $this->promoteAvailable($space, 1);
+            $q = $this->db->prepare('INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen) VALUES (?,?,?,?,?,?)');
+            $q->execute([$actor,$accept ? 'Aceptar Vacante' : 'Rechazar Vacante','lista_espera',$id,json_encode(['estado_espera'=>$target], JSON_THROW_ON_ERROR),$_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Read-only manual offers, deliberately excluding confirmation tokens. */
+    public function listPending(?int $space = null): array
+    {
+        $q = $this->db->prepare("SELECT le.id_espera, le.id_espacio_solicitado, le.estado_espera, le.fecha_hora_vencimiento,
+            i.nombre, i.apellido, e.nombre_espacio FROM lista_espera le
+            JOIN infante i ON i.id_infante=le.id_infante JOIN espacio_formativo e ON e.id_espacio=le.id_espacio_solicitado
+            WHERE le.estado_espera IN ('Vacante Notificada','Confirmada')" . ($space ? ' AND le.id_espacio_solicitado=?' : '') . ' ORDER BY le.fecha_hora_inscripcion, le.id_espera');
+        $q->execute($space ? [$space] : []);
+        return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 
     private function parse(?string $value): ?DateTimeImmutable

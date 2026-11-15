@@ -73,6 +73,25 @@ require dirname(__DIR__) . '/layout/nav.php';
         </button>
     </form>
 
+    <h2>Ofertas de vacante — CU-23</h2>
+    <p>La Directora registra manualmente la respuesta del tutor. Aceptar reserva el lugar pendiente de matrícula; no matricula ni descuenta el cupo físico. Rechazar promueve automáticamente al siguiente aspirante FIFO elegible. El vencimiento de cada oferta no cambia al modificar el plazo general.</p>
+    <?php foreach ($offers as $offer): ?>
+        <section>
+            <p><?= escape($offer['apellido'] . ', ' . $offer['nombre'] . ' — ' . $offer['nombre_espacio']) ?>:
+                <?= escape($offer['estado_espera']) ?>. Vencimiento: <?= escape($offer['fecha_hora_vencimiento'] ?? 'Legado: requiere comprobar el plazo') ?></p>
+            <?php if ($offer['estado_espera'] === 'Vacante Notificada'): ?>
+                <?php foreach (['aceptar' => 'Aceptar vacante', 'rechazar' => 'Rechazar vacante'] as $action => $label): ?>
+                    <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/<?= escape($action) ?>">
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <input type="hidden" name="id_espera" value="<?= (int)$offer['id_espera'] ?>">
+                        <input type="hidden" name="id_espacio" value="<?= (int)$offer['id_espacio_solicitado'] ?>">
+                        <button type="submit"><?= escape($label) ?></button>
+                    </form>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </section>
+    <?php endforeach; ?>
+
     <h2>Cola de espera actual (Orden estricto de prelación FIFO)</h2>
     <?php if (empty($waitlist)): ?>
         <p><em>No hay aspirantes registrados en espera para las salitas seleccionadas.</em></p>

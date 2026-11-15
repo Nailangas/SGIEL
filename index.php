@@ -116,6 +116,8 @@ try {
         'kitchenOrder' => (new AttendanceController(new InfantAttendance($db), $db))->kitchen($user),
         'kitchenEmit' => (new AttendanceController(new InfantAttendance($db), $db))->emit($user),
         'infantWaitlist' => (new InfantController(new InfantRegistry($db), $db))->waitlist($user),
+        'infantOfferAccept' => (new InfantController(new InfantRegistry($db), $db))->respondOffer($user, true),
+        'infantOfferReject' => (new InfantController(new InfantRegistry($db), $db))->respondOffer($user, false),
         'infantEnqueue' => (new InfantController(new InfantRegistry($db), $db))->enqueue($user),
         'personnel' => (new PersonnelController(new PersonalVoluntario($db)))->index(),
         'personnelCreate' => (new PersonnelRegistrationController(new PersonnelRegistration($db)))->show(),

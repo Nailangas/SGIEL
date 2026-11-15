@@ -33,6 +33,9 @@ final class InfantController
 
     public function waitlist(array $user): void
     {
+        if (!(new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario'])) {
+            http_response_code(403); echo 'Acceso denegado.'; return;
+        }
         $idEspacio = filter_input(INPUT_GET, 'id_espacio', FILTER_VALIDATE_INT) ?: null;
         $waitlist = $this->model->listWaitlist($idEspacio);
         $spaces = $this->db->query('SELECT id_espacio, nombre_espacio, cupo_disponible FROM espacio_formativo ORDER BY id_espacio')->fetchAll(PDO::FETCH_ASSOC);
@@ -43,6 +46,7 @@ final class InfantController
 
         renderView('infants/waitlist', [
             'waitlist' => $waitlist,
+            'offers' => (new VacancyReservations($this->db))->listPending($idEspacio),
             'spaces' => $spaces,
             'idEspacio' => $idEspacio,
             'error' => $error,
@@ -50,8 +54,35 @@ final class InfantController
         ]);
     }
 
+    public function respondOffer(array $user, bool $accept): void
+    {
+        if (!(new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario'])) {
+            http_response_code(403); echo 'Acceso denegado.'; return;
+        }
+        if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        $id = $_POST['id_espera'] ?? null; $space = $_POST['id_espacio'] ?? null;
+        if (!is_scalar($id) || !is_scalar($space) || !filter_var($id, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) || !filter_var($space, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]])) {
+            http_response_code(422); echo 'Oferta inválida.'; return;
+        }
+        try {
+            (new VacancyReservations($this->db))->respond((int)$id,(int)$space,(int)$user['id_usuario'],$accept);
+            echo $accept ? 'Vacante aceptada. Pendiente de matrícula.' : 'Vacante rechazada.';
+        } catch (UnexpectedValueException $e) {
+            http_response_code(403); echo 'Acceso denegado.';
+        } catch (OutOfBoundsException $e) {
+            http_response_code(404); echo escape($e->getMessage());
+        } catch (DomainException $e) {
+            http_response_code(409); echo escape($e->getMessage());
+        } catch (Throwable $e) {
+            http_response_code(500); echo 'No se pudo registrar la respuesta.';
+        }
+    }
+
     public function enqueue(array $user): void
     {
+        if (!(new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario'])) {
+            http_response_code(403); echo 'Acceso denegado.'; return;
+        }
         if (!validCsrf()) {
             http_response_code(403); echo 'Solicitud inválida.'; return;
         }
@@ -68,6 +99,8 @@ final class InfantController
             http_response_code(404);
             echo escape($e->getMessage());
             return;
+        } catch (UnexpectedValueException $e) {
+            http_response_code(403); echo 'Acceso denegado.'; return;
         } catch (InvalidArgumentException $e) {
             http_response_code(422);
             echo escape($e->getMessage());

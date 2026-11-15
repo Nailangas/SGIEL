@@ -102,7 +102,7 @@ final class InfantRegistry
                 JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
                 JOIN espacio_formativo e ON e.id_espacio = le.id_espacio_solicitado
                 $whereSql
-                ORDER BY le.fecha_hora_inscripcion ASC";
+                ORDER BY le.fecha_hora_inscripcion ASC, le.id_espera ASC";
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -139,6 +139,10 @@ final class InfantRegistry
         $this->db->beginTransaction();
         try {
             $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+
+            $qActor = $this->db->prepare('SELECT id_voluntario FROM personal_voluntario WHERE id_usuario=?' . ($mysql ? ' FOR UPDATE' : ''));
+            $qActor->execute([$directoraUserId]); $qActor->fetchAll();
+            if (!(new DirectorPolicy($this->db))->isDirector($directoraUserId)) throw new UnexpectedValueException('Acceso denegado.');
 
             // 1. Verify Space exists and cupo_disponible == 0 (FIFO requirement)
             $qEsp = $this->db->prepare('SELECT id_espacio, nombre_espacio, cupo_maximo, cupo_disponible FROM espacio_formativo WHERE id_espacio = ?' . ($mysql ? ' FOR UPDATE' : ''));
@@ -189,9 +193,13 @@ final class InfantRegistry
                 $idInfante = (int)$inf['id_infante'];
             }
 
+            $qEnrolled = $this->db->prepare("SELECT id_matricula FROM matricula WHERE id_infante=? AND id_espacio=? AND estado_matricula='Vigente'" . ($mysql ? ' FOR UPDATE' : ''));
+            $qEnrolled->execute([$idInfante,$idEspacio]);
+            if ($qEnrolled->fetchColumn()) throw new DomainException('El infante ya posee una matrícula vigente para esta salita.');
+
             // 4. Verify infant is not already active in waitlist for this space
             $qWait = $this->db->prepare(
-                "SELECT COUNT(*) FROM lista_espera WHERE id_infante = ? AND id_espacio_solicitado = ? AND estado_espera = 'En Cola FIFO'"
+                "SELECT COUNT(*) FROM lista_espera WHERE id_infante = ? AND id_espacio_solicitado = ? AND estado_espera IN ('En Cola FIFO','Vacante Notificada','Confirmada')"
             );
             $qWait->execute([$idInfante, $idEspacio]);
             if ((int)$qWait->fetchColumn() > 0) {
