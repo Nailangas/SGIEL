@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/AssignmentHistory.php';
+
 final class AuxiliaryAvailability
 {
     public const DAYS=['Lunes','Martes','Miercoles','Jueves','Viernes'];
@@ -68,7 +70,11 @@ final class AuxiliaryAvailability
                 if($old===false){$q=$this->db->prepare('INSERT INTO disponibilidad_auxiliar(id_auxiliar,dia_semana,turno,disponible) VALUES(?,?,?,?)');$q->execute([$row['id_auxiliar'],$day,$shift,$value]);}
                 elseif((int)$old!==$value){$q=$this->db->prepare('UPDATE disponibilidad_auxiliar SET disponible=?,actualizado_en=CURRENT_TIMESTAMP WHERE id_auxiliar=? AND dia_semana=? AND turno=?');$q->execute([$value,$row['id_auxiliar'],$day,$shift]);}
             }
-            foreach($release as $a){$q=$this->db->prepare("UPDATE asignacion_sala_turno SET estado_cobertura='Requiere Suplente' WHERE id_asignacion=? AND estado_cobertura='Activa'");$q->execute([$a['id_asignacion']]);if($q->rowCount()!==1)throw new UnexpectedValueException();
+            foreach($release as $a){
+                $snapshot=$this->db->prepare('SELECT * FROM asignacion_sala_turno WHERE id_asignacion=?');$snapshot->execute([$a['id_asignacion']]);$before=$snapshot->fetch(PDO::FETCH_ASSOC);
+                $q=$this->db->prepare("UPDATE asignacion_sala_turno SET estado_cobertura='Requiere Suplente' WHERE id_asignacion=? AND estado_cobertura='Activa'");$q->execute([$a['id_asignacion']]);if($q->rowCount()!==1)throw new UnexpectedValueException();
+                $snapshot->execute([$a['id_asignacion']]);
+                (new AssignmentHistory($this->db))->append($before,$snapshot->fetch(PDO::FETCH_ASSOC),$userId);
                 $q=$this->db->prepare("INSERT INTO alerta_sistema(tipo_alerta,prioridad,mensaje) VALUES('Sala Descubierta','Critica',?)");$q->execute(['Cambio de disponibilidad: '.$a['nombre_espacio'].'; '.$a['fecha_asignacion'].'; '.$a['turno']]);}
             $q=$this->db->prepare('INSERT INTO log_auditoria(id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen) VALUES(?,?,?,?,?,?)');
             $q->execute([$userId,'Modificar Disponibilidad','disponibilidad_auxiliar',$row['id_auxiliar'],json_encode(['antes'=>$row['slots'],'despues'=>$slots],JSON_THROW_ON_ERROR),$_SERVER['REMOTE_ADDR']??'127.0.0.1']);$this->db->commit();

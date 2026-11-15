@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/AssignmentHistory.php';
+
 final class PersonnelDeactivation
 {
     public function __construct(private PDO $db) {}
@@ -45,8 +47,11 @@ final class PersonnelDeactivation
             $q=$this->db->prepare('UPDATE personal_voluntario SET activo=0 WHERE id_voluntario=?');$q->execute([$id]);
             if($linked){$q=$this->db->prepare('UPDATE usuario SET activo=0 WHERE id_usuario=?');$q->execute([$linked]);}
             foreach($row['assignments'] as $a){
+                $snapshot=$this->db->prepare('SELECT * FROM asignacion_sala_turno WHERE id_asignacion=?');$snapshot->execute([$a['id_asignacion']]);$before=$snapshot->fetch(PDO::FETCH_ASSOC);
                 $q=$this->db->prepare("UPDATE asignacion_sala_turno SET estado_cobertura='Requiere Suplente' WHERE id_asignacion=? AND estado_cobertura='Activa'");$q->execute([$a['id_asignacion']]);
                 if($q->rowCount()!==1)throw new UnexpectedValueException();
+                $snapshot->execute([$a['id_asignacion']]);
+                (new AssignmentHistory($this->db))->append($before,$snapshot->fetch(PDO::FETCH_ASSOC),$actor);
                 $q=$this->db->prepare("INSERT INTO alerta_sistema(tipo_alerta,prioridad,mensaje) VALUES('Sala Descubierta','Critica',?)");
                 $q->execute(['Sala sin Auxiliar Asignado: '.$a['nombre_espacio'].'; '.$a['fecha_asignacion'].'; '.$a['turno'].'; baja de legajo '.$id]);
             }

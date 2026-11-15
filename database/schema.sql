@@ -393,6 +393,7 @@ CREATE TABLE `matricula` (
   `ciclo_lectivo` year NOT NULL,
   `fecha_alta` date NOT NULL,
   `estado_matricula` enum('Vigente','Suspendida','Inactiva') NOT NULL DEFAULT 'Vigente',
+  `motivo_baja` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id_matricula`),
   KEY `fk_mat_infante` (`id_infante`),
   KEY `fk_mat_espacio` (`id_espacio`),
@@ -546,6 +547,32 @@ CREATE TABLE `vacuna_infante` (
   CONSTRAINT `chk_vacuna_estado_fecha` CHECK (((`estado_vacunacion` = 'Aplicada' and `fecha_aplicacion` is not null) or (`estado_vacunacion` = 'Pendiente' and `fecha_aplicacion` is null)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+-- 019: immutable attendance-operation provenance; deliberately no legacy backfill.
+CREATE TABLE `asistencia_evento` (
+  `id_evento` int NOT NULL AUTO_INCREMENT,
+  `id_asistencia` int NOT NULL,
+  `id_usuario` int NOT NULL,
+  `fecha` date NOT NULL,
+  `hora_registro` time NOT NULL,
+  `estado_presentismo` enum('Presente','Ausente','Justificado') NOT NULL,
+  `id_asignacion` int NOT NULL,
+  `id_auxiliar` int NOT NULL,
+  `id_espacio` int NOT NULL,
+  `fecha_asignacion` date NOT NULL,
+  `turno` enum('Manana','Tarde') NOT NULL,
+  `estado_cobertura` enum('Activa','Requiere Suplente','Finalizada') NOT NULL,
+  PRIMARY KEY (`id_evento`),
+  KEY `idx_evento_asistencia` (`id_asistencia`,`id_evento`),
+  CONSTRAINT `fk_evento_asistencia` FOREIGN KEY (`id_asistencia`) REFERENCES `asistencia_infante` (`id_asistencia`),
+  CONSTRAINT `fk_evento_actor` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`),
+  CONSTRAINT `fk_evento_asignacion` FOREIGN KEY (`id_asignacion`) REFERENCES `asignacion_sala_turno` (`id_asignacion`),
+  CONSTRAINT `fk_evento_auxiliar` FOREIGN KEY (`id_auxiliar`) REFERENCES `auxiliar_sala` (`id_auxiliar`),
+  CONSTRAINT `fk_evento_espacio` FOREIGN KEY (`id_espacio`) REFERENCES `espacio_formativo` (`id_espacio`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TRIGGER `asistencia_evento_no_update` BEFORE UPDATE ON `asistencia_evento`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Attendance events are immutable';
+CREATE TRIGGER `asistencia_evento_no_delete` BEFORE DELETE ON `asistencia_evento`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Attendance events are immutable';
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -555,3 +582,48 @@ CREATE TABLE `vacuna_infante` (
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- 020: prepared policy change snapshots; no legacy backfill.
+CREATE TABLE `poliza_seguro_version` (
+  `id_version` int NOT NULL AUTO_INCREMENT,
+  `id_poliza` int NOT NULL,
+  `version` int NOT NULL,
+  `id_usuario` int NOT NULL,
+  `operacion` enum('Actualizar','Renovar') NOT NULL,
+  `origen_anterior` enum('Baseline','Observado') NOT NULL,
+  `anterior` json NOT NULL,
+  `posterior` json NOT NULL,
+  `capturado_en` datetime NOT NULL,
+  PRIMARY KEY (`id_version`),
+  UNIQUE KEY `uq_poliza_version` (`id_poliza`,`version`),
+  CONSTRAINT `fk_poliza_version_poliza` FOREIGN KEY (`id_poliza`) REFERENCES `poliza_seguro` (`id_poliza`),
+  CONSTRAINT `fk_poliza_version_actor` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`),
+  CONSTRAINT `chk_poliza_version_positiva` CHECK (`version` > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TRIGGER `poliza_version_no_update` BEFORE UPDATE ON `poliza_seguro_version`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insurance versions are immutable';
+CREATE TRIGGER `poliza_version_no_delete` BEFORE DELETE ON `poliza_seguro_version`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insurance versions are immutable';
+
+-- PREPARED ONLY. Never apply without a separately authorized deployment window.
+-- No backfill: first observed before-state has unknown historical provenance.
+CREATE TABLE `asignacion_custodia_version` (
+  `id_version` int NOT NULL AUTO_INCREMENT,
+  `id_asignacion` int NOT NULL,
+  `version` int NOT NULL,
+  `id_usuario` int NOT NULL,
+  `origen_anterior` enum('Inexistente','Desconocido','Observado') NOT NULL,
+  `anterior` json DEFAULT NULL,
+  `posterior` json NOT NULL,
+  `capturado_en` datetime NOT NULL,
+  PRIMARY KEY (`id_version`),
+  UNIQUE KEY `uq_asignacion_version` (`id_asignacion`,`version`),
+  CONSTRAINT `fk_version_asignacion` FOREIGN KEY (`id_asignacion`) REFERENCES `asignacion_sala_turno` (`id_asignacion`),
+  CONSTRAINT `fk_version_actor` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`),
+  CONSTRAINT `chk_version_positiva` CHECK (`version` > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TRIGGER `asignacion_version_no_update` BEFORE UPDATE ON `asignacion_custodia_version`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Assignment versions are immutable';
+CREATE TRIGGER `asignacion_version_no_delete` BEFORE DELETE ON `asignacion_custodia_version`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Assignment versions are immutable';

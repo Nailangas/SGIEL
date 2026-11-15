@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/AssignmentHistory.php';
+
 final class InfantAttendance
 {
     public const CONDITIONS = ['Presente', 'Ausente', 'Justificado'];
@@ -39,6 +41,24 @@ final class InfantAttendance
 
     public function ensureDirectoraCustody(int $userId, int $spaceId, string $shift): ?array
     {
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) $this->db->beginTransaction();
+        try {
+            // Serialize creation for the same room before checking its assignment.
+            $lock = $this->db->prepare('SELECT id_espacio FROM espacio_formativo WHERE id_espacio = ?' . ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : ''));
+            $lock->execute([$spaceId]);
+            $lock->fetchAll();
+            $result = $this->findOrCreateDirectoraCustody($userId, $spaceId, $shift);
+            if ($ownsTransaction) $this->db->commit();
+            return $result;
+        } catch (Throwable $error) {
+            if ($ownsTransaction && $this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
+        }
+    }
+
+    private function findOrCreateDirectoraCustody(int $userId, int $spaceId, string $shift): ?array
+    {
         $today = date('Y-m-d');
         $q = $this->db->prepare(
             'SELECT s.id_asignacion, s.id_espacio, s.id_auxiliar, s.fecha_asignacion, s.turno, s.estado_cobertura,
@@ -73,6 +93,9 @@ final class InfantAttendance
             );
             $ins->execute([(int)$qAux, $spaceId, $today, $shift, $userId]);
             $newId = (int)$this->db->lastInsertId();
+            $snapshot = $this->db->prepare('SELECT * FROM asignacion_sala_turno WHERE id_asignacion = ?');
+            $snapshot->execute([$newId]);
+            (new AssignmentHistory($this->db))->append(null, $snapshot->fetch(PDO::FETCH_ASSOC), $userId);
             return [
                 'id_asignacion' => $newId,
                 'id_espacio' => (int)$sp['id_espacio'],
@@ -195,7 +218,8 @@ final class InfantAttendance
 
             // Verify custody assignment exists
             $qCust = $this->db->prepare(
-                'SELECT s.id_asignacion, s.id_espacio, s.turno, e.nombre_espacio
+                'SELECT s.id_asignacion, s.id_espacio, s.id_auxiliar, s.fecha_asignacion,
+                        s.turno, s.estado_cobertura, e.nombre_espacio
                  FROM asignacion_sala_turno s
                  JOIN espacio_formativo e ON e.id_espacio = s.id_espacio
                  WHERE s.id_asignacion = ? AND s.estado_cobertura = "Activa"' . ($mysql ? ' FOR UPDATE' : '')
@@ -208,6 +232,13 @@ final class InfantAttendance
             }
 
             $countGuardados = 0;
+            $eventos = [];
+            $appendEvent = $this->db->prepare(
+                'INSERT INTO asistencia_evento
+                 (id_asistencia, id_usuario, fecha, hora_registro, estado_presentismo,
+                  id_asignacion, id_auxiliar, id_espacio, fecha_asignacion, turno, estado_cobertura)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
             foreach ($presentismoData as $idMatriculaRaw => $estado) {
                 $idMatricula = (int)$idMatriculaRaw;
                 if (!$idMatricula || !in_array($estado, self::CONDITIONS, true)) {
@@ -234,7 +265,16 @@ final class InfantAttendance
                          VALUES (?, ?, ?, ?, ?)'
                     );
                     $ins->execute([$idMatricula, $idAsignacionCustodia, $today, $estado, $nowTime]);
+                    $asistId = (int)$this->db->lastInsertId();
                 }
+                // Snapshot the locked assignment and the state actually persisted in this operation.
+                // Never infer a recorder or a past version for legacy attendance rows.
+                $appendEvent->execute([
+                    (int)$asistId, $userId, $today, $nowTime, $estado,
+                    $custodia['id_asignacion'], $custodia['id_auxiliar'], $custodia['id_espacio'],
+                    $custodia['fecha_asignacion'], $custodia['turno'], $custodia['estado_cobertura'],
+                ]);
+                $eventos[] = ['id_asistencia' => (int)$asistId, 'id_evento' => (int)$this->db->lastInsertId()];
                 $countGuardados++;
             }
 
@@ -254,6 +294,7 @@ final class InfantAttendance
                 'salita' => $custodia['nombre_espacio'],
                 'turno' => $custodia['turno'],
                 'asistencias_cargadas' => $countGuardados,
+                'eventos' => $eventos,
                 'orden_comedor' => [
                     'id_orden' => $idOrden,
                     'fecha' => $today,

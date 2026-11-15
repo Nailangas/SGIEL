@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/AssignmentHistory.php';
+
 final class NoticeOfAbsence
 {
     public const TYPES = ['Inasistencia Total', 'Llegada Tardía'];
@@ -162,6 +164,7 @@ final class NoticeOfAbsence
                     $restore = $this->db->prepare("UPDATE asignacion_sala_turno SET estado_cobertura = 'Activa' WHERE id_asignacion = ? AND id_auxiliar = ? AND estado_cobertura = 'Requiere Suplente'");
                     $restore->execute([$assignment['id_asignacion'], $notice['id_auxiliar_original']]);
                     if ($restore->rowCount() !== 1) throw new DomainException('La cobertura cambió durante la confirmación.');
+                    (new AssignmentHistory($this->db))->append($assignment, $this->lockedAssignment((int)$assignment['id_asignacion']), $userId);
                     $this->audit($userId, 'Restaurar cobertura original', 'asignacion_sala_turno', (int) $assignment['id_asignacion'], ['aviso' => $noticeId]);
                     $restored = true;
                 }
@@ -196,7 +199,7 @@ final class NoticeOfAbsence
     private function activeAssignment(int $auxiliaryId, array $values, bool $mysql): ?array
     {
         $query = $this->db->prepare(
-            "SELECT id_asignacion FROM asignacion_sala_turno
+            "SELECT * FROM asignacion_sala_turno
              WHERE id_auxiliar = ? AND fecha_asignacion = ? AND turno = ? AND estado_cobertura = 'Activa'" . ($mysql ? ' FOR UPDATE' : '')
         );
         $query->execute([$auxiliaryId, $values['fecha'], $values['turno']]);
@@ -208,6 +211,7 @@ final class NoticeOfAbsence
         $update = $this->db->prepare("UPDATE asignacion_sala_turno SET estado_cobertura = 'Requiere Suplente' WHERE id_asignacion = ? AND estado_cobertura = 'Activa'");
         $update->execute([$assignment['id_asignacion']]);
         if ($update->rowCount() !== 1) throw new UnexpectedValueException('La asignación cambió durante el aviso.');
+        (new AssignmentHistory($this->db))->append($assignment, $this->lockedAssignment((int)$assignment['id_asignacion']), $userId);
 
         $alert = $this->db->prepare("INSERT INTO alerta_sistema(tipo_alerta, prioridad, mensaje) VALUES('Sala Descubierta', 'Critica', ?)");
         $alert->execute(['Aviso de inasistencia: ' . $values['fecha'] . '; ' . $values['turno'] . '; asignación ' . $assignment['id_asignacion']]);

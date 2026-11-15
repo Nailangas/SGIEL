@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/AssignmentHistory.php';
+require_once __DIR__ . '/DirectorPolicy.php';
+
 final class RoomShiftAssignment
 {
     public const SHIFTS = ['Manana', 'Tarde'];
@@ -84,6 +87,10 @@ final class RoomShiftAssignment
         try {
             $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
 
+            if (!(new DirectorPolicy($this->db))->isDirector($directoraUserId)) {
+                throw new DomainException('Solo la Directora activa puede asignar auxiliares.');
+            }
+
             // 1. Lock space and auxiliary
             $qEspacio = $this->db->prepare('SELECT id_espacio, nombre_espacio FROM espacio_formativo WHERE id_espacio = ?' . ($mysql ? ' FOR UPDATE' : ''));
             $qEspacio->execute([$espacioId]);
@@ -130,7 +137,7 @@ final class RoomShiftAssignment
 
             // 4. Existing assignment on this room for this date and shift?
             $qExisting = $this->db->prepare(
-                "SELECT id_asignacion, id_auxiliar, estado_cobertura
+                "SELECT id_asignacion, id_auxiliar, id_espacio, fecha_asignacion, turno, estado_cobertura, asignado_por_directora
                  FROM asignacion_sala_turno
                  WHERE id_espacio = ? AND fecha_asignacion = ? AND turno = ?" . ($mysql ? ' FOR UPDATE' : '')
             );
@@ -153,6 +160,10 @@ final class RoomShiftAssignment
                 $ins->execute([$auxiliarId, $espacioId, $date, $shift, $directoraUserId]);
                 $asigId = (int)$this->db->lastInsertId();
             }
+
+            $qSnapshot = $this->db->prepare('SELECT id_asignacion, id_auxiliar, id_espacio, fecha_asignacion, turno, estado_cobertura, asignado_por_directora FROM asignacion_sala_turno WHERE id_asignacion = ?');
+            $qSnapshot->execute([$asigId]);
+            (new AssignmentHistory($this->db))->append($existing ?: null, $qSnapshot->fetch(PDO::FETCH_ASSOC), $directoraUserId);
 
             // 5. Resolve any pending 'Sala Descubierta' alerts for this room, date, and shift
             $msgPattern = "%{$espacio['nombre_espacio']}%{$date}%{$shift}%";
