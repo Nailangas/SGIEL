@@ -22,8 +22,9 @@ BEGIN
     IF v_count <> 15 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '016: unexpected or already migrated column inventory';
     END IF;
+    -- DEFAULT_GENERATED is a default, not a generated column; keep exact per-column EXTRA below.
     SELECT COUNT(*) INTO v_count FROM INFORMATION_SCHEMA.COLUMNS
-    WHERE TABLE_SCHEMA = v_db AND EXTRA NOT LIKE '%GENERATED%'
+    WHERE TABLE_SCHEMA = v_db AND EXTRA NOT LIKE '%VIRTUAL GENERATED%' AND EXTRA NOT LIKE '%STORED GENERATED%'
       AND COALESCE(GENERATION_EXPRESSION, '') = '' AND (
       (TABLE_NAME = 'vacuna_infante' AND (
         (COLUMN_NAME = 'id_vacuna' AND COLUMN_TYPE = 'int' AND IS_NULLABLE = 'NO' AND EXTRA = 'auto_increment' AND COLUMN_DEFAULT IS NULL) OR
@@ -77,7 +78,15 @@ BEGIN
     SELECT COUNT(*) INTO v_count FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS t
     JOIN INFORMATION_SCHEMA.CHECK_CONSTRAINTS c ON c.CONSTRAINT_SCHEMA = t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME = t.CONSTRAINT_NAME
     WHERE t.TABLE_SCHEMA = v_db AND t.TABLE_NAME = 'vacuna_infante' AND t.CONSTRAINT_NAME = 'chk_vacuna_estado_fecha' AND t.ENFORCED = 'YES'
-      AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(c.CHECK_CLAUSE), '`', ''), ' ', ''), '(', ''), ')', ''), '_utf8mb4', '') = 'estado_vacunacion=''aplicada''andfecha_aplicacionisnotnullorestado_vacunacion=''pendiente''andfecha_aplicacionisnull';
+      -- Whole-expression allowlist: preserve parentheses, case, operators and literals.
+      -- Only the observed MySQL serializers are accepted, never arbitrary introducers.
+      AND REPLACE(REPLACE(c.CHECK_CLAUSE, '`', ''), ' ', '') IN (
+        -- Binary comparison is explicit on each allowlisted whole expression.
+        BINARY '(((estado_vacunacion=''Aplicada'')and(fecha_aplicacionisnotnull))or((estado_vacunacion=''Pendiente'')and(fecha_aplicacionisnull)))',
+        BINARY '(((estado_vacunacion=_utf8mb4''Aplicada'')and(fecha_aplicacionisnotnull))or((estado_vacunacion=_utf8mb4''Pendiente'')and(fecha_aplicacionisnull)))',
+        BINARY '(((estado_vacunacion=_cp850''Aplicada'')and(fecha_aplicacionisnotnull))or((estado_vacunacion=_cp850''Pendiente'')and(fecha_aplicacionisnull)))',
+        BINARY CONCAT('(((estado_vacunacion=_cp850',CHAR(92),CHAR(39),'Aplicada',CHAR(92),CHAR(39),')and(fecha_aplicacionisnotnull))or((estado_vacunacion=_cp850',CHAR(92),CHAR(39),'Pendiente',CHAR(92),CHAR(39),')and(fecha_aplicacionisnull)))'),
+        BINARY CONCAT('(((estado_vacunacion=_utf8mb4',CHAR(92),CHAR(39),'Aplicada',CHAR(92),CHAR(39),')and(fecha_aplicacionisnotnull))or((estado_vacunacion=_utf8mb4',CHAR(92),CHAR(39),'Pendiente',CHAR(92),CHAR(39),')and(fecha_aplicacionisnull)))'));
     IF v_count <> 1 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '016: apply and verify vaccine contract 015 first';
     END IF;
