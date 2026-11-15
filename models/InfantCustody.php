@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/AssignmentHistory.php';
+
 final class InfantCustody
 {
     public function __construct(private PDO $db) {}
@@ -44,15 +46,79 @@ final class InfantCustody
                 }
             }
             unset($row);
+            $history = [];
+            $versionsAvailable = $this->tableExists('asignacion_custodia_version');
+            $eventsAvailable = $this->tableExists('asistencia_evento');
+            foreach ($rows as $row) {
+                if ($row['id_asignacion'] === null) continue;
+                $assignment = (int)$row['id_asignacion'];
+                if (isset($history[$assignment])) continue;
+                $versions = [];
+                if ($versionsAvailable) {
+                    foreach ((new AssignmentHistory($this->db))->versions($assignment) as $version) {
+                        $versions[] = [
+                            'version'=>(int)$version['version'], 'id_usuario'=>(int)$version['id_usuario'],
+                            'capturado_en'=>(string)$version['capturado_en'],
+                            'origen_anterior'=>(string)$version['origen_anterior'],
+                            'anterior'=>$this->snapshot($version['anterior']),
+                            'posterior'=>$this->snapshot($version['posterior']),
+                        ];
+                    }
+                }
+                $events = [];
+                if ($eventsAvailable) {
+                    $query = $this->db->prepare('SELECT ev.id_evento, ev.id_usuario, ev.fecha, ev.hora_registro,
+                        ev.estado_presentismo, ev.id_asignacion, ev.id_auxiliar, ev.id_espacio,
+                        ev.fecha_asignacion, ev.turno, ev.estado_cobertura
+                        FROM asistencia_evento ev JOIN asistencia_infante a ON a.id_asistencia = ev.id_asistencia
+                        JOIN matricula m ON m.id_matricula = a.id_matricula
+                        WHERE m.id_infante = ? AND ev.id_asignacion = ? AND ev.fecha = ?
+                        AND ev.fecha_asignacion = ? AND ev.turno = ? ORDER BY ev.id_evento');
+                    $query->execute([$infantId, $assignment, $date, $date, $shift]);
+                    $events = $query->fetchAll(PDO::FETCH_ASSOC);
+                }
+                $history[$assignment] = ['versiones_disponibles'=>$versionsAvailable,
+                    'eventos_disponibles'=>$eventsAvailable, 'versiones'=>$versions, 'eventos'=>$events];
+            }
             $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
             $audit->execute([$userId, 'Consultar Custodia', 'infante', $infantId,
                 json_encode(['fecha' => $date, 'turno' => $shift], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
             $this->db->commit();
-            return ['infante' => $person, 'rows' => $rows];
+            return ['infante' => $person, 'rows' => $rows, 'historia' => $history];
         } catch (Throwable $error) {
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $error;
         }
+    }
+
+    private function tableExists(string $table): bool
+    {
+        // Distinguish an unapplied prerequisite from an empty persisted history.
+        // Other query failures propagate; never silently fabricate a timeline.
+        if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+            $q = $this->db->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+        } else {
+            $q = $this->db->prepare('SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?');
+        }
+        $q->execute([$table]);
+        return (bool)$q->fetchColumn();
+    }
+
+    private function snapshot(?string $json): ?array
+    {
+        if ($json === null) return null;
+        $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $snapshot = [];
+        foreach (['id_asignacion', 'id_auxiliar', 'id_espacio', 'asignado_por_directora',
+            'fecha_asignacion', 'turno', 'estado_cobertura'] as $key) {
+            if (!is_array($data) || !array_key_exists($key, $data)
+                || (str_starts_with($key, 'id_') || $key === 'asignado_por_directora'
+                    ? !is_int($data[$key]) : !is_string($data[$key]))) {
+                throw new UnexpectedValueException('Invalid persisted assignment snapshot.');
+            }
+            $snapshot[$key] = $data[$key];
+        }
+        return $snapshot;
     }
 }

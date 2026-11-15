@@ -4,20 +4,79 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $tmp = sys_get_temp_dir() . '/sgiel-custody-' . bin2hex(random_bytes(6));
 mkdir($tmp, 0700, true);
-$bootstrap = file_get_contents($root . '/config/bootstrap.php');
-preg_match_all("~require_once dirname\\(__DIR__\\) \\. '/((?:models|controllers|middleware|services)/[^']+)'~", $bootstrap, $matches);
-$files = array_merge($matches[1], ['index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css', 'views/auth/login.php', 'views/infants/index.php', 'views/infants/dossier.php', 'views/audit/index.php']);
-foreach (array_unique($files) as $file) {
-    if (!is_file($root . '/' . $file)) continue;
+// Explicit public source manifest: bootstrap stays real, including its eager loads.
+$files = ['index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css',
+    'views/auth/login.php', 'views/infants/index.php', 'views/infants/dossier.php',
+    'views/infants/custody.php', 'views/audit/index.php', 'middleware/AuthMiddleware.php',
+    'tests/fixtures/assignment-history-schema.sql'];
+foreach ([
+    'WhatsAppContact', 'Usuario', 'LogAuditoria', 'ParametroSistema', 'PersonalVoluntario',
+    'PersonnelRegistration', 'PersonnelEditing', 'PersonnelPinReset', 'PersonnelWebAccountReset',
+    'PersonnelDeactivation', 'AuxiliaryAvailability', 'NoticeOfAbsence', 'RoomShiftAssignment', 'AssignmentHistory',
+    'KioskAttendance', 'KioskTerminal', 'WeeklyLiquidation', 'InfantCustody', 'DirectorPolicy',
+    'SpaceRegistry', 'TutorRegistry', 'TutorEditing', 'PedagogicalObservation', 'InfantEditing',
+    'InfantRegistry', 'VacancyReservations', 'InfantMatriculation', 'InfantArchival',
+    'MedicalRecord', 'InsurancePolicy', 'CronAutomations', 'AnnualReportAI', 'InfantAttendance',
+] as $name) $files[] = "models/$name.php";
+foreach ([
+    'Auth', 'Dashboard', 'Audit', 'Settings', 'Personnel', 'PersonnelWebAccountReset',
+    'PersonnelPinReset', 'NoticeOfAbsence', 'Availability', 'Assignment', 'Kiosk', 'Jornada',
+    'Liquidation', 'InfantCustody', 'Space', 'TutorEditing', 'Tutor', 'PedagogicalObservation',
+    'InfantEditing', 'Infant', 'InfantArchival', 'Matriculation', 'Medical', 'Insurance',
+    'AnnualReport', 'Attendance', 'PersonnelDeactivation', 'PersonnelEditing', 'PersonnelRegistration',
+] as $name) $files[] = "controllers/{$name}Controller.php";
+$files[] = 'services/PdfService.php';
+// Real installed phone runtime for the dossier's unchanged AR phone fixture.
+// No PDF/CSV paths are exercised. Unexpected autoload requests fail closed.
+$phone = 'vendor/giggsey/libphonenumber-for-php-lite/';
+foreach ([
+    'CountryCodeSource', 'CountryCodeToRegionCodeMap', 'MatchType', 'Matcher',
+    'MatcherAPIInterface', 'MetadataSourceInterface', 'MultiFileMetadataSourceImpl',
+    'NumberFormat', 'NumberParseException', 'PhoneMetadata', 'PhoneNumber', 'PhoneNumberDesc',
+    'PhoneNumberFormat', 'PhoneNumberMatch', 'PhoneNumberType', 'PhoneNumberUtil',
+    'RegexBasedMatcher', 'ShortNumberCost', 'ShortNumberInfo', 'ShortNumbersRegionCodeSet',
+    'ValidationResult', 'data/PhoneNumberMetadata_AR',
+] as $name) $files[] = $phone . "src/$name.php";
+$files[] = $phone . 'LICENSE.txt';
+$files[] = $phone . 'composer.json';
+$polyfill = 'vendor/symfony/polyfill-mbstring/';
+foreach (['LICENSE', 'composer.json', 'Mbstring.php', 'bootstrap.php', 'bootstrap72.php', 'bootstrap80.php',
+    'Resources/unidata/caseFolding.php', 'Resources/unidata/eastAsianWidthRegexp.php',
+    'Resources/unidata/lowerCase.php', 'Resources/unidata/titleCase.php',
+    'Resources/unidata/titleCaseRegexp.php', 'Resources/unidata/upperCase.php'] as $file) $files[] = $polyfill . $file;
+foreach ($files as $file) {
+    $source = $root;
+    foreach (explode('/', $file) as $part) {
+        $source .= '/' . $part;
+        if (is_link($source)) throw new RuntimeException("Symlink forbidden: $file");
+    }
+    if (!is_file($source)) throw new RuntimeException("Missing public manifest file: $file");
     if (!is_dir(dirname($tmp . '/' . $file))) mkdir(dirname($tmp . '/' . $file), 0700, true);
-    copy($root . '/' . $file, $tmp . '/' . $file);
+    if (!copy($source, $tmp . '/' . $file)) throw new RuntimeException("Copy failed: $file");
 }
-if (is_file($root . '/views/infants/custody.php')) copy($root . '/views/infants/custody.php', $tmp . '/views/infants/custody.php');
-mkdir($tmp . '/vendor');
-file_put_contents($tmp . '/vendor/autoload.php', '<?php require ' . var_export($root . '/vendor/autoload.php', true) . ';');
+file_put_contents($tmp . '/vendor/autoload.php', <<<'PHP'
+<?php
+spl_autoload_register(static function (string $class): void {
+    $prefixes = [
+        'libphonenumber\\' => __DIR__ . '/giggsey/libphonenumber-for-php-lite/src/',
+        'Symfony\\Polyfill\\Mbstring\\' => __DIR__ . '/symfony/polyfill-mbstring/',
+    ];
+    foreach ($prefixes as $prefix => $directory) {
+        if (!str_starts_with($class, $prefix)) continue;
+        $relative = substr($class, strlen($prefix));
+        if (!preg_match('/^[A-Za-z0-9_\\\\]+$/D', $relative)) break;
+        $file = $directory . str_replace('\\', '/', $relative) . '.php';
+        if (is_file($file)) { require $file; return; }
+    }
+    throw new RuntimeException('Unsupported custody fixture dependency: ' . $class);
+});
+require __DIR__ . '/symfony/polyfill-mbstring/bootstrap.php';
+PHP
+);
 $db = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,username TEXT,password_hash TEXT,activo INTEGER); CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY,id_usuario INTEGER,nombre TEXT,apellido TEXT,dni TEXT,funcion_operativa TEXT,activo INTEGER); CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY,id_voluntario INTEGER); CREATE TABLE espacio_formativo(id_espacio INTEGER PRIMARY KEY,nombre_espacio TEXT,cupo_maximo INTEGER,cupo_disponible INTEGER); CREATE TABLE infante(id_infante INTEGER PRIMARY KEY,id_tutor INTEGER,dni TEXT,nombre TEXT,apellido TEXT,fecha_nacimiento TEXT,escuela_contra_turno TEXT,estado_expediente TEXT); CREATE TABLE tutor_responsable(id_tutor INTEGER PRIMARY KEY,dni TEXT,nombre TEXT,apellido TEXT,parentesco TEXT,telefono_whatsapp TEXT,domicilio_barrio TEXT); CREATE TABLE matricula(id_matricula INTEGER PRIMARY KEY,id_infante INTEGER,id_espacio INTEGER,ciclo_lectivo INTEGER,fecha_alta TEXT,estado_matricula TEXT); CREATE TABLE asignacion_sala_turno(id_asignacion INTEGER PRIMARY KEY,id_auxiliar INTEGER,id_espacio INTEGER,fecha_asignacion TEXT,turno TEXT,estado_cobertura TEXT); CREATE TABLE jornada(id_jornada INTEGER PRIMARY KEY,id_voluntario INTEGER,fecha TEXT,hora_entrada TEXT,hora_salida TEXT,estado_jornada TEXT); CREATE TABLE asistencia_infante(id_asistencia INTEGER PRIMARY KEY,id_matricula INTEGER,id_asignacion_custodia INTEGER,fecha TEXT,estado_presentismo TEXT,hora_registro TEXT); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT,fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE parametro_sistema(id INTEGER PRIMARY KEY, paginacion_filas INTEGER); INSERT INTO parametro_sistema VALUES(1, 20);");
+$db->exec(file_get_contents($tmp . '/tests/fixtures/assignment-history-schema.sql'));
 $password = password_hash('Test-password-123', PASSWORD_DEFAULT);
 $db->exec("INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala'),(3,'SuperAdmin'); INSERT INTO usuario VALUES(1,1,'directora','$password',1),(2,2,'auxiliar','$password',1),(3,3,'admin','$password',1); INSERT INTO personal_voluntario VALUES(1,1,'Dora','Directora','111','Directora',1),(2,2,'Ana','Auxiliar','222','Auxiliar de Sala',1),(3,3,'Sam','Admin','333','Mantenimiento y Limpieza',1); INSERT INTO auxiliar_sala VALUES(1,2); INSERT INTO espacio_formativo VALUES(1,'Sala Uno',10,9); INSERT INTO tutor_responsable VALUES(1,'444','Tina','Tutor','Madre','123','Centro'); INSERT INTO infante VALUES(1,1,'555','Nina','Nino','2020-01-01',NULL,'Baja Logica'); INSERT INTO matricula VALUES(1,1,1,2024,'2024-01-01','Inactiva'); INSERT INTO asignacion_sala_turno VALUES(1,1,1,'2024-05-01','Manana','Finalizada'),(2,1,1,'2024-05-01','Tarde','Activa'),(3,1,1,'2024-05-03','Manana','Activa'); INSERT INTO jornada VALUES(1,2,'2024-05-01','08:01:02','12:03:04','Cerrada'); INSERT INTO asistencia_infante VALUES(1,1,1,'2024-05-01','Presente','09:12:13'),(2,1,3,'2024-05-03','Presente','09:00:00');");
 $db = null;
@@ -80,6 +139,8 @@ try {
     login('directora');
     [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-05-02&turno=Manana');
     check($status === 200 && !str_contains($body, 'Ana Auxiliar') && !str_contains($body, '08:01:02') && str_contains($body, 'Asignación: No consta'), 'date filter excludes other-day assignment and punches');
+    $diagnostics = file_get_contents($tmp . '/server.log');
+    if (preg_match('/(?:PHP (?:Warning|Fatal|Parse|Deprecated)|Uncaught|Stack trace:)/i', $diagnostics)) throw new RuntimeException('PHP server diagnostics: ' . $diagnostics);
     echo "CHECKS: $checks\n";
 } finally {
     if (is_resource($process)) { proc_terminate($process); proc_close($process); }

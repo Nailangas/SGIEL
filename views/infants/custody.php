@@ -30,6 +30,42 @@
                         <p role="alert">Responsabilidad directiva asignada a <?= escape($row['nombre'] . ' ' . $row['apellido']) ?> - Sin registro de toma de asistencia en aula</p>
                     <?php endif; ?>
                 <?php endif; ?>
+                <?php $history = $result['historia'][(int) $row['id_asignacion']] ?? null; ?>
+                <?php if ($history !== null): ?>
+                    <h4>Historia de asignación #<?= (int) $row['id_asignacion'] ?></h4>
+                    <p>La captura no reconstruye la responsabilidad histórica en un instante. Los identificadores siguientes son los persistidos, no identidades inferidas. La fila actual, los fichajes del día y la asistencia actual anteriores no se reemplazan por estos snapshots.</p>
+                    <?php if (!$history['versiones_disponibles']): ?>
+                        <p>Historia no disponible: tabla de versiones no instalada (prerrequisito 021). Procedencia histórica desconocida.</p>
+                    <?php elseif (!$history['versiones']): ?>
+                        <p>Historia no disponible: sin versiones persistidas; procedencia histórica desconocida. No significa que no hubo cambios.</p>
+                    <?php endif; ?>
+                    <?php foreach ($history['versiones'] as $version): ?>
+                        <article>
+                            <h5>Versión <?= (int) $version['version'] ?></h5>
+                            <p>Captura: <?= escape($version['capturado_en']) ?>; Usuario #<?= (int) $version['id_usuario'] ?>; origen anterior: <?= escape($version['origen_anterior']) ?>.</p>
+                            <?php if ($version['origen_anterior'] === 'Desconocido'): ?><p>Procedencia histórica desconocida del estado anterior; observado al capturar, no atribuido al actor de captura.</p><?php endif; ?>
+                            <?php foreach (['anterior'=>'Anterior', 'posterior'=>'Posterior'] as $key=>$label): ?>
+                                <h6><?= escape($label) ?></h6>
+                                <?php if ($version[$key] === null): ?><p>Sin snapshot anterior persistido.</p>
+                                <?php else: ?><ul>
+                                    <?php foreach ($version[$key] as $field=>$value): ?><li><?= escape($field) ?>: <?= escape((string) $value) ?></li><?php endforeach; ?>
+                                </ul><?php endif; ?>
+                            <?php endforeach; ?>
+                        </article>
+                    <?php endforeach; ?>
+                    <h4>Operaciones de asistencia persistidas</h4>
+                    <?php if (!$history['eventos_disponibles']): ?>
+                        <p>Historia no disponible: tabla de eventos no instalada (prerrequisito 019). Actor y asignación históricos desconocidos.</p>
+                    <?php elseif (!$history['eventos']): ?>
+                        <p>Historia no disponible: sin eventos persistidos para esta consulta. No significa que no se tomó asistencia; actor y asignación históricos desconocidos.</p>
+                    <?php endif; ?>
+                    <?php foreach ($history['eventos'] as $event): ?>
+                        <article><h5>Evento #<?= (int) $event['id_evento'] ?></h5>
+                            <p>Usuario #<?= (int) $event['id_usuario'] ?>; fecha de asistencia: <?= escape($event['fecha']) ?>; hora de registro: <?= escape($event['hora_registro']) ?>; estado: <?= escape($event['estado_presentismo']) ?>.</p>
+                            <p>Snapshot de asignación en la operación (no asignación actual): asignación #<?= (int) $event['id_asignacion'] ?>; auxiliar #<?= (int) $event['id_auxiliar'] ?>; espacio #<?= (int) $event['id_espacio'] ?>; fecha: <?= escape($event['fecha_asignacion']) ?>; turno: <?= escape($event['turno']) ?>; cobertura: <?= escape($event['estado_cobertura']) ?>.</p>
+                        </article>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </section>
         <?php endforeach; ?>
     <?php endif; ?>
