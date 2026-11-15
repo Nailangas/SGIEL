@@ -24,7 +24,7 @@ foreach ($files as $f) {
     echo "MANIFEST $f " . filesize("$root/$f") . " bytes\n";
 }
 
-$scratchBase = "$root/odd/scratch";
+$scratchBase = sys_get_temp_dir();
 if (!is_dir($scratchBase)) {
     mkdir($scratchBase, 0700, true);
 }
@@ -38,6 +38,9 @@ $tmp = $scratchBase . '/kitchen-' . bin2hex(random_bytes(6));
 mkdir($tmp, 0700, true);
 
 $server = null;
+$completed = false;
+$serverStdout = "$tmp/server.stdout.log";
+$serverStderr = "$tmp/server.stderr.log";
 $pipes = [];
 $checks = 0;
 $cookies = [];
@@ -113,12 +116,18 @@ function extractCsrf(string $html): string {
     throw new RuntimeException('CSRF missing in HTML');
 }
 
-register_shutdown_function(function () use (&$server, $tmp) {
+register_shutdown_function(function () use (&$server, &$completed, $tmp) {
+    fwrite(STDERR, "DIAG shutdown begin\n"); fflush(STDERR);
     if (is_resource($server)) {
+        fwrite(STDERR, "DIAG shutdown before terminate\n"); fflush(STDERR);
         proc_terminate($server);
+        fwrite(STDERR, "DIAG shutdown after terminate; before proc_close\n"); fflush(STDERR);
         proc_close($server);
+        fwrite(STDERR, "DIAG shutdown after proc_close\n"); fflush(STDERR);
     }
-    removeFixture($tmp);
+    fwrite(STDERR, "DIAG shutdown before cleanup completed=" . (int)$completed . "\n"); fflush(STDERR);
+    if ($completed) removeFixture($tmp);
+    fwrite(STDERR, "DIAG shutdown end\n"); fflush(STDERR);
 });
 
 try {
@@ -146,6 +155,7 @@ try {
         CREATE TABLE ficha_medica (id_ficha INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER);
         CREATE TABLE alergia_infante (id_alergia INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER, alergeno TEXT, menu_sustituto_indicado TEXT, severidad TEXT, activa INTEGER DEFAULT 1);
         CREATE TABLE asistencia_infante (id_asistencia INTEGER PRIMARY KEY AUTOINCREMENT, id_matricula INTEGER, id_asignacion_custodia INTEGER, fecha TEXT, estado_presentismo TEXT, hora_registro TEXT);
+        CREATE TABLE asistencia_evento (id_evento INTEGER PRIMARY KEY AUTOINCREMENT, id_asistencia INTEGER NOT NULL REFERENCES asistencia_infante(id_asistencia), id_usuario INTEGER NOT NULL REFERENCES usuario(id_usuario), fecha TEXT NOT NULL, hora_registro TEXT NOT NULL, estado_presentismo TEXT NOT NULL, id_asignacion INTEGER NOT NULL REFERENCES asignacion_sala_turno(id_asignacion), id_auxiliar INTEGER NOT NULL REFERENCES auxiliar_sala(id_auxiliar), id_espacio INTEGER NOT NULL REFERENCES espacio_formativo(id_espacio), fecha_asignacion TEXT NOT NULL, turno TEXT NOT NULL, estado_cobertura TEXT NOT NULL);
         CREATE TABLE orden_comedor (id_orden INTEGER PRIMARY KEY AUTOINCREMENT, fecha TEXT, turno TEXT, total_presentes INTEGER, raciones_estandar INTEGER, raciones_especiales_alergia INTEGER, detalle_alertas_nominales TEXT, generado_en DATETIME);
         CREATE TABLE log_auditoria (id_log INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora DATETIME DEFAULT CURRENT_TIMESTAMP);
 
@@ -204,13 +214,13 @@ try {
     $cmd = sprintf('php -d display_errors=1 -d error_reporting=E_ALL -S 127.0.0.1:%d router.php', $port);
     $server = proc_open($cmd, [
         0 => ['pipe', 'r'],
-        1 => ['pipe', 'w'],
-        2 => ['pipe', 'w'],
+        1 => ['file', $serverStdout, 'a'],
+        2 => ['file', $serverStderr, 'a'],
     ], $pipes, $tmp);
 
     if (!is_resource($server)) throw new RuntimeException('Failed to launch PHP built-in test server');
-    stream_set_blocking($pipes[1], false);
-    stream_set_blocking($pipes[2], false);
+    $serverIdentity = proc_get_status($server);
+    fwrite(STDERR, "DIAG launched scratch=$tmp pid=" . ($serverIdentity['pid'] ?? 'unavailable') . " port=$port stdout=$serverStdout stderr=$serverStderr\n"); fflush(STDERR);
 
     $up = false;
     for ($i = 0; $i < 40; $i++) {
@@ -223,12 +233,13 @@ try {
         }
     }
     if (!$up) {
-        $stderr = stream_get_contents($pipes[2]);
+        $stderr = file_get_contents($serverStderr);
         throw new RuntimeException("Server did not spin up on 127.0.0.1:$port: $stderr");
     }
 
     $dbProbe = new PDO("sqlite:$tmp/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 
+    fwrite(STDERR, "DIAG HTTP begin\n"); fflush(STDERR);
     // 1. GET /comedor preview is strictly read-only
     loginAs('directora');
     [$status, $body] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
@@ -402,6 +413,7 @@ try {
     $countAfterFail = (int)$dbFailProbe->query('SELECT COUNT(*) FROM orden_comedor')->fetchColumn();
     check($countAfterFail === $countBeforeFail, 'transaction rollback leaves orden_comedor unchanged on audit failure');
 
+    fwrite(STDERR, "DIAG HTTP complete; direct-model begin\n"); fflush(STDERR);
     // 9. saveAttendance atomic emission and privacy correction (unit test)
     $dbDirect = new PDO("sqlite:$tmp/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $modelDirect = new InfantAttendance($dbDirect);
@@ -519,16 +531,30 @@ try {
     $validAuxReport = $modelDirect->emitKitchenOrder('2026-05-10', 'Manana', 2);
     check(is_array($validAuxReport) && $validAuxReport['total_presentes'] === 2, 'direct model emission succeeds for active Auxiliar');
 
+    fwrite(STDERR, "DIAG direct-model complete; PDO release begin\n"); fflush(STDERR);
     $dbProbe = null;
     $dbFailProbe = null;
     $dbDirect = null;
     $dbRollbackTest = null;
 
+    fwrite(STDERR, "DIAG PDO release complete\n"); fflush(STDERR);
     echo "ALL $checks CHECKS PASSED\n";
+    fflush(STDOUT);
+    $completed = true;
+} catch (Throwable $error) {
+    $identity = is_resource($server) ? proc_get_status($server) : [];
+    fwrite(STDERR, 'Kitchen server pid=' . ($identity['pid'] ?? 'unavailable') . " port=$port\nstdout: $serverStdout\nstderr: $serverStderr\n");
+    throw $error;
 } finally {
+    fwrite(STDERR, "DIAG finally begin\n"); fflush(STDERR);
     if (is_resource($server)) {
+        fwrite(STDERR, "DIAG finally before terminate\n"); fflush(STDERR);
         proc_terminate($server);
+        fwrite(STDERR, "DIAG finally after terminate; before proc_close\n"); fflush(STDERR);
         proc_close($server);
+        fwrite(STDERR, "DIAG finally after proc_close\n"); fflush(STDERR);
     }
-    removeFixture($tmp);
+    fwrite(STDERR, "DIAG finally before cleanup completed=" . (int)$completed . "\n"); fflush(STDERR);
+    if ($completed) removeFixture($tmp);
+    fwrite(STDERR, "DIAG finally end\n"); fflush(STDERR);
 }

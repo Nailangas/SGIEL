@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
-// Run with PHP CLI. The fixture creates SQLite state only inside a temporary copy.
+// Run: php tests/http.php [--annual-report-only]
+// The focused mode exercises CU-42/43 without unrelated module setup or real Ollama calls.
+// The fixture creates synthetic SQLite state only inside a system-temporary source copy.
 $root = dirname(__DIR__);
 $tmp = sys_get_temp_dir() . '/sgiel-' . bin2hex(random_bytes(6));
 mkdir($tmp, 0700, true);
@@ -12,10 +14,24 @@ function copyTree(string $from, string $to): void {
         else copy($source, $target);
     }
 }
-copyTree($root, $tmp);
+// Copy only application source, never arbitrary root files, private config, or stored data.
+foreach (['controllers', 'models', 'middleware', 'views', 'public'] as $directory) {
+    mkdir($tmp . '/' . $directory);
+    copyTree($root . '/' . $directory, $tmp . '/' . $directory);
+}
+mkdir($tmp . '/config');
+foreach (['bootstrap.php', 'routes.php'] as $file) copy($root . '/config/' . $file, $tmp . '/config/' . $file);
+mkdir($tmp . '/services');
+copy($root . '/services/PdfService.php', $tmp . '/services/PdfService.php');
+// Exercise the public routes with the existing transport seam: no real Ollama request.
+$index = file_get_contents($root . '/index.php');
+$index = str_replace('new AnnualReportAI($db)', 'new AnnualReportAI($db, static fn(string $payload, int $timeout): array => [false, "synthetic Ollama unavailable"])', $index);
+file_put_contents($tmp . '/index.php', $index);
+$annualReportOnly = in_array('--annual-report-only', $argv, true);
 // Test-only shim: reuse installed packages without copying vendor or live configuration.
 mkdir($tmp . '/vendor');
 file_put_contents($tmp . '/vendor/autoload.php', '<?php require ' . var_export($root . '/vendor/autoload.php', true) . ';');
+require_once $root . '/models/VacancyReservations.php';
 require_once $root . '/models/CronAutomations.php';
 require_once $root . '/services/PdfService.php';
 require_once $root . '/models/AnnualReportAI.php';
@@ -23,7 +39,43 @@ $fixture = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
 $fixture->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $fixture->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP)');
 $fixture->exec(file_get_contents($root . '/database/migrations/001_system_settings.sql'));
-$fixture->exec(file_get_contents(__DIR__ . '/personnel-fixture.sql'));
+// SQLite equivalents of the current public settings columns, as in the focused
+// parameter fixtures. Keep migration001's version1, required72/12 and nulls.
+$fixture->exec("ALTER TABLE parametro_sistema ADD COLUMN alerta_seguro_dias INTEGER NOT NULL DEFAULT 7 CHECK(alerta_seguro_dias BETWEEN 1 AND 365);
+ALTER TABLE parametro_sistema ADD COLUMN comedor_corte_turno_hora TEXT NOT NULL DEFAULT '13:00' CHECK(comedor_corte_turno_hora GLOB '[0-2][0-9]:[0-5][0-9]' AND substr(comedor_corte_turno_hora,1,2) <= '23');
+ALTER TABLE parametro_sistema ADD COLUMN kiosco_token_dias INTEGER NOT NULL DEFAULT 30 CHECK(kiosco_token_dias BETWEEN 1 AND 365);
+ALTER TABLE parametro_sistema ADD COLUMN ia_modelo TEXT NOT NULL DEFAULT 'llama3';
+ALTER TABLE parametro_sistema ADD COLUMN ia_timeout_segundos INTEGER NOT NULL DEFAULT 45 CHECK(ia_timeout_segundos BETWEEN 1 AND 300);
+ALTER TABLE parametro_sistema ADD COLUMN paginacion_filas INTEGER NOT NULL DEFAULT 20 CHECK(paginacion_filas BETWEEN 5 AND 100);");
+// Normalize only this runner's legacy synthetic allergy definition to the shared canon.
+$personnelSql = file_get_contents(__DIR__ . '/personnel-fixture.sql');
+$legacyAllergy = 'CREATE TABLE alergia_infante(id_alergia INTEGER PRIMARY KEY,id_ficha INTEGER,alergeno_prohibido TEXT,dieta_sustituta TEXT,nivel_gravedad TEXT,activa INTEGER DEFAULT 1);';
+if (substr_count($personnelSql, $legacyAllergy) !== 1) throw new RuntimeException('Synthetic allergy definition changed; fixture normalization needs review.');
+$personnelSql = str_replace($legacyAllergy, file_get_contents(__DIR__ . '/fixtures/medical-schema.sql'), $personnelSql);
+$legacyVaccine = 'CREATE TABLE vacuna_infante(id_vacuna INTEGER PRIMARY KEY,id_ficha INTEGER,nombre_vacuna TEXT,dosis TEXT,estado_vacunacion TEXT,fecha_aplicacion TEXT);';
+if (substr_count($personnelSql, $legacyVaccine) !== 1) throw new RuntimeException('Synthetic vaccine definition changed; fixture normalization needs review.');
+$personnelSql = str_replace($legacyVaccine, file_get_contents(__DIR__ . '/fixtures/vaccine-schema.sql'), $personnelSql);
+$fixture->exec($personnelSql);
+// 019 is required by the existing attendance POST. No historical event backfill.
+$fixture->exec("CREATE TABLE asistencia_evento (
+    id_evento INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_asistencia INTEGER NOT NULL REFERENCES asistencia_infante(id_asistencia),
+    id_usuario INTEGER NOT NULL REFERENCES usuario(id_usuario),
+    fecha TEXT NOT NULL, hora_registro TEXT NOT NULL,
+    estado_presentismo TEXT NOT NULL CHECK(estado_presentismo IN ('Presente','Ausente','Justificado')),
+    id_asignacion INTEGER NOT NULL REFERENCES asignacion_sala_turno(id_asignacion),
+    id_auxiliar INTEGER NOT NULL REFERENCES auxiliar_sala(id_auxiliar),
+    id_espacio INTEGER NOT NULL REFERENCES espacio_formativo(id_espacio),
+    fecha_asignacion TEXT NOT NULL,
+    turno TEXT NOT NULL CHECK(turno IN ('Manana','Tarde')),
+    estado_cobertura TEXT NOT NULL CHECK(estado_cobertura IN ('Activa','Requiere Suplente','Finalizada'))
+);
+CREATE INDEX idx_evento_asistencia ON asistencia_evento(id_asistencia,id_evento);
+CREATE TRIGGER asistencia_evento_no_update BEFORE UPDATE ON asistencia_evento BEGIN SELECT RAISE(ABORT,'Attendance events are immutable'); END;
+CREATE TRIGGER asistencia_evento_no_delete BEFORE DELETE ON asistencia_evento BEGIN SELECT RAISE(ABORT,'Attendance events are immutable'); END;");
+// SQLite equivalent of canonical dispositivo_fichaje; synthetic browser enrollment only.
+$fixture->exec('CREATE TABLE dispositivo_fichaje(id_dispositivo INTEGER PRIMARY KEY, id_usuario INTEGER NOT NULL REFERENCES usuario(id_usuario), token_hash CHAR(64) NOT NULL UNIQUE, vence_en BIGINT NOT NULL, revocado_en BIGINT DEFAULT NULL)');
+$fixture->exec("CREATE TABLE memoria_anual_ia(id_memoria INTEGER PRIMARY KEY, anio_ejercicio INTEGER UNIQUE, prompt_metricas_anonimas TEXT, borrador_generado_ollama TEXT, texto_final_editado TEXT, estado_documento TEXT DEFAULT 'Borrador Preliminar', declaracion_revision_humana INTEGER DEFAULT 0, aprobado_por_directora INTEGER, fecha_hora_aprobacion TEXT, ruta_memoria_pdf TEXT)");
 $fixture->exec("INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala'),(3,'Personal Voluntario')");
 $stmt = $fixture->prepare('INSERT INTO usuario VALUES(?,?,?,?,?)');
 foreach ([[1,1,'director',1],[2,2,'auxiliar',1],[3,1,'inactivo',0],[4,3,'operativo',1]] as [$id,$role,$name,$active]) {
@@ -73,6 +125,7 @@ try {
         usleep(100000);
     }
     if (!$ready) throw new RuntimeException('Server setup failed; zero tests run.');
+    if (!$annualReportOnly) {
     check(request('GET','/')[0]===303, 'guest cannot reach dashboard');
     check(request('GET','/personal/exportar')[0]===303, 'guest CSV redirects without data');
     check(request('GET','/missing')[0]===404, 'unknown route is 404');
@@ -143,7 +196,18 @@ try {
     check(request('POST','/asignaciones/asignar',$asigPost)[0]===403, 'pedagogical user denied assigning room');
 
     // --- CU-13 / CU-14: Terminal de Fichaje Kiosk (Entrada y Salida) ---
-    check(request('GET','/fichaje')[0]===200, 'kiosk terminal accessible without login');
+    $webCookies = $cookies;
+    $cookies = [];
+    [$terminalStatus, $terminalBody] = request('GET','/fichaje');
+    check($terminalStatus===403 && $terminalBody==='Terminal no habilitada.', 'anonymous unenrolled kiosk rejected with exact error');
+    $terminalToken = bin2hex(random_bytes(32));
+    $terminalSeed = $fixture->prepare('INSERT INTO dispositivo_fichaje(id_usuario,token_hash,vence_en) VALUES(?,?,?)');
+    $terminalSeed->execute([1, hash('sha256', $terminalToken), time() + 86400]);
+    $terminalSeed = null;
+    $cookies['SGIEL_KIOSK'] = $terminalToken;
+    check(request('GET','/fichaje')[0]===200, 'enrolled kiosk terminal accessible without web login');
+    // Retain the independently enrolled terminal when restoring the existing web session.
+    $cookies = $webCookies + $cookies;
 
     // Inactive volunteer or wrong PIN rejected
     check(request('POST','/fichaje',['dni'=>'23456789','pin'=>'9876'])[0]===409, 'kiosk inactive volunteer rejected');
@@ -252,7 +316,6 @@ try {
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
 
     // --- CU-18 / CU-22: Padrón de Infantes y Lista de Espera FIFO ---
-    $fixture->exec("CREATE TABLE IF NOT EXISTS memoria_anual_ia(id_memoria INTEGER PRIMARY KEY, anio_ejercicio INTEGER UNIQUE, prompt_metricas_anonimas TEXT, borrador_generado_ollama TEXT, texto_final_editado TEXT, estado_documento TEXT DEFAULT 'Borrador Preliminar', declaracion_revision_humana INTEGER DEFAULT 0, aprobado_por_directora INTEGER, fecha_hora_aprobacion TEXT, ruta_memoria_pdf TEXT)");
     check(request('GET','/infantes')[0]===200, 'director accesses infants registry');
 
     // Create a tutor, an infant, and space with cupo_disponible = 0
@@ -322,7 +385,7 @@ try {
     // --- CU-30 / CU-36: Asistencia de infantes y alerta de comedor ---
     // Seed medical record & allergy for infant 1 (Lucas has APLV allergy)
     $fixture->exec("INSERT INTO ficha_medica VALUES(1, 1, 'O', '+', 14.5, 95.0, 0, NULL, '2026-11-01')");
-    $fixture->exec("INSERT INTO alergia_infante VALUES(1, 1, 'Proteína de leche de vaca (APLV)', 'Menú libre de lácteos y derivados', 'Severa', 1)");
+    $fixture->exec("INSERT INTO alergia_infante(id_alergia,id_ficha,alergeno,menu_sustituto_indicado,severidad,activa) VALUES(1, 1, 'Proteína de leche de vaca (APLV)', 'Menú libre de lácteos y derivados', 'Severa', 1)");
 
     // Auxiliary 1 is assigned to Room 1 today on Manana (set in personnel-fixture)
     // Log in as auxiliary 1 (id_usuario = 2)
@@ -347,13 +410,47 @@ try {
         ],
     ];
 
-    $auditBeforeAtt = auditCount();
+    $auditBeforeAtt = $fixture->query('SELECT * FROM log_auditoria ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC);
+    $eventsBeforeAtt = $fixture->query('SELECT * FROM asistencia_evento ORDER BY id_evento')->fetchAll(PDO::FETCH_ASSOC);
+    $assignment = $fixture->query('SELECT * FROM asignacion_sala_turno WHERE id_asignacion=1')->fetch(PDO::FETCH_ASSOC);
     [$attSubS, $attSubB, $attSubH] = request('POST','/asistencia/guardar',$attPost);
-    check($attSubS===303 && str_contains($attSubH,'/asistencia') && auditCount()===$auditBeforeAtt+1, 'attendance submitted, audited and triggers kitchen update');
+    check($attSubS===303 && $attSubB==='' && in_array('Location: /asistencia', explode("\n", $attSubH), true), 'attendance response is exactly empty HTTP303 redirect to /asistencia');
 
-    // Verify attendance in DB
-    $asistRow = $fixture->query("SELECT estado_presentismo FROM asistencia_infante WHERE id_matricula=$idMatricula AND fecha=CURRENT_DATE")->fetch(PDO::FETCH_ASSOC);
-    check($asistRow && $asistRow['estado_presentismo']==='Presente', 'attendance record created with Presente state');
+    $auditAfterAtt = $fixture->query('SELECT * FROM log_auditoria ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC);
+    $newAttAudits = array_slice($auditAfterAtt, count($auditBeforeAtt));
+    check(array_slice($auditAfterAtt, 0, count($auditBeforeAtt))===$auditBeforeAtt && count($newAttAudits)===2 && array_column($newAttAudits, 'accion')===['Emitir Orden Comedor', 'Tomar Asistencia'], 'attendance preserves prior audits and adds exactly the two distinct required actions');
+
+    // Verify the selected attendance and its exact authenticated provenance.
+    $attRows = $fixture->query("SELECT * FROM asistencia_infante WHERE id_matricula=$idMatricula AND fecha=CURRENT_DATE")->fetchAll(PDO::FETCH_ASSOC);
+    $asistRow = $attRows[0] ?? null;
+    check(count($attRows)===1 && $asistRow['estado_presentismo']==='Presente' && (int)$asistRow['id_asignacion_custodia']===1, 'attendance record created with Presente state and selected assignment');
+    $eventsAfterAtt = $fixture->query('SELECT * FROM asistencia_evento ORDER BY id_evento')->fetchAll(PDO::FETCH_ASSOC);
+    $event = $eventsAfterAtt[count($eventsBeforeAtt)] ?? [];
+    check(array_slice($eventsAfterAtt, 0, count($eventsBeforeAtt))===$eventsBeforeAtt && count($eventsAfterAtt)===count($eventsBeforeAtt)+1 &&
+        (int)($event['id_asistencia'] ?? 0)===(int)$asistRow['id_asistencia'] && (int)($event['id_usuario'] ?? 0)===2 &&
+        ($event['fecha'] ?? null)===$asistRow['fecha'] && ($event['hora_registro'] ?? null)===$asistRow['hora_registro'] && ($event['estado_presentismo'] ?? null)==='Presente' &&
+        (int)($event['id_asignacion'] ?? 0)===1 && (int)($event['id_auxiliar'] ?? 0)===(int)$assignment['id_auxiliar'] && (int)($event['id_espacio'] ?? 0)===(int)$assignment['id_espacio'] &&
+        ($event['fecha_asignacion'] ?? null)===$assignment['fecha_asignacion'] && ($event['turno'] ?? null)===$assignment['turno'] && ($event['estado_cobertura'] ?? null)===$assignment['estado_cobertura'], 'one attendance event links exact row actor time and assignment snapshot without changing history');
+
+    $orders = $fixture->query("SELECT * FROM orden_comedor WHERE fecha=CURRENT_DATE AND turno='Manana'")->fetchAll(PDO::FETCH_ASSOC);
+    $order = $orders[0] ?? [];
+    check(count($orders)===1 && (int)$order['total_presentes']===1 && (int)$order['raciones_estandar']===0 && (int)$order['raciones_especiales_alergia']===1, 'attendance persists one kitchen order with one present and one special ration');
+    $orderAudit = $newAttAudits[0]; $attendanceAudit = $newAttAudits[1];
+    check((int)$orderAudit['id_usuario']===2 && $orderAudit['tabla_afectada']==='orden_comedor' && (int)$orderAudit['id_registro_afectado']===(int)$order['id_orden'] &&
+        (int)$attendanceAudit['id_usuario']===2 && $attendanceAudit['tabla_afectada']==='asistencia_infante' && (int)$attendanceAudit['id_registro_afectado']===1, 'both audits identify authenticated auxiliary and exact affected order or assignment');
+    $orderDetail = json_decode($orderAudit['detalle_cambio'], true, 512, JSON_THROW_ON_ERROR);
+    $attendanceDetail = json_decode($attendanceAudit['detalle_cambio'], true, 512, JSON_THROW_ON_ERROR);
+    $expectedOrderDetail = ['id_orden'=>(int)$order['id_orden'], 'fecha'=>$asistRow['fecha'], 'turno'=>'Manana', 'total_presentes'=>1, 'raciones_estandar'=>0, 'raciones_especiales'=>1];
+    check($orderDetail===$expectedOrderDetail && ($attendanceDetail['orden_comedor'] ?? null)===$expectedOrderDetail &&
+        ($attendanceDetail['eventos'] ?? null)===[['id_asistencia'=>(int)$asistRow['id_asistencia'], 'id_evento'=>(int)$event['id_evento']]] &&
+        ($attendanceDetail['asistencias_cargadas'] ?? null)===1 && ($attendanceDetail['turno'] ?? null)==='Manana', 'both audit details retain exact aggregate order and attendance event linkage');
+    $privateAuditFree = true;
+    foreach ($newAttAudits as $row) {
+        foreach (['Lucas', 'Gomez', 'APLV', 'Proteína de leche de vaca', 'Menú libre de lácteos y derivados', 'Severa'] as $privateText) {
+            if (str_contains($row['detalle_cambio'], $privateText)) $privateAuditFree = false;
+        }
+    }
+    check($privateAuditFree && !isset($orderDetail['alertas_dieta']) && !isset($attendanceDetail['orden_comedor']['alertas_dieta']), 'both attendance operation audits omit child identity allergens diets and clinical severity');
 
     // Check CU-36 Kitchen Dashboard
     [$kitchS, $kitchB] = request('GET','/comedor?turno=Manana');
@@ -377,8 +474,31 @@ try {
         'derivacion_caps23' => '1',
         'seguimiento_escuela45' => 'Seguimiento fonológico',
     ];
-    $auditBeforeMed = auditCount();
-    check(request('POST','/infantes/medica/basica',$medPost)[0]===303 && auditCount()===$auditBeforeMed+1, 'basic medical record updated and audited');
+    // A web administrator without an operational Directora identity must remain denied.
+    $clinicalState = static function () use ($fixture): array {
+        $state = [];
+        foreach ($fixture->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN) as $table) {
+            $state[$table] = $fixture->query('SELECT * FROM "' . str_replace('"', '""', $table) . '" ORDER BY rowid')->fetchAll(PDO::FETCH_ASSOC);
+        }
+        return $state;
+    };
+    $beforeDeniedMed = $clinicalState();
+    [$deniedMedStatus, $deniedMedBody] = request('POST','/infantes/medica/basica',$medPost);
+    check($deniedMedStatus===403 && $deniedMedBody==='Acceso denegado: solo la Directora activa puede actualizar la ficha médica.', 'unlinked web administrator receives exact clinical authorization rejection');
+    check($clinicalState()===$beforeDeniedMed, 'unlinked clinical rejection preserves all fixture rows audits and SQLite counters');
+
+    // Temporarily give the existing unassigned worker the required operational identity.
+    // No row is inserted/deleted and the attendance auxiliary remains untouched.
+    $clinicalWorker = $fixture->query('SELECT * FROM personal_voluntario WHERE id_voluntario=2')->fetch(PDO::FETCH_ASSOC);
+    $fixture->exec("UPDATE personal_voluntario SET id_usuario=1,funcion_operativa='Directora',activo=1 WHERE id_voluntario=2");
+    $auditBeforeMed = $fixture->query('SELECT * FROM log_auditoria ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC);
+    [$medStatus, $medBody, $medHeaders] = request('POST','/infantes/medica/basica',$medPost);
+    check($medStatus===303 && $medBody==='' && in_array('Location: /infantes/medica?id=1', explode("\n", $medHeaders), true), 'authorized basic medical update returns exact empty redirect');
+    $auditAfterMed = $fixture->query('SELECT * FROM log_auditoria ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC);
+    $medicalAudit = $auditAfterMed[count($auditBeforeMed)] ?? [];
+    check(count($auditAfterMed)===count($auditBeforeMed)+1 && array_slice($auditAfterMed,0,count($auditBeforeMed))===$auditBeforeMed &&
+        ($medicalAudit['accion'] ?? null)==='Actualizar Ficha Basica' && (int)($medicalAudit['id_usuario'] ?? 0)===1 &&
+        ($medicalAudit['tabla_afectada'] ?? null)==='ficha_medica' && (int)($medicalAudit['id_registro_afectado'] ?? 0)===1, 'basic medical update adds one identified audit and preserves prior audits');
 
     // Verify basic data in DB
     $fichaRow = $fixture->query("SELECT grupo_sanguineo, factor_rh, peso_kg, talla_cm, derivacion_caps23 FROM ficha_medica WHERE id_infante=1")->fetch(PDO::FETCH_ASSOC);
@@ -395,8 +515,20 @@ try {
         'estado_vacunacion' => 'Aplicada',
         'fecha_aplicacion' => '2026-11-05',
     ];
-    check(request('POST','/infantes/medica/componente',$vacPost)[0]===303, 'vaccine added to digital carnet');
-    check((int)$fixture->query("SELECT COUNT(*) FROM vacuna_infante WHERE id_ficha=1")->fetchColumn()===1, 'vaccine persisted in 3FN table');
+    $beforeVaccineAudits = $fixture->query('SELECT * FROM log_auditoria ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC);
+    $beforeVaccineAlerts = $fixture->query('SELECT * FROM alerta_sistema ORDER BY id_alerta')->fetchAll(PDO::FETCH_ASSOC);
+    [$vaccineStatus, $vaccineBody, $vaccineHeaders] = request('POST','/infantes/medica/componente',$vacPost);
+    check($vaccineStatus===303 && $vaccineBody==='' && in_array('Location: /infantes/medica?id=1', explode("\n", $vaccineHeaders), true), 'vaccine added to digital carnet with exact empty redirect');
+    $vaccineRows = $fixture->query('SELECT * FROM vacuna_infante ORDER BY id_vacuna')->fetchAll(PDO::FETCH_ASSOC);
+    $dose = $vaccineRows[0] ?? [];
+    check(count($vaccineRows)===1 && (int)$dose['id_vacuna']>0 && (int)$dose['id_ficha']===1 && $dose['nombre_vacuna']==='Triple Viral' && $dose['dosis']==='1ra Dosis' &&
+        $dose['estado_vacunacion']==='Aplicada' && $dose['fecha_aplicacion']==='2026-11-05' && $dose['lote']===null && $dose['centro_salud_efector']===null && $dose['id_alerta_pendiente']===null, 'vaccine persisted in 3FN table with exact applied fields and null optional metadata');
+    check($fixture->query('SELECT * FROM alerta_sistema ORDER BY id_alerta')->fetchAll(PDO::FETCH_ASSOC)===$beforeVaccineAlerts, 'direct applied vaccine leaves all pending and unrelated alerts unchanged');
+    $afterVaccineAudits = $fixture->query('SELECT * FROM log_auditoria ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC);
+    $doseAudit = $afterVaccineAudits[count($beforeVaccineAudits)] ?? [];
+    check(count($afterVaccineAudits)===count($beforeVaccineAudits)+1 && array_slice($afterVaccineAudits,0,count($beforeVaccineAudits))===$beforeVaccineAudits &&
+        ($doseAudit['accion'] ?? null)==='Registrar Dosis Vacuna' && (int)($doseAudit['id_usuario'] ?? 0)===1 && ($doseAudit['tabla_afectada'] ?? null)==='vacuna_infante' &&
+        (int)($doseAudit['id_registro_afectado'] ?? 0)===(int)$dose['id_vacuna'] && ($doseAudit['detalle_cambio'] ?? null)==='Ficha 1, Dosis registrada', 'applied vaccine adds one identified private audit and preserves all prior audits');
 
     // Add Cardiogram with constraint: Patológico without indications rejected (CU-35)
     $badCardio = [
@@ -407,7 +539,7 @@ try {
         'fecha_estudio' => '2026-11-08',
         'cardiologo_firmante' => 'Dr. Cardiocare',
         'matricula_profesional' => 'MP 9999',
-        'resultado_diagnostico' => 'Patologico',
+        'resultado_diagnostico' => 'Patologia Detectada',
         'indicaciones_cuidado' => '',
     ];
     check(request('POST','/infantes/medica/componente',$badCardio)[0]===409, 'pathological cardiogram without indications rejected');
@@ -416,6 +548,12 @@ try {
     $goodCardio = $badCardio;
     $goodCardio['indicaciones_cuidado'] = 'Reposo deportivo y reevaluación en 6 meses';
     check(request('POST','/infantes/medica/componente',$goodCardio)[0]===303, 'valid cardiogram accepted');
+
+    // Restore the original worker identity before insurance, cron and personnel/export cases.
+    $restoreClinicalWorker = $fixture->prepare('UPDATE personal_voluntario SET id_usuario=?,funcion_operativa=?,activo=? WHERE id_voluntario=2');
+    $restoreClinicalWorker->execute([$clinicalWorker['id_usuario'], $clinicalWorker['funcion_operativa'], $clinicalWorker['activo']]);
+    $restoreClinicalWorker = null;
+    check($fixture->query('SELECT * FROM personal_voluntario WHERE id_voluntario=2')->fetch(PDO::FETCH_ASSOC)===$clinicalWorker, 'clinical operational identity restored without changing personnel composition');
 
     // CU-37: Institutional insurance policies (EBY)
     check(request('GET','/seguros')[0]===200, 'director reaches insurance policies module');
@@ -446,6 +584,11 @@ try {
     $cron = new CronAutomations($fixture);
     $cronRes = $cron->runAll();
     check(is_array($cronRes) && isset($cronRes['inconclusas_marcadas']), 'cronjob automations executed successfully');
+
+    } else {
+        $csrf = token();
+        check(request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf])[0]===303, 'focused annual report director login');
+    }
 
     // 2. Memoria Anual con IA local (CU-42 y CU-43)
     check(request('GET','/memoria-anual?anio=2026')[0]===200, 'director reaches annual report AI module');
@@ -478,6 +621,20 @@ try {
         check(request('GET', '/auditoria?accion=Aprobar%20Memoria%20Anual')[1] === $approvalAuditBefore, 'rejected declaration creates no approval audit event through the public workflow');
     }
     $appPost['declaracion_revision_humana'] = '1';
+    // Existing blank-text guard must terminate before approval, even with human consent.
+    $reportRowsBefore = $fixture->query('SELECT * FROM memoria_anual_ia ORDER BY id_memoria')->fetchAll(PDO::FETCH_ASSOC);
+    $auditRowsBefore = $fixture->query('SELECT * FROM log_auditoria ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC);
+    foreach (['empty' => '', 'whitespace' => " \t\r\n "] as $label => $blank) {
+        $rejected = $appPost;
+        $rejected['texto_final'] = $blank;
+        [$blankStatus, $blankBody, $blankHeaders] = request('POST','/memoria-anual/aprobar',$rejected);
+        check($blankStatus===303 && $blankBody==='' && str_contains($blankHeaders, "Location: /memoria-anual?anio=2026"), "$label final text redirects without a response body");
+        [$reportStatus, $reportBody] = request('GET','/memoria-anual?anio=2026');
+        check($reportStatus===200 && str_contains($reportBody, 'El texto de la memoria no puede estar vacío.') && str_contains($reportBody, 'Borrador Preliminar'), "$label final text exposes the existing exact error and retains public draft status");
+        check($fixture->query('SELECT * FROM memoria_anual_ia ORDER BY id_memoria')->fetchAll(PDO::FETCH_ASSOC)===$reportRowsBefore && $fixture->query('SELECT * FROM log_auditoria ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC)===$auditRowsBefore, "$label final text preserves every report and audit field (including IDs)");
+        [$pdfStatus, $pdfBody] = request('GET','/memoria-anual/pdf?anio=2026');
+        check($pdfStatus===404 && $pdfBody==='Memoria aprobada no encontrada.', "$label final text keeps official PDF unavailable with exact response");
+    }
     check(request('POST','/memoria-anual/aprobar',$appPost)[0]===303 && auditCount()===$auditBeforeRep+1, 'affirmative human declaration approves and audits annual report');
     check(str_contains(request('GET', '/auditoria?accion=Aprobar%20Memoria%20Anual')[1], 'Memoria anual 2026 aprobada con supervisión humana.'), 'affirmative declaration publishes the approval audit event');
 
@@ -491,12 +648,11 @@ try {
     check(request('GET','/memoria-anual')[0]===403, 'pedagogical user denied annual report');
     check(request('POST','/memoria-anual/generar',$repPost)[0]===403, 'pedagogical user denied generating report');
 
+    if (!$annualReportOnly) {
     // Restore login
     $csrf = token();
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
-    check(request('GET','/infantes/espera')[0]===200, 'director accesses waitlist');
-
-    // Trying to enqueue when space has available seats (cupo_disponible > 0) blocks
+    // Prepare the same FIFO payload for denied and authorized operational identities.
     $waitPost = [
         'csrf' => token(),
         'id_espacio' => '1',
@@ -508,21 +664,38 @@ try {
         'tutor_nombre' => 'Maria',
         'tutor_apellido' => 'Perez',
     ];
-    check(request('POST','/infantes/espera/encolar',$waitPost)[0]===409, 'enqueue blocked when space has available seats');
+    $beforeDeniedWait = $clinicalState();
+    [$waitDeniedStatus, $waitDeniedBody] = request('GET','/infantes/espera');
+    check($waitDeniedStatus===403 && $waitDeniedBody==='Acceso denegado.' && $clinicalState()===$beforeDeniedWait, 'unlinked waitlist GET returns exact403 without changing any rows audits or counters');
+    [$enqueueDeniedStatus, $enqueueDeniedBody] = request('POST','/infantes/espera/encolar',$waitPost);
+    check($enqueueDeniedStatus===403 && $enqueueDeniedBody==='Acceso denegado.' && $clinicalState()===$beforeDeniedWait, 'unlinked enqueue returns exact403 without changing any rows audits or counters');
+    $fifoWorker = $fixture->query('SELECT * FROM personal_voluntario WHERE id_voluntario=2')->fetch(PDO::FETCH_ASSOC);
+    $fixture->exec("UPDATE personal_voluntario SET id_usuario=1,funcion_operativa='Directora',activo=1 WHERE id_voluntario=2");
+    check(request('GET','/infantes/espera')[0]===200, 'director accesses waitlist');
+    $beforeAvailableWait = $clinicalState();
+    [$availableWaitStatus, $availableWaitBody] = request('POST','/infantes/espera/encolar',$waitPost);
+    check($availableWaitStatus===409 && $availableWaitBody==='La salita seleccionada cuenta con vacantes disponibles. Puede matricular al infante directamente sin lista de espera.' && $clinicalState()===$beforeAvailableWait, 'enqueue blocked when space has available seats with exact error and no effects');
 
     // Set room cupo_disponible = 0
     $fixture->exec("UPDATE espacio_formativo SET cupo_disponible = 0 WHERE id_espacio = 1");
 
     $auditBeforeWait = auditCount();
     [$ewS, $ewB, $ewH] = request('POST','/infantes/espera/encolar',$waitPost);
-    check($ewS===303 && auditCount()===$auditBeforeWait+1, 'enqueue succeeds with FIFO timestamp and audits');
+    check($ewS===303 && $ewB==='' && in_array('Location: /infantes/espera?id_espacio=1', explode("\n", $ewH), true), 'enqueue succeeds with exact empty FIFO redirect');
+    check(auditCount()===$auditBeforeWait+1, 'enqueue adds exactly one FIFO audit');
 
     // Inspect waitlist in DB
     $waitRow = $fixture->query("SELECT id_espera, estado_espera FROM lista_espera WHERE id_espacio_solicitado=1 ORDER BY id_espera DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
     check($waitRow && $waitRow['estado_espera']==='En Cola FIFO', 'waitlist record created with En Cola FIFO state');
 
     // Duplicate enqueue blocked
-    check(request('POST','/infantes/espera/encolar',$waitPost)[0]===409, 'duplicate infant in waitlist blocked');
+    $beforeDuplicateWait = $clinicalState();
+    [$duplicateWaitStatus, $duplicateWaitBody] = request('POST','/infantes/espera/encolar',$waitPost);
+    check($duplicateWaitStatus===409 && $duplicateWaitBody==='El aspirante ya se encuentra registrado en la lista de espera para esta salita.' && $clinicalState()===$beforeDuplicateWait, 'duplicate infant in waitlist blocked with exact error and no effects');
+    $restoreFifoWorker = $fixture->prepare('UPDATE personal_voluntario SET id_usuario=?,funcion_operativa=?,activo=? WHERE id_voluntario=2');
+    $restoreFifoWorker->execute([$fifoWorker['id_usuario'], $fifoWorker['funcion_operativa'], $fifoWorker['activo']]);
+    $restoreFifoWorker = null;
+    check($fixture->query('SELECT * FROM personal_voluntario WHERE id_voluntario=2')->fetch(PDO::FETCH_ASSOC)===$fifoWorker, 'FIFO operational identity restored without changing personnel composition');
 
     $seed=$fixture->prepare("INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,detalle_cambio,ip_origen,fecha_hora) VALUES (1,?,'usuario',?,'127.0.0.1','2026-01-15 12:00:00')");
     for ($n=0;$n<21;$n++) $seed->execute(['fixture-audit','<script>fixture-'.$n.'</script>']);
@@ -658,24 +831,51 @@ try {
     check($settingsStatus===200 && str_contains($settingsBody,'value="72"') && str_contains($settingsBody,'Sin configurar'), 'settings documented defaults and unset optional values');
     $settings=['csrf'=>token(),'version'=>'1','vacante_horas'=>'72','disponibilidad_horas'=>'12','manana_inicio'=>'08:00','manana_fin'=>'12:00','tarde_inicio'=>'13:00','tarde_fin'=>'17:00','faltas_limite'=>'3','tarifa_hora'=>'1500.50'];
     $settingsAudit=auditCount();
+    $beforeSettingsDenied=$clinicalState();
+    [$ss,$sb]=request('POST','/configuracion',$settings);
+    check($ss===403 && $sb==='Solo la Directora activa puede modificar parámetros.' && $clinicalState()===$beforeSettingsDenied, 'unlinked settings actor rejected exactly without changing rows audits or counters');
+    $settingsWorker=$fixture->query('SELECT * FROM personal_voluntario WHERE id_voluntario=2')->fetch(PDO::FETCH_ASSOC);
+    $fixture->exec("UPDATE personal_voluntario SET id_usuario=1,funcion_operativa='Directora',activo=1 WHERE id_voluntario=2");
+    $beforeSettings=$clinicalState();
     $badSettings=$settings; $badSettings['csrf']='bad';
-    check(request('POST','/configuracion',$badSettings)[0]===403 && auditCount()===$settingsAudit, 'settings CSRF rejection leaves audit unchanged');
+    [$ss,$sb]=request('POST','/configuracion',$badSettings);
+    check($ss===403 && $sb==='Solicitud inválida.' && auditCount()===$settingsAudit && $clinicalState()===$beforeSettings, 'authorized settings CSRF rejection leaves all rows audits and counters unchanged');
     foreach (['vacante_horas'=>'0','tarifa_hora'=>'1e3','manana_inicio'=>'25:00','tarde_inicio'=>'10:00','faltas_limite'=>['3']] as $key=>$value) {
         $badSettings=$settings; $badSettings[$key]=$value;
-        check(request('POST','/configuracion',$badSettings)[0]===422 && auditCount()===$settingsAudit, 'invalid settings rejected without audit: '.$key);
+        [$ss,$sb]=request('POST','/configuracion',$badSettings);
+        check($ss===422 && $sb==='Parámetros inválidos. Revisá los valores y los horarios.' && auditCount()===$settingsAudit && $clinicalState()===$beforeSettings, 'invalid settings rejected without audit or other effects: '.$key);
     }
-    check(request('POST','/configuracion',$settings)[0]===303 && auditCount()===$settingsAudit+1, 'valid settings save and audit atomically');
+    [$ss,$sb,$sh]=request('POST','/configuracion',$settings);
+    check($ss===303 && $sb==='' && in_array('Location: /configuracion',explode("\n",$sh),true), 'valid settings exact empty redirect');
+    check(auditCount()===$settingsAudit+1, 'valid settings save and audit atomically');
+    $afterSettings=$clinicalState();
+    $expectedSettings=$beforeSettings['parametro_sistema'][0];
+    foreach (['vacante_horas'=>72,'disponibilidad_horas'=>12,'manana_inicio'=>'08:00','manana_fin'=>'12:00','tarde_inicio'=>'13:00','tarde_fin'=>'17:00','faltas_limite'=>3,'tarifa_hora'=>1500.50,'version'=>2] as $key=>$value) $expectedSettings[$key]=$value;
+    check($afterSettings['parametro_sistema']===[ $expectedSettings ], 'settings exact persisted fields and version preserve omitted newer parameters');
+    $settingsNewAudit=array_slice($afterSettings['log_auditoria'],count($beforeSettings['log_auditoria']));
+    check(count($settingsNewAudit)===1 && (int)$settingsNewAudit[0]['id_usuario']===1 && $settingsNewAudit[0]['accion']==='Modificar Parametros' && $settingsNewAudit[0]['tabla_afectada']==='parametro_sistema' && (int)$settingsNewAudit[0]['id_registro_afectado']===1 && array_slice($afterSettings['log_auditoria'],0,count($beforeSettings['log_auditoria']))===$beforeSettings['log_auditoria'], 'settings adds one identified audit preserving all prior audits');
+    $unchangedSettings=$afterSettings;
+    $unchangedSettings['parametro_sistema']=$beforeSettings['parametro_sistema'];
+    $unchangedSettings['log_auditoria']=$beforeSettings['log_auditoria'];
+    check($unchangedSettings===$beforeSettings, 'settings save leaves all unrelated rows and counters unchanged');
     [$settingsStatus,$settingsBody]=request('GET','/configuracion');
     check($settingsStatus===200 && str_contains($settingsBody,'value="1500.50"') && str_contains($settingsBody,'name="version" value="2"'), 'settings persist and increment version');
-    check(request('POST','/configuracion',$settings)[0]===409 && auditCount()===$settingsAudit+1, 'stale settings version rejected');
+    [$ss,$sb]=request('POST','/configuracion',$settings);
+    check($ss===409 && $sb==='Los parámetros cambiaron. Recargá la página antes de guardar.' && auditCount()===$settingsAudit+1 && $clinicalState()===$afterSettings, 'stale settings version rejected without any effects');
     $settings['version']='2';
-    check(request('POST','/configuracion',$settings)[0]===303 && auditCount()===$settingsAudit+1, 'unchanged settings do not increment or audit');
+    [$ss,$sb,$sh]=request('POST','/configuracion',$settings);
+    check($ss===303 && $sb==='' && in_array('Location: /configuracion',explode("\n",$sh),true) && auditCount()===$settingsAudit+1 && $clinicalState()===$afterSettings, 'unchanged settings do not increment or audit or change other state');
     $fixture->exec("CREATE TRIGGER reject_settings_audit BEFORE INSERT ON log_auditoria WHEN NEW.accion='Modificar Parametros' BEGIN SELECT RAISE(ABORT,'fixture'); END");
     $badSettings=$settings; $badSettings['disponibilidad_horas']='48';
-    check(request('POST','/configuracion',$badSettings)[0]===503 && auditCount()===$settingsAudit+1, 'settings audit failure rejects save');
+    [$ss,$sb]=request('POST','/configuracion',$badSettings);
+    check($ss===503 && $sb==='Servicio temporalmente no disponible. Intentá nuevamente más tarde.' && auditCount()===$settingsAudit+1 && $clinicalState()===$afterSettings, 'settings audit failure rolls back availability values version all rows audits and counters');
     [$settingsStatus,$settingsBody]=request('GET','/configuracion');
-    check(str_contains($settingsBody,'name="vacante_horas" value="72"') && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');
+    check(str_contains($settingsBody,'name="vacante_horas" value="72"') && str_contains($settingsBody,'name="disponibilidad_horas" value="12"') && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');
     $fixture->exec('DROP TRIGGER reject_settings_audit');
+    $restoreSettingsWorker=$fixture->prepare('UPDATE personal_voluntario SET id_usuario=?,funcion_operativa=?,activo=? WHERE id_voluntario=2');
+    $restoreSettingsWorker->execute([$settingsWorker['id_usuario'],$settingsWorker['funcion_operativa'],$settingsWorker['activo']]);
+    $restoreSettingsWorker=null;
+    check($fixture->query('SELECT * FROM personal_voluntario WHERE id_voluntario=2')->fetch(PDO::FETCH_ASSOC)===$settingsWorker, 'settings operational identity restored before role revocation and availability');
     $fixture->exec('UPDATE usuario SET id_rol=2 WHERE id_usuario=1');
     check(request('GET','/admin')[0]===403 && request('GET','/')[0]===200 && request('GET','/auditoria')[0]===403 && request('GET','/configuracion')[0]===403 && request('POST','/configuracion',$settings)[0]===403 && request('GET','/personal')[0]===403 && request('GET','/personal/ficha?id=1')[0]===403 && request('GET','/personal/exportar')[0]===403 && request('GET','/personal/alta')[0]===403 && request('POST','/personal/alta',$registration)[0]===403 && request('GET','/personal/editar?id=1')[0]===403 && request('POST','/personal/editar',$edit)[0]===403 && request('GET','/personal/baja?id=1')[0]===403 && request('POST','/personal/baja',$baja)[0]===403,'current role revocation denies admin audit settings and personnel');
     $fixture->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
@@ -722,6 +922,7 @@ try {
     [$s,$body]=request('GET','/'); preg_match('/name="csrf" value="([a-f0-9]+)"/',$body,$m);
     $fixture->exec('DROP TABLE log_auditoria');
     check(request('POST','/logout',['csrf'=>$m[1]??''])[0]===503 && request('GET','/')[0]===303,'audit failure still revokes logout session');
+    }
     echo "OK: $checks checks; production database untouched.\n";
 } catch (Throwable $e) {
     fwrite(STDERR,$e->getMessage()."\nLog: $tmp/server.log\n"); $failed=true;
@@ -731,6 +932,8 @@ try {
     $personnelSeed=null;
     $avState=null;
     $state=null;
+    $clinicalState=null;
+    $cron=null;
     $fixture=null;
     if (!isset($failed)) {
         $items=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
