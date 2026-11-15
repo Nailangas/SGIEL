@@ -75,7 +75,8 @@ try {
     mkdir($tmp . '/config', 0700, true);
     file_put_contents($tmp . '/config/helpers.php', "<?php\n" . substr($bootstrap, $offset));
     $db = new PDO('sqlite:' . $tmp . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    $db->exec(file_get_contents($root . '/tests/kiosk-fixture.sql'));
+    $db->exec(str_replace('id_jornada INTEGER PRIMARY KEY', 'id_jornada INTEGER PRIMARY KEY AUTOINCREMENT',
+        file_get_contents($root . '/tests/kiosk-fixture.sql')));
     $hash = password_hash('fixture-password', PASSWORD_DEFAULT);
     $insert = $db->prepare('INSERT INTO usuario VALUES (?, ?, ?, ?, 1)');
     foreach ([[1,1,'directora'],[2,1,'inactiva'],[3,2,'admin'],[4,3,'auxiliar']] as $user) $insert->execute([...$user, $hash]);
@@ -86,6 +87,17 @@ try {
     $seed->execute([hash('sha256', str_repeat('b', 64)), time()+3600, time()]);
     $seed->execute([hash('sha256', str_repeat('c', 64)), time()+3600, null]);
     $seed = null; $insert = null; $db = null;
+    foreach (['closed'=>'Cerrada', 'regularized'=>'Regularizada', 'annulled'=>'Regularizada',
+        'open'=>'Abierta', 'inconclusive'=>'Inconclusa', 'midnight'=>'Abierta',
+        'nextday'=>'Cerrada', 'equal'=>'Abierta'] as $scenario => $state) {
+        copy($tmp . '/fixture.sqlite', $tmp . '/' . $scenario . '.sqlite');
+        $fixture = new PDO('sqlite:' . $tmp . '/' . $scenario . '.sqlite', null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+        $finished = in_array($scenario, ['closed','regularized','nextday'], true);
+        $fixture->prepare('INSERT INTO jornada VALUES (1,10,?,?,?,?,?)')->execute([
+            '2026-11-16', '08:00:00', $finished ? '12:00:00' : null, $state,
+            $finished ? 4 : ($scenario === 'annulled' ? 0 : null)]);
+        $fixture = null;
+    }
     copy($tmp . '/fixture.sqlite', $tmp . '/two.sqlite');
     $two = new PDO('sqlite:' . $tmp . '/two.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $two->exec('UPDATE parametro_sistema SET kiosco_token_dias=2 WHERE id=1');
@@ -177,6 +189,40 @@ try {
     check(request('POST', '/fichaje', ['dni'=>'100010','pin'=>'0000'])[0] === 409, 'wrong PIN rejected');
     check(request('POST', '/fichaje', ['dni'=>'100010','pin'=>'4826'])[0] === 303, 'valid PIN records entry');
     check(str_contains(request('GET', '/fichaje')[1], 'Entrada registrada'), 'entry confirmation visible');
+    // Public controller requests and a fixture-only full-state observation endpoint.
+    $cookies = ['SGIEL_KIOSK' => str_repeat('c',64)];
+    $punch = ['dni'=>'100010','pin'=>'4826'];
+    foreach (['closed','regularized','annulled','inconclusive','equal'] as $scenario) {
+        $before = request('GET', "/$scenario/snapshot");
+        $response = request('POST', "/$scenario/fichaje", $punch);
+        $message = match ($scenario) {
+            'inconclusive' => 'La jornada de hoy presenta un estado que requiere revisión directiva.',
+            'equal' => 'La hora de salida debe ser posterior a la hora de entrada.',
+            default => 'Su jornada ya está cerrada.',
+        };
+        $after = request('GET', "/$scenario/snapshot");
+        check($before[0] === 200 && $after[0] === 200 && $response[0] === 409
+            && $response[1] === $message && $after[1] === $before[1],
+            "$scenario HTTP409 exact message and all rows/audit/counters unchanged (observed HTTP{$response[0]})");
+    }
+    foreach (['open','midnight','nextday'] as $scenario) {
+        $before = json_decode(request('GET', "/$scenario/snapshot")[1], true, 512, JSON_THROW_ON_ERROR);
+        $response = request('POST', "/$scenario/fichaje", $punch);
+        $expected = $before;
+        if ($scenario === 'open') {
+            $expected['jornada'][0]['hora_salida'] = '12:30:00';
+            $expected['jornada'][0]['estado_jornada'] = 'Cerrada';
+            $expected['jornada'][0]['horas_trabajadas'] = 4.5;
+        } else {
+            $expected['sqlite_sequence'][0]['seq'] = 2;
+            $expected['jornada'][] = ['fixture_rowid'=>2, 'id_jornada'=>2, 'id_voluntario'=>10,
+                'fecha'=>'2026-11-17', 'hora_entrada'=>$scenario === 'midnight' ? '00:00:00' : '08:00:00',
+                'hora_salida'=>null, 'estado_jornada'=>'Abierta', 'horas_trabajadas'=>null];
+        }
+        $after = json_decode(request('GET', "/$scenario/snapshot")[1], true, 512, JSON_THROW_ON_ERROR);
+        check($response[0] === 303 && $response[1] === '' && $after === $expected,
+            "$scenario preserves exact successful transition and unrelated full state");
+    }
     echo "CHECKS $checks\n";
 } finally {
     if (is_resource($server)) { proc_terminate($server); foreach ($pipes as $pipe) if (is_resource($pipe)) fclose($pipe); proc_close($server); }

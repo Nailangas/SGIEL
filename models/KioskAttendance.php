@@ -55,7 +55,11 @@ final class KioskAttendance
             $qJornada->execute([$idVol, $today]);
             $jornada = $qJornada->fetch(PDO::FETCH_ASSOC);
 
-            if (!$jornada || $jornada['estado_jornada'] === 'Cerrada' || $jornada['estado_jornada'] === 'Regularizada') {
+            if ($jornada && in_array($jornada['estado_jornada'], ['Cerrada', 'Regularizada'], true)) {
+                throw new DomainException('Su jornada ya está cerrada.');
+            }
+
+            if (!$jornada) {
                 // Register ENTRADA
                 $ins = $this->db->prepare(
                     "INSERT INTO jornada (id_voluntario, fecha, hora_entrada, estado_jornada)
