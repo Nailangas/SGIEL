@@ -19,13 +19,23 @@ final class SpaceController
                 return;
             }
             try {
-                $values = SpaceRegistry::validate($_POST);
+                $action = $_POST['accion'] ?? 'crear';
+                if ($action === 'editar') {
+                    $this->registry->update($_POST, (int) $user['id_usuario']);
+                } elseif ($action === 'crear') {
+                    $this->registry->create(SpaceRegistry::validate($_POST), (int) $user['id_usuario']);
+                } else {
+                    throw new InvalidArgumentException();
+                }
             } catch (InvalidArgumentException) {
                 http_response_code(422);
                 echo 'Datos inválidos. Revisá los campos.';
                 return;
+            } catch (DomainException $error) {
+                http_response_code(422);
+                echo $error->getMessage();
+                return;
             }
-            $this->registry->create($values, (int) $user['id_usuario']);
             redirectTo('/salas/alta');
         }
         renderView('spaces/create', ['spaces' => $this->registry->all()]);

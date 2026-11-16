@@ -25,6 +25,7 @@ return [
     '/liquidacion' => ['GET' => ['liquidationForm', ['SuperAdmin']]],
     '/liquidacion/emitir' => ['POST' => ['liquidationEmit', ['SuperAdmin']]],
     '/liquidacion/recibo' => ['GET' => ['liquidationReceipt', ['SuperAdmin']]],
+    '/salas' => ['GET' => ['spaceList', ['SuperAdmin']], 'POST' => ['spaceSave', ['SuperAdmin']]],
     '/salas/alta' => ['GET' => ['spaceList', ['SuperAdmin']], 'POST' => ['spaceSave', ['SuperAdmin']]],
     '/tutores/alta' => ['GET' => ['tutorList', ['SuperAdmin']], 'POST' => ['tutorSave', ['SuperAdmin']]],
     '/tutores/editar' => ['GET' => ['tutorEdit', ['SuperAdmin']], 'POST' => ['tutorUpdate', ['SuperAdmin']]],
