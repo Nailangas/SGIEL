@@ -13,6 +13,10 @@
         .receipt-legal-note { font-size: 0.85em; color: #777; margin-top: 5px; font-style: italic; }
         .receipt-meta { display: flex; justify-content: space-between; margin-bottom: 20px; }
         .receipt-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        <?php if (!empty($isPdf)): ?>
+        /* Keep Dompdf's table layout despite the global mobile table rule. */
+        table.receipt-table { display: table; overflow: visible; white-space: normal; }
+        <?php endif; ?>
         .receipt-table th, .receipt-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
         .receipt-table th { background: #f5f5f5; }
         .receipt-total { text-align: right; font-size: 1.2em; font-weight: bold; margin-bottom: 40px; }
