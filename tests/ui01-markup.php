@@ -23,7 +23,11 @@ foreach (['idle', 'ENTRADA', 'SALIDA', 'error'] as $state) {
     check($q->query('//form[@method="post" and @action="/sgiel/fichaje"]')->length === 1, "$state real POST retained");
     check($q->query('//input[@name="dni" and @pattern="[0-9]{8}" and @minlength="8" and @maxlength="8" and @required]')->length === 1, "$state DNI contract");
     check($q->query('//input[@name="pin" and @type="password" and @maxlength="4" and @pattern="[0-9]{4}" and @required]')->length === 1, "$state PIN contract");
-    check($q->query('//button[@type="submit"]')->length === 1, "$state single toggle submit");
+    check($q->query('//button[@type="submit"]')->length === 2
+        && $q->query('//form[@method="post" and @action="/sgiel/fichaje"]//button[@type="submit" and normalize-space(.)="FICHAR ENTRADA (CU-13)"]')->length === 1
+        && $q->query('//form[@method="post" and @action="/sgiel/fichaje"]//button[@type="submit" and normalize-space(.)="FICHAR SALIDA (CU-14)"]')->length === 1, "$state two labeled toggle submits");
+    check($q->query('//form//p[@id="kioskToggleHelp" and not(@hidden) and normalize-space(.)="Ambos botones envían el mismo fichaje automático: el sistema determina si corresponde entrada o salida según tu jornada actual. El botón elegido no fuerza la acción."]')->length === 1
+        && $q->query('//button[@type="submit" and @aria-describedby="kioskToggleHelp"]')->length === 2, "$state visible automatic toggle explanation");
     check($q->query('//nav')->length === 0 && !str_contains($html, 'https://'), "$state no menu or CDN");
     check($q->query('//script[@src="/sgiel/public/kiosk-ui.js" and @defer]')->length === 1, "$state production script");
     check($q->query('//input[@value and @value!=""]')->length === 0, "$state no credentials rendered");
