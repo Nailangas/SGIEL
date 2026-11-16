@@ -18,6 +18,7 @@
         .receipt-total { text-align: right; font-size: 1.2em; font-weight: bold; margin-bottom: 40px; }
         .receipt-signatures { display: flex; justify-content: space-between; margin-top: 60px; padding: 0 40px; }
         .signature-line { border-top: 1px solid #333; width: 220px; text-align: center; padding-top: 8px; font-size: 0.9em; }
+        @page { size: A4 portrait; margin: 15mm; }
         @media print {
             body { background: #fff; margin: 0; }
             .no-print { display: none !important; }
@@ -55,6 +56,9 @@
         </div>
     </div>
 
+    <?php if (empty($r['desglose'])): ?>
+        <p>Detalle histórico no disponible.</p>
+    <?php else: ?>
     <table class="receipt-table">
         <thead>
             <tr>
@@ -77,6 +81,7 @@
             <?php endforeach; ?>
         </tbody>
     </table>
+    <?php endif; ?>
 
     <div class="receipt-total">
         <p>Total de horas computadas: <?= number_format((float)$r['total_horas_liquidadas'], 2) ?> hs</p>

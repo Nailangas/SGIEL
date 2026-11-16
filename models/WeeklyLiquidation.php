@@ -8,6 +8,7 @@ final class WeeklyLiquidation
     public function preview(int $volunteerId, string $dateFrom, string $dateTo): array
     {
         $this->validateRange($dateFrom, $dateTo);
+        $this->requireMembershipStorage();
 
         $qVol = $this->db->prepare(
             'SELECT id_voluntario, nombre, apellido, dni, funcion_operativa, valor_hora, activo
@@ -38,12 +39,15 @@ final class WeeklyLiquidation
              WHERE j.id_voluntario = ?
                AND j.fecha BETWEEN ? AND ?
                AND j.estado_jornada IN ('Cerrada', 'Regularizada')
+               AND NOT EXISTS (SELECT 1 FROM liquidacion_jornada lj WHERE lj.id_jornada = j.id_jornada)
                AND NOT EXISTS (
                    SELECT 1 FROM liquidacion l
                    WHERE l.id_voluntario = j.id_voluntario
                      AND j.fecha BETWEEN l.fecha_desde AND l.fecha_hasta
+                     AND NOT EXISTS (SELECT 1 FROM liquidacion_jornada own WHERE own.id_liquidacion = l.id_liquidacion)
                )
-             ORDER BY j.fecha ASC, j.hora_entrada ASC"
+             ORDER BY j.fecha ASC, j.hora_entrada ASC" .
+             ($this->db->inTransaction() && $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '')
         );
         $qJornadas->execute([$volunteerId, $dateFrom, $dateTo]);
         $jornadas = $qJornadas->fetchAll(PDO::FETCH_ASSOC);
@@ -70,12 +74,7 @@ final class WeeklyLiquidation
 
     public function emit(int $volunteerId, string $dateFrom, string $dateTo, int $directoraUserId): int
     {
-        $preview = $this->preview($volunteerId, $dateFrom, $dateTo);
-
-        if ($preview['total_horas'] <= 0 || empty($preview['jornadas'])) {
-            throw new DomainException('El colaborador no registra horas pendientes de liquidación en el período seleccionado.');
-        }
-
+        $this->requireMembershipStorage();
         $this->db->beginTransaction();
         try {
             $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
@@ -84,6 +83,12 @@ final class WeeklyLiquidation
             $qLock = $this->db->prepare('SELECT valor_hora FROM personal_voluntario WHERE id_voluntario = ?' . ($mysql ? ' FOR UPDATE' : ''));
             $qLock->execute([$volunteerId]);
             $tarifaVigente = (float)$qLock->fetchColumn();
+
+            // Re-evaluate eligibility under the volunteer lock, never use a stale preview.
+            $preview = $this->preview($volunteerId, $dateFrom, $dateTo);
+            if ($preview['total_horas'] <= 0 || empty($preview['jornadas'])) {
+                throw new DomainException('El colaborador no registra horas pendientes de liquidación en el período seleccionado.');
+            }
 
             $totalHoras = $preview['total_horas'];
             $montoTotal = round($totalHoras * $tarifaVigente, 2);
@@ -101,6 +106,15 @@ final class WeeklyLiquidation
                 $montoTotal,
             ]);
             $idLiq = (int)$this->db->lastInsertId();
+            $snapshot = $this->db->prepare(
+                'INSERT INTO liquidacion_jornada
+                 (id_liquidacion, id_jornada, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+            );
+            foreach ($preview['jornadas'] as $j) {
+                $snapshot->execute([$idLiq, $j['id_jornada'], $j['fecha'], $j['hora_entrada'],
+                    $j['hora_salida'], $j['horas_trabajadas'], $j['estado_jornada']]);
+            }
 
             // Audit
             $audit = $this->db->prepare(
@@ -146,17 +160,40 @@ final class WeeklyLiquidation
         $row = $q->fetch(PDO::FETCH_ASSOC);
         if (!$row) return null;
 
-        // Fetch detailed jornadas for that period
-        $qJ = $this->db->prepare(
-            "SELECT fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada
-             FROM jornada
-             WHERE id_voluntario = ? AND fecha BETWEEN ? AND ? AND estado_jornada IN ('Cerrada', 'Regularizada')
-             ORDER BY fecha ASC, hora_entrada ASC"
-        );
-        $qJ->execute([(int)$row['id_voluntario'], $row['fecha_desde'], $row['fecha_hasta']]);
-        $row['desglose'] = $qJ->fetchAll(PDO::FETCH_ASSOC);
+        // Unknown historical membership remains unknown, including before deployment of 022.
+        $row['desglose'] = [];
+        if ($this->hasMembershipStorage()) {
+            $qJ = $this->db->prepare(
+                'SELECT id_jornada, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada
+                 FROM liquidacion_jornada WHERE id_liquidacion = ?
+                 ORDER BY fecha ASC, hora_entrada ASC, id_jornada ASC'
+            );
+            $qJ->execute([$idLiq]);
+            $row['desglose'] = $qJ->fetchAll(PDO::FETCH_ASSOC);
+        }
 
         return $row;
+    }
+
+    private function hasMembershipStorage(): bool
+    {
+        try {
+            $this->db->query('SELECT id_liquidacion, id_jornada, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada FROM liquidacion_jornada WHERE 1 = 0');
+            return true;
+        } catch (PDOException $e) {
+            // Only a genuinely missing table permits the historical-summary fallback.
+            if (($e->errorInfo[1] ?? null) === 1146 ||
+                ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' &&
+                 str_contains($e->getMessage(), 'no such table: liquidacion_jornada'))) return false;
+            throw $e;
+        }
+    }
+
+    private function requireMembershipStorage(): void
+    {
+        if (!$this->hasMembershipStorage()) {
+            throw new RuntimeException('La emisión requiere la migración 022 de jornadas de liquidación.');
+        }
     }
 
     private function validateRange(string $from, string $to): void
