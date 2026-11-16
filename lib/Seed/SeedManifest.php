@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__, 2) . '/models/Dni.php';
+
+/** Internal diagnostic metadata: identifiers are revalidated on construction and on emission. */
+final class SeedManifestFieldFailure extends InvalidArgumentException
+{
+    public function __construct(public readonly string $family,public readonly string $field,public readonly string $type) {
+        if(!isset(SeedManifest::SHAPES[$family]) || (SeedManifest::fields($family)[$field]??null)!==$type) throw new LogicException('invalid_diagnostic_schema');
+        parent::__construct('invalid_manifest');
+    }
+}
 
 /** Closed import contract; field names are canonical columns, refs are manifest keys. */
 final class SeedManifest
@@ -7,11 +17,11 @@ final class SeedManifest
     // Type DSL: ? nullable, @ typed reference, | exact enum, sN bounded text.
     public const SHAPES = [
         'usuario'=>['id_usuario','id_rol:role username:s50 email:s100 activo:bit creado_en:datetime debe_cambiar_password:bit'],
-        'personal_voluntario'=>['id_voluntario','id_usuario:?@usuario dni:s15 nombre:s80 apellido:s80 telefono_whatsapp:s25 funcion_operativa:Directora|Auxiliar_de_Sala|Cocina_y_Comedor|Mantenimiento_y_Limpieza|Gabinete_Profesional valor_hora:nonnegative activo:bit'],
+        'personal_voluntario'=>['id_voluntario','id_usuario:?@usuario dni:dni8 nombre:s80 apellido:s80 telefono_whatsapp:s25 funcion_operativa:Directora|Auxiliar_de_Sala|Cocina_y_Comedor|Mantenimiento_y_Limpieza|Gabinete_Profesional valor_hora:nonnegative activo:bit'],
         'auxiliar_sala'=>['id_auxiliar','id_voluntario:@personal_voluntario especialidad_pedagogica:?s100'],
         'espacio_formativo'=>['id_espacio','nombre_espacio:s80 tipo_espacio:Salita_Maternal|Taller_Apoyo_Escolar|Taller_Comunitario turno:Manana|Tarde cupo_maximo:positive cupo_disponible:nonnegativeInt ratio_recomendado_auxiliar:positive activo:bit'],
-        'tutor_responsable'=>['id_tutor','dni:s15 nombre:s80 apellido:s80 parentesco:s40 telefono_whatsapp:s25 domicilio_barrio:s150'],
-        'infante'=>['id_infante','id_tutor:@tutor_responsable dni:s15 nombre:s80 apellido:s80 fecha_nacimiento:date escuela_contra_turno:?s100 estado_expediente:Aspirante|Activo|Baja_Logica'],
+        'tutor_responsable'=>['id_tutor','dni:dni8 nombre:s80 apellido:s80 parentesco:s40 telefono_whatsapp:s25 domicilio_barrio:s150'],
+        'infante'=>['id_infante','id_tutor:@tutor_responsable dni:dni8 nombre:s80 apellido:s80 fecha_nacimiento:date escuela_contra_turno:?s100 estado_expediente:Aspirante|Activo|Baja_Logica'],
         'matricula'=>['id_matricula','id_infante:@infante id_espacio:@espacio_formativo ciclo_lectivo:year fecha_alta:date estado_matricula:Vigente|Suspendida|Inactiva motivo_baja:?s255'],
         'lista_espera'=>['id_espera','id_infante:@infante id_espacio_solicitado:@espacio_formativo fecha_hora_inscripcion:datetime estado_espera:En_Cola_FIFO'],
         'ficha_medica'=>['id_ficha','id_infante:@infante grupo_sanguineo:A|B|AB|O factor_rh:+|- peso_kg:number talla_cm:number derivacion_caps23:bit seguimiento_escuela45:?bytes65535 ultima_actualizacion:date'],
@@ -48,6 +58,7 @@ final class SeedManifest
             return $date && $date->format($format)===$v && ($type==='time' || (int)substr($v,0,4)>=1000);
         }
         return match($type) {
+            'dni8'=>Dni::valid($v),
             'null'=>$v===null, 'actor'=>$v===2, 'role'=>in_array($v,['SuperAdmin','Personal Pedagogico'],true),
             'bit'=>$v===0 || $v===1, 'positive'=>is_int($v) && $v>0,
             'year'=>is_int($v) && $v>=1901 && $v<=2155,
@@ -70,7 +81,9 @@ final class SeedManifest
                 foreach ($rows as $r) {
                     self::requireRule(is_array($r)); self::exact($r,['key',...array_keys(self::fields($family))]);
                     self::requireRule(self::value($r['key'],'@key') && !isset($index[$family][$r['key']]));
-                    foreach (self::fields($family) as $field=>$type) self::requireRule(self::value($r[$field],$type));
+                    foreach (self::fields($family) as $field=>$type) {
+                        if(!self::value($r[$field],$type)) throw new SeedManifestFieldFailure($family,$field,$type);
+                    }
                     $index[$family][$r['key']]=$r;
                 }
                 $index[$family]??=[];
@@ -81,10 +94,26 @@ final class SeedManifest
             }
             foreach (['passwords'=>'usuario','pins'=>'personal_voluntario'] as $kind=>$family) {
                 self::requireRule(is_array($d['secrets'][$kind])); self::exact($d['secrets'][$kind],array_keys($index[$family]));
-                foreach ($d['secrets'][$kind] as $secret) self::requireRule(is_string($secret) && ($kind==='pins'?preg_match('/^[0-9]{4}$/D',$secret)===1:(strlen($secret)>=12 && strlen($secret)<=72 && !str_contains($secret,"\0"))));
+                foreach ($d['secrets'][$kind] as $secret) self::requireRule(is_string($secret) && ($kind==='pins'?preg_match('/^[0-9]{4}$/D',$secret)===1:(strlen($secret)>0 && strlen($secret)<=72 && !str_contains($secret,"\0"))));
             }
             self::coherence($d,$index); return new self($d);
-        } catch (Throwable) { throw new InvalidArgumentException('invalid_manifest'); }
+        } catch (Throwable $cause) { throw new InvalidArgumentException('invalid_manifest',0,$cause); }
+    }
+    /** Opt-in test diagnostics: static source metadata only, never exception text or frame arguments. */
+    public static function diagnostic(Throwable $error): array {
+        $cause=$error->getPrevious();
+        if(!$cause || $error->getFile()!==__FILE__ || $cause->getFile()!==__FILE__ || !in_array(get_class($cause),['InvalidArgumentException','SeedManifestFieldFailure','JsonException','TypeError','Error','RuntimeException'],true)) return ['code'=>'diagnostic_unavailable'];
+        $line=$cause->getLine();$function='parse';
+        foreach($cause->getTrace() as $frame){
+            if(($frame['file']??null)===__FILE__ && ($frame['class']??null)===self::class && ($frame['function']??null)==='requireRule'){
+                $line=$frame['line'];$function='requireRule';break;
+            }
+        }
+        $out=['class'=>get_class($cause),'source'=>'SeedManifest.php','line'=>$line,'function'=>$function];
+        if($cause instanceof SeedManifestFieldFailure && isset(self::SHAPES[$cause->family]) && (self::fields($cause->family)[$cause->field]??null)===$cause->type) {
+            $out+=['rule'=>'field_value_type','family'=>$cause->family,'field'=>$cause->field,'type'=>$cause->type];
+        }
+        return $out;
     }
     private static function coherence(array $d, array $x): void {
         $seen=[]; $unique=function(string $kind, array $values) use (&$seen): void { $k=$kind.json_encode($values); self::requireRule(!isset($seen[$k])); $seen[$k]=true; };

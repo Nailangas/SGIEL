@@ -39,12 +39,25 @@ final class IdempotentSeeder
         $this->db->exec('CREATE TABLE seed_run(seed_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL)');
         $this->db->exec('CREATE TABLE seed_owned(seed_id TEXT NOT NULL REFERENCES seed_run(seed_id), family TEXT NOT NULL, entity_key TEXT NOT NULL, row_id INTEGER NOT NULL, PRIMARY KEY(seed_id,family,entity_key), UNIQUE(family,row_id))');
         $this->db->exec('CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT,id_usuario INTEGER NOT NULL REFERENCES usuario(id_usuario),accion TEXT NOT NULL,tabla_afectada TEXT NOT NULL,id_registro_afectado INTEGER,detalle_cambio TEXT NOT NULL,ip_origen TEXT NOT NULL,fecha_hora TEXT NOT NULL)');
+        $this->syntheticDirector();
+    }
+    private function syntheticDirector():void {
         // Pre-existing synthetic director. Generated secrets and identities never printed.
         $tag=bin2hex(random_bytes(8));
         $this->insert('usuario',['id_usuario'=>2,'id_rol'=>1,'username'=>$tag,'email'=>$tag.'@example.invalid','activo'=>1,'creado_en'=>'2026-11-16 00:00:00','debe_cambiar_password'=>0,'password_hash'=>password_hash(bin2hex(random_bytes(24)),PASSWORD_DEFAULT)]);
         $this->insert('personal_voluntario',['id_usuario'=>2,'dni'=>(string)random_int(10000000,19999999),'nombre'=>$tag,'apellido'=>$tag,'telefono_whatsapp'=>(string)random_int(1000000000,1999999999),'funcion_operativa'=>'Directora','valor_hora'=>0,'activo'=>1,'pin_fichaje'=>password_hash(sprintf('%04d',random_int(0,9999)),PASSWORD_DEFAULT)]);
     }
     public static function fixture(): self { return new self(); }
+    /** Only the factory that created and still owns the live isolated process can supply PDO. */
+    public static function native(NativeMysqlFactory $owner):self {
+        $s=(new ReflectionClass(self::class))->newInstanceWithoutConstructor();$s->db=$owner->connection();$s->owner=$owner;
+        $s->db->exec('CREATE TABLE seed_run(seed_id VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,fingerprint CHAR(64) NOT NULL) ENGINE=InnoDB');
+        $s->db->exec('CREATE TABLE seed_owned(seed_id VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,family VARCHAR(64) NOT NULL,entity_key VARCHAR(40) NOT NULL,row_id INT NOT NULL,PRIMARY KEY(seed_id,family,entity_key),UNIQUE(family,row_id),FOREIGN KEY(seed_id) REFERENCES seed_run(seed_id)) ENGINE=InnoDB');
+        $s->db->exec("INSERT INTO rol(id_rol,nombre_rol,descripcion) VALUES(1,'SuperAdmin','Fixture'),(2,'Personal Pedagogico','Fixture')");
+        $s->syntheticDirector();
+        return $s;
+    }
+    private ?NativeMysqlFactory $owner=null;
     private function insert(string $family, array $row): int {
         // All identifiers originate in the closed contract or literals in this class, never input keys.
         $sql='INSERT INTO '.$family.' ('.implode(',',array_keys($row)).') VALUES ('.implode(',',array_fill(0,count($row),'?')).')';
@@ -52,6 +65,7 @@ final class IdempotentSeeder
     }
     /** failAtInsert is an isolated fixture fault seam, not a CLI option. */
     public function apply(SeedManifest $manifest, ?int $failAtInsert=null): string {
+        if($this->owner)$this->owner->connection();
         $d=$manifest->data; $fingerprint=$manifest->fingerprint();
         $this->db->beginTransaction();
         try {
@@ -91,7 +105,9 @@ final class IdempotentSeeder
     /** Public test observation only; no secrets, fingerprints or ownership digest exposed. */
     public function snapshot(): array {
         $out=[];
-        foreach (['rol',...array_keys(SeedManifest::SHAPES),'log_auditoria','seed_owned','sqlite_sequence'] as $table) $out[$table]=$this->db->query("SELECT * FROM $table ORDER BY rowid")->fetchAll(PDO::FETCH_ASSOC);
+        if($this->owner)$this->owner->connection();
+        foreach (['rol',...array_keys(SeedManifest::SHAPES),'log_auditoria','seed_owned',...($this->owner?['asistencia_evento','poliza_seguro_version','apto_fisico','disponibilidad_auxiliar','alerta_sistema','liquidacion_jornada']:['sqlite_sequence'])] as $table) $out[$table]=$this->db->query("SELECT * FROM $table ORDER BY ".($this->owner?'1,2':'rowid'))->fetchAll(PDO::FETCH_ASSOC);
+        if($this->owner)$out['native_counters']=$this->db->query("SELECT TABLE_NAME,AUTO_INCREMENT FROM information_schema.tables WHERE table_schema=DATABASE() ORDER BY TABLE_NAME")->fetchAll(PDO::FETCH_ASSOC);
         $out['seed_runs']=(int)$this->db->query('SELECT COUNT(*) FROM seed_run')->fetchColumn();
         return $out;
     }

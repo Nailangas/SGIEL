@@ -97,6 +97,18 @@ try {
     $fresh=IdempotentSeeder::fixture(); $empty=$fresh->snapshot();
     try { $fresh->apply(SeedManifest::parse($json),30); check(false,'injected insert accepted'); } catch (DomainException $e) { check($e->getMessage()==='fixture_conflict' && $fresh->snapshot()===$empty,'late failure rollback counters/director'); }
     check($fresh->apply(SeedManifest::parse($json))==='created','rollback leaves no ownership');
+    // S49 application-compatible password policy, runtime-generated six-byte secret.
+    $short=$m; $short['secrets']['passwords']['u0']=bin2hex(random_bytes(3));
+    $shortJson=json_encode($short,JSON_THROW_ON_ERROR);
+    check(cli([],$shortJson)===[0,"{\"status\":\"valid\"}\n",''],'six-byte password application compatibility');
+    $shortFixture=IdempotentSeeder::fixture();
+    check($shortFixture->apply(SeedManifest::parse($shortJson))==='created' && password_verify($short['secrets']['passwords']['u0'],$shortFixture->snapshot()['usuario'][1]['password_hash']),'six-byte password securely hashed');
+    foreach (['',str_repeat('x',73),"x\0y"] as $secret) {
+        $bad=$m; $bad['secrets']['passwords']['u0']=$secret; $snap=$s->snapshot(); $rejected=false;
+        try { $s->apply(SeedManifest::parse(json_encode($bad,JSON_THROW_ON_ERROR))); } catch (InvalidArgumentException $e) { $rejected=$e->getMessage()==='invalid_manifest'; }
+        check($rejected && $s->snapshot()===$snap,'invalid password API unchanged');
+        check(cli([],json_encode($bad,JSON_THROW_ON_ERROR))===[2,'',"{\"error\":\"invalid_manifest\"}\n"],'invalid password CLI sanitized');
+    }
     // Final grouped regression: aggregate failures so RED observes every confirmed finding.
     $boundaryFailures=[];
     $boundaryCheck=function(bool $ok,string $label) use (&$boundaryFailures): void { global $n; $n++; if (!$ok) $boundaryFailures[]=$label; };
@@ -133,6 +145,22 @@ try {
         $boundaryCheck($boundaryAfter['estudio_cardiograma'][0]['cardiologo_firmante']===null && $boundaryAfter['estudio_cardiograma'][0]['matricula_profesional']===null && strlen($boundaryAfter['ficha_medica'][0]['seguimiento_escuela45'])===65535 && $boundaryAfter['usuario'][0]===$boundaryBefore['usuario'][0],'NULL and byte boundary persisted director unchanged');
         $boundaryCheck($boundaryFixture->apply(SeedManifest::parse($validJson))==='skipped' && $boundaryFixture->snapshot()===$boundaryAfter,'boundary no-op exact state');
     } catch (Throwable) { $boundaryCheck(false,'valid nullable cardio API rejected'); }
+    // S66: same public manifest/CLI contract for all three identity families.
+    foreach (['personal_voluntario','tutor_responsable','infante'] as $family) {
+        foreach (['1234567','123456789','1234a678','12.34567','+1234567','-1234567',' 12345678','12345678 ',"12345678\n",'１２３４５６７８','١٢٣٤٥٦٧٨',12345678,[],null] as $value) {
+            $bad=$m; $bad['families'][$family][0]['dni']=$value; $snap=$s->snapshot(); $rejected=false;
+            try { $s->apply(SeedManifest::parse(json_encode($bad,JSON_THROW_ON_ERROR))); } catch (Throwable $e) { $rejected=$e instanceof InvalidArgumentException && $e->getMessage()==='invalid_manifest'; }
+            $boundaryCheck($rejected && $s->snapshot()===$snap,$family.' DNI invalid API no rows/hash/counter changes');
+            $boundaryCheck(cli([],json_encode($bad,JSON_THROW_ON_ERROR))===[2,'',"{\"error\":\"invalid_manifest\"}\n"],$family.' DNI invalid CLI exact sanitized');
+        }
+    }
+    foreach (['01234567','00000000'] as $dni) {
+        $valid=$m; foreach (['personal_voluntario','tutor_responsable','infante'] as $family) $valid['families'][$family][0]['dni']=$dni;
+        $parsed=SeedManifest::parse(json_encode($valid,JSON_THROW_ON_ERROR)); $zeroFixture=IdempotentSeeder::fixture();
+        $boundaryCheck($zeroFixture->apply($parsed)==='created','DNI leading-zero public fixture accepted'); $zeroState=$zeroFixture->snapshot();
+        $boundaryCheck($parsed->data['families']['infante'][0]['dni']===$dni && $zeroState['infante'][0]['dni']===$dni && $zeroState['tutor_responsable'][0]['dni']===$dni && $zeroState['personal_voluntario'][1]['dni']===$dni,'DNI string preserved in manifest and all stored families');
+        $boundaryCheck(password_verify($valid['secrets']['pins']['p0'],$zeroState['personal_voluntario'][1]['pin_fichaje']) && $zeroFixture->apply($parsed)==='skipped' && $zeroFixture->snapshot()===$zeroState,'DNI fixture retains PIN hash and exact second-run no-op');
+    }
     if ($boundaryFailures) throw new RuntimeException(implode('; ',$boundaryFailures));
     echo "PASS $n checks\n";
 } catch (Throwable $e) { fwrite(STDERR,'FAIL: '.$e->getMessage()."\n"); exit(1); }
