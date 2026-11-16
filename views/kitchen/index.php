@@ -31,6 +31,18 @@ if ($hasLayout) {
     </nav>
 <?php } ?>
 
+<style>
+    .k-diet-alert { background: #fff; color: #222; border: 2px solid #444; border-left-width: 6px; padding: 16px; margin-bottom: 12px; border-radius: 4px; overflow-wrap: anywhere; }
+    .k-diet-alert .k-diet-person { display: block; font-size: 1.1rem; margin-bottom: 10px; }
+    .k-diet-alert .k-diet-label { display: block; font-weight: bold; }
+    .k-diet-alert .k-diet-restriction { display: block; font-size: 1.35rem; line-height: 1.4; margin: 4px 0 10px; }
+    .k-diet-alert .k-diet-substitute { display: block; font-weight: bold; margin-bottom: 8px; }
+    .k-diet-alert .k-diet-severity { display: block; font-size: 0.9rem; }
+    @media print {
+        .k-diet-alert { background: #fff; color: #000; border-color: #000; break-inside: avoid; page-break-inside: avoid; }
+    }
+</style>
+
 <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
     <button type="button" onclick="window.print()" class="btn btn-secondary no-print" style="margin: 0; padding: 0.4rem 0.9rem; font-size: 0.85rem;"><i class="fa-solid fa-print mr-1"></i> Imprimir / Guardar en PDF A4</button>
 </div>
@@ -80,23 +92,24 @@ if ($hasLayout) {
             <div>raciones generales</div>
         </div>
         <div class="k-card card-orange">
-            <div>MENÚS ESPECIALES (ALERGIAS)</div>
+            <div>MENÚS ESPECIALES</div>
             <div class="k-num"><?= (int)$orden['raciones_especiales'] ?></div>
             <div>dietas sustitutas requeridas</div>
         </div>
     </div>
 
-    <h2>Alertas Bromatológicas y Dietas Sustitutas Nominales</h2>
+    <h2>Restricciones alimentarias y dietas indicadas</h2>
 
     <?php if (empty($orden['alertas_dieta'])): ?>
         <p><em>No se registran infantes con requerimientos dietarios especiales entre los presentes del turno.</em></p>
     <?php else: ?>
         <?php foreach ($orden['alertas_dieta'] as $al): ?>
-            <div class="allergy-alert">
-                <strong><?= escape($al['infante']) ?></strong> (<?= escape($al['salita']) ?>) —
-                <span style="color: #900; font-weight: bold;">ALÉRGENO PROHIBIDO: <?= escape($al['alergeno']) ?></span> |
-                <span style="color: #27ae60; font-weight: bold;">DIETA SUSTITUTA: <?= escape($al['dieta_sustituta']) ?></span>
-                <span style="font-size: 0.85em; color: #555;">[Severidad: <?= escape($al['gravedad']) ?>]</span>
+            <div class="allergy-alert k-diet-alert">
+                <span class="k-diet-person"><strong><?= escape($al['infante']) ?></strong> (<?= escape($al['salita']) ?>)</span>
+                <span class="k-diet-label">RESTRICCIÓN ALIMENTARIA REGISTRADA</span>
+                <strong class="k-diet-restriction"><?= escape($al['alergeno']) ?></strong>
+                <span class="k-diet-substitute">DIETA SUSTITUTA: <?= escape($al['dieta_sustituta']) ?></span>
+                <span class="k-diet-severity">[Severidad: <?= escape($al['gravedad']) ?>]</span>
             </div>
         <?php endforeach; ?>
     <?php endif; ?>
