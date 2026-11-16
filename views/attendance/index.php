@@ -18,8 +18,26 @@ require dirname(__DIR__) . '/layout/nav.php';
             <span class="badge badge-purple"><i class="fa-solid fa-crown mr-1"></i> Modo Dirección General</span>
         </div>
         <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;">
-            Visión panorámica de todas las salas y turnos. Seleccione cualquier sala para gestionar su toma de asistencia o suplencia.
+            Seleccione un turno y una salita para ver su matrícula. Guardar asistencia requiere una custodia activa previamente asignada por Dirección.
         </p>
+
+        <form method="get" action="<?= escape(BASE_PATH) ?>/asistencia" style="margin-bottom: 1rem;">
+            <label for="attendance-shift">Turno</label>
+            <select id="attendance-shift" name="turno" onchange="this.form.elements.id_espacio.disabled = true; this.form.submit();">
+                <?php foreach (['Manana' => 'Mañana', 'Tarde' => 'Tarde'] as $value => $label): ?>
+                    <option value="<?= escape($value) ?>" <?= ($selectedShift ?? null) === $value ? 'selected' : '' ?>><?= escape($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <label for="attendance-space">Salita</label>
+            <select id="attendance-space" name="id_espacio" onchange="this.form.submit();">
+                <option value="">Seleccione una salita</option>
+                <?php foreach ($spacesOverview as $space): ?>
+                    <?php if ($space['turno'] !== ($selectedShift ?? null)) continue; ?>
+                    <option value="<?= (int)$space['id_espacio'] ?>" <?= ($selectedSpaceId ?? null) === (int)$space['id_espacio'] ? 'selected' : '' ?>><?= escape($space['nombre_espacio']) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn btn-secondary">Ver grilla</button>
+        </form>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
             <?php foreach ($spacesOverview as $sp): ?>
@@ -44,7 +62,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                             <?php if ($sp['asignacion']): ?>
                                 <?= escape($sp['asignacion']['apellido'] . ', ' . $sp['asignacion']['nombre']) ?>
                             <?php else: ?>
-                                <em class="text-muted">Sin auxiliar (Control directo de Dirección)</em>
+                                <em class="text-muted">Sin auxiliar asignado</em>
                             <?php endif; ?>
                         </p>
 
@@ -71,19 +89,29 @@ require dirname(__DIR__) . '/layout/nav.php';
     </section>
     <?php endif; ?>
 
-    <?php if ($custody): ?>
+    <?php if ($rosterSpace): ?>
     <div style="background: var(--surface-alt); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
-        <h2 style="margin: 0 0 0.4rem; color: var(--accent);"><i class="fa-solid fa-clipboard-user mr-1"></i> Planilla de Asistencia: <?= escape($custody['nombre_espacio']) ?> (Turno <?= escape($custody['turno']) ?>)</h2>
-        <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;"><strong>Fecha:</strong> <?= date('Y-m-d') ?> &bull; <strong>Cadena de Custodia:</strong> Asignación directiva Nº <?= (int)$custody['id_asignacion'] ?></p>
+        <h2 style="margin: 0 0 0.4rem; color: var(--accent);"><i class="fa-solid fa-clipboard-user mr-1"></i> Planilla de Asistencia: <?= escape($rosterSpace['nombre_espacio']) ?> (Turno <?= escape($rosterSpace['turno'] === 'Manana' ? 'Mañana' : $rosterSpace['turno']) ?>)</h2>
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;"><strong>Fecha:</strong> <?= date('Y-m-d') ?>
+            <?php if ($custody): ?>
+                &bull; <strong>Cadena de Custodia:</strong> Asignación directiva Nº <?= (int)$custody['id_asignacion'] ?>
+            <?php else: ?>
+                &bull; Solo consulta: aún no hay custodia activa para esta salita y turno. Dirección debe asignar una custodia antes de guardar asistencia.
+            <?php endif; ?>
+        </p>
     </div>
     <?php endif; ?>
 
-    <?php if (empty($infants)): ?>
+    <?php if (!$rosterSpace): ?>
+        <p><em>No hay salitas activas disponibles para el turno seleccionado.</em></p>
+    <?php elseif (empty($infants)): ?>
         <p><em>No hay infantes matriculados con estado activo en esta salita.</em></p>
     <?php else: ?>
+        <?php if ($custody): ?>
         <form method="post" action="<?= escape(BASE_PATH) ?>/asistencia/guardar">
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
             <input type="hidden" name="id_asignacion" value="<?= (int)$custody['id_asignacion'] ?>">
+        <?php endif; ?>
 
             <table>
                 <thead>
@@ -111,6 +139,9 @@ require dirname(__DIR__) . '/layout/nav.php';
                                 <?php endif; ?>
                             </td>
                             <td>
+                                <?php if (!$custody): ?>
+                                    <?= escape($inf['estado_presentismo'] ?? 'Sin registrar') ?>
+                                <?php else: ?>
                                 <?php $actual = $inf['estado_presentismo'] ?? 'Presente'; ?>
                                 <label style="margin-right: 10px;">
                                     <input type="radio" name="asistencia[<?= (int)$inf['id_matricula'] ?>]" value="Presente" <?= $actual === 'Presente' ? 'checked' : '' ?>> Presente
@@ -121,16 +152,19 @@ require dirname(__DIR__) . '/layout/nav.php';
                                 <label>
                                     <input type="radio" name="asistencia[<?= (int)$inf['id_matricula'] ?>]" value="Justificado" <?= $actual === 'Justificado' ? 'checked' : '' ?>> Justificado
                                 </label>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
 
+        <?php if ($custody): ?>
             <button type="submit" class="btn btn-accent" style="padding: 12px 24px; font-size: 1.05rem; margin-top: 15px;">
                 <i class="fa-solid fa-check-double mr-1"></i> Guardar Asistencia y Sincronizar Comedor (CU-36)
             </button>
         </form>
+        <?php endif; ?>
     <?php endif; ?>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

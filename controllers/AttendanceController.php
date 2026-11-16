@@ -13,18 +13,39 @@ final class AttendanceController
         $today = date('Y-m-d');
 
         $spacesOverview = [];
+        $selectedSpace = null;
+        $custody = null;
         if ($role === 'SuperAdmin') {
-            $spacesOverview = $this->model->allSpacesOverview($today);
-            if ($spaceId === null && !empty($spacesOverview)) {
-                $spaceId = (int)$spacesOverview[0]['id_espacio'];
-                $shift ??= $spacesOverview[0]['turno'];
+            if ($shift !== null && !in_array($shift, ['Manana', 'Tarde'], true)) {
+                http_response_code(400);
+                echo 'Turno inválido.';
+                return;
             }
-        }
 
-        $custody = $this->model->getActiveCustody((int)$user['id_usuario'], $role, $spaceId, is_string($shift) ? $shift : null);
-
-        if (!$custody && $role === 'SuperAdmin' && $spaceId) {
-            $custody = $this->model->ensureDirectoraCustody((int)$user['id_usuario'], $spaceId, is_string($shift) ? $shift : 'Manana');
+            $spacesOverview = $this->model->allSpacesOverview($today);
+            foreach ($spacesOverview as $space) {
+                if ($spaceId !== null && (int)$space['id_espacio'] !== $spaceId) {
+                    continue;
+                }
+                if ($shift !== null && $space['turno'] !== $shift) {
+                    continue;
+                }
+                $selectedSpace = $space;
+                break;
+            }
+            if ($spaceId !== null && $selectedSpace === null) {
+                http_response_code(400);
+                echo 'La salita no está disponible en el turno seleccionado.';
+                return;
+            }
+            if ($selectedSpace !== null) {
+                $spaceId = (int)$selectedSpace['id_espacio'];
+                $shift = $selectedSpace['turno'];
+                // Reading the roster must never create auxiliary or custody records.
+                $custody = $this->model->getActiveCustody((int)$user['id_usuario'], $role, $spaceId, $shift);
+            }
+        } else {
+            $custody = $this->model->getActiveCustody((int)$user['id_usuario'], $role, $spaceId, is_string($shift) ? $shift : null);
         }
 
         if (!$custody && $role !== 'SuperAdmin') {
@@ -33,7 +54,8 @@ final class AttendanceController
             return;
         }
 
-        $infants = $custody ? $this->model->rollCall((int)$custody['id_espacio']) : [];
+        $rosterSpace = $selectedSpace ?? $custody;
+        $infants = $rosterSpace ? $this->model->rollCall((int)$rosterSpace['id_espacio']) : [];
 
         $error = $_SESSION['att_error'] ?? '';
         $success = $_SESSION['att_success'] ?? '';
@@ -44,6 +66,8 @@ final class AttendanceController
             'infants' => $infants,
             'spacesOverview' => $spacesOverview,
             'selectedSpaceId' => $spaceId,
+            'selectedShift' => $shift,
+            'rosterSpace' => $rosterSpace,
             'userRole' => $role,
             'error' => $error,
             'success' => $success,
