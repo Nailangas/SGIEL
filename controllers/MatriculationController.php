@@ -124,7 +124,7 @@ final class MatriculationController
             http_response_code(400); echo 'Identificador inválido.'; return;
         }
 
-        $dossier = $this->model->dossier($idInfante);
+        $dossier = $this->model->dossier($idInfante, (int)$user['id_usuario'], (string)$user['role']);
         if (!$dossier) {
             http_response_code(404); echo 'Infante no encontrado.'; return;
         }

@@ -87,6 +87,54 @@ if ($hasLayout) {
         <?php endif; ?>
     </div>
 
+<?php $clinical = $d['clinica'] ?? ['nivel' => 'ninguno']; ?>
+<?php if ($clinical['nivel'] !== 'ninguno'): ?>
+    <section class="dossier-box" aria-label="Resumen clínico">
+        <h2 class="dossier-title"><?= $clinical['nivel'] === 'completo' ? 'Resumen médico' : 'Información preventiva' ?></h2>
+        <?php if ($clinical['nivel'] === 'no_disponible'): ?>
+            <p role="status">Resumen clínico no disponible: esquema incompleto.</p>
+        <?php else: ?>
+            <?php if ($clinical['nivel'] === 'completo'): ?>
+                <?php if ($clinical['ficha']): $f = $clinical['ficha']; ?>
+                    <p><strong>Grupo sanguíneo:</strong> <?= escape($f['grupo_sanguineo'] . $f['factor_rh']) ?></p>
+                    <p><strong>Peso / talla:</strong> <?= escape((string)$f['peso_kg']) ?> kg / <?= escape((string)$f['talla_cm']) ?> cm</p>
+                    <p><strong>Derivación CAPS 23:</strong> <?= (int)$f['derivacion_caps23'] === 1 ? 'Sí' : 'No' ?></p>
+                    <p><strong>Seguimiento Escuela 45:</strong> <?= escape($f['seguimiento_escuela45'] ?? 'Sin registro') ?></p>
+                    <p><strong>Última actualización:</strong> <?= escape($f['ultima_actualizacion']) ?></p>
+                <?php else: ?>
+                    <p>Sin ficha médica registrada. No hay historia clínica disponible.</p>
+                <?php endif; ?>
+            <?php endif; ?>
+            <h3>Alergias y dieta sustituta</h3>
+            <?php if (!$clinical['alergias']): ?><p>No hay alergias registradas para esta proyección.</p><?php endif; ?>
+            <ul>
+                <?php foreach ($clinical['alergias'] as $allergy): ?>
+                    <li><?= escape($allergy['alergeno_prohibido']) ?> — <?= escape($allergy['nivel_gravedad']) ?>.
+                        Dieta sustituta: <?= escape($allergy['dieta_sustituta']) ?>
+                        <?php if (isset($allergy['activa'])): ?> (<?= (int)$allergy['activa'] === 1 ? 'Activa' : 'Inactiva' ?>)<?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <h3>Alertas preventivas vigentes</h3>
+            <?php if (!$clinical['alertas']): ?><p>No hay alertas preventivas vinculadas pendientes.</p><?php endif; ?>
+            <ul><?php foreach ($clinical['alertas'] as $alert): ?><li><?= escape($alert['tipo_alerta']) ?></li><?php endforeach; ?></ul>
+            <?php if ($clinical['nivel'] === 'completo' && $clinical['ficha']): ?>
+                <?php foreach ([
+                    'vacunas' => ['Vacunas', ['nombre_vacuna'=>'Vacuna','dosis'=>'Dosis','estado_vacunacion'=>'Estado','fecha_aplicacion'=>'Aplicación','lote'=>'Lote','centro_salud_efector'=>'Centro de salud']],
+                    'aptos' => ['Aptos físicos', ['profesional_firmante'=>'Profesional','matricula_profesional'=>'Matrícula','fecha_emision'=>'Emisión','fecha_vencimiento'=>'Vencimiento','observaciones'=>'Observaciones']],
+                    'cardio' => ['Cardiogramas', ['fecha_estudio'=>'Fecha','cardiologo_firmante'=>'Cardiólogo','matricula_profesional'=>'Matrícula','resultado_diagnostico'=>'Resultado','indicaciones_cuidado'=>'Indicaciones']],
+                ] as $key => [$heading, $labels]): ?>
+                    <h3><?= escape($heading) ?></h3>
+                    <?php if (!$clinical[$key]): ?><p>Sin registros disponibles.</p><?php endif; ?>
+                    <?php foreach ($clinical[$key] as $entry): ?>
+                        <dl><?php foreach ($labels as $field => $label): ?><dt><?= escape($label) ?></dt><dd><?= escape((string)($entry[$field] ?? 'Sin registro')) ?></dd><?php endforeach; ?></dl>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
+
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>
 <?php else: ?>

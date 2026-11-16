@@ -225,7 +225,7 @@ final class InfantMatriculation
         }
     }
 
-    public function dossier(int $idInfante): ?array
+    public function dossier(int $idInfante, int $actor = 0, string $webRole = ''): ?array
     {
         $q = $this->db->prepare(
             'SELECT i.id_infante, i.dni, i.nombre, i.apellido, i.fecha_nacimiento, i.escuela_contra_turno, i.estado_expediente,
@@ -272,6 +272,70 @@ final class InfantMatriculation
             $row['custodia_hoy'] = $qCustodia->fetchAll(PDO::FETCH_ASSOC);
         }
 
+        // Select the role-specific projection before reading any clinical fields.
+        // Generic web administration is not an operational clinical permission.
+        $row['clinica'] = ['nivel' => 'ninguno'];
+        if ($actor <= 0 || !in_array($webRole, ['SuperAdmin', 'Personal Pedagogico'], true)) return $row;
+        try {
+            $full = (new DirectorPolicy($this->db))->isDirector($actor);
+            $preventive = false;
+            if (!$full && $webRole === 'Personal Pedagogico') {
+                $qAux = $this->db->prepare("SELECT id_voluntario FROM personal_voluntario WHERE id_usuario = ? AND funcion_operativa = 'Auxiliar de Sala' AND activo = 1");
+                $qAux->execute([$actor]);
+                $preventive = (bool)$qAux->fetchColumn();
+            }
+            if (!$full && !$preventive) return $row;
+
+            $fields = $full
+                ? 'id_ficha, grupo_sanguineo, factor_rh, peso_kg, talla_cm, derivacion_caps23, seguimiento_escuela45, ultima_actualizacion'
+                : 'id_ficha';
+            $qFicha = $this->db->prepare('SELECT ' . $fields . ' FROM ficha_medica WHERE id_infante = ?');
+            $qFicha->execute([$idInfante]);
+            $ficha = $qFicha->fetch(PDO::FETCH_ASSOC) ?: null;
+            $clinical = ['nivel' => $full ? 'completo' : 'preventivo'];
+            if ($full) $clinical['ficha'] = $ficha;
+            $clinical['alergias'] = [];
+            $clinical['alertas'] = [];
+            if ($ficha) {
+                // Canonical persisted columns and public aliases used by MedicalRecord.
+                $qAllergy = $this->db->prepare(
+                    'SELECT alergeno AS alergeno_prohibido, severidad AS nivel_gravedad,
+                            menu_sustituto_indicado AS dieta_sustituta' . ($full ? ', activa' : '') . '
+                     FROM alergia_infante WHERE id_ficha = ?' . ($full ? '' : ' AND activa = 1') . ' ORDER BY id_alergia ASC'
+                );
+                $qAllergy->execute([(int)$ficha['id_ficha']]);
+                $clinical['alergias'] = $qAllergy->fetchAll(PDO::FETCH_ASSOC);
+                // Only the existing explicit vaccine-alert link identifies an infant alert.
+                // Read neither the general free-text message nor resolved/unlinked alerts.
+                $qAlerts = $this->db->prepare("SELECT a.tipo_alerta FROM vacuna_infante v
+                    JOIN alerta_sistema a ON a.id_alerta = v.id_alerta_pendiente
+                    WHERE v.id_ficha = ? AND v.estado_vacunacion = 'Pendiente'
+                      AND a.tipo_alerta = 'Dosis Pendiente' AND a.leida = 0 ORDER BY v.id_vacuna ASC");
+                $qAlerts->execute([(int)$ficha['id_ficha']]);
+                $clinical['alertas'] = $qAlerts->fetchAll(PDO::FETCH_ASSOC);
+                if ($full) {
+                    foreach ([
+                        'vacunas' => 'SELECT nombre_vacuna, dosis, estado_vacunacion, fecha_aplicacion, lote, centro_salud_efector FROM vacuna_infante WHERE id_ficha = ? ORDER BY id_vacuna ASC',
+                        'aptos' => 'SELECT profesional_firmante, matricula_profesional, fecha_emision, fecha_vencimiento, observaciones FROM apto_fisico WHERE id_ficha = ? ORDER BY id_apto DESC',
+                        'cardio' => 'SELECT fecha_estudio, cardiologo_firmante, matricula_profesional, resultado_diagnostico, indicaciones_cuidado FROM estudio_cardiograma WHERE id_ficha = ? ORDER BY id_cardiograma DESC',
+                    ] as $key => $sql) {
+                        $qClinical = $this->db->prepare($sql);
+                        $qClinical->execute([(int)$ficha['id_ficha']]);
+                        $clinical[$key] = $qClinical->fetchAll(PDO::FETCH_ASSOC);
+                    }
+                }
+            }
+            // Publish only a completely successful projection, never partial clinical data.
+            $row['clinica'] = $clinical;
+        } catch (PDOException $e) {
+            // An older/incomplete schema cannot silently produce a healthy/empty summary.
+            $state = (string)($e->errorInfo[0] ?? $e->getCode());
+            $missingSchema = in_array($state, ['42S02', '42S22'], true)
+                || ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite'
+                    && (str_contains($e->getMessage(), 'no such column:') || str_contains($e->getMessage(), 'no such table:')));
+            if (!$missingSchema) throw $e;
+            $row['clinica'] = ['nivel' => 'no_disponible'];
+        }
         return $row;
     }
 }
