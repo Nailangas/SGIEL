@@ -79,7 +79,7 @@ function render(state) {
     await plain.route('**/*', route => route.request().url().includes('/fichaje')
       ? route.fulfill({ contentType: 'text/html', body: render('idle') }) : route.abort());
     const nojs = await plain.newPage(); await nojs.goto('http://127.0.0.1/sgiel/fichaje');
-    await nojs.locator('[name=dni]').fill('123'); await nojs.locator('[name=pin]').fill('1234');
+    await nojs.locator('[name=dni]').fill('12345678'); await nojs.locator('[name=pin]').fill('1234');
     check(await nojs.locator('form').evaluate(el => el.checkValidity() && el.method === 'post'), 'JS-disabled usable native POST form');
     await plain.close(); await context.close();
     console.log(`CHECKS ${checks} FAILURES 0; no screenshot or human visual inspection claimed`);
