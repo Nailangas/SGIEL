@@ -1,0 +1,14 @@
+{
+  "title": "SGIEL · Operación diaria · Demostración",
+  "brief": "Primera entrega exclusivamente visual: salas y cupos, aspirante sintético, retiros, comedor y vistas de demostración sin persistencia ni permisos reales.",
+  "feature": "odd/tasks/functional-completion.md",
+  "artboards": [
+    {
+      "file": "01-operational-overview.html",
+      "title": "Tablero operativo institucional",
+      "tradeoff": "Una dirección coherente con navegación por secciones: reduce ruido y se adapta al móvil, pero requiere cambiar sección para comparar procesos. Datos y acciones solo de demostración.",
+      "width": 1440,
+      "height": 1000
+    }
+  ]
+}
