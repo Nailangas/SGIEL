@@ -6,7 +6,7 @@ La implementación existe, pero **no está aprobada ni desplegada**. El autor ob
 
 La Directora activa puede restablecer una cuenta activa vinculada a personal activo. La credencial temporal aleatoria se muestra en una respuesta sin caché y requiere entrega por canal seguro y cambio al ingresar. El PIN de fichaje es independiente. El restablecimiento propio cierra la sesión tras emitir la credencial.
 
-La actualización y el evento de auditoría se confirman juntos, sin credenciales en auditoría. Las sesiones web se vinculan al hash vigente mediante un resumen SHA-256 conservado en servidor; al cambiar el hash se invalidan en su próxima petición. Tampoco hay rotación anual automática ni recuperación sin servidor.
+La actualización y el evento de auditoría se confirman juntos, sin credenciales en auditoría. Las sesiones web se vinculan al hash vigente mediante un resumen SHA-256 conservado en servidor. Las sesiones anteriores dejarán de ser válidas en su próxima solicitud al sistema: `AuthMiddleware` comprueba el vínculo, destruye la sesión si ya no coincide y redirige al inicio de sesión. No se fuerza un cierre inmediato en los navegadores abiertos. Tampoco hay rotación anual automática ni recuperación sin servidor.
 
 ## Pruebas y riesgos pendientes
 
