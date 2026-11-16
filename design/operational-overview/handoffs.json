@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "01-operational-overview.html",
+  "handoffs": {
+    "01-operational-overview.html": {
+      "status": "in_progress",
+      "queued": true,
+      "sentAt": "2026-11-16T12:03:13.312Z",
+      "startedAt": "2026-11-16T12:19:59.838Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/functional-completion.md"
+    }
+  }
+}

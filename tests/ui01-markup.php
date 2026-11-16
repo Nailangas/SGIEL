@@ -21,7 +21,7 @@ foreach (['idle', 'ENTRADA', 'SALIDA', 'error'] as $state) {
     $dom = new DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
     $q = new DOMXPath($dom);
     check($q->query('//form[@method="post" and @action="/sgiel/fichaje"]')->length === 1, "$state real POST retained");
-    check($q->query('//input[@name="dni" and @pattern="[0-9]{1,15}" and @maxlength="15" and @required]')->length === 1, "$state DNI contract");
+    check($q->query('//input[@name="dni" and @pattern="[0-9]{8}" and @minlength="8" and @maxlength="8" and @required]')->length === 1, "$state DNI contract");
     check($q->query('//input[@name="pin" and @type="password" and @maxlength="4" and @pattern="[0-9]{4}" and @required]')->length === 1, "$state PIN contract");
     check($q->query('//button[@type="submit"]')->length === 1, "$state single toggle submit");
     check($q->query('//nav')->length === 0 && !str_contains($html, 'https://'), "$state no menu or CDN");
