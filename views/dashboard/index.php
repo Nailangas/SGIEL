@@ -6,6 +6,21 @@
     <title>Panel de Dirección — SGIEL</title>
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
+<style>
+    .home-modules { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin: 1.5rem 0; }
+    .home-modules .home-card { display: flex; flex-direction: column; min-width: 0; min-height: 18rem; padding: 1.5rem; border-radius: 1.25rem; color: #fff; }
+    .home-modules .home-card--green { background: #166534; }
+    .home-modules .home-card--blue { background: #1e40af; }
+    .home-modules .home-card--purple { background: #6b21a8; }
+    .home-modules .home-card--orange { background: #9a3412; }
+    .home-modules .home-card h3 { margin: 0 0 1.5rem; color: #fff; font-size: 1.3rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .home-modules .home-card__actions { display: flex; flex-direction: column; gap: 0.75rem; margin-top: auto; }
+    .home-modules .home-card__button { display: block; padding: 0.8rem 1rem; border: 2px solid #fff; border-radius: 0.8rem; background: #fff; color: #172033; font-weight: 700; line-height: 1.4; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+    .home-modules .home-card__button:hover { background: #f1f5f9; color: #172033; }
+    .home-modules .home-card__button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+    @media (min-width: 768px) { .home-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .home-modules { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+</style>
 </head>
 <body>
 <main>
@@ -60,59 +75,37 @@
 
 <?php if ($user['role'] === 'SuperAdmin'): ?>
 <section style="margin: 2rem 0;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
-        <h2 style="margin: 0;">Módulos Operativos Principales</h2>
-        <a href="<?= escape(BASE_PATH) ?>/prototipo" target="_blank" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.85rem;">
-            <i class="fa-solid fa-window-restore mr-1"></i> Ver Maquetas Interactivas (UI-01 a UI-05)
-        </a>
-    </div>
-
-    <div class="k-metrics">
-        <div class="k-card card-green" style="text-align: left; padding: 1.25rem 1.5rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <h3 style="color: #fff; margin: 0; font-size: 1.25rem;"><i class="fa-solid fa-users"></i> Personal y Voluntariado</h3>
-                <span class="badge" style="background: rgba(255,255,255,0.25); color: #fff;">RRHH</span>
+<h2>Módulos Operativos Principales</h2>
+<div class="home-modules grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+        <article class="home-card home-card--green">
+            <h3>Búsquedas</h3>
+            <div class="home-card__actions">
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/infantes">Buscar Infante / Tutor</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/personal">Buscar Personal</a>
             </div>
-            <p style="color: #eafaf1; margin: 0 0 1.25rem; font-size: 0.9rem;">Gestión de colaboradores, funciones operativas, asignación de salas y fichaje DNI/PIN.</p>
-            <div style="margin-top: auto; display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                <a href="<?= escape(BASE_PATH) ?>/personal" class="btn" style="background: #fff; color: #16a34a; text-decoration: none; padding: 0.45rem 0.9rem; font-size: 0.85rem;"><i class="fa-solid fa-magnifying-glass"></i> Buscar Personal</a>
-                <a href="<?= escape(BASE_PATH) ?>/personal/alta" class="btn" style="background: rgba(255,255,255,0.2); color: #fff; text-decoration: none; padding: 0.45rem 0.9rem; font-size: 0.85rem;"><i class="fa-solid fa-user-plus"></i> + Alta</a>
+        </article>
+        <article class="home-card home-card--blue">
+            <h3>Comedor y Sala</h3>
+            <div class="home-card__actions">
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/comedor">Tablero Comedor (CU-36)</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/asistencia">Asistencia Diaria</a>
             </div>
-        </div>
-
-        <div class="k-card card-blue" style="text-align: left; padding: 1.25rem 1.5rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <h3 style="color: #fff; margin: 0; font-size: 1.25rem;"><i class="fa-solid fa-utensils"></i> Comedor y Alergias (CU-36)</h3>
-                <span class="badge" style="background: rgba(255,255,255,0.25); color: #fff;">Bromatología</span>
+        </article>
+        <article class="home-card home-card--purple">
+            <h3>Control Horario y Pagos</h3>
+            <div class="home-card__actions">
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/fichaje">Terminal Fichaje</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/liquidacion">Liquidación y Recibos</a>
             </div>
-            <p style="color: #ebf5fb; margin: 0 0 1.25rem; font-size: 0.9rem;">Control de raciones diarias por turno, alertas nominales de alérgenos y menú sustituto.</p>
-            <div style="margin-top: auto;">
-                <a href="<?= escape(BASE_PATH) ?>/comedor" class="btn" style="background: #fff; color: #0284c7; text-decoration: none; padding: 0.45rem 0.9rem; font-size: 0.85rem;"><i class="fa-solid fa-chart-pie"></i> Ver Tablero y Raciones</a>
+        </article>
+        <article class="home-card home-card--orange">
+            <h3>Gestión Periódica y Documental</h3>
+            <div class="home-card__actions">
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/infantes">Expedientes Médicos</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/seguros">Seguros EBY</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/memoria-anual">Memoria Anual IA</a>
             </div>
-        </div>
-
-        <div class="k-card card-purple" style="text-align: left; padding: 1.25rem 1.5rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <h3 style="color: #fff; margin: 0; font-size: 1.25rem;"><i class="fa-solid fa-children"></i> Infantes y Salud Infantil</h3>
-                <span class="badge" style="background: rgba(255,255,255,0.25); color: #fff;">Salud</span>
-            </div>
-            <p style="color: #f5eef8; margin: 0 0 1.25rem; font-size: 0.9rem;">Legajos médicos, seguimiento de cardiogramas, aptos físicos y carnet digital de vacunas.</p>
-            <div style="margin-top: auto;">
-                <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn" style="background: #fff; color: var(--accent); text-decoration: none; padding: 0.45rem 0.9rem; font-size: 0.85rem;"><i class="fa-solid fa-notes-medical"></i> Expedientes Médicos</a>
-            </div>
-        </div>
-
-        <div class="k-card card-orange" style="text-align: left; padding: 1.25rem 1.5rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <h3 style="color: #fff; margin: 0; font-size: 1.25rem;"><i class="fa-solid fa-file-signature"></i> Liquidación y Memoria IA</h3>
-                <span class="badge" style="background: rgba(255,255,255,0.25); color: #fff;">Dirección</span>
-            </div>
-            <p style="color: #fef5e7; margin: 0 0 1.25rem; font-size: 0.9rem;">Emisión de recibos A4 de voluntariado y redacción asistida con IA bajo Human-in-the-loop.</p>
-            <div style="margin-top: auto; display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                <a href="<?= escape(BASE_PATH) ?>/liquidacion" class="btn" style="background: #fff; color: var(--amber); text-decoration: none; padding: 0.45rem 0.9rem; font-size: 0.85rem;"><i class="fa-solid fa-receipt"></i> Recibos</a>
-                <a href="<?= escape(BASE_PATH) ?>/memoria-anual" class="btn" style="background: rgba(255,255,255,0.2); color: #fff; text-decoration: none; padding: 0.45rem 0.9rem; font-size: 0.85rem;"><i class="fa-solid fa-brain"></i> Memoria IA</a>
-            </div>
-        </div>
+        </article>
     </div>
 </section>
 <?php endif; ?>
