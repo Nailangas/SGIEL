@@ -34,6 +34,7 @@
             if (typeof dialog.close === 'function') dialog.close();
             else dialog.removeAttribute('open');
             dialog.hidden = true;
+            dialog.replaceChildren();
         }
         submitting = false;
         submits.forEach(button => { button.disabled = false; });
