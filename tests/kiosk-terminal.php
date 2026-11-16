@@ -4,7 +4,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $files = ['tests/kiosk-fixture.php', 'tests/kiosk-fixture.sql', 'config/bootstrap.php',
     'models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php', 'models/ParametroSistema.php',
-    'models/KioskAttendance.php', 'models/KioskTerminal.php', 'middleware/AuthMiddleware.php',
+    'models/Dni.php', 'models/KioskAttendance.php', 'models/KioskTerminal.php', 'middleware/AuthMiddleware.php',
     'controllers/AuthController.php', 'controllers/KioskController.php', 'controllers/JornadaController.php',
     'views/auth/login.php', 'views/kiosk/index.php', 'views/kiosk/terminal.php', 'views/jornadas/inconclusas.php'];
 $bytes = 0;
@@ -81,7 +81,7 @@ try {
     $insert = $db->prepare('INSERT INTO usuario VALUES (?, ?, ?, ?, 1)');
     foreach ([[1,1,'directora'],[2,1,'inactiva'],[3,2,'admin'],[4,3,'auxiliar']] as $user) $insert->execute([...$user, $hash]);
     $pin = password_hash('4826', PASSWORD_DEFAULT);
-    $db->prepare("INSERT INTO personal_voluntario VALUES (10,4,'Auxiliar de Sala',1,'Prueba','Voluntaria','100010',?)")->execute([$pin]);
+    $db->prepare("INSERT INTO personal_voluntario VALUES (10,4,'Auxiliar de Sala',1,'Prueba','Voluntaria','00100010',?)")->execute([$pin]);
     $seed = $db->prepare('INSERT INTO dispositivo_fichaje (id_usuario,token_hash,vence_en,revocado_en) VALUES (1,?,?,?)');
     $seed->execute([hash('sha256', str_repeat('a', 64)), time()-60, null]);
     $seed->execute([hash('sha256', str_repeat('b', 64)), time()+3600, time()]);
@@ -128,13 +128,13 @@ try {
     foreach (['missing' => null, 'malformed' => 'bad', 'unknown' => str_repeat('d',64), 'expired' => str_repeat('a',64), 'revoked' => str_repeat('b',64)] as $name => $token) {
         $cookies = $token === null ? [] : ['SGIEL_KIOSK' => $token];
         foreach (['GET','POST'] as $method) {
-            [$status, $body] = request($method, '/fichaje', ['dni'=>'100010','pin'=>'4826']);
+            [$status, $body] = request($method, '/fichaje', ['dni'=>'00100010','pin'=>'4826']);
             check($status === 403 && $body === 'Terminal no habilitada.', "$name $method denied");
         }
     }
     $cookies = ['SGIEL_KIOSK' => str_repeat('c',64)];
     foreach (['GET', 'POST'] as $method) {
-        $result = request($method, '/missing/fichaje', ['dni'=>'100010','pin'=>'4826']);
+        $result = request($method, '/missing/fichaje', ['dni'=>'00100010','pin'=>'4826']);
         check($result[0] === 503 && $result[1] === 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.', 'missing table ' . $method . ' fails closed without SQL disclosure');
     }
     check(request('GET', '/fichaje', [], ['Host: attacker.example', 'X-Forwarded-Proto: https'])[0] === 403, 'spoofed host and forwarded HTTPS denied');
@@ -186,12 +186,12 @@ try {
     check(str_contains($headers, 'HttpOnly') && str_contains($headers, 'SameSite=Strict') && str_contains($headers, 'expires='), 'persistent cookie attributes');
     check(!str_contains($result[1], $token) && !preg_match('/^Location:.*' . preg_quote($token, '/') . '/mi', $headers), 'token absent from response body and location');
     check(request('GET', '/terminal')[0] === 303 && request('GET', '/fichaje')[0] === 200, 'logout and persistent terminal');
-    check(request('POST', '/fichaje', ['dni'=>'100010','pin'=>'0000'])[0] === 409, 'wrong PIN rejected');
-    check(request('POST', '/fichaje', ['dni'=>'100010','pin'=>'4826'])[0] === 303, 'valid PIN records entry');
+    check(request('POST', '/fichaje', ['dni'=>'00100010','pin'=>'0000'])[0] === 409, 'wrong PIN rejected');
+    check(request('POST', '/fichaje', ['dni'=>'00100010','pin'=>'4826'])[0] === 303, 'valid PIN records entry');
     check(str_contains(request('GET', '/fichaje')[1], 'Entrada registrada'), 'entry confirmation visible');
     // Public controller requests and a fixture-only full-state observation endpoint.
     $cookies = ['SGIEL_KIOSK' => str_repeat('c',64)];
-    $punch = ['dni'=>'100010','pin'=>'4826'];
+    $punch = ['dni'=>'00100010','pin'=>'4826'];
     foreach (['closed','regularized','annulled','inconclusive','equal'] as $scenario) {
         $before = request('GET', "/$scenario/snapshot");
         $response = request('POST', "/$scenario/fichaje", $punch);
