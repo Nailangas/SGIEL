@@ -20,6 +20,10 @@
 | Manual de usuario (D5) | [Manual en español](manual-usuario.md) | 32 tareas por rol, con pasos, resultados, errores y privacidad; pendientes y controles deshabilitados explícitos. |
 | Revisión editorial (D6) | Plan documental, Log L3 | Revisión independiente de solo lectura comunicada por el padre: `mwjrfopb-3l-5w4h`, sin bloqueos de contenido; integración de índice/plan y comprobación de enlaces/metadatos. |
 
+## Preparación local de correo
+
+La [guía de preparación de correo](email-integration.md) explica cómo el responsable puede crear y completar el archivo privado en su propio equipo, sin compartir credenciales. Solo hay una plantilla desactivada: SMTP no está configurado y OTP no está implementado.
+
 ## Fuentes existentes y cómo interpretarlas
 
 - [Guía documental existente](README.md): procedencia de la especificación versionada; se conserva, no se sustituye.
