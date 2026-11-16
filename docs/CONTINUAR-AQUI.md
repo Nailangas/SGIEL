@@ -4,6 +4,16 @@
 
 ## Estado actual de reanudación
 
+### Checkpoint reciente — evidencia comunicada, sin aceptación integral
+
+Este corte actualiza solo los puntos indicados; los antecedentes conservan su alcance histórico. Resultados verificados comunicados por el padre, no reejecutados en esta reconciliación documental:
+
+- Pruebas del comportamiento actual: CU20 **70 PASS** (`049caf7`), CU25 **67 PASS** (`22ba663`), permiso opcional CU28 **33 PASS** (`cd37576`), kiosco **50 PASS** (`265b43d`) y CU15 **83 PASS** (`b6671bc`). Persisten brechas de asociación de alertas, política de Director activo y semántica de anulación; estos commits de pruebas no las corrigen ni completan los CU.
+- Recibo PDF: corrección de vista `eb0d3d2`, **17 PASS** nuevos en aislamiento; `3f46133` corrige el conteo informado. El PDF retenido tiene **1 página A4**, no 2 ni 3: contar `MediaBox` era incorrecto. Firmas y cortes requieren comprobación visual pendiente. Evaluación nativa indisponible por tratamiento de untracked, sin aprobación inferida; archivos ajenos preservados, sin limpieza ni inclusión implícita. Véase [BM-012](backlog-maestro.md#bm-012).
+- CU39: ejecución fresca **43 PASS** (`45c4600`) del comportamiento acumulado actual, que cuenta solo estado `Ausente` y excluye `Justificado`; siguen pendientes los duplicados idénticos. El humano aceptó después la propuesta de acumuladas, pero no se cambió el producto ni los valores de estado: no afirmar inclusión de justificadas ni cumplimiento integral del CU. Persiste el desajuste con el canon anterior de consecutivas; véase [BM-024](backlog-maestro.md#bm-024).
+
+Los commits recientes son solo pruebas salvo la vista PDF indicada. Sin cambios de estados, recuentos canónicos ni porcentajes CU; sin aceptación de DB real/MySQL, login, cron o concurrencia. Este checkpoint no autoriza reejecuciones, nuevas funciones ni planes.
+
 - T33/S65 **completed_scoped_presentation**, [evidencia](evidencias/operational-overview.md), L113 del tracker. Padre comunica browser exit0,80 checks/0 fallos sin errores; independiente `mwj9r7f1` MET presentación/layout compartido, PHP45/browser80/Salas51 PASS. Preparación aislada inicialmente falló por archivo de test ausente y luego PASS; no primer pase limpio ni fallo de producto. Resultados recibidos, no reejecutados aquí. Artboard global **PARTIAL**, handoff **IN_PROGRESS**: faltan autocompletado, retiro, selector de servicio y contador de presencia actual. Sin auth/DB real, previewURL **NONE**, estados/recuentos CU intactos; presupuesto1/1 agotado, no fuente adicional autorizada.
 - T34/S66 DNI **BLOCKED** en árbol local por fixture sin `e.turno`;273 PASS independiente corresponde a copia aislada y no demuestra PASS local. Conservar cambios del peer, sin corregir ni reejecutar desde este cierre documental.
 - Commit `2610398` comunicado por padre: **solo prototipo**, no implementación productiva. Último estado conocido sin remote; URL del usuario pendiente, no push afirmado. RDD nativo indisponible por untracked, sin aprobación inferida ni replay; padre conserva Git/entrega. Esta unidad modifica solo documentación y no ejecuta pruebas.
