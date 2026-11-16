@@ -22,12 +22,19 @@ final class InfantController
         // Fetch spaces for selector
         $spaces = $this->db->query('SELECT id_espacio, nombre_espacio FROM espacio_formativo ORDER BY id_espacio')->fetchAll(PDO::FETCH_ASSOC);
 
+        $success = $_SESSION['mat_success'] ?? '';
+        unset($_SESSION['mat_success']);
+        $canManageInfants = ($user['role'] ?? '') === 'SuperAdmin'
+            && (new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario']);
+
         renderView('infants/index', [
             'filters' => $filters,
             'result' => $result,
             'spaces' => $spaces,
             'page' => $page,
             'user' => $user,
+            'success' => $success,
+            'canManageInfants' => $canManageInfants,
         ]);
     }
 

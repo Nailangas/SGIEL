@@ -20,7 +20,12 @@ if ($hasLayout) {
 </div>
 <?php endif; ?>
 
-    <form method="get" action="<?= escape(BASE_PATH) ?>/infantes">
+    <?php if (($success ?? '') !== ''): ?>
+        <p role="status" style="color: green; font-weight: bold;"><?= escape($success) ?></p>
+    <?php endif; ?>
+
+    <p id="infant-filter-help">El padrón se muestra al ingresar. Los filtros se aplican automáticamente al modificarlos; también puede presionar Buscar.</p>
+    <form id="infant-filters" method="get" action="<?= escape(BASE_PATH) ?>/infantes" aria-describedby="infant-filter-help">
         <label>DNI Infante:
             <input type="text" name="dni" value="<?= escape($filters['dni']) ?>" maxlength="15">
         </label>
@@ -58,8 +63,25 @@ if ($hasLayout) {
         <button type="submit">Buscar</button>
         <a href="<?= escape(BASE_PATH) ?>/infantes">Limpiar filtros</a>
     </form>
+    <script>
+    (() => {
+        const form = document.getElementById('infant-filters');
+        let timer;
+        const applyFilters = () => {
+            clearTimeout(timer);
+            if (form.checkValidity()) form.requestSubmit();
+        };
+        form.addEventListener('input', (event) => {
+            if (!event.target.matches('input[type="text"]')) return;
+            clearTimeout(timer);
+            timer = setTimeout(applyFilters, 800);
+        });
+        form.addEventListener('change', applyFilters);
+        form.addEventListener('submit', () => clearTimeout(timer));
+    })();
+    </script>
 
-    <p>Total de infantes encontrados: <?= $result['total'] ?></p>
+    <p>Total de infantes encontrados: <?= (int)$result['total'] ?></p>
 
     <?php if (empty($result['rows'])): ?>
         <p><em>No se encontraron infantes registrados con los criterios ingresados.</em></p>
@@ -91,7 +113,25 @@ if ($hasLayout) {
                         </td>
                         <td><?= escape($row['tutor_apellido'] . ', ' . $row['tutor_nombre'] . ' (DNI ' . $row['tutor_dni'] . ')') ?></td>
                         <td><?= escape($row['tutor_telefono'] ?? '-') ?></td>
-                        <td><?= escape($row['estado_expediente']) ?></td><td><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>">Ver legajo</a><?php if (($user['role'] ?? '') === 'SuperAdmin'): ?> · <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>">Modificar</a> · <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$row['id_infante'] ?>">Consultar custodia</a><?php endif; ?></td>
+                        <td><?= escape($row['estado_expediente']) ?></td>
+                        <td>
+                            <details>
+                                <summary>Acciones</summary>
+                                <ul>
+                                    <?php if ($canManageInfants ?? false): ?>
+                                        <li><a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>">Editar Infante</a></li>
+                                    <?php endif; ?>
+                                    <li><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>">Ver Legajo / Custodia</a></li>
+                                    <?php if ($canManageInfants ?? false): ?>
+                                        <li><a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$row['id_infante'] ?>">Consultar custodia por fecha y turno</a></li>
+                                    <?php endif; ?>
+                                    <li><a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$row['id_infante'] ?>">Ficha Médica</a></li>
+                                    <?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
+                                        <li><a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$row['id_infante'] ?>">Matricular / Cambiar Sala</a></li>
+                                    <?php endif; ?>
+                                </ul>
+                            </details>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

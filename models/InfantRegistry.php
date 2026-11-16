@@ -32,7 +32,7 @@ final class InfantRegistry
             $params['id_espacio'] = (int)$filters['id_espacio'];
         }
         if (!empty($filters['turno'])) {
-            $where[] = 'm.turno = :turno';
+            $where[] = 'e.turno = :turno';
             $params['turno'] = trim($filters['turno']);
         }
         if (!empty($filters['estado'])) {
@@ -55,7 +55,7 @@ final class InfantRegistry
         $offset = ($page - 1) * $limit;
         $sql = "SELECT i.id_infante, i.dni, i.nombre, i.apellido, i.fecha_nacimiento, i.estado_expediente,
                        t.id_tutor, t.dni AS tutor_dni, t.nombre AS tutor_nombre, t.apellido AS tutor_apellido, t.telefono_whatsapp AS tutor_telefono,
-                       e.id_espacio, e.nombre_espacio
+                       e.id_espacio, e.nombre_espacio, e.turno
                 FROM infante i
                 LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
                 LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
