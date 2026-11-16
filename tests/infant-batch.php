@@ -275,8 +275,8 @@ try {
     $before = state(); [$code,$html] = request('/infantes/lote');
     check($code === 200 && str_contains($html,'Gestión Múltiple de Infantes en Lote') && state() === $before,'public missing batch GET flow / read-only');
     $dom = new DOMDocument(); @$dom->loadHTML($html); $xp = new DOMXPath($dom);
-    check($xp->query('//input[@type="checkbox" and @name="miembros[]"]')->length >= 3 && $xp->query('//input[@name="csrf" and @value="fixture-csrf"]')->length === 1 && str_contains($html,'Seleccionar todos') && str_contains($html,'Resumen'),'real checkbox selection action destination summary CSRF view');
-    [$code,$filtered] = request('/infantes/lote?dni=101'); check($code === 200 && str_contains($filtered,'101') && !str_contains($filtered,'102'),'CU18 DNI filtering');
+    check($xp->query('//input[@type="checkbox" and @name="miembros[]"]')->length === 2 && $xp->query('//input[@type="checkbox" and @name="miembros[]" and @value="1:1"]')->length === 1 && $xp->query('//input[@type="checkbox" and @name="miembros[]" and @value="2:2"]')->length === 1 && $xp->query('//input[@name="miembros[]" and @value="3:3"]')->length === 0 && $xp->query('//input[@name="csrf" and @value="fixture-csrf"]')->length === 1 && str_contains($html,'Seleccionar todos') && str_contains($html,'Resumen'),'default selection exactly two Vigente identities excludes Inactiva / action destination summary CSRF view');
+    [$code,$filtered] = request('/infantes/lote?dni=00000101'); check($code === 200 && str_contains($filtered,'00000101') && !str_contains($filtered,'00000102'),'CU18 DNI filtering');
     $before=state(); [$code,$shiftHtml]=request('/infantes/lote?turno=Manana');
     $dom=new DOMDocument(); @$dom->loadHTML($shiftHtml); $xp=new DOMXPath($dom);
     check($code===200 && state()===$before && $xp->query('//input[@name="miembros[]" and @value="1:1"]')->length===1,'turno filter canonical schema without matricula.turno works before correction');
@@ -369,7 +369,7 @@ try {
     foreach ($expected['sqlite_sequence'] as &$row) { if ($row['name']==='matricula') $row['seq']=9; if ($row['name']==='log_auditoria') $row['seq']=5; } unset($row);
     check($after===$expected,'own confirmed offer no double debit exact full state history and counters');
     $db->exec("INSERT INTO matricula VALUES (10,1,3,2025,'2025-01-01','Vigente',NULL)");
-    $before=state(); [$code,$multiple]=request('/infantes/lote?dni=101');
+    $before=state(); [$code,$multiple]=request('/infantes/lote?dni=00000101');
     $dom=new DOMDocument(); @$dom->loadHTML($multiple); $xp=new DOMXPath($dom);
     check($code===200 && state()===$before && $xp->query('//input[@name="miembros[]" and @value="1:8"]')->length===1 && $xp->query('//input[@name="miembros[]" and @value="1:10"]')->length===1,'multiple active enrollments rendered once per explicit identity without duplicate search rows');
     rejected(postFor('baja',['1:8','1:10']),400,'Datos de lote inválidos.','two identities for same infant rejected atomically');

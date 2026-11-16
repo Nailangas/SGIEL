@@ -9,9 +9,9 @@ function batchFixture(PDO $db): void
     CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY, nombre_espacio TEXT, turno TEXT, activo INTEGER, cupo_maximo INTEGER, cupo_disponible INTEGER);
     INSERT INTO espacio_formativo VALUES (1,'Origen','Manana',1,3,0),(2,'Destino','Tarde',1,4,4),(3,'Sin cupo','Manana',1,1,0);
     CREATE TABLE tutor_responsable (id_tutor INTEGER PRIMARY KEY, dni TEXT, nombre TEXT, apellido TEXT, telefono_whatsapp TEXT);
-    INSERT INTO tutor_responsable VALUES (1,'123','Tutor','Prueba','');
+    INSERT INTO tutor_responsable VALUES (1,'00000123','Tutor','Prueba','');
     CREATE TABLE infante (id_infante INTEGER PRIMARY KEY, id_tutor INTEGER, dni TEXT, nombre TEXT, apellido TEXT, fecha_nacimiento TEXT, estado_expediente TEXT);
-    INSERT INTO infante VALUES (1,1,'101','Uno','Prueba','2022-01-01','Activo'),(2,1,'102','Dos','Prueba','2022-01-01','Activo'),(3,1,'103','Tres','Prueba','2022-01-01','Baja Logica'),(4,1,'104','Cuatro','Prueba','2022-01-01','Aspirante'),(5,1,'105','Cinco','Prueba','2022-01-01','Aspirante'),(6,1,'106','Seis','Prueba','2022-01-01','Aspirante');
+    INSERT INTO infante VALUES (1,1,'00000101','Uno','Prueba','2022-01-01','Activo'),(2,1,'00000102','Dos','Prueba','2022-01-01','Activo'),(3,1,'00000103','Tres','Prueba','2022-01-01','Baja Logica'),(4,1,'00000104','Cuatro','Prueba','2022-01-01','Aspirante'),(5,1,'00000105','Cinco','Prueba','2022-01-01','Aspirante'),(6,1,'00000106','Seis','Prueba','2022-01-01','Aspirante');
     CREATE TABLE matricula (id_matricula INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, id_espacio INTEGER, ciclo_lectivo INTEGER, fecha_alta TEXT, estado_matricula TEXT, motivo_baja TEXT DEFAULT NULL);
     INSERT INTO matricula (id_matricula,id_infante,id_espacio,ciclo_lectivo,fecha_alta,estado_matricula) VALUES (1,1,1,2026,'2026-01-01','Vigente'),(2,2,1,2026,'2026-01-02','Vigente'),(3,3,1,2025,'2025-01-01','Inactiva');
     CREATE TABLE lista_espera (id_espera INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, id_espacio_solicitado INTEGER, estado_espera TEXT, fecha_hora_inscripcion TEXT, fecha_hora_notificacion TEXT, fecha_hora_vencimiento TEXT, token_confirmacion_tutor TEXT);
