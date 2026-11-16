@@ -27,13 +27,13 @@ if ($hasLayout) {
     <p id="infant-filter-help">El padrón se muestra al ingresar. Los filtros se aplican automáticamente al modificarlos; también puede presionar Buscar.</p>
     <form id="infant-filters" method="get" action="<?= escape(BASE_PATH) ?>/infantes" aria-describedby="infant-filter-help">
         <label>DNI Infante:
-            <input type="text" name="dni" value="<?= escape($filters['dni']) ?>" maxlength="15">
+            <input type="text" name="dni" value="<?= escape($filters['dni']) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos.">
         </label>
         <label>Nombre o apellido:
             <input type="text" name="nombre" value="<?= escape($filters['nombre']) ?>" maxlength="80">
         </label>
         <label>DNI Tutor:
-            <input type="text" name="dni_tutor" value="<?= escape($filters['dni_tutor']) ?>" maxlength="15">
+            <input type="text" name="dni_tutor" value="<?= escape($filters['dni_tutor']) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos.">
         </label>
         <label>Salita / Taller:
             <select name="id_espacio">

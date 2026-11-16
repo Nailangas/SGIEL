@@ -25,7 +25,7 @@ require dirname(__DIR__) . '/layout/nav.php';
         <fieldset>
             <legend>Datos del Infante Postulante</legend>
             <label>DNI Infante:
-                <input type="text" name="dni_infante" required maxlength="15">
+                <input type="text" name="dni_infante" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." required>
             </label>
             <label>Nombre:
                 <input type="text" name="nombre_infante" required maxlength="80">
@@ -34,14 +34,14 @@ require dirname(__DIR__) . '/layout/nav.php';
                 <input type="text" name="apellido_infante" required maxlength="80">
             </label>
             <label>Fecha de Nacimiento:
-                <input type="date" name="fecha_nacimiento" required>
+                <input type="date" name="fecha_nacimiento" max="<?= escape(InfantBirthDate::today()) ?>" required>
             </label>
         </fieldset>
 
         <fieldset>
             <legend>Tutor Responsable</legend>
             <label>DNI Tutor:
-                <input type="text" name="dni_tutor" required maxlength="15">
+                <input type="text" name="dni_tutor" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." required>
             </label>
             <label>Nombre Tutor:
                 <input type="text" name="tutor_nombre" placeholder="Nombre completo" maxlength="80">

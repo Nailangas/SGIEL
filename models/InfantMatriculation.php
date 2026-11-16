@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/InfantBirthDate.php';
+require_once __DIR__ . '/Dni.php';
 
 final class InfantMatriculation
 {
@@ -110,6 +112,11 @@ final class InfantMatriculation
 
     public function registerAndEnroll(array $infant, array $tutor, ?int $idEspacio, int $cicloLectivo, int $directoraUserId): array
     {
+        InfantBirthDate::validate($infant['fecha_nacimiento'] ?? null);
+        $dniInfante = Dni::validate($infant['dni'] ?? null);
+        if (empty($tutor['id_tutor'])) {
+            Dni::validate($tutor['dni'] ?? null);
+        }
         $school = trim((string)($infant['escuela_contra_turno'] ?? ''));
         if (mb_strlen($school) > 100) {
             throw new DomainException('La escuela contraturno no puede superar los 100 caracteres.');
@@ -129,7 +136,7 @@ final class InfantMatriculation
                 }
             }
             if (!$idTutor && !empty($tutor['dni'])) {
-                $dniTutor = trim((string)$tutor['dni']);
+                $dniTutor = Dni::validate($tutor['dni']);
                 $qTut = $this->db->prepare('SELECT id_tutor FROM tutor_responsable WHERE dni = ?' . ($mysql ? ' FOR UPDATE' : ''));
                 $qTut->execute([$dniTutor]);
                 $idTutor = (int)($qTut->fetchColumn() ?: 0);
@@ -160,7 +167,6 @@ final class InfantMatriculation
             }
 
             // 2. Resolve or create Infante
-            $dniInfante = trim((string)$infant['dni']);
             $qInf = $this->db->prepare('SELECT id_infante FROM infante WHERE dni = ?' . ($mysql ? ' FOR UPDATE' : ''));
             $qInf->execute([$dniInfante]);
             $existingInf = (int)($qInf->fetchColumn() ?: 0);

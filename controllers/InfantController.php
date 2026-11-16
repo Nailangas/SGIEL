@@ -8,16 +8,20 @@ final class InfantController
     public function search(array $user): void
     {
         $filters = [
-            'dni' => $_GET['dni'] ?? '',
+            'dni' => array_key_exists('dni', $_GET) ? $_GET['dni'] : '',
             'nombre' => $_GET['nombre'] ?? '',
-            'dni_tutor' => $_GET['dni_tutor'] ?? '',
+            'dni_tutor' => array_key_exists('dni_tutor', $_GET) ? $_GET['dni_tutor'] : '',
             'id_espacio' => $_GET['id_espacio'] ?? '',
             'turno' => $_GET['turno'] ?? '',
             'estado' => $_GET['estado'] ?? '',
         ];
         $page = max(1, (int)($_GET['pagina'] ?? 1));
 
-        $result = $this->model->search($filters, $page);
+        try {
+            $result = $this->model->search($filters, $page);
+        } catch (InvalidArgumentException $e) {
+            http_response_code(422); echo escape($e->getMessage()); return;
+        }
 
         // Fetch spaces for selector
         $spaces = $this->db->query('SELECT id_espacio, nombre_espacio FROM espacio_formativo ORDER BY id_espacio')->fetchAll(PDO::FETCH_ASSOC);

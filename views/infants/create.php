@@ -24,16 +24,16 @@ require dirname(__DIR__) . '/layout/nav.php';
         </legend>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
             <label>DNI del Infante:
-                <input type="text" name="dni" maxlength="15" placeholder="Sin puntos" required value="<?= $value('dni') ?>">
+                <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="Sin puntos" value="<?= $value('dni') ?>" required>
             </label>
             <label>Nombres:
-                <input type="text" name="nombre" maxlength="80" placeholder="Ej: Mateo" required value="<?= $value('nombre') ?>">
+                <input type="text" name="nombre" maxlength="80" placeholder="Ej: Mateo" value="<?= $value('nombre') ?>" required>
             </label>
             <label>Apellidos:
-                <input type="text" name="apellido" maxlength="80" placeholder="Ej: González" required value="<?= $value('apellido') ?>">
+                <input type="text" name="apellido" maxlength="80" placeholder="Ej: González" value="<?= $value('apellido') ?>" required>
             </label>
             <label>Fecha de Nacimiento:
-                <input type="date" name="fecha_nacimiento" required value="<?= $value('fecha_nacimiento') ?>">
+                <input type="date" name="fecha_nacimiento" max="<?= escape(InfantBirthDate::today()) ?>" value="<?= $value('fecha_nacimiento') ?>" required>
             </label>
             <label>Escuela contraturno (opcional):
                 <input type="text" name="escuela_contra_turno" maxlength="100" value="<?= $value('escuela_contra_turno') ?>">
@@ -64,7 +64,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             </p>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
                 <label>DNI del Tutor:
-                    <input type="text" name="tutor_dni" maxlength="15" placeholder="DNI del padre/madre" value="<?= $value('tutor_dni') ?>" required>
+                    <input type="text" name="tutor_dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="DNI del padre/madre" value="<?= $value('tutor_dni') ?>" required>
                 </label>
                 <label>Nombre del Tutor:
                     <input type="text" name="tutor_nombre" maxlength="80" value="<?= $value('tutor_nombre') ?>" required>
@@ -106,7 +106,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                 </select>
             </label>
             <label>Ciclo Lectivo:
-                <input type="number" name="ciclo_lectivo" min="2020" max="2035" value="<?= $value('ciclo_lectivo', (string)$currentYear) ?>">
+                <input type="number" name="ciclo_lectivo" value="<?= $value('ciclo_lectivo', (string)$currentYear) ?>" min="2020" max="2035">
             </label>
         </div>
         <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.5rem 0 0;">

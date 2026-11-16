@@ -61,7 +61,7 @@ final class MatriculationController
         }
 
         $infant = [
-            'dni' => trim((string)($_POST['dni'] ?? '')),
+            'dni' => $_POST['dni'] ?? '',
             'nombre' => trim((string)($_POST['nombre'] ?? '')),
             'apellido' => trim((string)($_POST['apellido'] ?? '')),
             'fecha_nacimiento' => trim((string)($_POST['fecha_nacimiento'] ?? '')),
@@ -70,7 +70,7 @@ final class MatriculationController
 
         $tutor = [
             'id_tutor' => filter_input(INPUT_POST, 'id_tutor', FILTER_VALIDATE_INT) ?: null,
-            'dni' => trim((string)($_POST['tutor_dni'] ?? '')),
+            'dni' => $_POST['tutor_dni'] ?? '',
             'nombre' => trim((string)($_POST['tutor_nombre'] ?? '')),
             'apellido' => trim((string)($_POST['tutor_apellido'] ?? '')),
             'parentesco' => trim((string)($_POST['tutor_parentesco'] ?? 'Madre')),
@@ -92,7 +92,7 @@ final class MatriculationController
             unset($_SESSION['mat_create_old'], $_SESSION['mat_create_error']);
             $_SESSION['mat_success'] = '¡Alta confirmada! ' . $infant['nombre'] . ' ' . $infant['apellido'] . ' (DNI ' . $infant['dni'] . ') fue registrado/a correctamente.';
             redirectTo('/infantes?dni=' . rawurlencode($infant['dni']));
-        } catch (DomainException|OutOfBoundsException $e) {
+        } catch (DomainException|InvalidArgumentException|OutOfBoundsException $e) {
             $_SESSION['mat_create_error'] = $e->getMessage();
             redirectTo('/infantes/alta');
             return;

@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/InfantBirthDate.php';
+require_once __DIR__ . '/Dni.php';
 
 final class InfantRegistry
 {
@@ -9,6 +11,9 @@ final class InfantRegistry
 
     public function search(array $filters, int $page = 1, ?int $limit = null): array
     {
+        foreach (['dni', 'dni_tutor'] as $key) {
+            if (array_key_exists($key, $filters) && $filters[$key] !== '') Dni::validate($filters[$key]);
+        }
         $limit ??= (int)(new ParametroSistema($this->db))->current()['paginacion_filas'];
         $where = [];
         $params = [];
@@ -119,23 +124,16 @@ final class InfantRegistry
 
     public function enqueue(array $input, int $directoraUserId): array
     {
-        $dniInfante = trim($input['dni_infante'] ?? '');
+        $dniInfante = Dni::validate($input['dni_infante'] ?? null);
         $nombreInfante = trim($input['nombre_infante'] ?? '');
         $apellidoInfante = trim($input['apellido_infante'] ?? '');
-        $fechaNac = trim($input['fecha_nacimiento'] ?? '');
-        $dniTutor = trim($input['dni_tutor'] ?? '');
+        $fechaNac = InfantBirthDate::validate($input['fecha_nacimiento'] ?? null);
+        $dniTutor = Dni::validate($input['dni_tutor'] ?? null);
         $idEspacio = (int)($input['id_espacio'] ?? 0);
 
-        if (!preg_match('/^[0-9]{1,15}$/D', $dniInfante) || !preg_match('/^[0-9]{1,15}$/D', $dniTutor)) {
-            throw new InvalidArgumentException('DNI de infante o tutor inválido.');
-        }
         if ($nombreInfante === '' || $apellidoInfante === '' || mb_strlen($nombreInfante) > 80 || mb_strlen($apellidoInfante) > 80) {
             throw new InvalidArgumentException('Nombre o apellido con formato inválido.');
         }
-        if (!preg_match('/^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$/D', $fechaNac)) {
-            throw new InvalidArgumentException('Fecha de nacimiento inválida.');
-        }
-
         $this->db->beginTransaction();
         try {
             $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';

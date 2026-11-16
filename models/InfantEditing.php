@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/InfantBirthDate.php';
+require_once __DIR__ . '/Dni.php';
 
 final class InfantEditing
 {
@@ -23,16 +25,14 @@ final class InfantEditing
         $values = [];
         foreach (self::FIELDS as $field) {
             if (!isset($input[$field]) || !is_string($input[$field]) || preg_match('/[\x00-\x1F\x7F]/', $input[$field])) throw new InvalidArgumentException();
-            $values[$field] = trim($input[$field]);
+            $values[$field] = $field === 'dni' ? Dni::validate($input[$field]) : trim($input[$field]);
         }
-        if (!preg_match('/^[0-9]{1,15}$/D', $values['dni']) || !preg_match('/^[1-9][0-9]{0,9}$/D', $values['id_tutor'])) throw new InvalidArgumentException();
+        if (!Dni::valid($values['dni']) || !preg_match('/^[1-9][0-9]{0,9}$/D', $values['id_tutor'])) throw new InvalidArgumentException();
         foreach (['nombre' => 80, 'apellido' => 80] as $field => $max) {
             if ($values[$field] === '' || mb_strlen($values[$field]) > $max) throw new InvalidArgumentException();
         }
         if (mb_strlen($values['escuela_contra_turno']) > 100) throw new InvalidArgumentException();
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $values['fecha_nacimiento']);
-        $today = new DateTimeImmutable('today', new DateTimeZone('America/Argentina/Buenos_Aires'));
-        if (!$date || $date->format('Y-m-d') !== $values['fecha_nacimiento'] || $date > $today) throw new InvalidArgumentException();
+        InfantBirthDate::validate($values['fecha_nacimiento']);
         $values['escuela_contra_turno'] = $values['escuela_contra_turno'] === '' ? null : $values['escuela_contra_turno'];
         $this->db->beginTransaction();
         try {
