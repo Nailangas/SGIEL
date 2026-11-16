@@ -74,6 +74,14 @@ if (getenv('SGIEL_RECEIPT_CHILD') === '1') {
 }
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $checks = $failures = 0;
+// Limited to this diagnostic's known uncompressed Dompdf structure, not a general PDF parser.
+function diagnosticPdfGeometry(string $pdf): array {
+    $pages = preg_match_all('~/Type\s*/Page(?=[\s/<>\[\](){}%]|$)~', $pdf);
+    preg_match_all('~/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+([\d.]+)\s+([\d.]+)\s*\]~', $pdf, $boxes, PREG_SET_ORDER);
+    $a4 = count($boxes) > 0;
+    foreach ($boxes as $box) $a4 = $a4 && abs((float)$box[1] - 595.28) < 0.1 && abs((float)$box[2] - 841.89) < 0.1;
+    return ['pages' => $pages, 'media_boxes' => count($boxes), 'a4' => $a4];
+}
 function check(bool $ok, string $label): void {
     ++$GLOBALS['checks'];
     if (!$ok) ++$GLOBALS['failures'];
@@ -237,10 +245,9 @@ try {
             try { if (fwrite($file, $body) !== strlen($body)) throw new RuntimeException('Incomplete PDF artifact.'); }
             finally { fclose($file); }
             echo 'ARTIFACT ' . $artifact . "\n";
-            preg_match_all('~/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+([\d.]+)\s+([\d.]+)\s*\]~', $body, $boxes, PREG_SET_ORDER);
-            $a4 = count($boxes) > 0;
-            foreach ($boxes as $box) $a4 = $a4 && abs((float)$box[1] - 595.28) < 0.1 && abs((float)$box[2] - 841.89) < 0.1;
-            check($a4, 'actual A4 portrait pages=' . count($boxes) . ' (no fixed page-count acceptance)');
+            $geometry = diagnosticPdfGeometry($body);
+            check($geometry['a4'], 'actual A4 portrait MediaBoxes=' . $geometry['media_boxes']);
+            check($geometry['pages'] > 0, 'actual page objects=' . $geometry['pages'] . ' (no fixed page-count acceptance)');
             [$exit, $text, $stderr] = runProcess([executable('pdftotext'), '-enc', 'UTF-8', '-layout', $artifact, '-'], $dir);
             check($exit === 0 && $stderr === '', 'pdftotext exit=0, exact empty stderr');
             $content = true;
