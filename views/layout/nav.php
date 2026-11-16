@@ -7,13 +7,14 @@ if ($bp !== '' && str_starts_with($currentPath, $bp . '/')) {
     $currentPath = substr($currentPath, strlen($bp));
 }
 $is = function(string $route) use ($currentPath): string {
-    return ($currentPath === $route || ($route !== '/' && str_starts_with($currentPath, $route))) ? ' class="active"' : '';
+    return ($currentPath === $route || ($route !== '/' && str_starts_with($currentPath, $route))) ? ' class="active" aria-current="page"' : '';
 };
 ?>
-<nav aria-label="Navegación principal">
+<nav class="op-navigation" aria-label="Navegación principal">
     <a href="<?= escape(BASE_PATH) ?>/"<?= $is('/') ?>><i class="fa-solid fa-house"></i> Inicio</a>
     <?php if ($u && ($u['role'] ?? '') === 'SuperAdmin'): ?>
         <a href="<?= escape(BASE_PATH) ?>/personal"<?= $is('/personal') ?>><i class="fa-solid fa-users"></i> Personal</a>
+        <a href="<?= escape(BASE_PATH) ?>/salas"<?= $is('/salas') ?>><i class="fa-solid fa-chalkboard"></i> Salas y Cupos</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes"<?= $is('/infantes') ?>><i class="fa-solid fa-children"></i> Infantes</a>
         <a href="<?= escape(BASE_PATH) ?>/asistencia"<?= $is('/asistencia') ?>><i class="fa-solid fa-clipboard-user"></i> Asistencia</a>
         <a href="<?= escape(BASE_PATH) ?>/comedor"<?= $is('/comedor') ?>><i class="fa-solid fa-utensils"></i> Comedor (CU-36)</a>

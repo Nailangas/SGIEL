@@ -22,10 +22,13 @@ if ($hasLayout) {
 </div>
 </form>
 <p>Total: <?= $result['total'] ?> · Página <?= $page ?></p>
+<p id="audit-scroll-hint">Desplace la tabla horizontalmente para consultar todas las columnas.</p>
+<div class="op-table-scroll" tabindex="0" role="region" aria-label="Historial de auditoría desplazable" aria-describedby="audit-scroll-hint">
 <table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Tabla</th><th>Registro</th><th>Detalle</th><th>IP</th></tr></thead><tbody>
 <?php foreach ($result['rows'] as $row): ?><tr data-audit-row>
 <?php foreach (['fecha_hora', 'username', 'accion', 'tabla_afectada', 'id_registro_afectado', 'detalle_cambio', 'ip_origen'] as $column): ?><td><?= escape((string) ($row[$column] ?? '—')) ?></td><?php endforeach; ?>
 </tr><?php endforeach; ?></tbody></table>
+</div>
 <?php if (!$result['rows']): ?><p>No hay registros para estos filtros.</p><?php endif; ?>
 <nav aria-label="Paginación">
 <?php foreach (['Anterior' => $page - 1, 'Siguiente' => $page + 1] as $label => $target): ?>

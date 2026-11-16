@@ -10,10 +10,12 @@ $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión 
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= escape($pageTitle) ?></title>
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/operational-overview.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
 </head>
-<body>
-<main>
+<body class="operational-shell">
+<a class="op-skip" href="#main-content">Ir al contenido</a>
+<main id="main-content">
 <header style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 2px solid var(--border-light); padding-bottom: 1.25rem; margin-bottom: 1.25rem;">
     <div>
         <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
