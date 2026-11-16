@@ -20,6 +20,15 @@ final class PersonnelEditingController
             catch(UnexpectedValueException){http_response_code(409);$error='El registro cambió o tiene asignaciones vigentes. Recargá la ficha y revisá la función.';}
             catch(OutOfBoundsException){http_response_code(404);echo 'Personal no encontrado.';return;}
         }
-        renderView('personnel/edit',['row'=>$row,'error'=>$error]);
+        // Keep the persisted identity and optimistic token separate from editable draft values.
+        $values=$row;
+        $snapshot=PersonnelEditing::fingerprint($row);
+        if($save){
+            foreach(['dni','nombre','apellido','telefono_whatsapp','funcion_operativa','valor_hora'] as $key){
+                $values[$key]=is_string($_POST[$key]??null)?$_POST[$key]:'';
+            }
+            $snapshot=is_string($_POST['snapshot']??null)?$_POST['snapshot']:'';
+        }
+        renderView('personnel/edit',['row'=>$row,'values'=>$values,'snapshot'=>$snapshot,'error'=>$error]);
     }
 }
