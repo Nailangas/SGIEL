@@ -1,0 +1,37 @@
+# Documentación del proyecto SGIEL
+
+**Estado: documentación entregada y revisada editorialmente (D1–D6).** Relevamiento, análisis, diseño, testing y manual están disponibles abajo. Este cierre es documental: no acredita cierre funcional ni reemplaza las fuentes canónicas. Runtime: **NOT RUN** en esta entrega. Commit pendiente del padre.
+
+## Por dónde empezar
+
+1. Consultar la [especificación del proyecto](project-specification.md): base documental de requisitos y diseño; sus afirmaciones no prueban implementación actual.
+2. Contrastar alcance y pendientes en el [backlog maestro](backlog-maestro.md): fuente vigente de los 56 CU y sus estados acotados, no aceptación global.
+3. Elegir una sección; el [plan documental D1–D6](../odd/tasks/daily-closure-documentation.md) registra alcance, comprobaciones y límites.
+
+## Documentación disponible
+
+| Sección | Entregable | Alcance documental |
+| --- | --- | --- |
+| Inventario y orientación (D1) | Esta entrada y el plan documental | Fuentes, metadatos y bloqueos, sin cierre de M1. |
+| Relevamiento y análisis (D2) | [Relevamiento y requerimientos](relevamiento-requisitos.md) | Actores, procesos, alcance, privacidad, aceptación y trazabilidad a 56 CU; entrevistas históricas atribuidas, no entrevistas nuevas. |
+| Diseño (D3) | [Diseño del sistema](diseno-sistema.md) | Stack, esquema, roles y flujos; distingue construido de propuesto. No acredita despliegue. |
+| Testing: metodología (D4) | [Metodología](testing/metodologia.md) | Inspiración en ISO/IEC/IEEE 29119, no certificación ni cumplimiento integral. |
+| Testing: catálogo y evidencia (D4) | [Inventario](testing/inventario.md) | 105 archivos: 78 scripts de prueba, 6 diagnósticos, 14 helpers/routers/workers y 7 fixtures SQL. No son 105 tests ni porcentaje de cobertura. |
+| Manual de usuario (D5) | [Manual en español](manual-usuario.md) | 32 tareas por rol, con pasos, resultados, errores y privacidad; pendientes y controles deshabilitados explícitos. |
+| Revisión editorial (D6) | Plan documental, Log L3 | Revisión independiente de solo lectura comunicada por el padre: `mwjrfopb-3l-5w4h`, sin bloqueos de contenido; integración de índice/plan y comprobación de enlaces/metadatos. |
+
+## Fuentes existentes y cómo interpretarlas
+
+- [Guía documental existente](README.md): procedencia de la especificación versionada; se conserva, no se sustituye.
+- [Índice de evidencias](evidencias/README.md) y [matriz histórica](evidencias/matriz.md): informes y referencias históricas. Sus conteos o etiquetas antiguas no desplazan el catálogo vigente del maestro.
+- [Plantilla de resultados](evidencias/plantilla-resultado.md) y [condiciones de reproducción](evidencias/reproduccion.md): bases para registrar evidencia; leerlas no autoriza ejecutar comandos.
+- [Contingencia manual de fichaje](contingencia-manual-kiosco.md): ayuda existente para resultados desconocidos; no acredita integración ni sincronización automática.
+- [Plan secuencial](../odd/tasks/modules-sequential-completion.md): orden funcional y bloqueos de M1. Redactar documentación transversal no cierra M1 ni habilita módulos posteriores.
+
+## Verificación y límites
+
+D1–D5 están entregadas documentalmente; D6 cierra revisión editorial y comprobación de enlaces/metadatos, no aceptación de uso. Los resultados de producto históricos siguen atribuidos a sus fuentes: no se reejecutaron pruebas, servicios ni operaciones. M1 permanece bloqueada y los estados canónicos 33/19/4 no cambian.
+
+**Aceptación humana por tareas: pendiente como limitación.** No se realizó una prueba de usabilidad con personas de cada rol, render independiente del diagrama ni validación institucional de entrevistas. Las menciones de D6 pendiente en los entregables describen su corte de redacción anterior; el Log L3 del plan actualiza el cierre editorial sin afirmar esas comprobaciones humanas. No se crea otra tarea documental pendiente por esta limitación.
+
+**Siguiente paso:** el padre dispone la entrega y su commit documental. Cualquier aceptación humana o comprobación funcional posterior necesita su propio alcance autorizado; estos documentos no habilitan reintentos ni cambios de seguridad.

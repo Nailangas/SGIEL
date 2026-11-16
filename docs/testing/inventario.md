@@ -1,0 +1,234 @@
+# Inventario de archivos de prueba de SGIEL
+
+**El corte contiene 105 archivos en `tests/`, no 105 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
+
+## Ruta rápida
+
+1. Elegir la agrupación funcional en la tabla siguiente.
+2. Buscar el archivo en el catálogo; seguir el enlace de fuente para conocer sus comprobaciones exactas.
+3. Consultar la evidencia, si está identificada, y sus límites. Usar la [metodología](metodologia.md) para registrar una futura ejecución autorizada.
+
+## Alcance, conteo y procedencia
+
+El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informa 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El inventario se contrasta por metadatos recursivos, no solo con `git ls-files`. No se leen datos privados ni se ejecutan scripts para clasificarlos.
+
+| Superficie | PHP | CJS | SQL | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Raíz `tests/` | 82 | 6 | 3 | 91 |
+| `tests/fixtures/` (incluido, no adicional) | 10 | 0 | 4 | 14 |
+| Total recursivo | 92 | 6 | 7 | **105** |
+
+Clasificación excluyente del catálogo: **78 scripts de prueba**, **6 diagnósticos**, **14 helpers/routers/workers** y **7 fixtures SQL**. Los 14 apoyos son 10 PHP de `fixtures/` y cuatro PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
+
+**Convenciones:** P = script de prueba; D = diagnóstico (puede incluir aserciones); H = helper/router/worker; F = fixture SQL. G1–G12 remiten a las agrupaciones de abajo; X indica infraestructura transversal. En la columna evidencia, «—» significa **sin informe de ejecución identificado en esta lectura: NOT RUN**, no ausencia demostrada de toda evidencia histórica. La fuente del archivo siempre está enlazada. Cuando no existe una asociación CU/BM explícita en estas tablas o en la evidencia, se mantiene **sin trazabilidad identificada a nivel de caso**; la agrupación temática no inventa ese vínculo.
+
+## Trazabilidad funcional: 12 agrupaciones, no seis subsistemas
+
+Esta tabla es un mapa de lectura del [plan secuencial](../../odd/tasks/modules-sequential-completion.md), no otro backlog. Los estados pertenecen al [maestro](../backlog-maestro.md). G1/T1 sigue activa/parcial; documentar G2–G12 no las activa ni las cierra.
+
+| Grupo | Función y requisitos de referencia | Archivos orientadores | Límite principal |
+| --- | --- | --- | --- |
+| G1 | Acceso, administración, auditoría: CU01–05/45/56; BM-001–005 | account-*, password-reset, settings | Independiente de seguridad pendiente; CU03 institucional/OTP pausado, CU04 nativo/runtime/integración pendientes; 006 viva desconocida |
+| G2 | Personal: BM-006/007 | personnel-* | Concurrencia e integración no inferidas del fixture |
+| G3 | Disponibilidad, ausencias, asignaciones: BM-008–010 | availability, absence-*, assignment-*, infant-custody* | Deep Link requiere contrato/decisión; historia aislada no cierra integración |
+| G4 | Fichaje/jornadas: CU13–15; BM-011/034 | kiosk-*, jornada-*, ui01-* | Terminal, reapertura e integración tienen brechas propias |
+| G5 | Liquidación/recibos: CU16/17; BM-012 | liquidation-*, pdf01-*, receipt-* | Visual, firmas, cortes e integración pendientes |
+| G6 | Registro, tutores, salas: BM-013 | tutor-registration, infant-registration, space-capacity | SQLite y protocolo de locks no prueban concurrencia InnoDB |
+| G7 | FIFO, inscripción y lote: BM-016/017 | vacancy-*, infant-batch, infant-archival* | Pruebas nativas acotadas no acreditan despliegue completo |
+| G8 | Edición/legajo/observaciones: CU20/25/28; BM-014/015 | tutor-edit, infant-edit-*, infant-dossier-* | Privacidad/integración y diferencial tienen límites específicos |
+| G9 | Asistencia/comedor: CU30/36; BM-018/021 | infant-attendance, kitchen-*, dining-* | Visual/móvil/integración; maqueta no equivale a backend |
+| G10 | Salud: CU31–35; BM-019/020 | medical-*, vaccine-*, allergy, cardiogram | Prueba sintética no acredita operación clínica ni DB viva |
+| G11 | Seguros: BM-022 | insurance-* | Versiones y nativo acotado no cierran index/login/visual |
+| G12 | Alertas, memoria, IA/PDF: BM-023–029 | cron-*, repeated-absence, annual-report-*, ai-* | Scheduler, decisiones IA y semántica de alertas separados |
+| X | Integración/esquema/operación: BM-030–033/035 | database-*, mysql-*, seed-*, http, apache, browser | No hay cobertura global deducible del número de archivos |
+
+## Catálogo completo de `tests/`
+
+Las rutas se muestran relativas a `tests/`. Para todos los renglones: comando realmente ejecutado aquí, fecha de ejecución, entorno de ejecución, salida y código de salida de producto = **no disponible / NOT RUN**. La observación nueva es exclusivamente documental. Los datos conocidos de ejecuciones anteriores están en las fuentes enlazadas y el resumen posterior; no se reconstruyen comandos ni fechas ausentes. Los casos, entradas y aserciones detallados se consultan en el script público, no se presentan como casos ejecutados nuevos.
+
+### Acceso, personal y asignaciones
+
+| Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia histórica identificada |
+| --- | --- | --- | --- | --- |
+| [absence-notice-mysql.php](../../tests/absence-notice-mysql.php) | P | G3 | Avisos de ausencia con adaptador MySQL; requiere revisión de entorno antes de cualquier uso | — |
+| [absence-notice-review.php](../../tests/absence-notice-review.php) | P | G3 | Revisión/cancelación supervisada de avisos | [Matriz CU11](../evidencias/matriz.md) |
+| [absence-notice.php](../../tests/absence-notice.php) | P | G3 | Alta de aviso y efectos HTTP aislados | [Matriz CU11](../evidencias/matriz.md) |
+| [account-reset-actor-transaction.php](../../tests/account-reset-actor-transaction.php) | P | G1 | Revalidar actor dentro de la transacción y preservar rollback | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
+| [account-self-reset-contract.php](../../tests/account-self-reset-contract.php) | P | G1 | Restablecimiento propio CU56 por CGI/sesiones sintéticas | [Plan, L3](../../odd/tasks/modules-sequential-completion.md#log) |
+| [assignment-history-consumers.php](../../tests/assignment-history-consumers.php) | P | G3 | Historia desde consumidores y rollback de múltiples escrituras | [Historial](../evidencias/historial-asignaciones.md) |
+| [assignment-history.php](../../tests/assignment-history.php) | P | G3 | API pública de historia y tablero de asignación | [Historial](../evidencias/historial-asignaciones.md) |
+| [availability.php](../../tests/availability.php) | P | G3 | Disponibilidad de auxiliares | — |
+| [password-reset-fixture.php](../../tests/password-reset-fixture.php) | H | G1 | Router aislado de restablecimiento | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
+| [password-reset-fixture.sql](../../tests/password-reset-fixture.sql) | F | G1 | Estado sintético para restablecimiento | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
+| [password-reset.php](../../tests/password-reset.php) | P | G1 | Restablecimiento administrativo y credencial temporal | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
+| [personnel-editing-draft.php](../../tests/personnel-editing-draft.php) | P | G2 | Edición y borrador por controlador HTTP | [Borrador CU08](../evidencias/personal-borrador-cu08.md) |
+| [personnel-fixture.sql](../../tests/personnel-fixture.sql) | F | G2 | Esquema/datos de personal para pruebas aisladas | — |
+| [personnel-mysql.php](../../tests/personnel-mysql.php) | P | G2/G3 | Personal y disponibilidad en MySQL scratch | — |
+| [settings-mvp-acceptance.php](../../tests/settings-mvp-acceptance.php) | P | G1 | Parámetros CU04 y supervisor de limpieza | [Aceptación](../evidencias/parametros-mvp-aceptacion.md) |
+
+### Fichaje, liquidación y presentación compartida
+
+| Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia histórica identificada |
+| --- | --- | --- | --- | --- |
+| [jornada-regularization-contract.php](../../tests/jornada-regularization-contract.php) | D | G4 | Diagnóstico del contrato actual de regularización CU15 | [Checkpoint](../CONTINUAR-AQUI.md) |
+| [kiosk-fixture.php](../../tests/kiosk-fixture.php) | H | G4 | Router HTTP sintético de terminal | [Infraestructura](../evidencias/infraestructura-y-fichaje.md) |
+| [kiosk-fixture.sql](../../tests/kiosk-fixture.sql) | F | G4 | Estado sintético de terminal/jornadas | [Infraestructura](../evidencias/infraestructura-y-fichaje.md) |
+| [kiosk-terminal.php](../../tests/kiosk-terminal.php) | P | G4 | Contrato de terminal y autorización de fichaje | [Checkpoint](../CONTINUAR-AQUI.md), [infraestructura](../evidencias/infraestructura-y-fichaje.md) |
+| [kiosk-token-parameters.php](../../tests/kiosk-token-parameters.php) | P | G4 | Parámetro de vigencia del token de terminal | [Parámetros](../evidencias/parametros-del-sistema.md) |
+| [liquidation-receipt-contract.php](../../tests/liquidation-receipt-contract.php) | P | G5 | Membresías, snapshots, recibo y modo HTTP público | [Contrato](../evidencias/liquidacion-recibo-contrato.md) |
+| [pdf01-receipt.php](../../tests/pdf01-receipt.php) | P | G5 | Binario PDF, A4 y contenido de recibo | [PDF-01 histórico](../evidencias/pdf01-recibo.md) |
+| [receipt-presentation-diagnostic.php](../../tests/receipt-presentation-diagnostic.php) | D | G5 | CGI real, PDF retenido sintético y texto; no aprobación visual | [Corrección posterior](../CONTINUAR-AQUI.md) |
+| [ui01-markup.php](../../tests/ui01-markup.php) | P | G4 | Markup de fichaje y contrato de controlador | [UI-01](../evidencias/ui01-fichaje-rapido.md) |
+| [ui01-interaction.cjs](../../tests/ui01-interaction.cjs) | P | G4 | Teclado, foco, tiempos y POST en Chromium interceptado | [UI-01](../evidencias/ui01-fichaje-rapido.md) |
+| [ui02-markup.php](../../tests/ui02-markup.php) | P | G3/G6 | Markup de salas/custodia | [UI-02](../evidencias/ui02-salas-custodia.md) |
+| [ui02-interaction.cjs](../../tests/ui02-interaction.cjs) | P | G3/G6 | Interacción de tablero con transporte simulado | [UI-02](../evidencias/ui02-salas-custodia.md) |
+| [operational-overview.php](../../tests/operational-overview.php) | P | X | Shell y estados operativos con vista real y datos sintéticos | [Vista operativa](../evidencias/operational-overview.md) |
+| [operational-overview.cjs](../../tests/operational-overview.cjs) | P | X | Layout compartido responsive en Chromium | [Vista operativa](../evidencias/operational-overview.md) |
+| [visual-operations.cjs](../../tests/visual-operations.cjs) | P | X | Maqueta autónoma; no backend operativo | [Checkpoint T31](../CONTINUAR-AQUI.md) |
+| [frontend-cdn-diagnostic.cjs](../../tests/frontend-cdn-diagnostic.cjs) | D | X | Diagnóstico de recursos CDN y presentación; no ejecutar por catálogo | — |
+
+### Infantes, tutores, salas y matrícula
+
+| Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia histórica identificada |
+| --- | --- | --- | --- | --- |
+| [infant-archival-http.php](../../tests/infant-archival-http.php) | P | G7 | Baja lógica por HTTP y diferencial opcional | [Baja lógica](../evidencias/baja-logica.md) |
+| [infant-archival.php](../../tests/infant-archival.php) | P | G7 | Modelo de baja lógica | [Baja lógica](../evidencias/baja-logica.md) |
+| [infant-attendance.php](../../tests/infant-attendance.php) | P | G9 | Eventos de asistencia y atribución histórica | [Historial](../evidencias/historial-asignaciones.md), [matriz](../evidencias/matriz.md) |
+| [infant-batch.php](../../tests/infant-batch.php) | P | G7 | Operaciones en lote; modos nativos separados | [Lotes](../evidencias/operaciones-infantiles-lote.md) |
+| [infant-birth-date.php](../../tests/infant-birth-date.php) | P | G6/G8 | Fecha de nacimiento en alta/edición y matrícula preservada | [Fecha](../evidencias/infant-birth-date.md) |
+| [infant-custody-history.php](../../tests/infant-custody-history.php) | P | G3 | Consulta histórica de custodia CU29 | [Custodia histórica](../evidencias/custodia-historica-cu29.md) |
+| [infant-custody.php](../../tests/infant-custody.php) | P | G3 | Consulta de custodia y permisos | [Matriz](../evidencias/matriz.md), [historial](../evidencias/historial-asignaciones.md) |
+| [infant-dossier-alert-permission.php](../../tests/infant-dossier-alert-permission.php) | D | G8 | Diagnóstico de permiso opcional de alertas en legajo | [Checkpoint CU28](../CONTINUAR-AQUI.md) |
+| [infant-dossier-clinical.php](../../tests/infant-dossier-clinical.php) | P | G8/G10 | Resumen clínico, niveles de acceso y privacidad CU28 | [Resumen clínico](../evidencias/legajo-resumen-clinico-cu28.md) |
+| [infant-edit-contract.php](../../tests/infant-edit-contract.php) | D | G8 | Diagnóstico de comportamiento actual de edición CU25 | [Checkpoint CU25](../CONTINUAR-AQUI.md) |
+| [infant-edit-dossier-contract.php](../../tests/infant-edit-dossier-contract.php) | P | G8 | Contrato no clínico de edición/legajo | [Contrato](../evidencias/infante-edicion-legajo-contrato.md) |
+| [infant-registration.php](../../tests/infant-registration.php) | P | G6 | Alta integral mediante CGI sin servidor productivo | — |
+| [space-capacity.php](../../tests/space-capacity.php) | P | G6 | Salas/cupos y protocolo de locks; no concurrencia real | [Salas](../evidencias/salas-cupos.md) |
+| [tutor-edit-contract.php](../../tests/tutor-edit-contract.php) | D | G8 | Contrato actual de edición de tutor CU20 | [Checkpoint CU20](../CONTINUAR-AQUI.md) |
+| [tutor-registration.php](../../tests/tutor-registration.php) | P | G6/G8/G1 | Suite acumulativa de tutor/sala/edición y PIN | [Matriz histórica](../evidencias/matriz.md) |
+| [vacancy-72-hours.php](../../tests/vacancy-72-hours.php) | P | G7 | Ventana configurable de vacantes y política Directora | [72 horas](../evidencias/vacantes-72-horas.md) |
+| [vacancy-offers-http.php](../../tests/vacancy-offers-http.php) | P | G7 | Ofertas y acciones por controlador/rutas | [Reservas](../evidencias/reservas-vacantes.md) |
+| [vacancy-reservations.php](../../tests/vacancy-reservations.php) | P | G7 | FIFO/reservas y modos diferencial/nativo optativos | [Reservas](../evidencias/reservas-vacantes.md) |
+
+### Comedor y salud
+
+| Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia histórica identificada |
+| --- | --- | --- | --- | --- |
+| [allergy.php](../../tests/allergy.php) | P | G10 | Registro y validación de alergias alimentarias | [Alergias](../evidencias/alergias.md) |
+| [cardiogram.php](../../tests/cardiogram.php) | P | G10 | Registro de estudios de cardiograma | [Cardiogramas](../evidencias/cardiogramas.md) |
+| [dining-cutoff-parameters.php](../../tests/dining-cutoff-parameters.php) | P | G9 | Parámetro de corte de comedor y asistencia preservada | [Corte](../evidencias/corte-comedor.md) |
+| [kitchen-diet-presentation.php](../../tests/kitchen-diet-presentation.php) | P | G9 | Restricciones literales, escape, dietas y formularios preservados | Informe del padre de esta delegación: 21; detalle abajo |
+| [kitchen-emission-fixture.php](../../tests/kitchen-emission-fixture.php) | H | G9 | Router aislado de comedor | [Raciones/emisión](../evidencias/raciones-comedor.md) |
+| [kitchen-emission.php](../../tests/kitchen-emission.php) | P | G9 | Previsualización no mutativa y emisión atómica autorizada | [Raciones/emisión](../evidencias/raciones-comedor.md) |
+| [kitchen-rations.php](../../tests/kitchen-rations.php) | P | G9 | Una ración especial por infante con todas las advertencias | [Raciones](../evidencias/raciones-comedor.md) |
+| [medical-basic-http.php](../../tests/medical-basic-http.php) | P | G10 | Ficha básica por HTTP y permisos | [Ficha básica](../evidencias/ficha-basica.md) |
+| [medical-basic.php](../../tests/medical-basic.php) | P | G10 | Magnitudes, identidad y auditoría de ficha básica | [Ficha básica](../evidencias/ficha-basica.md) |
+| [medical-clearance-fixture.php](../../tests/medical-clearance-fixture.php) | H | G10 | Router aislado de componentes médicos | [Apto físico](../evidencias/apto-fisico.md) |
+| [medical-clearance.php](../../tests/medical-clearance.php) | P | G10 | Contrato de apto físico infantil | [Apto físico](../evidencias/apto-fisico.md) |
+| [vaccine-pending-alerts.php](../../tests/vaccine-pending-alerts.php) | P | G10/G12 | Alertas por dosis y guardas de esquema; nativo separado | [Vacunas](../evidencias/vacunas.md) |
+| [vaccine-suggestions.php](../../tests/vaccine-suggestions.php) | P | G10 | Sugerencias editables, sin restringir entrada libre | [Vacunas](../evidencias/vacunas.md) |
+| [vaccine.php](../../tests/vaccine.php) | P | G10 | Registro de vacunas y contrato canónico | [Vacunas](../evidencias/vacunas.md) |
+
+### Seguros, alertas, memoria y parámetros
+
+| Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia histórica identificada |
+| --- | --- | --- | --- | --- |
+| [ai-generation-parameters.php](../../tests/ai-generation-parameters.php) | P | G12 | Modelo/timeout IA configurables y revisión humana preservada | [Parámetros](../evidencias/parametros-del-sistema.md) |
+| [annual-report-human-review.php](../../tests/annual-report-human-review.php) | P | G12 | Declaración explícita antes de aprobar memoria CU43 | [Matriz](../evidencias/matriz.md) |
+| [annual-report-pdf.php](../../tests/annual-report-pdf.php) | P | G12 | PDF CU44, acceso y servicio compartido | [Memoria PDF](../evidencias/memoria-pdf-cu44.md) |
+| [cron-mvp-acceptance.php](../../tests/cron-mvp-acceptance.php) | P | G12 | APIs de automatización sintéticas; no scheduler instalado | [Cron](../evidencias/cron-mvp-aceptacion.md) |
+| [insurance-alert-parameters.php](../../tests/insurance-alert-parameters.php) | P | G11/G12 | Anticipación configurable de alertas de seguro | [Parámetros](../evidencias/parametros-del-sistema.md), [integración histórica](../evidencias/integracion-alertas-seguros.md) |
+| [insurance-policy-http.php](../../tests/insurance-policy-http.php) | P | G11 | Edición/renovación por HTTP aislado | [Pólizas](../evidencias/polizas-versionadas.md) |
+| [insurance-policy-versions.php](../../tests/insurance-policy-versions.php) | P | G11 | Versiones, renovación y rollback del modelo | [Pólizas](../evidencias/polizas-versionadas.md) |
+| [pagination-parameters.php](../../tests/pagination-parameters.php) | P | X | Paginación configurable; carga bootstrap: no asumir aislamiento | [Parámetros](../evidencias/parametros-del-sistema.md) |
+| [repeated-absence-contract.php](../../tests/repeated-absence-contract.php) | P | G12 | Contrato acumulado actual de ausencias CU39 | [Checkpoint CU39](../CONTINUAR-AQUI.md) |
+
+### Infraestructura, identidad y semilla
+
+| Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia histórica identificada |
+| --- | --- | --- | --- | --- |
+| [apache.php](../../tests/apache.php) | P | X | Montaje Apache en subdirectorio descartable | [README](../../README.md) |
+| [browser.cjs](../../tests/browser.cjs) | P | X | Smoke contra Apache local; no ejecutarlo por inventariar | [README](../../README.md) |
+| [concurrency.php](../../tests/concurrency.php) | P | X/G1 | Conflicto de versión de parámetros en MySQL scratch | [README](../../README.md) |
+| [database-contract.php](../../tests/database-contract.php) | P | X | DDL, alias canónicos, guardas y estructura documental | [Reconciliación](../evidencias/reconciliacion-base-datos-s45.md) |
+| [database.php](../../tests/database.php) | P | X | Rechazo de configuración antes de conectar | [README](../../README.md) |
+| [dni-contract.php](../../tests/dni-contract.php) | P | X | DNI ASCII exacto en APIs/controladores compartidos | [DNI](../evidencias/dni-eight-digits.md), [checkpoint local](../CONTINUAR-AQUI.md) |
+| [ghibli-assignment-reference.php](../../tests/ghibli-assignment-reference.php) | P | X/G3 | API/CLI de extracción de asignaciones con narrativa sintética | — |
+| [ghibli-clinical-reference.php](../../tests/ghibli-clinical-reference.php) | P | X/G10 | API/CLI de extracción clínica con narrativa sintética | — |
+| [ghibli-policy-reference.php](../../tests/ghibli-policy-reference.php) | P | X/G11 | API/CLI de anotaciones de estado de pólizas | — |
+| [ghibli-waiting-list-policy.php](../../tests/ghibli-waiting-list-policy.php) | P | X/G7 | Política explícita de omisión FIFO y contrato CLI de ayuda | — |
+| [http.php](../../tests/http.php) | P | X | Regresión HTTP amplia; modo enfocado de memoria | [Matriz](../evidencias/matriz.md), [reproducción y advertencias](../evidencias/reproduccion.md) |
+| [mysql-history-native.php](../../tests/mysql-history-native.php) | P | X/G3/G11 | Esquema019–021 e historia en MySQL descartable optativo | [MySQL historia](../evidencias/mysql-historiales-019-021.md) |
+| [mysql-liquidation-native.php](../../tests/mysql-liquidation-native.php) | P | G5/X | Migración022 y concurrencia de liquidación optativa | [MySQL022](../evidencias/mysql-liquidacion-022.md) |
+| [mysql-migration-deployment.php](../../tests/mysql-migration-deployment.php) | P | X | Regresión de guardas/comparadores de despliegue | [Despliegue](../evidencias/despliegue-base-datos.md) |
+| [mysql-seed-disposable.php](../../tests/mysql-seed-disposable.php) | P | X | Runner estructural y entrada optativa de semilla; no importar datos | [Semilla](../evidencias/seed-disposable.md) |
+| [phone.php](../../tests/phone.php) | P | X | Normalización y validación de contacto telefónico | [README](../../README.md) |
+| [seed-disposable.php](../../tests/seed-disposable.php) | P | X | Contratos de semilla con datos sintéticos | [Semilla](../evidencias/seed-disposable.md) |
+| [seed-manifest-diagnostic.php](../../tests/seed-manifest-diagnostic.php) | P | X | Regresión del diagnóstico saneado del manifiesto; incluye CLI probe | [Semilla](../evidencias/seed-disposable.md) |
+| [seed-native-guards.php](../../tests/seed-native-guards.php) | P | X | Guardas de semilla nativa | [Semilla](../evidencias/seed-disposable.md) |
+
+`seed-manifest-diagnostic.php` se clasifica P porque su modo principal es una suite de aserciones de regresión; su nombre no lo convierte automáticamente en diagnóstico exploratorio. Las referencias Ghibli se clasifican P tras leer su modo principal de aserciones; sus subprocesos `--probe` son parte de esos runners, no archivos ni suites adicionales.
+
+### `tests/fixtures/`: 14 apoyos incluidos en el total
+
+| Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia o consumidor conocido |
+| --- | --- | --- | --- | --- |
+| [fixtures/assignment-history-schema.sql](../../tests/fixtures/assignment-history-schema.sql) | F | G3/G9 | Esquema sintético de historia compartida | [Historial](../evidencias/historial-asignaciones.md) |
+| [fixtures/infant-archival-router.php](../../tests/fixtures/infant-archival-router.php) | H | G7 | Transporte de baja lógica | infant-archival-http.php |
+| [fixtures/infant-attendance-router.php](../../tests/fixtures/infant-attendance-router.php) | H | G9 | Transporte de asistencia con actor sintético | infant-attendance.php |
+| [fixtures/infant-batch-router.php](../../tests/fixtures/infant-batch-router.php) | H | G7 | Transporte de operaciones en lote | infant-batch.php |
+| [fixtures/infant-custody-history-router.php](../../tests/fixtures/infant-custody-history-router.php) | H | G3 | Transporte de custodia histórica | infant-custody-history.php |
+| [fixtures/insurance-policy-router.php](../../tests/fixtures/insurance-policy-router.php) | H | G11 | Sesiones sintéticas y controlador de pólizas | insurance-policy-http.php |
+| [fixtures/medical-schema.sql](../../tests/fixtures/medical-schema.sql) | F | G10 | DDL SQLite canónico médico compartido | [Alergias](../evidencias/alergias.md) |
+| [fixtures/mysql-history-native-worker.php](../../tests/fixtures/mysql-history-native-worker.php) | H | G3/G11/X | Worker público de historia/seguros | mysql-history-native.php |
+| [fixtures/mysql-liquidation-native-worker.php](../../tests/fixtures/mysql-liquidation-native-worker.php) | H | G5 | Worker público de liquidación | mysql-liquidation-native.php |
+| [fixtures/mysql-seed-native-worker.php](../../tests/fixtures/mysql-seed-native-worker.php) | H | X | Worker de semilla con manifiesto sintético | mysql-seed-disposable.php |
+| [fixtures/operational-overview.php](../../tests/fixtures/operational-overview.php) | H | X | Renderizador de vistas con datos sintéticos | operational-overview.php / operational-overview.cjs |
+| [fixtures/vacancy-offers-router.php](../../tests/fixtures/vacancy-offers-router.php) | H | G7 | Transporte de ofertas de vacantes | vacancy-offers-http.php |
+| [fixtures/vaccine-pending-alert-schema.sql](../../tests/fixtures/vaccine-pending-alert-schema.sql) | F | G10/G12 | Esquema sintético de alertas por dosis | vaccine-pending-alerts.php |
+| [fixtures/vaccine-schema.sql](../../tests/fixtures/vaccine-schema.sql) | F | G10 | Esquema sintético de vacunas | [Vacunas](../evidencias/vacunas.md) |
+
+## Resultados recientes: atribución y límites
+
+No son ejecuciones nuevas. Si una fuente no ofrece fecha exacta, entorno completo, logs durables o código de salida, esos campos son **no disponibles**, aunque comunique PASS. No fecharlos con la fecha del catálogo.
+
+| Alcance / comando informado | Resultado atribuido | Entorno / procedencia | Límite y fuente |
+| --- | --- | --- | --- |
+| `php tests/account-self-reset-contract.php` | 96 comprobaciones, 0 fallos; exit0, cleanup PASS | Padre confirma bgjob7; sesiones sintéticas y controladores/middleware reales | [Plan L3](../../odd/tasks/modules-sequential-completion.md#log). Verificación independiente de fuentes previa no equivale a runtime independiente; sin MySQL/CAS ni integración completa |
+| `php tests/account-reset-actor-transaction.php` | Autor RED exit1, 43/9; GREEN exit0, 43/0. Padre confirma 43/0 | SQLite sintético en memoria, modelo/política reales | [Evidencia](../evidencias/restablecimiento-cuenta-web.md). Autor y padre = autocomprobación. Independiente pendiente: dos fallos de setup, ENOENT y guard temporal vacío, **0 probes**; ni fallo ni aprobación del producto. Corrección de seguridad sin commit |
+| `php tests/kitchen-diet-presentation.php` | 21 comprobaciones verificadas comunicadas en la delegación; salida exacta/código/fecha no disponibles en esa comunicación | Fuente pública: prueba de presentación sin bootstrap/sesión/DB; commit de cocina `9937c03` citado por [plan L2](../../odd/tasks/modules-sequential-completion.md#log) | Informe atribuido al padre, no ejecución ni verificación independiente de este escritor. Sin evidencia durable de salida identificada aquí. No acredita cocina integrada, decisiones clínicas ni aceptación visual |
+| `php tests/receipt-presentation-diagnostic.php` | 17 PASS nuevos en aislamiento; exit/fecha exactos no disponibles en checkpoint | Resultado verificado comunicado por padre; CGI sintético y PDF retenido según fuente | [Checkpoint](../CONTINUAR-AQUI.md): vista `eb0d3d2`, corrección de conteo `3f46133`; artefacto retenido **1 página A4**. No 2 ni 3: contar MediaBox era incorrecto. No se abrió el artefacto aquí; firmas/cortes/visual pendientes |
+
+El [informe PDF-01 anterior](../evidencias/pdf01-recibo.md) registra 10 controles y describe dos páginas mediante MediaBox. Se conserva sin sobrescribirlo: para el artefacto retenido del diagnóstico posterior prevalece la corrección de una página del checkpoint. No extrapolar un artefacto a todos los recibos ni convertir presencia de texto de firmas en aceptación visual. También se preservan informes válidos de [emisión71 y raciones6](../evidencias/raciones-comedor.md), distintos de las 21 comprobaciones de presentación; no sumarlos para afirmar cobertura.
+
+Otros ejemplos de límites vigentes: los 70 sintéticos de parámetros no completan CU04; la evidencia de DNI aislada no demuestra PASS del árbol local ([checkpoint](../CONTINUAR-AQUI.md)); los conteos acumulativos de tutor en la [matriz](../evidencias/matriz.md) no se suman. No hay afirmación «todos los scripts PASS».
+
+## Fuera de `tests/`: descubrimiento acotado y exclusiones
+
+Se buscaron nombres de test en `controllers/`, `models/`, `services/` y `lib/`, sin scripts adicionales identificados. Se consultaron nombres de `bin/`, `database/preflight/` y referencias del README/documentación. No es una búsqueda exhaustiva de contenidos de todo el repositorio.
+
+| Ruta o superficie | Clasificación / tratamiento |
+| --- | --- |
+| [bin/cron.php](../../bin/cron.php) | Utilidad operativa; no suite ni prueba de scheduler instalada |
+| [bin/seed-disposable.php](../../bin/seed-disposable.php) | Utilidad de semilla, no ejecución de prueba acreditada |
+| [database/preflight/medical_contract.sql](../../database/preflight/medical_contract.sql) | Diagnóstico SQL de metadatos; NOT RUN aquí; [contexto](../evidencias/reconciliacion-base-datos.md) |
+| [database/preflight/vaccine_contract.sql](../../database/preflight/vaccine_contract.sql) | Diagnóstico SQL de contrato; NOT RUN aquí; [contexto](../evidencias/vacunas.md) |
+| [database/preflight/vaccine_pending_alert.sql](../../database/preflight/vaccine_pending_alert.sql) | Diagnóstico SQL de alertas; NOT RUN aquí; [contexto](../evidencias/despliegue-base-datos.md) |
+| [database/preflight/mysql_deployment_validation.php](../../database/preflight/mysql_deployment_validation.php) | Herramienta operativa de validación/despliegue, no lanzar para catalogar; [historia](../evidencias/despliegue-base-datos.md) |
+| `tools/up-diagrams/check.mjs` | Referencia histórica en el maestro; directorio `tools/` ausente en este corte. No enlace resoluble ni ejecución nueva; no se inventa archivo |
+| `odd/candidates/*/tests/` | Copias históricas de candidatos identificadas por nombres; excluidas del total105 y no reejecutadas. No reemplazan la suite de raíz |
+| `.git/`, dependencias, almacenamiento, capturas y datasets | Excluidos de inspección de contenido; no son fuentes autorizadas para completar resultados |
+
+No se abrieron fixtures SQL de datos para inferir identidades ni se consultó configuración privada. La descripción de esos archivos se basa en su función como apoyo y referencias públicas de consumidores. No se revisaron los bytes de imágenes/PDFs ni logs privados.
+
+## Comprobación documental y pendientes
+
+La comprobación de entrega compara por metadatos el conjunto recursivo de archivos de `tests/` con los enlaces del catálogo, sin ejecutar PHP/CJS/SQL. También comprueba existencia de destinos de enlaces relativos en estos dos Markdown. No demuestra corrección del contenido de cada test, validez de anclas o aceptación humana.
+
+- [x] Catálogo con una entrada por archivo; fixtures y workers visibles, no sumados como tests autónomos.
+- [x] Enlaces a fuentes y a evidencias conocidas; ausencia de evidencia explícita.
+- [x] Diferenciación de histórico, autor/padre e independiente pendiente.
+- [ ] Completar fichas de casos a partir de futuras ejecuciones expresamente autorizadas; comandos, fechas y versiones ausentes no se reconstruyen.
+- [ ] Lectura independiente, revisión/disposición y commit documental por padre (D6).
+
+El inventario cubre D4/S3 como documentación transversal. No declara cierre de CU, módulos, despliegue, seguridad M1 ni revisión independiente. Continuar por la [metodología](metodologia.md) y el [maestro](../backlog-maestro.md), sin cambiar aquí sus estados.
