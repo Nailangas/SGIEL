@@ -110,6 +110,11 @@ final class InfantMatriculation
 
     public function registerAndEnroll(array $infant, array $tutor, ?int $idEspacio, int $cicloLectivo, int $directoraUserId): array
     {
+        $school = trim((string)($infant['escuela_contra_turno'] ?? ''));
+        if (mb_strlen($school) > 100) {
+            throw new DomainException('La escuela contraturno no puede superar los 100 caracteres.');
+        }
+        $school = $school === '' ? null : $school;
         $this->db->beginTransaction();
         try {
             $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
@@ -129,6 +134,11 @@ final class InfantMatriculation
                 $qTut->execute([$dniTutor]);
                 $idTutor = (int)($qTut->fetchColumn() ?: 0);
                 if (!$idTutor) {
+                    try {
+                        $tutor = TutorRegistry::validate($tutor);
+                    } catch (InvalidArgumentException $e) {
+                        throw new DomainException('Para crear un tutor, complete DNI de 8 dígitos, nombre, apellido, parentesco, teléfono WhatsApp válido y domicilio (máximos: 80, 80, 40, 25 y 150 caracteres).');
+                    }
                     $insTut = $this->db->prepare(
                         'INSERT INTO tutor_responsable (dni, nombre, apellido, parentesco, telefono_whatsapp, domicilio_barrio)
                          VALUES (?, ?, ?, ?, ?, ?)'
@@ -159,8 +169,8 @@ final class InfantMatriculation
             }
 
             $insInf = $this->db->prepare(
-                "INSERT INTO infante (id_tutor, dni, nombre, apellido, fecha_nacimiento, estado_expediente)
-                 VALUES (?, ?, ?, ?, ?, 'Activo')"
+                "INSERT INTO infante (id_tutor, dni, nombre, apellido, fecha_nacimiento, escuela_contra_turno, estado_expediente)
+                 VALUES (?, ?, ?, ?, ?, ?, 'Activo')"
             );
             $insInf->execute([
                 $idTutor,
@@ -168,6 +178,7 @@ final class InfantMatriculation
                 trim((string)$infant['nombre']),
                 trim((string)$infant['apellido']),
                 $infant['fecha_nacimiento'],
+                $school,
             ]);
             $idInfante = (int)$this->db->lastInsertId();
 

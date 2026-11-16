@@ -36,13 +36,15 @@ final class MatriculationController
         $tutors = $this->db->query('SELECT id_tutor, dni, nombre, apellido, parentesco FROM tutor_responsable ORDER BY apellido, nombre')->fetchAll(PDO::FETCH_ASSOC);
 
         $error = $_SESSION['mat_create_error'] ?? '';
-        unset($_SESSION['mat_create_error']);
+        $old = $_SESSION['mat_create_old'] ?? [];
+        unset($_SESSION['mat_create_error'], $_SESSION['mat_create_old']);
 
         renderView('infants/create', [
             'spaces' => $spaces,
             'tutors' => $tutors,
             'currentYear' => (int)date('Y'),
             'error' => $error,
+            'old' => $old,
         ]);
     }
 
@@ -52,11 +54,18 @@ final class MatriculationController
             http_response_code(403); echo 'Solicitud inválida.'; return;
         }
 
+        // Retain only scalar form fields, never the CSRF token, for validation redirects.
+        $_SESSION['mat_create_old'] = [];
+        foreach (['dni', 'nombre', 'apellido', 'fecha_nacimiento', 'escuela_contra_turno', 'id_tutor', 'tutor_dni', 'tutor_nombre', 'tutor_apellido', 'tutor_parentesco', 'tutor_telefono', 'tutor_domicilio', 'id_espacio', 'ciclo_lectivo'] as $field) {
+            if (is_string($_POST[$field] ?? null)) $_SESSION['mat_create_old'][$field] = $_POST[$field];
+        }
+
         $infant = [
             'dni' => trim((string)($_POST['dni'] ?? '')),
             'nombre' => trim((string)($_POST['nombre'] ?? '')),
             'apellido' => trim((string)($_POST['apellido'] ?? '')),
             'fecha_nacimiento' => trim((string)($_POST['fecha_nacimiento'] ?? '')),
+            'escuela_contra_turno' => trim((string)($_POST['escuela_contra_turno'] ?? '')),
         ];
 
         $tutor = [
@@ -83,7 +92,7 @@ final class MatriculationController
             unset($_SESSION['mat_create_old'], $_SESSION['mat_create_error']);
             $_SESSION['mat_success'] = '¡Alta confirmada! ' . $infant['nombre'] . ' ' . $infant['apellido'] . ' (DNI ' . $infant['dni'] . ') fue registrado/a correctamente.';
             redirectTo('/infantes?dni=' . rawurlencode($infant['dni']));
-        } catch (DomainException $e) {
+        } catch (DomainException|OutOfBoundsException $e) {
             $_SESSION['mat_create_error'] = $e->getMessage();
             redirectTo('/infantes/alta');
             return;

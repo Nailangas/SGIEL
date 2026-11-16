@@ -1,4 +1,6 @@
 <?php
+$old = $old ?? [];
+$value = static fn(string $field, string $default = ''): string => escape((string)($old[$field] ?? $default));
 $pageHeading = 'Registrar Nuevo Infante y Matrícula (CU-20 / CU-23)';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
@@ -22,16 +24,19 @@ require dirname(__DIR__) . '/layout/nav.php';
         </legend>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
             <label>DNI del Infante:
-                <input type="text" name="dni" maxlength="15" placeholder="Sin puntos" required>
+                <input type="text" name="dni" maxlength="15" placeholder="Sin puntos" required value="<?= $value('dni') ?>">
             </label>
             <label>Nombres:
-                <input type="text" name="nombre" maxlength="80" placeholder="Ej: Mateo" required>
+                <input type="text" name="nombre" maxlength="80" placeholder="Ej: Mateo" required value="<?= $value('nombre') ?>">
             </label>
             <label>Apellidos:
-                <input type="text" name="apellido" maxlength="80" placeholder="Ej: González" required>
+                <input type="text" name="apellido" maxlength="80" placeholder="Ej: González" required value="<?= $value('apellido') ?>">
             </label>
             <label>Fecha de Nacimiento:
-                <input type="date" name="fecha_nacimiento" required>
+                <input type="date" name="fecha_nacimiento" required value="<?= $value('fecha_nacimiento') ?>">
+            </label>
+            <label>Escuela contraturno (opcional):
+                <input type="text" name="escuela_contra_turno" maxlength="100" value="<?= $value('escuela_contra_turno') ?>">
             </label>
         </div>
     </fieldset>
@@ -46,7 +51,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             <select name="id_tutor" id="select-tutor" onchange="toggleTutorNew(this.value)">
                 <option value="">-- Cargar un Tutor Nuevo a continuación --</option>
                 <?php foreach ($tutors as $t): ?>
-                    <option value="<?= (int)$t['id_tutor'] ?>">
+                    <option value="<?= (int)$t['id_tutor'] ?>" <?= (string)($old['id_tutor'] ?? '') === (string)$t['id_tutor'] ? 'selected' : '' ?>>
                         <?= escape($t['apellido'] . ', ' . $t['nombre']) ?> (DNI <?= escape($t['dni']) ?> — <?= escape($t['parentesco']) ?>)
                     </option>
                 <?php endforeach; ?>
@@ -55,32 +60,30 @@ require dirname(__DIR__) . '/layout/nav.php';
 
         <div id="box-new-tutor" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border);">
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
-                <em>Si el tutor no figura en la lista superior, complete los siguientes datos para darlo de alta en el mismo acto:</em>
+                <em>Seleccione un tutor por nombre y DNI en la lista superior, o complete todos los siguientes datos para crear uno nuevo:</em>
             </p>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
                 <label>DNI del Tutor:
-                    <input type="text" name="tutor_dni" maxlength="15" placeholder="DNI del padre/madre">
+                    <input type="text" name="tutor_dni" maxlength="15" placeholder="DNI del padre/madre" value="<?= $value('tutor_dni') ?>" required>
                 </label>
                 <label>Nombre del Tutor:
-                    <input type="text" name="tutor_nombre" maxlength="80">
+                    <input type="text" name="tutor_nombre" maxlength="80" value="<?= $value('tutor_nombre') ?>" required>
                 </label>
                 <label>Apellido del Tutor:
-                    <input type="text" name="tutor_apellido" maxlength="80">
+                    <input type="text" name="tutor_apellido" maxlength="80" value="<?= $value('tutor_apellido') ?>" required>
                 </label>
                 <label>Parentesco:
                     <select name="tutor_parentesco">
-                        <option value="Madre" selected>Madre</option>
-                        <option value="Padre">Padre</option>
-                        <option value="Tutor Legal">Tutor Legal</option>
-                        <option value="Abuelo/a">Abuelo/a</option>
-                        <option value="Tío/a">Tío/a</option>
+                        <?php foreach (['Madre', 'Padre', 'Tutor Legal', 'Abuelo/a', 'Tío/a'] as $parentesco): ?>
+                            <option value="<?= escape($parentesco) ?>" <?= ($old['tutor_parentesco'] ?? 'Madre') === $parentesco ? 'selected' : '' ?>><?= escape($parentesco) ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </label>
                 <label>Teléfono WhatsApp:
-                    <input type="tel" name="tutor_telefono" maxlength="25" placeholder="Ej: 3764...">
+                    <input type="tel" name="tutor_telefono" maxlength="25" placeholder="Ej: 3764..." value="<?= $value('tutor_telefono') ?>" required>
                 </label>
                 <label>Domicilio o Barrio:
-                    <input type="text" name="tutor_domicilio" maxlength="150" value="Barrio A-4">
+                    <input type="text" name="tutor_domicilio" maxlength="150" value="<?= $value('tutor_domicilio', 'Barrio A-4') ?>" required>
                 </label>
             </div>
         </div>
@@ -96,14 +99,14 @@ require dirname(__DIR__) . '/layout/nav.php';
                 <select name="id_espacio">
                     <option value="">-- Dejar sin asignar por ahora --</option>
                     <?php foreach ($spaces as $s): ?>
-                        <option value="<?= (int)$s['id_espacio'] ?>" <?= (int)$s['cupo_disponible'] < 1 ? 'disabled' : '' ?>>
+                        <option value="<?= (int)$s['id_espacio'] ?>" <?= (int)$s['cupo_disponible'] < 1 ? 'disabled' : '' ?> <?= (string)($old['id_espacio'] ?? '') === (string)$s['id_espacio'] ? 'selected' : '' ?>>
                             <?= escape($s['nombre_espacio']) ?> (Turno <?= escape($s['turno']) ?> — Vacantes: <?= (int)$s['cupo_disponible'] ?>/<?= (int)$s['cupo_maximo'] ?>)
                         </option>
                     <?php endforeach; ?>
                 </select>
             </label>
             <label>Ciclo Lectivo:
-                <input type="number" name="ciclo_lectivo" value="<?= (int)$currentYear ?>" min="2020" max="2035">
+                <input type="number" name="ciclo_lectivo" min="2020" max="2035" value="<?= $value('ciclo_lectivo', (string)$currentYear) ?>">
             </label>
         </div>
         <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.5rem 0 0;">
