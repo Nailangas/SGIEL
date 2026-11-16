@@ -119,12 +119,13 @@ require dirname(__DIR__) . '/layout/nav.php';
 <script>
 function toggleTutorNew(val) {
     var box = document.getElementById('box-new-tutor');
-    if (val !== '') {
-        box.style.opacity = '0.5';
-    } else {
-        box.style.opacity = '1';
-    }
+    var existing = val !== '';
+    box.hidden = existing;
+    box.querySelectorAll('input, select').forEach(function (input) {
+        input.disabled = existing;
+    });
 }
+toggleTutorNew(document.getElementById('select-tutor').value);
 </script>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

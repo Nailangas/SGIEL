@@ -79,8 +79,10 @@ final class MatriculationController
         }
 
         try {
-            $res = $this->model->registerAndEnroll($infant, $tutor, $idEspacio, $cicloLectivo, (int)$user['id_usuario']);
-            redirectTo('/infantes/legajo?id=' . $res['id_infante']);
+            $this->model->registerAndEnroll($infant, $tutor, $idEspacio, $cicloLectivo, (int)$user['id_usuario']);
+            unset($_SESSION['mat_create_old'], $_SESSION['mat_create_error']);
+            $_SESSION['mat_success'] = '¡Alta confirmada! ' . $infant['nombre'] . ' ' . $infant['apellido'] . ' (DNI ' . $infant['dni'] . ') fue registrado/a correctamente.';
+            redirectTo('/infantes?dni=' . rawurlencode($infant['dni']));
         } catch (DomainException $e) {
             $_SESSION['mat_create_error'] = $e->getMessage();
             redirectTo('/infantes/alta');
