@@ -24,7 +24,7 @@
         <?php endif; ?>
         <form id="kioskForm" method="post" action="<?= escape(BASE_PATH) ?>/fichaje" autocomplete="off">
             <label for="kioskDni">DNI</label>
-            <input id="kioskDni" type="text" name="dni" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" placeholder="Ingresá tu DNI" required autofocus>
+            <input id="kioskDni" type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="Ingresá tu DNI" required autofocus>
             <label for="kioskPin">PIN (4 dígitos)</label>
             <input id="kioskPin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
             <fieldset id="kioskKeypad" hidden>

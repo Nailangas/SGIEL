@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/Dni.php';
 
 final class PersonalVoluntario
 {
@@ -8,6 +9,7 @@ final class PersonalVoluntario
     public function __construct(private PDO $db) {}
     public function search(array $filters, int $page, ?int $limit = null): array
     {
+        if (array_key_exists('dni', $filters) && $filters['dni'] !== '') Dni::validate($filters['dni']);
         $limit ??= (int)(new ParametroSistema($this->db))->current()['paginacion_filas'];
         $where=['p.activo=:estado']; $params=['estado'=>$filters['estado']];
         foreach(['dni','rol'] as $key) if($filters[$key]!=='') { $column=$key==='rol'?'funcion_operativa':'dni'; $where[]="p.$column=:$key"; $params[$key]=$filters[$key]; }

@@ -11,7 +11,7 @@ if ($hasLayout) {
 <h1>Personal voluntario</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 <?php if(!$detail): ?><form method="get" action="<?= escape(BASE_PATH) ?>/personal">
-<?php foreach(['dni'=>'DNI exacto','nombre'=>'Nombre o apellido'] as $key=>$label): ?><label><?= $label ?><input name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" maxlength="100"></label><?php endforeach; ?>
+<?php foreach(['dni'=>'DNI exacto','nombre'=>'Nombre o apellido'] as $key=>$label): ?><label><?= $label ?><input type="text" name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" <?= $key === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos."' : 'maxlength="100"' ?>></label><?php endforeach; ?>
 <?php foreach(['rol'=>array_combine(PersonalVoluntario::ROLES,PersonalVoluntario::ROLES),'turno'=>['Manana'=>'Mañana','Tarde'=>'Tarde'],'estado'=>['1'=>'Activo','0'=>'Inactivo']] as $key=>$options): ?><label><?= escape(ucfirst($key)) ?><select name="<?= $key ?>"><?php if($key!=='estado'): ?><option value="">Todos</option><?php endif; ?><?php foreach($options as $value=>$label): ?><option value="<?= escape((string)$value) ?>" <?= $filters[$key]===(string)$value?'selected':'' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label><?php endforeach; ?>
 <a href="<?= escape(BASE_PATH) ?>/personal/alta" class="btn btn-accent" style="margin-right: 0.5rem;">+ Registrar personal</a>
 <button type="submit">Buscar</button> <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary" style="margin-right: 0.5rem;">Limpiar filtros</a>

@@ -31,7 +31,10 @@ final class TutorController
             }
         }
 
-        $dni = is_string($_GET['dni'] ?? '') ? trim($_GET['dni'] ?? '') : '';
+        $dni = array_key_exists('dni', $_GET) ? $_GET['dni'] : '';
+        if ($dni !== '' && !Dni::valid($dni)) {
+            http_response_code(422); echo 'El DNI debe contener exactamente 8 dígitos.'; return;
+        }
         renderView('tutors/create', [
             'dni' => $dni,
             'tutors' => $this->registry->search($dni),

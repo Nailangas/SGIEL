@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/Dni.php';
 
 final class TutorRegistry
 {
@@ -7,6 +8,7 @@ final class TutorRegistry
 
     public function search(string $dni): array
     {
+        if ($dni !== '') Dni::validate($dni);
         $query = $this->db->prepare(
             'SELECT id_tutor,dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio
              FROM tutor_responsable WHERE (? = ? OR dni = ?) ORDER BY apellido,nombre,id_tutor'
@@ -22,9 +24,9 @@ final class TutorRegistry
             if (!is_string($input[$key] ?? null)) {
                 throw new InvalidArgumentException();
             }
-            $values[$key] = trim($input[$key]);
+            $values[$key] = $key === 'dni' ? Dni::validate($input[$key]) : trim($input[$key]);
         }
-        if (!preg_match('/^[0-9]{1,15}$/D', $values['dni'])) {
+        if (!Dni::valid($values['dni'])) {
             throw new InvalidArgumentException();
         }
         foreach (['nombre' => 80, 'apellido' => 80, 'parentesco' => 40, 'domicilio_barrio' => 150] as $key => $max) {

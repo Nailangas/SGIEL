@@ -16,7 +16,7 @@ if ($hasLayout) {
 </div>
 
     <form method="get" action="<?= escape(BASE_PATH) ?>/tutores/alta">
-        <label>Buscar por DNI <input name="dni" maxlength="15" value="<?= escape($dni) ?>"></label>
+        <label>Buscar por DNI <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." value="<?= escape($dni) ?>"></label>
         <button type="submit">Buscar</button>
     </form>
     <p>Total de tutores encontrados: <?= count($tutors) ?></p>
@@ -41,7 +41,7 @@ if ($hasLayout) {
     <form method="post" action="<?= escape(BASE_PATH) ?>/tutores/alta">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
-        <label>DNI <input name="dni" maxlength="15" required></label>
+        <label>DNI <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." required></label>
         <label>Nombre <input name="nombre" maxlength="80" required></label>
         <label>Apellido <input name="apellido" maxlength="80" required></label>
         <label>Parentesco <input name="parentesco" maxlength="40" required></label>

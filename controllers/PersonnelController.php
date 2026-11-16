@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/models/Dni.php';
 
 use League\Csv\EscapeFormula;
 use League\Csv\Writer;
@@ -12,13 +13,13 @@ final class PersonnelController
     {
         $filters = [];
         foreach (['dni','nombre','rol','turno','estado','pagina'] as $key) {
-            $value = $_GET[$key] ?? ($key === 'estado' ? '1' : '');
+            $value = array_key_exists($key, $_GET) ? $_GET[$key] : ($key === 'estado' ? '1' : '');
             if (!is_string($value) || strlen($value) > 100) return null;
-            $filters[$key] = trim($value);
+            $filters[$key] = $key === 'dni' ? $value : trim($value);
         }
         $page = $filters['pagina'] === '' ? 1 : filter_var($filters['pagina'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>1000000]]);
         if ($page === false || !in_array($filters['estado'], ['0','1'], true)
-            || ($filters['dni'] !== '' && !preg_match('/^[0-9]{1,15}$/D', $filters['dni']))
+            || ($filters['dni'] !== '' && !Dni::valid($filters['dni']))
             || ($filters['rol'] !== '' && !in_array($filters['rol'], PersonalVoluntario::ROLES, true))
             || !in_array($filters['turno'], ['', 'Manana','Tarde'], true)) return null;
         return [$filters, $page];

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/Dni.php';
 
 final class PersonnelRegistration
 {
@@ -10,9 +11,9 @@ final class PersonnelRegistration
         $values = [];
         foreach (['dni','nombre','apellido','telefono_whatsapp','funcion_operativa','valor_hora','pin'] as $key) {
             if (!is_string($input[$key] ?? null)) throw new InvalidArgumentException();
-            $values[$key] = trim($input[$key]);
+            $values[$key] = $key === 'dni' ? Dni::validate($input[$key]) : trim($input[$key]);
         }
-        if (!preg_match('/^[0-9]{1,15}$/D', $values['dni'])
+        if (!Dni::valid($values['dni'])
             || !preg_match('/^[0-9]{4}$/D', $values['pin'])
             || !in_array($values['funcion_operativa'], PersonalVoluntario::ROLES, true)
             || !preg_match('/^(?:0|[1-9][0-9]{0,7})(?:\.[0-9]{1,2})?$/D', $values['valor_hora'])) throw new InvalidArgumentException();

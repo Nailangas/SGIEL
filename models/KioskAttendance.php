@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/Dni.php';
 
 final class KioskAttendance
 {
@@ -12,10 +13,9 @@ final class KioskAttendance
 
     public function recordPunch(string $dni, string $pin): array
     {
-        $dni = trim($dni);
         $pin = trim($pin);
 
-        if (!preg_match('/^[0-9]{1,15}$/D', $dni) || !preg_match('/^[0-9]{4}$/D', $pin)) {
+        if (!Dni::valid($dni) || !preg_match('/^[0-9]{4}$/D', $pin)) {
             throw new InvalidArgumentException('DNI o PIN con formato inválido.');
         }
 

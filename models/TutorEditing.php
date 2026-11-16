@@ -16,13 +16,13 @@ final class TutorEditing
 
     public function save(int $id, array $input, int $userId): void
     {
+        $values = TutorRegistry::validate($input);
         $this->db->beginTransaction();
         try {
             $lock = $this->db->prepare('UPDATE tutor_responsable SET dni = dni WHERE id_tutor = ?');
             $lock->execute([$id]);
             $before = $this->find($id);
             if (!$before) throw new OutOfBoundsException();
-            $values = TutorRegistry::validate($input);
             $changes = [];
             foreach (self::FIELDS as $field) {
                 if ($before[$field] !== $values[$field]) $changes[$field] = ['before' => $before[$field], 'after' => $values[$field]];

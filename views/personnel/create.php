@@ -8,7 +8,7 @@ require dirname(__DIR__) . '/layout/nav.php';
 <form method="post" action="<?= escape(BASE_PATH) ?>/personal/alta" autocomplete="off">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem 1.5rem;">
-<label>DNI<input name="dni" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" required></label>
+<label>DNI<input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." required></label>
 <label>Nombre<input name="nombre" maxlength="80" required></label>
 <label>Apellido<input name="apellido" maxlength="80" required></label>
 <label>Teléfono WhatsApp<input type="tel" name="telefono_whatsapp" maxlength="25" required></label>
