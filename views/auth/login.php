@@ -1,5 +1,21 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Iniciar sesión — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"><script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script></head>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Iniciar sesión — SGIEL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Keep existing styles intact; opt in to utilities with the tw- prefix.
+        tailwind.config = {
+            corePlugins: { preflight: false },
+            prefix: 'tw-',
+            important: false
+        };
+    </script>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
+    <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
+</head>
 <body><main>
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
     <div style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--primary);">
