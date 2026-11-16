@@ -1,0 +1,28 @@
+/* UI-02 only: institutional tokens, no global component overrides. */
+.assignments-ui { min-width: 0; overflow-wrap: anywhere; }
+.assignments-ui h2, .assignments-ui h3 { margin: 0 0 .5rem; }
+.assignment-context, .assignment-room-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; align-items: start; }
+.assignment-context { border-bottom: 2px solid var(--border); padding-bottom: 1rem; }
+.assignment-context > div { flex: 1 1 20rem; min-width: 0; }
+.assignment-context p { margin: .25rem 0; }
+.assignment-filter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .75rem; align-items: end; padding: 1rem; margin: 1rem 0; background: var(--surface-alt); border-radius: var(--radius); }
+.assignments-ui label { margin: 0; }
+.assignments-ui input, .assignments-ui select { min-width: 0; max-width: 100%; }
+.assignments-ui button, .assignments-ui select, .assignments-ui input[type=date] { min-height: 44px; }
+.assignments-ui button { white-space: normal; margin: 0; }
+.assignments-ui :is(input, select, button):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.assignment-alert { padding: 1rem; border: 2px solid var(--danger-text); border-radius: var(--radius); background: var(--danger-bg); color: var(--danger-text); }
+.assignment-summary { padding: .75rem 0; font-weight: 600; }
+.assignment-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+.assignment-room { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.assignment-room-heading h3 { flex: 1 1 12rem; min-width: 0; }
+.assignment-state { padding: .4rem .65rem; border-left: 4px solid currentColor; }
+.assignment-covered { color: var(--success-text); background: var(--success-bg); }
+.assignment-uncovered { color: var(--danger-text); background: var(--danger-bg); }
+.assignment-room form { display: grid; gap: .75rem; }
+.assignment-force { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+.assignment-force input { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .assignment-filter { grid-template-columns: minmax(0, 1fr); }
+  .assignment-context form, .assignment-context button { width: 100%; }
+}

@@ -20,91 +20,88 @@ if ($hasLayout) {
         <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
         <a href="<?= escape(BASE_PATH) ?>/personal">Personal</a>
     </nav>
-<?php } ?>
-
+<?php }
+$turnoLabel = $turno === 'Manana' ? 'Mañana' : 'Tarde';
+$sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignacion'] || $sala['asignacion']['estado_cobertura'] !== 'Activa'));
+?>
+<link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assignments-ui.css">
+<section class="assignments-ui" aria-label="Organización de salas y custodia">
     <?php if ($error !== ''): ?>
-        <p role="alert"><?= escape($error) ?></p>
+        <p class="alert alert-danger" role="alert"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p class="alert alert-success"><?= escape($success) ?></p>
+        <p class="alert alert-success" role="status"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <div style="background: var(--surface-alt); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
-    <form method="get" action="<?= escape(BASE_PATH) ?>/asignaciones">
-        <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 1rem; align-items: end;">
-        <label style="margin: 0;">Fecha:
-            <input type="date" name="fecha" value="<?= escape($fecha) ?>" required style="margin: 0.25rem 0 0;">
+    <div class="assignment-context">
+        <div>
+            <h2>Organización de salas · Turno <?= escape($turnoLabel) ?></h2>
+            <p><strong>Fecha: <time datetime="<?= escape($fecha) ?>"><?= escape($fecha) ?></time></strong> · <?= escape($dia_semana ?? 'Fin de semana') ?></p>
+            <p>Consulta del contexto seleccionado. Actualización manual, sin seguimiento automático.</p>
+        </div>
+        <form method="get" action="<?= escape(BASE_PATH) ?>/asignaciones">
+            <input type="hidden" name="fecha" value="<?= escape($fecha) ?>">
+            <input type="hidden" name="turno" value="<?= escape($turno) ?>">
+            <button type="submit" class="btn-secondary">Actualizar tablero</button>
+        </form>
+    </div>
+    <?php if ($sinCobertura > 0): ?>
+        <p class="assignment-alert" role="alert"><strong>Requiere Suplente</strong> · <?= $sinCobertura ?> sala(s) sin cobertura activa para esta fecha y turno. Revisá las asignaciones antes de continuar.</p>
+    <?php else: ?>
+        <p class="assignment-summary"><?= count($salitas) ?> sala(s) sin pendientes de cobertura en esta consulta.</p>
+    <?php endif; ?>
+
+    <form class="assignment-filter" method="get" action="<?= escape(BASE_PATH) ?>/asignaciones">
+        <label>Fecha
+            <input type="date" name="fecha" value="<?= escape($fecha) ?>" required>
         </label>
-        <label style="margin: 0;">Turno:
-            <select name="turno" style="margin: 0.25rem 0 0;">
+        <label>Turno
+            <select name="turno">
                 <option value="Manana" <?= $turno === 'Manana' ? 'selected' : '' ?>>Mañana</option>
                 <option value="Tarde" <?= $turno === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
             </select>
         </label>
-        <button type="submit" class="btn btn-secondary" style="margin: 0;"><i class="fa-solid fa-calendar-check mr-1"></i> Ver tablero</button>
-        </div>
+        <button type="submit" class="btn-secondary">Ver tablero</button>
     </form>
+
+    <h2 id="assignmentRooms">Salitas y talleres</h2>
+    <p id="assignmentAvailability">La disponibilidad corresponde a la fecha y turno consultados. Las opciones no disponibles se conservan para la asignación forzada explícita.</p>
+    <?php if (!$auxiliares): ?><p>No hay auxiliares para seleccionar en esta consulta.</p><?php endif; ?>
+    <?php if (!$salitas): ?><p>No hay salas para mostrar en esta consulta.</p><?php endif; ?>
+    <div class="assignment-board" aria-labelledby="assignmentRooms">
+        <?php foreach ($salitas as $sala): ?>
+            <article class="assignment-room" aria-labelledby="room-<?= (int)$sala['id_espacio'] ?>">
+                <div class="assignment-room-heading">
+                    <h3 id="room-<?= (int)$sala['id_espacio'] ?>"><?= escape($sala['nombre_espacio']) ?></h3>
+                    <span>Cupo: <?= (int)$sala['cupo_maximo'] ?></span>
+                </div>
+                <p class="assignment-state <?= $sala['asignacion'] && $sala['asignacion']['estado_cobertura'] === 'Activa' ? 'assignment-covered' : 'assignment-uncovered' ?>">
+                    <strong><?= $sala['asignacion'] ? escape($sala['asignacion']['estado_cobertura']) : 'Descubierta · Requiere Suplente' ?></strong>
+                </p>
+                <p>Responsable asignado:<br><strong><?= $sala['asignacion'] ? escape($sala['asignacion']['apellido'] . ', ' . $sala['asignacion']['nombre']) : 'Sin asignar' ?></strong></p>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/asignaciones/asignar" aria-describedby="assignmentAvailability">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="id_espacio" value="<?= (int)$sala['id_espacio'] ?>">
+                    <input type="hidden" name="fecha" value="<?= escape($fecha) ?>">
+                    <input type="hidden" name="turno" value="<?= escape($turno) ?>">
+                    <label>Asignar / Reubicar auxiliar
+                        <select name="id_auxiliar" required>
+                            <option value="">Seleccionar auxiliar...</option>
+                            <?php foreach ($auxiliares as $aux): ?>
+                                <option value="<?= (int)$aux['id_auxiliar'] ?>">
+                                    <?= escape($aux['apellido'] . ', ' . $aux['nombre']) ?>
+                                    <?= $aux['disponible'] === 1 ? ' (Disponible)' : ' (No disponible)' ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label class="assignment-force"><input type="checkbox" name="forzar" value="1"> Forzar si no está disponible</label>
+                    <button type="submit">Asignar</button>
+                </form>
+            </article>
+        <?php endforeach; ?>
     </div>
-
-    <h2>Salitas y talleres (<?= escape($dia_semana ?? 'Fin de semana') ?>, Turno <?= escape($turno) ?>)</h2>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Salita</th>
-                <th>Cupo</th>
-                <th>Estado de cobertura</th>
-                <th>Responsable asignado</th>
-                <th>Asignar / Reubicar</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach ($salitas as $sala): ?>
-                <tr>
-                    <td><strong><?= escape($sala['nombre_espacio']) ?></strong></td>
-                    <td><?= (int)$sala['cupo_maximo'] ?></td>
-                    <td>
-                        <?php if ($sala['asignacion']): ?>
-                            <span class="badge <?= $sala['asignacion']['estado_cobertura'] === 'Activa' ? 'badge-success' : 'badge-warning' ?>">
-                                <?= escape($sala['asignacion']['estado_cobertura']) ?>
-                            </span>
-                        <?php else: ?>
-                            <span class="badge-alert animate-pulse"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Descubierta</span>
-                        <?php endif; ?>
-                    </td>
-                    <td>
-                        <?php if ($sala['asignacion']): ?>
-                            <?= escape($sala['asignacion']['apellido'] . ', ' . $sala['asignacion']['nombre']) ?>
-                        <?php else: ?>
-                            <em>Sin asignar</em>
-                        <?php endif; ?>
-                    </td>
-                    <td>
-                        <form method="post" action="<?= escape(BASE_PATH) ?>/asignaciones/asignar" style="display:inline;">
-                            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                            <input type="hidden" name="id_espacio" value="<?= (int)$sala['id_espacio'] ?>">
-                            <input type="hidden" name="fecha" value="<?= escape($fecha) ?>">
-                            <input type="hidden" name="turno" value="<?= escape($turno) ?>">
-                            <select name="id_auxiliar" required>
-                                <option value="">Seleccionar auxiliar...</option>
-                                <?php foreach ($auxiliares as $aux): ?>
-                                    <option value="<?= (int)$aux['id_auxiliar'] ?>">
-                                        <?= escape($aux['apellido'] . ', ' . $aux['nombre']) ?>
-                                        <?= $aux['disponible'] === 1 ? ' (Disponible)' : ' (No disponible)' ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                            <label style="font-size: 0.85em;">
-                                <input type="checkbox" name="forzar" value="1"> Forzar si no está disponible
-                            </label>
-                            <button type="submit">Asignar</button>
-                        </form>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-
+</section>
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>
 <?php else: ?>
