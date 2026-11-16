@@ -116,6 +116,13 @@ final class InfantMatriculation
 
             // 1. Resolve or create Tutor
             $idTutor = !empty($tutor['id_tutor']) ? (int)$tutor['id_tutor'] : null;
+            if ($idTutor) {
+                $qTut = $this->db->prepare('SELECT id_tutor FROM tutor_responsable WHERE id_tutor = ?');
+                $qTut->execute([$idTutor]);
+                if (!$qTut->fetchColumn()) {
+                    throw new DomainException('El tutor seleccionado ya no existe. Seleccione otro o registre uno nuevo.');
+                }
+            }
             if (!$idTutor && !empty($tutor['dni'])) {
                 $dniTutor = trim((string)$tutor['dni']);
                 $qTut = $this->db->prepare('SELECT id_tutor FROM tutor_responsable WHERE dni = ?' . ($mysql ? ' FOR UPDATE' : ''));
@@ -152,8 +159,8 @@ final class InfantMatriculation
             }
 
             $insInf = $this->db->prepare(
-                'INSERT INTO infante (id_tutor, dni, nombre, apellido, fecha_nacimiento, estado_expediente)
-                 VALUES (?, ?, ?, ?, ?, "Activo")'
+                "INSERT INTO infante (id_tutor, dni, nombre, apellido, fecha_nacimiento, estado_expediente)
+                 VALUES (?, ?, ?, ?, ?, 'Activo')"
             );
             $insInf->execute([
                 $idTutor,
@@ -167,7 +174,7 @@ final class InfantMatriculation
             // 3. Create initial Ficha Médica
             $insFicha = $this->db->prepare(
                 'INSERT INTO ficha_medica (id_infante, grupo_sanguineo, factor_rh, peso_kg, talla_cm, derivacion_caps23, ultima_actualizacion)
-                 VALUES (?, "O", "+", 0, 0, 0, ?)'
+                 VALUES (?, \'O\', \'+\', 0, 0, 0, ?)'
             );
             $insFicha->execute([$idInfante, date('Y-m-d')]);
 
