@@ -307,12 +307,23 @@ final class InfantMatriculation
                 $clinical['alergias'] = $qAllergy->fetchAll(PDO::FETCH_ASSOC);
                 // Only the existing explicit vaccine-alert link identifies an infant alert.
                 // Read neither the general free-text message nor resolved/unlinked alerts.
-                $qAlerts = $this->db->prepare("SELECT a.tipo_alerta FROM vacuna_infante v
-                    JOIN alerta_sistema a ON a.id_alerta = v.id_alerta_pendiente
-                    WHERE v.id_ficha = ? AND v.estado_vacunacion = 'Pendiente'
-                      AND a.tipo_alerta = 'Dosis Pendiente' AND a.leida = 0 ORDER BY v.id_vacuna ASC");
-                $qAlerts->execute([(int)$ficha['id_ficha']]);
-                $clinical['alertas'] = $qAlerts->fetchAll(PDO::FETCH_ASSOC);
+                try {
+                    $qAlerts = $this->db->prepare("SELECT a.tipo_alerta FROM vacuna_infante v
+                        JOIN alerta_sistema a ON a.id_alerta = v.id_alerta_pendiente
+                        WHERE v.id_ficha = ? AND v.estado_vacunacion = 'Pendiente'
+                          AND a.tipo_alerta = 'Dosis Pendiente' AND a.leida = 0 ORDER BY v.id_vacuna ASC");
+                    $qAlerts->execute([(int)$ficha['id_ficha']]);
+                    $clinical['alertas'] = $qAlerts->fetchAll(PDO::FETCH_ASSOC);
+                } catch (PDOException $e) {
+                    // Only this optional table's SELECT denial may degrade independently.
+                    $alertPermissionDenied = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
+                        && (string)($e->errorInfo[0] ?? '') === '42000'
+                        && (int)($e->errorInfo[1] ?? 0) === 1142
+                        && preg_match('/^SELECT command denied to user .+ for table [\'`"]alerta_sistema[\'`"]$/i', (string)($e->errorInfo[2] ?? '')) === 1;
+                    if (!$alertPermissionDenied) throw $e;
+                    error_log('SGIEL: dossier alert summary unavailable (SELECT permission denied on alerta_sistema).');
+                    $clinical['alertas_no_disponibles'] = true;
+                }
                 if ($full) {
                     foreach ([
                         'vacunas' => 'SELECT nombre_vacuna, dosis, estado_vacunacion, fecha_aplicacion, lote, centro_salud_efector FROM vacuna_infante WHERE id_ficha = ? ORDER BY id_vacuna ASC',
@@ -325,7 +336,7 @@ final class InfantMatriculation
                     }
                 }
             }
-            // Publish only a completely successful projection, never partial clinical data.
+            // Publish only after all required reads succeed; optional alert denial is explicit.
             $row['clinica'] = $clinical;
         } catch (PDOException $e) {
             // An older/incomplete schema cannot silently produce a healthy/empty summary.

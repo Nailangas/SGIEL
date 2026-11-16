@@ -116,8 +116,12 @@ if ($hasLayout) {
                 <?php endforeach; ?>
             </ul>
             <h3>Alertas preventivas vigentes</h3>
-            <?php if (!$clinical['alertas']): ?><p>No hay alertas preventivas vinculadas pendientes.</p><?php endif; ?>
-            <ul><?php foreach ($clinical['alertas'] as $alert): ?><li><?= escape($alert['tipo_alerta']) ?></li><?php endforeach; ?></ul>
+            <?php if (!empty($clinical['alertas_no_disponibles'])): ?>
+                <p role="status">Resumen de alertas no disponible por permisos de consulta</p>
+            <?php else: ?>
+                <?php if (!$clinical['alertas']): ?><p>No hay alertas preventivas vinculadas pendientes.</p><?php endif; ?>
+                <ul><?php foreach ($clinical['alertas'] as $alert): ?><li><?= escape($alert['tipo_alerta']) ?></li><?php endforeach; ?></ul>
+            <?php endif; ?>
             <?php if ($clinical['nivel'] === 'completo' && $clinical['ficha']): ?>
                 <?php foreach ([
                     'vacunas' => ['Vacunas', ['nombre_vacuna'=>'Vacuna','dosis'=>'Dosis','estado_vacunacion'=>'Estado','fecha_aplicacion'=>'Aplicación','lote'=>'Lote','centro_salud_efector'=>'Centro de salud']],
