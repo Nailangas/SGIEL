@@ -1,8 +1,16 @@
 # Continuar SGIEL con otra IA
 
-**Empezar por [plan-de-cierre.md](plan-de-cierre.md)**: contiene 6 módulos, 43 casos, estados, dependencias, bloqueos y paquetes de cierre. Ningún módulo está declarado entregado de extremo a extremo; hay avances parciales importantes. No inferir porcentaje ni fecha.
+**Empezar por [backlog-maestro.md](backlog-maestro.md)**: única agenda vigente, con 6 subsistemas, 56 CU, resultados acotados y aceptación integrada pendiente. El plan de cierre anterior y las fotografías de abajo son historia, no estado actual; no usar sus antiguos conteos de 43 CU ni sus pendientes superados para rehacer trabajo.
 
 ## Estado actual de reanudación
+
+- Corte comprobado: HEAD `ef976f8`, rama `feat/functional-completion`; versionados limpios antes de esta edición. `NUL` y `odd/scratch/kitchen-b986bb3b23e4/` ajenos intactos.
+- Leer el backlog y después [Specs / L65 del tracker funcional](../odd/tasks/functional-completion.md). Historia de asignaciones en los cinco propietarios, consulta CU29, pólizas versionadas y alertas por dosis ya tienen implementación acotada; no tratarlas como ausentes. L65 supera los fallos históricos de preparación/comedor/nativo, sin acreditar despliegue global.
+- El backlog distingue prueba sintética, nativa del padre, independiente y aceptación. Siguen sin acreditarse integración login/index/browser, inventario real completo, dump actual/restauración y operación de arranque/scheduler. No se consultó DB ni se creó respaldo en esta unidad.
+- Word/cinco Drawio/PlantUML/ZIP tienen auditoría atribuida y límites en BM-035/036; actualización externa no realizada y guard de escritura fuera de SGIEL no eludido. Preservar ZIP y cambios ajenos; no repetir validadores fallidos ni presupuestos agotados por leer este handoff.
+- La recuperación histórica cubre registros disponibles/contexto del padre, no todas las transcripciones. Padre conserva revisión y entrega Git; sin push/PR implícito.
+
+## Fotografía histórica de reanudación anterior (no vigente)
 
 - HEAD comprobado en esta preparación: `99b452991f59201748b8809da7e88efb0d252ee5`, rama `feat/sprint-1-security`; antes de editar documentación, archivos versionados e índice limpios. Único directorio sin seguimiento: `odd/scratch/kitchen-b986bb3b23e4/`, conservado.
 - El padre informa consulta de solo lectura `Database::getConexion` exit 0: MySQL 8.4.3, base `sgiel`, 25 BASE TABLES; SGIELMySQL Running. No demuestra paridad de esquema ni cierre de módulos; la afirmación anterior de 28 tablas/paridad completa quedó contradicha. No se repitió la consulta ni se ejecutó DDL en esta unidad.
@@ -21,13 +29,13 @@
 
 ## Primeros pasos seguros
 
-1. Leer el plan completo y después Specs y Log recientes de [post-skeleton completion](../odd/tasks/post-skeleton-completion.md). La [especificación](project-specification.md) es una fuente falible, no prueba de implementación.
+1. Leer primero el [backlog maestro vigente](backlog-maestro.md) y Specs/Log de finalización funcional; usar el plan anterior y [post-skeleton completion](../odd/tasks/post-skeleton-completion.md) para decisiones y evidencia históricas. La [especificación](project-specification.md) es una fuente falible, no prueba de implementación.
 2. Inspeccionar `git status --short`, HEAD e índice. Fotografía histórica, sustituida por el estado actual de arriba: rama `feat/sprint-1-security`, commit conocido HEAD `fb17ec1` (que incorpora el registro y validación de alergias alimentarias infantiles CU-33, 5 archivos, 413+, 22-, precedido por `0e77453`, `5a7034b` de CU-35, `dbe6b75`, `9c45b3b` de CU-34, y la consolidación de continuidad en `24d2981`), índice vacío y árbol de trabajo con cambios preexistentes preservados intactos; puede haber cambiado.
 3. Preservar todos los archivos y seleccionar un paquete desbloqueado del plan; derivar su superficie exacta. No hacer stage-all, reset, limpieza ni aplicar parches indiscriminadamente.
 4. No reintentar automáticamente T16, diferencial CU20, T26, T27 o el ciclo agotado de CU26. Cada ciclo agotado necesita autorización humana específica y acotada. Continuar otras tareas normales sin una aprobación general por cada paso.
 5. No ejecutar migraciones, pruebas amplias antiguas, Ollama ni operaciones sobre la base real al leer este handoff. No leer `.env`, `config/local.php`, `nul`, credenciales ni datos personales.
 
-## Hechos que evitan errores
+## Hechos históricos que evitan errores (reconciliar con el backlog vigente)
 
 Las descripciones de CU-33 en `fb17ec1` conservan su alcance histórico de tres severidades; T35 y la evidencia S45 posterior incorporan cuatro valores y alias canónicos. No usar la discrepancia antigua como diagnóstico actual de archivos ni inferir aplicación de la migración 014.
 
@@ -42,7 +50,7 @@ Las descripciones de CU-33 en `fb17ec1` conservan su alcance histórico de tres 
 - T27 intentó una llamada local real en RED; recepción desconocida. Aislar grafo de llamadas antes de solicitar otra prueba; no quitar cURL productivo legítimo.
 - La revisión nativa de CU43 fue solo para su unidad histórica. Este archivo no concede autoridad ni reinicia presupuestos.
 
-## Durabilidad
+## Durabilidad histórica (no sustituye el corte vigente)
 
 La fotografía limpia de HEAD `99b4529` sustituye las selecciones documentales pendientes y los cambios ambientales descritos abajo. Esta nueva unidad prepara siete documentos; el padre decide revisión, selección y commit. No se efectuó stage ni entrega Git desde el escritor.
 
