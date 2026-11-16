@@ -13,4 +13,7 @@
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
 <label for="username">Usuario</label><input id="username" name="username" maxlength="50" autocomplete="username" required>
 <label for="password">Contraseña</label><input id="password" type="password" name="password" maxlength="4096" autocomplete="current-password" required>
-<button type="submit">Ingresar</button></form></main></body></html>
+<button type="submit">Ingresar</button>
+<p><a role="link" aria-disabled="true" aria-describedby="password-recovery-pending" class="text-muted">¿Olvidaste tu contraseña? (CU-03)</a><br>
+<small id="password-recovery-pending" class="text-muted">Pendiente de implementación: la recuperación de contraseña no está disponible.</small></p>
+</form></main></body></html>

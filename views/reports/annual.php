@@ -81,6 +81,9 @@ if ($hasLayout) {
                 <button type="submit" class="btn btn-accent" style="padding: 12px 24px; margin-top: 10px; font-weight: bold;">
                     <i class="fa-solid fa-stamp mr-1"></i> Aprobar Oficialmente y Sellar Memoria Anual
                 </button>
+                <button type="button" class="btn btn-secondary" disabled aria-describedby="draft-actions-pending">Guardar Borrador (CU-53)</button>
+                <button type="button" class="btn btn-secondary" disabled aria-describedby="draft-actions-pending">Descartar Borrador (CU-54)</button>
+                <p id="draft-actions-pending" class="text-muted"><small>Pendiente de implementación: guardar y descartar borradores no están disponibles.</small></p>
             </form>
         <?php else: ?>
             <div style="background: var(--surface-alt); padding: 20px; border: 1.5px solid var(--border); border-radius: var(--radius); white-space: pre-wrap; font-family: inherit;">

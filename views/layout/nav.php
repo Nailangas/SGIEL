@@ -14,6 +14,7 @@ $is = function(string $route) use ($currentPath): string {
     <a href="<?= escape(BASE_PATH) ?>/"<?= $is('/') ?>><i class="fa-solid fa-house"></i> Inicio</a>
     <?php if ($u && ($u['role'] ?? '') === 'SuperAdmin'): ?>
         <a href="<?= escape(BASE_PATH) ?>/personal"<?= $is('/personal') ?>><i class="fa-solid fa-users"></i> Personal</a>
+        <a href="<?= escape(BASE_PATH) ?>/asignaciones"<?= $is('/asignaciones') ?>><i class="fa-solid fa-clipboard-list"></i> Custodia y Salas (CU-12)</a>
         <a href="<?= escape(BASE_PATH) ?>/salas"<?= $is('/salas') ?>><i class="fa-solid fa-chalkboard"></i> Salas y Cupos</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes"<?= $is('/infantes') ?>><i class="fa-solid fa-children"></i> Infantes</a>
         <a href="<?= escape(BASE_PATH) ?>/asistencia"<?= $is('/asistencia') ?>><i class="fa-solid fa-clipboard-user"></i> Asistencia</a>
@@ -24,7 +25,7 @@ $is = function(string $route) use ($currentPath): string {
         <a href="<?= escape(BASE_PATH) ?>/configuracion"<?= $is('/configuracion') ?>><i class="fa-solid fa-sliders"></i> Parámetros</a>
         <a href="<?= escape(BASE_PATH) ?>/auditoria"<?= $is('/auditoria') ?>><i class="fa-solid fa-list-check"></i> Auditoría</a>
         <a href="<?= escape(BASE_PATH) ?>/fichaje" target="_blank" class="btn-amber" style="color: #fff;"><i class="fa-solid fa-clock"></i> Terminal Fichaje ↗</a>
-        <a href="<?= escape(BASE_PATH) ?>/prototipo" target="_blank" class="btn-pdf" style="color: #fff;"><i class="fa-solid fa-layer-group"></i> Wireframes 4.5 ↗</a>
+        <a href="<?= escape(BASE_PATH) ?>/prototipo" target="_blank" class="btn-pdf" style="color: #fff;"><i class="fa-solid fa-layer-group"></i> Maquetas UI / PDF (4.5) ↗</a>
     <?php endif; ?>
     <?php if ($u && ($u['role'] ?? '') === 'Personal Pedagogico'): ?>
         <a href="<?= escape(BASE_PATH) ?>/asistencia"<?= $is('/asistencia') ?>><i class="fa-solid fa-clipboard-user"></i> Asistencia</a>
