@@ -41,8 +41,19 @@ final class InfantBatch
         // CU18 remains the single search implementation. Its legacy shift filter refers
         // to m.turno, absent in the canonical schema; resolve shift through spaces here.
         $shift=$filters['turno'] ?? ''; unset($filters['turno']);
-        $result=(new InfantRegistry($this->db))->search($filters,1,100);
         $spaces=$this->db->query('SELECT id_espacio,nombre_espacio,turno,activo FROM espacio_formativo ORDER BY id_espacio')->fetchAll(PDO::FETCH_ASSOC);
+        if ($shift==='' && !array_filter($filters,static fn($value)=>$value!=='')) {
+            // Start with enrolled infants, not a page of aspirants expanded into history.
+            $rows=$this->db->query("SELECT m.*, e.nombre_espacio,e.turno,i.nombre,i.apellido,i.dni
+                FROM matricula m
+                JOIN infante i ON i.id_infante=m.id_infante
+                JOIN espacio_formativo e ON e.id_espacio=m.id_espacio
+                WHERE m.estado_matricula='Vigente'
+                ORDER BY i.apellido,i.nombre,i.id_infante,m.id_matricula
+                LIMIT 100")->fetchAll(PDO::FETCH_ASSOC);
+            return ['rows'=>$rows,'spaces'=>$spaces];
+        }
+        $result=(new InfantRegistry($this->db))->search($filters,1,100);
         $rows=[];
         $seen=[];
         foreach ($result['rows'] as $infant) {
@@ -52,6 +63,7 @@ final class InfantBatch
             $q->execute([$infant['id_infante']]);
             foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $enrollment) {
                 if ($shift!=='' && $enrollment['turno']!==$shift) continue;
+                if (($filters['id_espacio'] ?? '')!=='' && (int)$enrollment['id_espacio']!==(int)$filters['id_espacio']) continue;
                 $rows[]=$enrollment + ['nombre'=>$infant['nombre'],'apellido'=>$infant['apellido'],'dni'=>$infant['dni']];
             }
         }
