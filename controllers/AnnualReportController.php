@@ -87,11 +87,11 @@ final class AnnualReportController
             ".signatures { margin-top: 50px; text-align: right; border-top: 1px solid #333; width: 220px; float: right; padding-top: 5px; font-size: 11px; }" .
             "</style></head><body>" .
             "<h1>FUNDACIÓN 'ESPERANZA DE LUZ'</h1>" .
-            "<div class='meta'>MEMORIA ANUAL INSTITUCIONAL — EJERCICIO " . $year . "<br>Aprobación con supervisión humana: " . $report['fecha_hora_aprobacion'] . "</div>" .
+            "<div class='meta'>MEMORIA ANUAL INSTITUCIONAL — EJERCICIO " . $year . "<br>Aprobación con supervisión humana: " . htmlspecialchars((string)$report['fecha_hora_aprobacion'], ENT_QUOTES, 'UTF-8') . "</div>" .
             "<div class='content'>" . htmlspecialchars($report['texto_final_editado'], ENT_QUOTES, 'UTF-8') . "</div>" .
             "<div class='signatures'>Dirección General<br>Fundación Esperanza de Luz</div>" .
             "</body></html>";
 
-        PdfService::render($html, "memoria_anual_{$year}.pdf", true);
+        PdfService::render($html, "memoria_anual_{$year}.pdf", true, true);
     }
 }
