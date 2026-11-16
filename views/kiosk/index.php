@@ -4,68 +4,50 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Terminal de Fichaje — SGIEL</title>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-    <style>
-        .kiosk-container { max-width: 480px; margin: 40px auto; padding: 24px; border: 2px solid #ccc; border-radius: 8px; text-align: center; }
-        .kiosk-clock { font-size: 2em; margin-bottom: 20px; font-weight: bold; color: #2c3e50; }
-        .kiosk-input { font-size: 1.3em; width: 100%; padding: 12px; margin-bottom: 16px; box-sizing: border-box; text-align: center; letter-spacing: 2px; }
-        .kiosk-btn { font-size: 1.3em; width: 100%; padding: 14px; background: #27ae60; color: white; border: none; border-radius: 6px; cursor: pointer; }
-        .kiosk-msg-box { padding: 16px; border-radius: 6px; margin-bottom: 20px; font-size: 1.2em; }
-        .kiosk-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .kiosk-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-    </style>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/kiosk-ui.css">
+    <script src="<?= escape(BASE_PATH) ?>/public/kiosk-ui.js" defer></script>
 </head>
 <body>
+<header class="kiosk-brand">SGIEL <span>Fundación Esperanza de Luz</span></header>
 <main class="kiosk-container">
-    <h1>Terminal de Fichaje Rápido</h1>
-    <div class="kiosk-clock" id="kioskClock"><?= date('H:i:s') ?></div>
-
-    <?php if ($message): ?>
-        <div class="kiosk-msg-box kiosk-success" id="autoDismiss">
-            <strong><?= escape($message['tipo']) ?> REGISTRADA</strong><br>
-            <?= escape($message['mensaje']) ?>
-        </div>
-        <script>
-            setTimeout(function() {
-                var el = document.getElementById('autoDismiss');
-                if (el) el.style.display = 'none';
-            }, 4000);
-        </script>
-    <?php endif; ?>
-
-    <?php if ($error): ?>
-        <div class="kiosk-msg-box kiosk-error" id="autoDismissErr">
-            <?= escape($error) ?>
-        </div>
-        <script>
-            setTimeout(function() {
-                var el = document.getElementById('autoDismissErr');
-                if (el) el.style.display = 'none';
-            }, 4000);
-        </script>
-    <?php endif; ?>
-
-    <form method="post" action="<?= escape(BASE_PATH) ?>/fichaje" autocomplete="off">
-        <label>
-            DNI
-            <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" class="kiosk-input" placeholder="Ingresá tu DNI" required autofocus>
-        </label>
-        <label>
-            PIN (4 dígitos)
-            <input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="kiosk-input" placeholder="****" required>
-        </label>
-        <button type="submit" class="kiosk-btn">Fichar Entrada / Salida</button>
-    </form>
+    <section class="kiosk-guide" aria-labelledby="kioskTitle">
+        <p class="kiosk-eyebrow">Registro horario del voluntariado</p>
+        <h1 id="kioskTitle">Terminal de Fichaje Rápido</h1>
+        <div class="kiosk-clock" id="kioskClock" aria-label="Hora local"><?= date('H:i:s') ?></div>
+        <p>Ingresá tu DNI y tu PIN de 4 dígitos.</p>
+        <p>El sistema registra entrada o salida según tu jornada actual.</p>
+        <small>Si no podés fichar o el resultado es desconocido, avisá a la Directora antes de volver a intentar. No compartas tu PIN.</small>
+    </section>
+    <section class="kiosk-controls" aria-label="Identificación para fichar">
+        <?php if ($error): ?>
+            <p class="kiosk-error" role="alert"><?= escape($error) ?></p>
+        <?php endif; ?>
+        <form id="kioskForm" method="post" action="<?= escape(BASE_PATH) ?>/fichaje" autocomplete="off">
+            <label for="kioskDni">DNI</label>
+            <input id="kioskDni" type="text" name="dni" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" placeholder="Ingresá tu DNI" required autofocus>
+            <label for="kioskPin">PIN (4 dígitos)</label>
+            <input id="kioskPin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
+            <fieldset id="kioskKeypad" hidden>
+                <legend>Teclado numérico · seleccioná DNI o PIN</legend>
+                <div class="kiosk-keys">
+                    <?php foreach (['1','2','3','4','5','6','7','8','9','limpiar','0','borrar'] as $key): ?>
+                        <button type="button" data-key="<?= escape($key) ?>"><?= $key === 'limpiar' ? 'Limpiar' : ($key === 'borrar' ? 'Borrar' : escape($key)) ?></button>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <button type="submit" class="kiosk-submit">Fichar Entrada / Salida</button>
+            <p id="kioskStatus" role="status" aria-live="polite"></p>
+        </form>
+    </section>
 </main>
-<script>
-    setInterval(function() {
-        var d = new Date();
-        var h = String(d.getHours()).padStart(2, '0');
-        var m = String(d.getMinutes()).padStart(2, '0');
-        var s = String(d.getSeconds()).padStart(2, '0');
-        var el = document.getElementById('kioskClock');
-        if (el) el.textContent = h + ':' + m + ':' + s;
-    }, 1000);
-</script>
+<?php if ($message): ?>
+    <dialog id="kioskConfirmation" class="<?= $message['tipo'] === 'SALIDA' ? 'confirmation-exit' : 'confirmation-entry' ?>" aria-labelledby="confirmationTitle" aria-describedby="confirmationMessage confirmationReset" tabindex="-1" open>
+        <p class="kiosk-eyebrow">Fichaje confirmado</p>
+        <h2 id="confirmationTitle"><?= escape($message['tipo']) ?> REGISTRADA</h2>
+        <p id="confirmationMessage"><?= escape($message['mensaje']) ?></p>
+        <p id="confirmationReset">La pantalla se limpia automáticamente en 3 segundos.</p>
+        <noscript><p>Para continuar, <a href="<?= escape(BASE_PATH) ?>/fichaje">volver al formulario</a>.</p></noscript>
+    </dialog>
+<?php endif; ?>
 </body>
 </html>
