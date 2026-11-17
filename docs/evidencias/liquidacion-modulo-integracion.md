@@ -1,0 +1,56 @@
+# Liquidación operativa 5 — integración pública aislada (T2)
+
+## Alcance y autoría
+
+Sonda nueva del contrato existente escrita y ejecutada por el worker de implementación; revisión/disposición del candidato, aceptación independiente y Git corresponden al padre. Cubre T2 / S2 y S4, preserva los límites de S1 y S5. No constituye aceptación visual S3/T1 ni cierre CU16/CU17, BM-012 o BM-030. No se reejecutaron contrato26, HTTP7, nativo022 ni PDF17 históricos; sus conteos no se suman.
+
+Superficies ejecutables: `tests/liquidation-module-acceptance.php` y `tests/fixtures/liquidation-module-router.php`. El router reutiliza la incrustación pública existente `tests/fixtures/access-module-router.php`: PDO sintético por singleton, identidad completa del servidor y sesiones persistentes en tabla propia. No se ejecuta la suite access-module. Las sesiones se crean por GET/POST `/login`, AuthController real y regeneración de ID; no se insertan actores autenticados ni CSRF prefabricados. Despacho por `index.php`, rutas y AuthMiddleware reales; LiquidationController, WeeklyLiquidation, PdfService y Dompdf existentes sin sustitutos.
+
+## Ejecución observada
+
+Comando único, foreground, límite externo 30 s:
+
+```text
+php -d max_execution_time=30 tests/liquidation-module-acceptance.php
+```
+
+Exit **0**; **155 comprobaciones, 0 fallos**. Primera sonda del contrato existente, no RED de un cambio de comportamiento. Cero correcciones de fixture, cero reintentos. Sin instalaciones, cambios productivos ni ejecución de scripts históricos.
+
+Stdout completo:
+
+```text
+OWNED_ROOT_CREATED yes
+OWNED_IDENTITY yes
+PDF bytes=5730 pages=1 format=A4_portrait visual_acceptance=NOT_CLAIMED
+CU17 confirmation=303_to_real_receipt download=explicit_authenticated_GET automatic_persisted_pdf=NOT_CLAIMED
+HTTP_SERVER_CHANNELS stdout_bytes=0 stderr_bytes=2902
+OWNED_PROCESS_STOPPED yes
+LOG init.stdout captured_redacted
+LOG init.stderr captured_redacted
+LOG server.stdout captured_redacted
+LOG server.stderr captured_redacted
+LOG server.log captured_redacted
+OWNED_CLEANUP yes
+PASS liquidation_module CHECKS=155 FAILURES=0
+```
+
+Stderr del comando: vacío. El stderr del servidor HTTP hijo contiene 2902 bytes de diagnóstico operacional del servidor embebido; se verifica ausencia de Warning/Fatal/Notice/Deprecated, errores SGIEL, SQLSTATE y stack traces, sin volcar cookies ni credenciales. Stdout del hijo: 0 bytes.
+
+## Aislamiento y base
+
+`NativeMysqlFactory` público sin modificaciones crea una instancia nueva MySQL 8.4.3, loopback no3306 y árbol de propiedad aleatoria `storage/seed-native-<24 hex>/`, y verifica datadir/puerto/versión/PID/server_id antes de DDL/DML. Ambiente Windows obtenido mediante su método existente, no un ambiente vacío. Esquema canónico cargado por la propia fábrica: se verifica que termina con el DDL exacto del artefacto022 actual y que sus dos triggers existen. **022 ya incluido: no se aplica dos veces**. No acredita despliegue vivo de022. No se consultan configuración privada, `.env`, DB local real, SMTP ni datos personales; todas las filas son sintéticas. No se crea scratch externo ni se guarda PDF/HTML en disco. La respuesta binaria permanece en memoria. HTTP hijo detenido; fábrica confirma proceso detenido y árbol propio limpiado; residuos históricos intactos.
+
+## Invariantes comprobadas
+
+- Login público de Directora y Auxiliar; ID de sesión regenerado. Invitado redirigido exactamente a `/login`; Auxiliar 403 `Acceso denegado.` para preliquidación, POST de emisión, recibo HTML y PDF de otro colaborador.
+- Rechazos comparan todas las tablas de negocio y sus AUTO_INCREMENT, incluida auditoría; solo se excluye la tabla de transporte de sesiones. CSRF inválido 403 `Solicitud inválida.` sin escrituras. Jornadas inconclusas: alerta en preview y 409 exacto al confirmar, sin cambios. Preview válido que queda obsoleto al introducir una inconclusa también devuelve ese 409 sin cambios.
+- Cerrada 2 h + Regularizada 1,5 h producen 3,50 h, tarifa `personal_voluntario.valor_hora` 12,50 y total43,75. Sin nuevas reglas de semana ni redondeo. Emisión incrementa exactamente una liquidación, dos memberships y una auditoría; conserva filas previas y todas las tablas fuente.
+- Snapshots completos iguales a jornadas1 y2, pertenencia exacta `[1,2]`, período/colaborador/totales congelados exactos. Auditoría exacta de actor, acción, tabla, ID, payload, IP y formato de timestamp. Reconfirmación 409 `El colaborador no registra horas pendientes de liquidación en el período seleccionado.` sin pagos duplicados, escrituras ni cambios de contadores. Preview posterior no vuelve a ofrecer las jornadas pagadas.
+- Recibo HTML contiene fechas, horarios, estados, subtotales diarios, totales, membrete institucional, no fiscalidad y ambas firmas. Permanece idéntico tras modificar tarifa del colaborador, parámetro global `tarifa_hora` y horas fuente. Legado coherente sin memberships muestra `Detalle histórico no disponible.` y solo agregados, sin inventar desglose. Directora puede consultar ese otro colaborador conforme a las rutas actuales; no se inventa una restricción de propiedad inexistente. ID inexistente devuelve404 exacto.
+- Descarga real `?pdf=1`: status200, `application/pdf`, disposición attachment con nombre numérico seguro, Content-Length exacto, política private/no-store/no-cache, Pragma y Expires exactos; `%PDF-` y EOF, sin HTML/error. **5730 bytes; 1 objeto `/Type /Page`**, no conteo de MediaBox. Dimensiones del objeto de página595,28 ×841,89 puntos, A4 vertical. Lecturas posteriores y descarga sin efectos en filas/auditoría/contadores.
+
+## Fronteras de aceptación pendientes
+
+Confirmación devuelve303 hacia recibo HTML real; desde allí se verifica descarga binaria autenticada explícita. Esto prueba más que un enlace o servicio PDF directo, pero **no prueba emisión automática de un PDF persistido durante el POST**. La inclusión obligatoria CU17 debe ser valorada por el padre frente al canon; no se modifica la fórmula ni la política para ocultar esa frontera.
+
+Los bytes y dimensiones no prueban legibilidad, clipping, firmas visibles, cortes ni aceptación visual. No se inspeccionó ni regeneró el artefacto retenido de T1; T1 sigue pending. También sigue pendiente la columna canónica Turno/Espacio y etiquetas extendidas S3, que la vista actual no incluye literalmente; esta sonda documenta el comportamiento actual, no lo declara conformidad visual integral. T3 requiere evidencia independiente, disposición paterna y handoff operativo. No se declara módulo al100%, entrega ni despliegue.
