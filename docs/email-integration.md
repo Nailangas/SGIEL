@@ -1,6 +1,39 @@
-# Preparar los datos locales de correo sin activar envíos
+# Preparar y comprobar manualmente el correo local
 
-Esta guía permite al responsable preparar, solo en su equipo, los datos de una futura integración de correo de SGIEL. **PHPMailer 7.2.0 está instalado y existe un adaptador aislado con prueba MIME offline; no se ha conectado la configuración al bootstrap ni probado entrega SMTP. OTP no está implementado.** No se da por configurado el entorno privado.
+El responsable puede preparar los datos locales y, cuando decida autorizarlo, ejecutar **un diagnóstico CLI manual** con `scripts/test-mail.php`. PHPMailer 7.2.0 y el adaptador real están disponibles; **el agente no ha leído la configuración privada ni intentado SMTP**. El bootstrap sigue sin integrar correo y OTP no está implementado. Esta preparación no completa M1/T1 ni CU03.
+
+## Envío manual opcional: solo lo ejecuta el responsable
+
+1. Completar primero la preparación local indicada abajo. No compartir credenciales ni pedir al agente que lea `config/mail.local.php`.
+2. Solo al decidir hacer un envío real, editar localmente `config/mail.local.php` y cambiar `enabled` a `true`. El comando no modifica ese archivo ni activa la opción por sí mismo.
+3. Desde la raíz del proyecto, reemplazar `DESTINATARIO` por una dirección propia autorizada y ejecutar personalmente:
+
+   ```powershell
+   php scripts/test-mail.php --send --recipient="DESTINATARIO"
+   ```
+
+4. Verificar la bandeja de entrada y spam personalmente. `SUCCESS: Mail test submitted.` significa que el transporte aceptó el envío, **no prueba recepción ni ubicación en bandeja**. Al terminar, volver a `enabled => false` si no se desea permitir más diagnósticos manuales.
+
+Para consultar ayuda sin leer configuración ni enviar:
+
+```powershell
+php scripts/test-mail.php --help
+```
+
+| Resultado | Salida / código |
+| --- | --- |
+| Ayuda explícita | Uso y opciones; código `0`. |
+| Sin `--send`, destinatario ausente, opción desconocida o duplicada | Uso y opciones; código `2`. No lee configuración. |
+| Destinatario inválido, incluso sin `--send` | `ERROR: Invalid recipient.`; código `2`, antes de cargar configuración. |
+| Configuración ausente, inválida, deshabilitada, dependencia ausente o fallo de transporte | `ERROR: Mail test failed.`; código `1`. No expone la causa privada. |
+| Transporte completado | `SUCCESS: Mail test submitted.`; código `0`. |
+| Ejecución fuera de PHP CLI | Rechazo HTTP `403`, `ERROR: CLI only.` y terminación con código `1`; no carga configuración. |
+
+La herramienta acepta únicamente `--send`, `--recipient=ADDRESS` y `--help` (este último solo). Exige tanto consentimiento explícito como `enabled === true`; no hay carga automática de entorno, fallback, bootstrap, registro de destinatario o credenciales ni activación de flujos de aplicación. Las salidas propias van solo a stdout y no imprimen excepciones ni trazas. El destinatario necesariamente figura en los argumentos del proceso y puede quedar en el historial local: usar solo una dirección autorizada; nunca poner contraseñas en comandos.
+
+El mensaje es fijo, de texto plano: asunto `SGIEL mail delivery test` y cuerpo `This is a manual SGIEL mail delivery test. No action is required.` No contiene OTP, secretos ni datos personales en asunto/cuerpo; las direcciones necesarias siguen formando parte de la entrega SMTP. No hay opciones para introducir contenido sensible. Usa Composer y `MailTransport` reales, sin factory de prueba. Se mantienen los límites del transporte descritos abajo; no garantizan un plazo global.
+
+`php tests/mail-smoke-command.php` es una comprobación **offline de argumentos**, no de entrega: subprocessos PHP CLI con acceso restringido a `scripts/`, sin acceso a configuración privada o dependencias. Ninguno recibe `--send`; comprueba salidas exactas, códigos y stderr vacío. No ejecuta un servidor web ni acredita el rechazo web por ejecución. Tampoco acredita configuración habilitada/deshabilitada en runtime, TLS, credenciales o recepción real.
 
 ## Pasos en Windows: solo los ejecuta el responsable
 
@@ -19,18 +52,18 @@ Esta guía permite al responsable preparar, solo en su equipo, los datos de una 
    Este comando es una instrucción manual para el responsable: el agente no lo ejecuta. La plantilla pública es `config/mail.example.php`; el archivo privado exacto es **`config/mail.local.php`**.
 
 4. Abrir `config/mail.local.php` en un editor local de confianza y completar los campos indicados abajo. **INTRODUCIR LAS CREDENCIALES SOLO LOCALMENTE, NUNCA EN EL CHAT.** No incluirlas en comandos, capturas, tickets, registros ni salidas de terminal. No pedir al agente que lea ese archivo. Mantener la sintaxis PHP válida al editar las cadenas.
-5. Guardar el archivo privado conservando **`enabled => false`**. Preparar datos no habilita correo: no intentar un envío ni cambiar el valor a `true` en esta etapa.
+5. Guardar el archivo privado conservando **`enabled => false`**. Preparar datos no habilita correo; cambiarlo solo si el responsable decide realizar el diagnóstico manual opcional descrito arriba.
 
 ## Campos y contrato futuro
 
-La plantilla devuelve un array PHP. Sus claves son un **contrato propuesto para una integración futura**, no opciones que el sistema ya consuma.
+La plantilla devuelve un array PHP. El diagnóstico manual consume estas claves; el bootstrap y los flujos de aplicación no las cargan.
 
 | Campo | Valor o acción local |
 | --- | --- |
-| `enabled` | Mantener `false`; el servicio no está activado. |
+| `enabled` | Mantener `false` salvo autorización manual local para el diagnóstico; solo el booleano `true` permite enviar. |
 | `host` | `smtp.gmail.com`. |
 | `port` | `587`. |
-| `encryption` | `starttls`: SMTP con actualización explícita a TLS. No es TLS implícito ni una constante nativa de PHP; una integración futura deberá traducirlo a la opción de la biblioteca elegida. |
+| `encryption` | `starttls`: SMTP con actualización explícita a TLS. El adaptador lo traduce a la opción STARTTLS de PHPMailer; no es TLS implícito. |
 | `username` | La dirección institucional completa, verificada en Gmail, de la cuenta que enviará los mensajes. |
 | `password` | La contraseña de aplicación generada para **esa misma cuenta institucional**; no la contraseña habitual ni la dirección de correo. |
 | `from_address` | La misma dirección institucional verificada que se indicó en `username`. |
@@ -57,13 +90,13 @@ La regla excluye ese archivo local de Git, pero no cifra su contenido ni revoca 
 
 Esta lista es para el responsable; no acredita que el entorno, las credenciales o SMTP hayan sido verificados por el agente.
 
-## Siguiente paso: otra tarea autorizada
+## Límites y siguiente paso
 
-PHPMailer ya fue seleccionado e instalado. La carga segura de la configuración privada, la conexión del transporte al flujo de aplicación y las pruebas de envío requieren una tarea separada. No se considera que `mail()` de PHP resuelva por sí solo esta integración. El flujo OTP también queda pendiente: esta plantilla no genera, envía ni valida códigos.
+La carga privada queda limitada al diagnóstico manual explícito del responsable. La conexión del transporte al flujo de aplicación y cualquier prueba SMTP por el agente requieren otra autorización; no se ejecutan aquí. No se considera que `mail()` de PHP resuelva por sí solo esta integración. El flujo OTP también queda pendiente: esta herramienta no genera, envía ni valida códigos.
 
 ## Estado preparatorio: adaptador aislado, solo prueba offline
 
-Se añadió `services/MailTransport.php`, sin conexión al bootstrap ni lectura de archivos de configuración. Recibe un array por constructor: `new MailTransport($config)`; la API `send($recipient, $subject, $body): void` prepara un mensaje de texto plano. Sin `enabled === true` rechaza el envío (también con configuración omitida). **La plantilla y el archivo privado deben seguir deshabilitados en esta etapa.**
+Se añadió `services/MailTransport.php`, sin conexión al bootstrap ni lectura de archivos de configuración. Recibe un array por constructor: `new MailTransport($config)`; la API `send($recipient, $subject, $body): void` prepara un mensaje de texto plano. Sin `enabled === true` rechaza el envío (también con configuración omitida). **La plantilla sigue deshabilitada; únicamente el responsable puede habilitar localmente el diagnóstico opcional.**
 
 El adaptador valida host SMTP (no limitado a Gmail, sin URL ni CR/LF), puerto entero `587`, `encryption => 'starttls'`, usuario/remitente/destinatario con email válido, contraseña no vacía y nombres/asuntos sin CR/LF. Traduce STARTTLS a `ENCRYPTION_STARTTLS`, exige autenticación SMTP, fija `SMTPDebug = 0`, timeout de conexión de 15 segundos y límite SMTP de 30 segundos, sin desactivar validación de certificados. Estos límites no son una garantía de plazo global de entrega. Cada llamada crea una instancia nueva; no hay sockets propios ni fallback a `mail()`.
 
