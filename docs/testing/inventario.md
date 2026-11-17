@@ -1,6 +1,6 @@
 # Inventario de archivos de prueba de SGIEL
 
-**El corte actualizado contiene 108 archivos en `tests/`, no 108 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
+**El corte actualizado contiene 109 archivos en `tests/`, no 109 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
 
 ## Ruta rápida
 
@@ -10,15 +10,15 @@
 
 ## Alcance, conteo y procedencia
 
-El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informaba 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El corte actual se contrastó por descubrimiento recursivo de nombres y conteo de metadatos: 108 archivos, incluidos tres nuevos de Personal que aún no estaban catalogados. No se deduce el total solo de una suma histórica ni de `git ls-files`; no se leen datos privados ni se ejecutan pruebas para clasificarlos.
+El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informaba 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El corte actual se contrastó por descubrimiento recursivo de nombres y conteo de metadatos: 109 archivos, incluidos los tres de Personal incorporados en el corte anterior y `mail-transport-contract.php` añadido en este corte. No se deduce el total solo de una suma histórica ni de `git ls-files`; no se leen datos privados ni se ejecutan pruebas para clasificarlos.
 
 | Superficie | PHP | CJS | SQL | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Raíz `tests/` | 84 | 7 | 3 | 94 |
+| Raíz `tests/` | 85 | 7 | 3 | 95 |
 | `tests/fixtures/` (incluido, no adicional) | 10 | 0 | 4 | 14 |
-| Total recursivo | 94 | 7 | 7 | **108** |
+| Total recursivo | 95 | 7 | 7 | **109** |
 
-Clasificación excluyente del catálogo: **80 scripts de prueba**, **6 diagnósticos**, **15 helpers/routers/workers** y **7 fixtures SQL**. Los 15 apoyos son 10 PHP de `fixtures/` y cinco PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
+Clasificación excluyente del catálogo: **81 scripts de prueba**, **6 diagnósticos**, **15 helpers/routers/workers** y **7 fixtures SQL**. Los 15 apoyos son 10 PHP de `fixtures/` y cinco PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
 
 **Convenciones:** P = script de prueba; D = diagnóstico (puede incluir aserciones); H = helper/router/worker; F = fixture SQL. G1–G12 remiten a las agrupaciones de abajo; X indica infraestructura transversal. En la columna evidencia, «—» significa **sin informe de ejecución identificado en esta lectura: NOT RUN**, no ausencia demostrada de toda evidencia histórica. La fuente del archivo siempre está enlazada. Cuando no existe una asociación CU/BM explícita en estas tablas o en la evidencia, se mantiene **sin trazabilidad identificada a nivel de caso**; la agrupación temática no inventa ese vínculo.
 
@@ -58,6 +58,7 @@ Las rutas se muestran relativas a `tests/`. Para todos los renglones: comando re
 | [assignment-history-consumers.php](../../tests/assignment-history-consumers.php) | P | G3 | Historia desde consumidores y rollback de múltiples escrituras | [Historial](../evidencias/historial-asignaciones.md) |
 | [assignment-history.php](../../tests/assignment-history.php) | P | G3 | API pública de historia y tablero de asignación | [Historial](../evidencias/historial-asignaciones.md) |
 | [availability.php](../../tests/availability.php) | P | G3 | Disponibilidad de auxiliares | — |
+| [mail-transport-contract.php](../../tests/mail-transport-contract.php) | P | G1 | Contrato público de transporte deshabilitado por defecto, validación y errores sanitizados mediante espía offline; sin SMTP real | [Contrato offline MET](../evidencias/mail-transport-offline.md), [guía](../email-integration.md) |
 | [password-reset-fixture.php](../../tests/password-reset-fixture.php) | H | G1 | Router aislado de restablecimiento | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
 | [password-reset-fixture.sql](../../tests/password-reset-fixture.sql) | F | G1 | Estado sintético para restablecimiento | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
 | [password-reset.php](../../tests/password-reset.php) | P | G1 | Restablecimiento administrativo y credencial temporal | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
@@ -197,6 +198,7 @@ No son ejecuciones nuevas. Si una fuente no ofrece fecha exacta, entorno complet
 
 | Alcance / comando informado | Resultado atribuido | Entorno / procedencia | Límite y fuente |
 | --- | --- | --- | --- |
+| `php tests/mail-transport-contract.php` | Autor35, padre35 e independiente35; independiente exit0, FAILURES0, stderr vacío, una ejecución; no sumar cobertura | Padre comunica verificador `mwjy9sca-4d-9ras`, preparación exit0, baseline Git `4d0484f`, candidato mínimo de tres archivos | [Contrato offline MET](../evidencias/mail-transport-offline.md). Supera setup anterior de 0 probes solo para correo offline; sin PHPMailer real instalado, bootstrap, SMTP/TLS, entrega, credenciales ni OTP verificados; no cierre M1 |
 | `php tests/account-self-reset-contract.php` | 96 comprobaciones, 0 fallos; exit0, cleanup PASS | Padre confirma bgjob7; sesiones sintéticas y controladores/middleware reales | [Plan L3](../../odd/tasks/modules-sequential-completion.md#log). Verificación independiente de fuentes previa no equivale a runtime independiente; sin MySQL/CAS ni integración completa |
 | `php tests/account-reset-actor-transaction.php` | Autor RED exit1, 43/9; GREEN exit0, 43/0. Padre confirma 43/0 | SQLite sintético en memoria, modelo/política reales | [Evidencia](../evidencias/restablecimiento-cuenta-web.md). Autor y padre = autocomprobación. Independiente pendiente: dos fallos de setup, ENOENT y guard temporal vacío, **0 probes**; ni fallo ni aprobación del producto. Corrección de seguridad sin commit |
 | `node tests/personnel-browser-acceptance.cjs --run` | Padre confirma job13: exit0, CHECKS23/FAILURES0, cleanup PASS | Login/controladores/middleware reales, navegador y PHP/SQLite sintético propio | [Aceptación acotada CU06–09](../evidencias/personal-aceptacion-navegador.md). Sin cuenta vinculada al objetivo ni reemplazos; sin index productivo/DB viva, independiente y entrega pendientes; M2 OPEN |
@@ -221,7 +223,7 @@ Se buscaron nombres de test en `controllers/`, `models/`, `services/` y `lib/`, 
 | [database/preflight/vaccine_pending_alert.sql](../../database/preflight/vaccine_pending_alert.sql) | Diagnóstico SQL de alertas; NOT RUN aquí; [contexto](../evidencias/despliegue-base-datos.md) |
 | [database/preflight/mysql_deployment_validation.php](../../database/preflight/mysql_deployment_validation.php) | Herramienta operativa de validación/despliegue, no lanzar para catalogar; [historia](../evidencias/despliegue-base-datos.md) |
 | `tools/up-diagrams/check.mjs` | Referencia histórica en el maestro; directorio `tools/` ausente en este corte. No enlace resoluble ni ejecución nueva; no se inventa archivo |
-| `odd/candidates/*/tests/` | Copias históricas de candidatos identificadas por nombres; excluidas del total108 y no reejecutadas. No reemplazan la suite de raíz |
+| `odd/candidates/*/tests/` | Copias históricas de candidatos identificadas por nombres; excluidas del total109 y no reejecutadas. No reemplazan la suite de raíz |
 | `.git/`, dependencias, almacenamiento, capturas y datasets | Excluidos de inspección de contenido; no son fuentes autorizadas para completar resultados |
 
 No se abrieron fixtures SQL de datos para inferir identidades ni se consultó configuración privada. La descripción de esos archivos se basa en su función como apoyo y referencias públicas de consumidores. No se revisaron los bytes de imágenes/PDFs ni logs privados.

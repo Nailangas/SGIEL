@@ -61,4 +61,28 @@ Esta lista es para el responsable; no acredita que el entorno, las credenciales 
 
 La selección e instalación de **PHPMailer o Symfony Mailer**, la carga segura de la configuración privada, el transporte SMTP, el manejo de errores y las pruebas de envío requieren una tarea separada. No se considera que `mail()` de PHP resuelva por sí solo esta integración. El flujo OTP también queda pendiente: esta plantilla no genera, envía ni valida códigos.
 
+## Estado preparatorio: adaptador aislado, solo prueba offline
+
+Se añadió `services/MailTransport.php`, sin conexión al bootstrap ni lectura de archivos de configuración. Recibe un array por constructor: `new MailTransport($config)`; la API `send($recipient, $subject, $body): void` prepara un mensaje de texto plano. Sin `enabled === true` rechaza el envío (también con configuración omitida). **La plantilla y el archivo privado deben seguir deshabilitados en esta etapa.**
+
+El adaptador valida host SMTP (no limitado a Gmail, sin URL ni CR/LF), puerto entero `587`, `encryption => 'starttls'`, usuario/remitente/destinatario con email válido, contraseña no vacía y nombres/asuntos sin CR/LF. Traduce STARTTLS a `ENCRYPTION_STARTTLS`, exige autenticación SMTP, fija `SMTPDebug = 0`, timeout de conexión de 15 segundos y límite SMTP de 30 segundos, sin desactivar validación de certificados. Estos límites no son una garantía de plazo global de entrega. Cada llamada crea una instancia nueva; no hay sockets propios ni fallback a `mail()`.
+
+Los rechazos son excepciones sin salida ni registro del servicio: `Mail transport is disabled.`, `Invalid mail configuration.`, `Invalid mail message.`, `Mail transport is unavailable.` o `Mail delivery failed.`. Los fallos del adaptador se reemplazan sin conservar su mensaje ni cadena de excepción. No registrar configuración, credenciales, cuerpos ni OTP en el futuro consumidor.
+
+`tests/mail-transport-contract.php` usa únicamente valores sintéticos y un factory `Closure(array $config): object` que devuelve un espía compatible con los métodos/propiedades utilizados de PHPMailer. Ese factory es una costura de prueba offline, no otra biblioteca SMTP ni una integración PHPMailer demostrada. El servicio comprueba la disponibilidad de la clase PHPMailer al enviar; no carga autoload ni instala dependencias. PHPMailer aún no está declarado en Composer: **instalación, autoload seguro, conexión privada y entrega real siguen pendientes de una unidad autorizada separada**. No se ha ejecutado SMTP ni probado credenciales, y OTP no se implementó.
+
+Esta preparación acotada no completa M1/T1 ni sustituye su evidencia independiente o integrada pendiente. No reinicia presupuestos ni desbloquea la prueba independiente M1 previamente bloqueada.
+
+### Evidencia recibida: preparación aislada bloqueada para aceptación
+
+El autor obtuvo 35 PASS y el padre confirmó 35 PASS de `php tests/mail-transport-contract.php`; son comprobaciones offline, no evidencia independiente. El intento independiente `gentle-ai-verify` **`mwjy55ch-4b-cutb`** terminó por timeout de preparación de 30 segundos mientras copiaba el workspace: **0 probes; el comando offline NO se ejecutó**. Esto no es un fallo del contrato probado ni una aprobación independiente. La preparación aislada queda bloqueada para aceptación; no hay aprobación ni cierre completo de M1/T1.
+
+**PHPMailer NO está instalado, el bootstrap NO está conectado y la entrega SMTP real NO fue probada.** El agente nunca leyó el archivo privado de credenciales `config/mail.local.php`. Esta continuación es exclusivamente documental: no reejecuta pruebas, lint, red ni instalaciones, no modifica fuentes y no reinicia presupuestos. El scratch del verificador fue reportado fuera del proyecto; se preserva sin inspección ni limpieza, que no están autorizadas.
+
+### Dictamen actual: contrato offline MET
+
+La evidencia independiente posterior comunicada por el padre, **`mwjy9sca-4d-9ras`**, supera el bloqueo de preparación anterior **solo para este contrato offline**. El preparador usó baseline Git `4d0484f` y un candidato mínimo de tres archivos; preparación exit0. En una única ejecución de `php tests/mail-transport-contract.php`, el verificador obtuvo **35 PASS, FAILURES 0, exit0 y stderr vacío**. Autor35, padre35 e independiente35 son atribuciones separadas del mismo alcance: no se suman como cobertura. Ver [evidencia durable y límites](evidencias/mail-transport-offline.md).
+
+Se conserva arriba el intento histórico de 0 probes; el dictamen vigente es **offline MET**, no aprobación de integración ni cierre de M1/T1. PHPMailer real sigue sin instalarse y el bootstrap sin conectarse: no se verificaron dependencia real, SMTP/TLS, entrega, credenciales ni OTP. El archivo privado nunca fue leído por el agente. Esta actualización solo documenta evidencia recibida: no ejecuta pruebas ni modifica el plan M1 u otras unidades.
+
 Volver a la [documentación del proyecto](documentacion-proyecto.md).
