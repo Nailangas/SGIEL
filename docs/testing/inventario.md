@@ -1,6 +1,6 @@
 # Inventario de archivos de prueba de SGIEL
 
-**El corte contiene 105 archivos en `tests/`, no 105 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
+**El corte actualizado contiene 108 archivos en `tests/`, no 108 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
 
 ## Ruta rápida
 
@@ -10,21 +10,21 @@
 
 ## Alcance, conteo y procedencia
 
-El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informa 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El inventario se contrasta por metadatos recursivos, no solo con `git ls-files`. No se leen datos privados ni se ejecutan scripts para clasificarlos.
+El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informaba 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El corte actual se contrastó por descubrimiento recursivo de nombres y conteo de metadatos: 108 archivos, incluidos tres nuevos de Personal que aún no estaban catalogados. No se deduce el total solo de una suma histórica ni de `git ls-files`; no se leen datos privados ni se ejecutan pruebas para clasificarlos.
 
 | Superficie | PHP | CJS | SQL | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Raíz `tests/` | 82 | 6 | 3 | 91 |
+| Raíz `tests/` | 84 | 7 | 3 | 94 |
 | `tests/fixtures/` (incluido, no adicional) | 10 | 0 | 4 | 14 |
-| Total recursivo | 92 | 6 | 7 | **105** |
+| Total recursivo | 94 | 7 | 7 | **108** |
 
-Clasificación excluyente del catálogo: **78 scripts de prueba**, **6 diagnósticos**, **14 helpers/routers/workers** y **7 fixtures SQL**. Los 14 apoyos son 10 PHP de `fixtures/` y cuatro PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
+Clasificación excluyente del catálogo: **80 scripts de prueba**, **6 diagnósticos**, **15 helpers/routers/workers** y **7 fixtures SQL**. Los 15 apoyos son 10 PHP de `fixtures/` y cinco PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
 
 **Convenciones:** P = script de prueba; D = diagnóstico (puede incluir aserciones); H = helper/router/worker; F = fixture SQL. G1–G12 remiten a las agrupaciones de abajo; X indica infraestructura transversal. En la columna evidencia, «—» significa **sin informe de ejecución identificado en esta lectura: NOT RUN**, no ausencia demostrada de toda evidencia histórica. La fuente del archivo siempre está enlazada. Cuando no existe una asociación CU/BM explícita en estas tablas o en la evidencia, se mantiene **sin trazabilidad identificada a nivel de caso**; la agrupación temática no inventa ese vínculo.
 
 ## Trazabilidad funcional: 12 agrupaciones, no seis subsistemas
 
-Esta tabla es un mapa de lectura del [plan secuencial](../../odd/tasks/modules-sequential-completion.md), no otro backlog. Los estados pertenecen al [maestro](../backlog-maestro.md). G1/T1 sigue activa/parcial; documentar G2–G12 no las activa ni las cierra.
+Esta tabla es un mapa de lectura del [plan secuencial](../../odd/tasks/modules-sequential-completion.md), no otro backlog. Los estados pertenecen al [maestro](../backlog-maestro.md). G1/T1 sigue pausada y abierta; G2/T2 está activa/parcial por excepción humana, no cerrada. Documentar G3–G12 no las activa ni las cierra.
 
 | Grupo | Función y requisitos de referencia | Archivos orientadores | Límite principal |
 | --- | --- | --- | --- |
@@ -61,6 +61,9 @@ Las rutas se muestran relativas a `tests/`. Para todos los renglones: comando re
 | [password-reset-fixture.php](../../tests/password-reset-fixture.php) | H | G1 | Router aislado de restablecimiento | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
 | [password-reset-fixture.sql](../../tests/password-reset-fixture.sql) | F | G1 | Estado sintético para restablecimiento | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
 | [password-reset.php](../../tests/password-reset.php) | P | G1 | Restablecimiento administrativo y credencial temporal | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
+| [personnel-browser-acceptance.cjs](../../tests/personnel-browser-acceptance.cjs) | P | G2 | Login real y CU06–09 en navegador con fixture sintético aislado; roles, CSRF y privacidad | [Navegador job13](../evidencias/personal-aceptacion-navegador.md) |
+| [personnel-browser-fixture.php](../../tests/personnel-browser-fixture.php) | H | G2 | Router PHP/SQLite y aserciones privadas de filas, auditorías y contadores; sin bootstrap ni DB viva | [Navegador job13](../evidencias/personal-aceptacion-navegador.md) |
+| [personnel-concurrency.php](../../tests/personnel-concurrency.php) | P | G2 | Dos workers reales y bloqueo observado en MySQL propio descartable; edición ganadora y rechazo obsoleto | [Concurrencia job12](../evidencias/personal-concurrencia-mysql.md) |
 | [personnel-editing-draft.php](../../tests/personnel-editing-draft.php) | P | G2 | Edición y borrador por controlador HTTP | [Borrador CU08](../evidencias/personal-borrador-cu08.md) |
 | [personnel-fixture.sql](../../tests/personnel-fixture.sql) | F | G2 | Esquema/datos de personal para pruebas aisladas | — |
 | [personnel-mysql.php](../../tests/personnel-mysql.php) | P | G2/G3 | Personal y disponibilidad en MySQL scratch | — |
@@ -196,6 +199,8 @@ No son ejecuciones nuevas. Si una fuente no ofrece fecha exacta, entorno complet
 | --- | --- | --- | --- |
 | `php tests/account-self-reset-contract.php` | 96 comprobaciones, 0 fallos; exit0, cleanup PASS | Padre confirma bgjob7; sesiones sintéticas y controladores/middleware reales | [Plan L3](../../odd/tasks/modules-sequential-completion.md#log). Verificación independiente de fuentes previa no equivale a runtime independiente; sin MySQL/CAS ni integración completa |
 | `php tests/account-reset-actor-transaction.php` | Autor RED exit1, 43/9; GREEN exit0, 43/0. Padre confirma 43/0 | SQLite sintético en memoria, modelo/política reales | [Evidencia](../evidencias/restablecimiento-cuenta-web.md). Autor y padre = autocomprobación. Independiente pendiente: dos fallos de setup, ENOENT y guard temporal vacío, **0 probes**; ni fallo ni aprobación del producto. Corrección de seguridad sin commit |
+| `node tests/personnel-browser-acceptance.cjs --run` | Padre confirma job13: exit0, CHECKS23/FAILURES0, cleanup PASS | Login/controladores/middleware reales, navegador y PHP/SQLite sintético propio | [Aceptación acotada CU06–09](../evidencias/personal-aceptacion-navegador.md). Sin cuenta vinculada al objetivo ni reemplazos; sin index productivo/DB viva, independiente y entrega pendientes; M2 OPEN |
+| `php tests/personnel-concurrency.php --native --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe` | Padre confirma job12: exit0, CHECKS25/FAILURES0, cleanup PASS | MySQL Community8.4.3 propio aislado, dos conexiones esperando locks observados | [Concurrencia](../evidencias/personal-concurrencia-mysql.md). Revisión de fuentes no es ejecución independiente; no prueba despliegue ni cierra M2 |
 | `php tests/kitchen-diet-presentation.php` | 21 comprobaciones verificadas comunicadas en la delegación; salida exacta/código/fecha no disponibles en esa comunicación | Fuente pública: prueba de presentación sin bootstrap/sesión/DB; commit de cocina `9937c03` citado por [plan L2](../../odd/tasks/modules-sequential-completion.md#log) | Informe atribuido al padre, no ejecución ni verificación independiente de este escritor. Sin evidencia durable de salida identificada aquí. No acredita cocina integrada, decisiones clínicas ni aceptación visual |
 | `php tests/receipt-presentation-diagnostic.php` | 17 PASS nuevos en aislamiento; exit/fecha exactos no disponibles en checkpoint | Resultado verificado comunicado por padre; CGI sintético y PDF retenido según fuente | [Checkpoint](../CONTINUAR-AQUI.md): vista `eb0d3d2`, corrección de conteo `3f46133`; artefacto retenido **1 página A4**. No 2 ni 3: contar MediaBox era incorrecto. No se abrió el artefacto aquí; firmas/cortes/visual pendientes |
 
@@ -216,7 +221,7 @@ Se buscaron nombres de test en `controllers/`, `models/`, `services/` y `lib/`, 
 | [database/preflight/vaccine_pending_alert.sql](../../database/preflight/vaccine_pending_alert.sql) | Diagnóstico SQL de alertas; NOT RUN aquí; [contexto](../evidencias/despliegue-base-datos.md) |
 | [database/preflight/mysql_deployment_validation.php](../../database/preflight/mysql_deployment_validation.php) | Herramienta operativa de validación/despliegue, no lanzar para catalogar; [historia](../evidencias/despliegue-base-datos.md) |
 | `tools/up-diagrams/check.mjs` | Referencia histórica en el maestro; directorio `tools/` ausente en este corte. No enlace resoluble ni ejecución nueva; no se inventa archivo |
-| `odd/candidates/*/tests/` | Copias históricas de candidatos identificadas por nombres; excluidas del total105 y no reejecutadas. No reemplazan la suite de raíz |
+| `odd/candidates/*/tests/` | Copias históricas de candidatos identificadas por nombres; excluidas del total108 y no reejecutadas. No reemplazan la suite de raíz |
 | `.git/`, dependencias, almacenamiento, capturas y datasets | Excluidos de inspección de contenido; no son fuentes autorizadas para completar resultados |
 
 No se abrieron fixtures SQL de datos para inferir identidades ni se consultó configuración privada. La descripción de esos archivos se basa en su función como apoyo y referencias públicas de consumidores. No se revisaron los bytes de imágenes/PDFs ni logs privados.
