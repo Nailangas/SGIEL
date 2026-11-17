@@ -1,0 +1,29 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam usecaseBorderColor #4A235A
+skinparam ArrowColor #1E4D2B
+actor "Directora" as D #1E4D2B
+actor "Auxiliar de Sala" as A #4A235A
+rectangle "M4 Salud 3FN y comedor" #F4FAF6 {
+(CU30 Tomar asistencia de infantes [Completado]) as U30
+(CU31 Registrar datos básicos de ficha médica [Completado]) as U31
+(CU32 Registrar vacuna de infante [Completado]) as U32
+(CU33 Registrar alergia alimentaria [Completado]) as U33
+(CU34 Registrar apto físico [Completado]) as U34
+(CU35 Registrar estudio de cardiograma [Completado]) as U35
+(CU36 Emitir orden de comedor con alertas alimentarias [Completado]) as U36
+(CU52 Consultar tablero de comedor [Completado]) as U52
+}
+A -- U30
+D -- U30
+D -- U31
+D -- U32
+D -- U33
+D -- U34
+D -- U35
+A -- U36
+D -- U36
+A -- U52
+D -- U52
+@enduml

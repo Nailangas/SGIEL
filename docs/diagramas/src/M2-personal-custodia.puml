@@ -1,0 +1,35 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam usecaseBorderColor #4A235A
+skinparam ArrowColor #1E4D2B
+actor "Directora" as D #1E4D2B
+actor "Auxiliar de Sala" as A #4A235A
+actor "Personal Voluntario" as P #1E4D2B
+rectangle "M2 Personal y custodia" #F4FAF6 {
+(CU06 Buscar personal voluntario [Completado]) as U06
+(CU07 Registrar personal voluntario [Completado]) as U07
+(CU08 Modificar personal voluntario [Parcial]) as U08
+(CU09 Dar de baja personal voluntario [Completado]) as U09
+(CU10 Registrar disponibilidad de auxiliar [Parcial]) as U10
+(CU11 Informar inasistencia de auxiliar [Completado]) as U11
+(CU12 Asignar auxiliar a sala y turno [Completado]) as U12
+(CU13 Registrar entrada de personal [Parcial]) as U13
+(CU14 Registrar salida de personal [Parcial]) as U14
+(CU15 Resolver jornada laboral inconclusa [Parcial]) as U15
+(CU16 Liquidar honorarios semanales [Parcial]) as U16
+(CU17 Generar recibo de liquidación [Parcial]) as U17
+}
+D -- U06
+D -- U07
+D -- U08
+D -- U09
+D -- U12
+D -- U15
+D -- U16
+D -- U17
+A -- U10
+A -- U11
+P -- U13
+P -- U14
+@enduml

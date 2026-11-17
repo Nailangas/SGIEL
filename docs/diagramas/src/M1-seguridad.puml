@@ -1,0 +1,27 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam usecaseBorderColor #4A235A
+skinparam ArrowColor #1E4D2B
+actor "Directora" as D #1E4D2B
+actor "Auxiliar de Sala" as A #4A235A
+actor "Persona sin sesión" as P #1E4D2B
+rectangle "M1 Seguridad" #F4FAF6 {
+(CU01 Iniciar sesión [Completado]) as U01
+(CU02 Cerrar sesión [Completado]) as U02
+(CU03 Recuperar contraseña de acceso web [Parcial]) as U03
+(CU04 Configurar parámetros del sistema [Parcial]) as U04
+(CU05 Consultar historial de auditoría [Completado]) as U05
+(CU45 Restablecer PIN de fichaje [Completado]) as U45
+(CU56 Restablecer administrativamente cuenta web de personal [Parcial]) as U56
+}
+D -- U01
+D -- U02
+D -- U04
+D -- U05
+D -- U45
+D -- U56
+A -- U01
+A -- U02
+P -- U03
+@enduml

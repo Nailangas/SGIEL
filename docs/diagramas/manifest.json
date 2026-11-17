@@ -1,0 +1,19 @@
+{
+  "packageVersion": "1.0",
+  "canonicalDate": "2026-11-17",
+  "palette": {"ginuraGreen": "#1E4D2B", "velvetPurple": "#4A235A"},
+  "authority": ["docs/backlog-maestro.md", "config/routes.php", "database/schema.sql", "database/migrations/001_system_settings.sql..026_password_recovery.sql"],
+  "disclaimer": "Static declared/public repository representation; 32 physical tables and 40 named foreign keys are declared DDL, not a live database assertion.",
+  "declaredSchema": {"tableCount": 32, "namedForeignKeyCount": 40, "liveIntrospection": false},
+  "outputs": [
+    {"source":"src/casos-uso-general.puml","drawio":"drawio/casos-uso-general.drawio","rule":"56 canonical CU exactly once"},
+    {"source":"src/M1-seguridad.puml","drawio":"drawio/M1-seguridad.drawio","cuCount":7},
+    {"source":"src/M2-personal-custodia.puml","drawio":"drawio/M2-personal-custodia.drawio","cuCount":12},
+    {"source":"src/M3-infantes-fifo.puml","drawio":"drawio/M3-infantes-fifo.drawio","cuCount":15},
+    {"source":"src/M4-salud-comedor.puml","drawio":"drawio/M4-salud-comedor.drawio","cuCount":8},
+    {"source":"src/M5-seguros.puml","drawio":"drawio/M5-seguros.drawio","cuCount":3},
+    {"source":"src/M6-alertas-memoria-ia.puml","drawio":"drawio/M6-alertas-memoria-ia.drawio","cuCount":11},
+    {"source":"src/arquitectura.mmd","drawio":"drawio/arquitectura.drawio"},
+    {"source":"src/der-ddl-declarado.mmd","drawio":"drawio/der-ddl-declarado.drawio","tableCount":32,"namedForeignKeyCount":40,"rule":"exact bounded extraction from database/schema.sql; declared/not-live"}
+  ]
+}

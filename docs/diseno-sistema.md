@@ -10,23 +10,11 @@ SGIEL es una aplicación web de PHP que organiza información institucional de p
 2. Para ubicar la información, consultar las entidades y sus relaciones.
 3. Antes de instalar o cambiar algo, leer los límites de despliegue y las diferencias con el diseño propuesto.
 
-El [índice del proyecto](documentacion-proyecto.md) orienta la lectura general. La [especificación](project-specification.md) conserva los requisitos; el [backlog maestro](backlog-maestro.md) conserva los estados canónicos. Este documento no crea otro catálogo de avance ni cierra módulos.
+El [índice del proyecto](documentacion-proyecto.md) orienta la lectura general. La [especificación](project-specification.md) conserva los requisitos; el [backlog maestro](backlog-maestro.md) conserva los estados canónicos. El [paquete versionado de diagramas](diagramas/README.md) aporta fuentes PlantUML/Mermaid y equivalentes Draw.io editables. Este documento no crea otro catálogo de avance ni cierra módulos.
 
 ## 1. Arquitectura en una imagen
 
-```mermaid
-flowchart TD
-    A[Persona en el navegador] --> B[Servidor web e index.php]
-    B --> C[Sesión y control de acceso]
-    C --> D[Controladores: reciben la acción]
-    D --> E[Modelos: reglas y consultas PDO]
-    E --> F[(MySQL: registros y relaciones)]
-    D --> G[Vistas PHP: respuesta HTML]
-    G --> A
-    D --> H[Servicio PDF]
-    I[Tarea CLI cron] --> E
-    E -. Borrador anual opcional .-> J[Ollama local]
-```
+La arquitectura se mantiene como [fuente Mermaid](diagramas/src/arquitectura.mmd) y [Draw.io editable](diagramas/drawio/arquitectura.drawio). El [índice del paquete](diagramas/README.md) explica cómo editar/importar y cómo validar la correspondencia; se enlaza en vez de duplicar aquí el cuerpo del diagrama.
 
 **La misma explicación, sin diagrama:** una persona pide una pantalla o envía un formulario. `index.php` identifica la ruta y el método HTTP. En una ruta protegida se revisan la cuenta y el rol. El controlador coordina la acción; el modelo consulta o modifica MySQL mediante PDO. La vista devuelve HTML al navegador. Algunas acciones generan PDF. La tarea de mantenimiento entra por CLI, sin pasar por una pantalla. El borrador anual puede solicitar texto a Ollama local.
 
@@ -84,11 +72,11 @@ Fuentes: [mapeo de Usuario](../models/Usuario.php), [autenticación](../controll
 - **PIN existente en código:** credencial de cuatro dígitos para fichaje. La regeneración administrativa está en GET/POST `/personal/pin`; el [modelo](../models/PersonnelPinReset.php) guarda un hash con `password_hash`, junto con auditoría en una transacción. No guarda el PIN en el texto de auditoría.
 - **Terminal de fichaje:** `/fichaje` no exige sesión web en el registro de rutas, pero eso no significa terminal libre de controles. [KioskTerminal](../models/KioskTerminal.php) valida una cookie propia frente a un hash almacenado, vencimiento y revocación; requiere HTTPS salvo excepciones locales delimitadas. La habilitación pasa por `/terminal` y controles del módulo.
 - **Restablecimiento administrativo de cuenta web:** existen `/personal/restablecer-cuenta` y `/cambiar-contrasena`. La [evidencia de esa unidad](evidencias/restablecimiento-cuenta-web.md) y el plan vigente mantienen pendiente la aceptación independiente de seguridad de M1. No se presenta aquí como aprobado.
-- **Recuperación por correo/OTP propuesta:** CU03 está pausado hasta decisión institucional sobre correo/proveedor/OTP. No hay una recuperación OTP implementada acreditada por esta documentación. Ni el PIN ni el restablecimiento administrativo sustituyen ese requisito. Tener columnas de recuperación en `usuario` no demuestra un flujo operativo.
+- **Recuperación por correo/OTP (CU03):** el código actual incorpora solicitud y canje mediante `/recuperar-contrasena` y `/restablecer-contrasena`, `PasswordRecovery`, `MailTransport` y la migración 026. Existe evidencia atribuida offline de dominio, HTTP, MySQL aislado y MIME; no se inspeccionaron configuración privada ni credenciales y no se acreditaron SMTP/TLS, recepción, aplicación de 026 a la base viva ni despliegue. Ni el PIN ni el restablecimiento administrativo sustituyen este flujo.
 
 ## 4. Datos principales y relaciones comprobables
 
-Una **clave primaria** identifica un registro. Una **clave foránea** enlaza ese registro con otro y permite a MySQL impedir referencias inexistentes. Las relaciones siguientes proceden del [esquema versionado](../database/schema.sql), no de una inspección de datos vivos. Es un resumen de relaciones, no un DER completo ni una certificación de tercera forma normal.
+Una **clave primaria** identifica un registro. Una **clave foránea** enlaza ese registro con otro y permite a MySQL impedir referencias inexistentes. El [DER versionado](diagramas/src/der-ddl-declarado.mmd) y su [Draw.io editable](diagramas/drawio/der-ddl-declarado.drawio) exponen las 32 tablas físicas y 40 FK nombradas del esquema declarado acumulado hasta 026; no son una inspección de datos vivos. La tabla narrativa siguiente sigue siendo un resumen de lectura, no una certificación de tercera forma normal.
 
 | Conjunto | Entidades clave | Relación y finalidad |
 | --- | --- | --- |
@@ -106,7 +94,7 @@ Ejemplo de lectura: **tutor → infante → matrícula → asistencia** permite 
 
 ### Historia y reglas que no deben suponerse
 
-El SQL incorpora `asistencia_evento`, `poliza_seguro_version`, `asignacion_custodia_version` y `liquidacion_jornada`. Guardan procedencia, versiones o pertenencia exacta de jornadas con snapshots (copias de valores en ese momento). Los bloques preparados incluyen restricciones y triggers contra cambios; su presencia **no prueba aplicación a la base real**, ni reconstruye automáticamente la historia anterior.
+El SQL incorpora `asistencia_evento`, `poliza_seguro_version`, `asignacion_custodia_version` y `liquidacion_jornada`. Guardan procedencia, versiones o pertenencia exacta de jornadas con snapshots (copias de valores en ese momento). Después del corte reconstruible hasta 022 existen migraciones preparadas 023–026: descarte de memoria, alerta de apto vencido, omisión de asistencia y recuperación de contraseña. Los bloques preparados incluyen restricciones y triggers contra cambios; su presencia **no prueba aplicación a la base real**, ni reconstruye automáticamente la historia anterior.
 
 El esquema también contiene triggers que impiden borrar físicamente infantes, bloquean UPDATE de auditoría y validan/congelan valores de liquidación. El trigger de auditoría citado no debe describirse por sí solo como prohibición universal de DELETE. Los permisos mínimos y la aplicación son controles adicionales. No se afirma auditoría de cada lectura ni cumplimiento legal integral por tener estos mecanismos.
 
@@ -164,11 +152,11 @@ La [evidencia de despliegue](evidencias/despliegue-base-datos.md) contiene histo
 
 | Tema | Qué se puede afirmar | Qué no queda acreditado |
 | --- | --- | --- |
-| Docker, JWT y recuperación OTP | Aparecen como propuesta o requisito en la especificación. La autenticación contrastada usa sesiones PHP; correo/proveedor/OTP está pausado. | Despliegue Docker, sesión persistente JWT o recuperación OTP operativa. |
+| Docker, JWT y recuperación OTP | Docker y JWT permanecen como propuesta; la autenticación contrastada usa sesiones PHP. CU03/OTP está implementado y verificado offline con transporte deshabilitado por defecto. | Despliegue Docker, sesión persistente JWT, SMTP/TLS, recepción de correo, configuración privada o recuperación operativa en la instalación. |
 | Sin conexión externa | MySQL y la URL de Ollama son locales en el diseño observado; hay bibliotecas locales. | Funcionamiento totalmente offline: existen CDN y enlaces externos. |
 | IA | El modelo consulta métricas agregadas y pide un borrador a Ollama local; dispone de texto alternativo ante fallo de transporte y aprobación humana en código. | Cola asíncrona efectiva, disponibilidad de Ollama, calidad institucional del texto o tiempos garantizados. |
 | Protección de datos | Hay roles, hashes de credenciales, CSRF, escape HTML y controles SQL concretos. | Cifrado general de datos clínicos en reposo, auditoría exhaustiva o cumplimiento legal integral. |
-| Migraciones | Hay archivos versionados y evidencia histórica delimitada. | Estado vivo completo, incluida 006, por inferencia documental. |
+| Migraciones | Hay archivos versionados hasta 026 y evidencia histórica delimitada; 023–026 preparan CU54, CU50, CU51 y CU03 respectivamente. | Aplicación de 023–026, estado vivo completo —incluida 006— o paridad de despliegue por inferencia documental. |
 | Concurrencia | Hay transacciones y comparaciones de versión; existen pruebas históricas acotadas para algunos componentes. | Concurrencia MySQL/CAS e integración de M1 acreditadas; aceptación de todo el sistema. |
 | Cierre funcional | Este documento ayuda a revisar el diseño disponible. | Cierre de M1 o activación/cierre de los módulos posteriores del orden T1–T12. |
 

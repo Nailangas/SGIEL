@@ -14,15 +14,19 @@
 | --- | --- | --- |
 | Inventario y orientación (D1) | Esta entrada y el plan documental | Fuentes, metadatos y bloqueos, sin cierre de M1. |
 | Relevamiento y análisis (D2) | [Relevamiento y requerimientos](relevamiento-requisitos.md) | Actores, procesos, alcance, privacidad, aceptación y trazabilidad a 56 CU; entrevistas históricas atribuidas, no entrevistas nuevas. |
-| Diseño (D3) | [Diseño del sistema](diseno-sistema.md) | Stack, esquema, roles y flujos; distingue construido de propuesto. No acredita despliegue. |
+| Diseño (D3) | [Diseño del sistema](diseno-sistema.md) y [paquete de diagramas](diagramas/README.md) | Stack, esquema, roles y flujos; fuentes PlantUML/Mermaid más Draw.io editable. El DER cubre 32 tablas físicas y 40 FK nombradas declaradas hasta 026, no una base viva; no acredita despliegue. |
 | Testing: metodología (D4) | [Metodología](testing/metodologia.md) | Inspiración en ISO/IEC/IEEE 29119, no certificación ni cumplimiento integral. |
 | Testing: catálogo y evidencia (D4) | [Inventario](testing/inventario.md) | Corte2026-11-17:128 archivos físicos enumerados,95 scripts de prueba,6 diagnósticos,18 helpers/routers/workers y9 fixtures SQL. Los snapshots de 110 y 113 se conservan en el inventario; el preparador externo de CU53 no se suma. El corte histórico D4/S3 conserva 105 archivos (78 scripts, 6 diagnósticos, 14 helpers/routers/workers y 7 fixtures); no son tests autónomos ni porcentaje de cobertura. |
-| Manual de usuario (D5) | [Manual en español](manual-usuario.md) | 32 tareas por rol, con pasos, resultados, errores y privacidad; pendientes y controles deshabilitados explícitos. |
+| Manual de usuario (D5) | [Manual en español](manual-usuario.md) | Tareas por rol, con pasos, resultados, errores y privacidad; distingue funciones implementadas de preparación operativa no verificada. |
 | Revisión editorial (D6) | Plan documental, Log L3 | Revisión independiente de solo lectura comunicada por el padre: `mwjrfopb-3l-5w4h`, sin bloqueos de contenido; integración de índice/plan y comprobación de enlaces/metadatos. |
+
+## Edición de diagramas
+
+Abrir [el índice del paquete](diagramas/README.md) para elegir la fuente PlantUML/Mermaid o el equivalente `.drawio`. Draw.io puede importar PlantUML/Mermaid desde **Organizar → Insertar → Avanzado**; para conservar formas/conectores individuales y colores institucionales, editar preferentemente el `.drawio` correspondiente y mantener sincronizada su fuente. Los cuerpos no se duplican en este índice.
 
 ## Preparación local de correo
 
-La [guía de preparación de correo](email-integration.md) explica cómo el responsable puede crear y completar el archivo privado en su propio equipo, sin compartir credenciales. CU03/OTP ya está implementado y verificado offline (`ef9c098`, `940fe3b`, `c476c56`); no se inspeccionó configuración privada ni se acreditó SMTP real. Las frases preparatorias de la guía se conservan como historia. El [handoff M1](evidencias/cierre-tecnico-modulo-1.md) distingue evidencia y operación pendiente.
+La [guía de preparación de correo](email-integration.md) explica cómo el responsable puede crear y completar el archivo privado en su propio equipo, sin compartir credenciales. CU03/OTP ya está implementado y verificado offline (`ef9c098`, `940fe3b`, `c476c56`); no se inspeccionó configuración privada ni se acreditaron SMTP/TLS, recepción, aplicación de la migración 026 o despliegue real. Las frases preparatorias de la guía se conservan como historia. El [handoff M1](evidencias/cierre-tecnico-modulo-1.md) distingue evidencia y operación pendiente.
 
 ## Fuentes existentes y cómo interpretarlas
 

@@ -1,0 +1,32 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam usecaseBorderColor #4A235A
+skinparam ArrowColor #1E4D2B
+actor "Directora" as D #1E4D2B
+actor "Tarea programada" as C #4A235A
+rectangle "M6 Alertas automáticas, memoria e IA" #F4FAF6 {
+(CU38 Emitir alerta por vencimiento de seguros [Parcial]) as U38
+(CU39 Emitir alerta por inasistencias reiteradas [Parcial]) as U39
+(CU40 Cerrar entradas de personal sin salida [Parcial]) as U40
+(CU41 Vencer vacante no confirmada [Parcial]) as U41
+(CU42 Generar borrador de memoria anual con IA [Parcial]) as U42
+(CU43 Aprobar memoria anual [Completado]) as U43
+(CU44 Descargar memoria anual aprobada en PDF [Parcial]) as U44
+(CU50 Emitir alerta por vencimiento de apto físico [Pendiente]) as U50
+(CU51 Emitir alerta por omisión de asistencia de sala [Pendiente]) as U51
+(CU53 Revisar y editar borrador de memoria anual [Parcial]) as U53
+(CU54 Descartar borrador de memoria anual [Pendiente]) as U54
+}
+C -- U38
+C -- U39
+C -- U40
+C -- U41
+C -- U50
+C -- U51
+D -- U42
+D -- U43
+D -- U44
+D -- U53
+D -- U54
+@enduml

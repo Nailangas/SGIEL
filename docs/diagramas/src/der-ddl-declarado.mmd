@@ -1,0 +1,379 @@
+%% SGIEL v1.0 — DDL DECLARADO, NO ESTADO VIVO
+%%{init: {"themeVariables": {"primaryColor": "#E7F1EA", "primaryBorderColor": "#1E4D2B", "lineColor": "#4A235A", "tertiaryColor": "#EEE6F1"}}}%%
+%% Fuente exacta: database/schema.sql, resultado acumulado declarado de migraciones 001–026.
+%% 32 tablas físicas y 40 restricciones FK nombradas; no acredita aplicación en una base viva.
+erDiagram
+  FICHA_MEDICA ||--o{ ALERGIA_INFANTE : "fk_alergia_ficha"
+  FICHA_MEDICA ||--o{ APTO_FISICO : "fk_apto_ficha"
+  AUXILIAR_SALA ||--o{ ASIGNACION_SALA_TURNO : "fk_asig_auxiliar"
+  USUARIO ||--o{ ASIGNACION_SALA_TURNO : "fk_asig_directora"
+  ESPACIO_FORMATIVO ||--o{ ASIGNACION_SALA_TURNO : "fk_asig_espacio"
+  ASIGNACION_SALA_TURNO ||--o{ ASISTENCIA_INFANTE : "fk_asist_custodia"
+  MATRICULA ||--o{ ASISTENCIA_INFANTE : "fk_asist_matricula"
+  PERSONAL_VOLUNTARIO ||--o| AUXILIAR_SALA : "fk_auxiliar_voluntario"
+  AUXILIAR_SALA ||--o{ AVISO_INASISTENCIA : "fk_aviso_auxiliar"
+  AUXILIAR_SALA ||--o{ DISPONIBILIDAD_AUXILIAR : "fk_disp_auxiliar"
+  USUARIO ||--o{ DISPOSITIVO_FICHAJE : "fk_dispositivo_usuario"
+  FICHA_MEDICA ||--o{ ESTUDIO_CARDIOGRAMA : "fk_cardio_ficha"
+  INFANTE ||--o| FICHA_MEDICA : "fk_ficha_infante"
+  TUTOR_RESPONSABLE ||--o{ INFANTE : "fk_infante_tutor"
+  PERSONAL_VOLUNTARIO ||--o{ JORNADA : "fk_jornada_voluntario"
+  PERSONAL_VOLUNTARIO ||--o{ LIQUIDACION : "fk_liq_voluntario"
+  ESPACIO_FORMATIVO ||--o{ LISTA_ESPERA : "fk_espera_espacio"
+  INFANTE ||--o{ LISTA_ESPERA : "fk_espera_infante"
+  USUARIO o|--o{ LOG_AUDITORIA : "fk_log_usuario"
+  ESPACIO_FORMATIVO ||--o{ MATRICULA : "fk_mat_espacio"
+  INFANTE ||--o{ MATRICULA : "fk_mat_infante"
+  USUARIO o|--o{ MEMORIA_ANUAL_IA : "fk_memoria_descarte_directora"
+  USUARIO o|--o{ MEMORIA_ANUAL_IA : "fk_memoria_directora"
+  USUARIO ||--o{ OBSERVACION_PEDAGOGICA : "fk_observacion_autor"
+  INFANTE ||--o{ OBSERVACION_PEDAGOGICA : "fk_observacion_infante"
+  USUARIO o|--o| PERSONAL_VOLUNTARIO : "fk_voluntario_usuario"
+  ROL ||--o{ USUARIO : "fk_usuario_rol"
+  ALERTA_SISTEMA o|--o| VACUNA_INFANTE : "fk_vacuna_alerta_pendiente"
+  FICHA_MEDICA ||--o{ VACUNA_INFANTE : "fk_vacuna_ficha"
+  ASISTENCIA_INFANTE ||--o{ ASISTENCIA_EVENTO : "fk_evento_asistencia"
+  USUARIO ||--o{ ASISTENCIA_EVENTO : "fk_evento_actor"
+  ASIGNACION_SALA_TURNO ||--o{ ASISTENCIA_EVENTO : "fk_evento_asignacion"
+  AUXILIAR_SALA ||--o{ ASISTENCIA_EVENTO : "fk_evento_auxiliar"
+  ESPACIO_FORMATIVO ||--o{ ASISTENCIA_EVENTO : "fk_evento_espacio"
+  POLIZA_SEGURO ||--o{ POLIZA_SEGURO_VERSION : "fk_poliza_version_poliza"
+  USUARIO ||--o{ POLIZA_SEGURO_VERSION : "fk_poliza_version_actor"
+  ASIGNACION_SALA_TURNO ||--o{ ASIGNACION_CUSTODIA_VERSION : "fk_version_asignacion"
+  USUARIO ||--o{ ASIGNACION_CUSTODIA_VERSION : "fk_version_actor"
+  LIQUIDACION ||--o{ LIQUIDACION_JORNADA : "fk_lj_liquidacion"
+  JORNADA ||--o| LIQUIDACION_JORNADA : "fk_lj_jornada"
+  PARAMETRO_SISTEMA {
+    int id PK
+    int version
+    int vacante_horas
+    int disponibilidad_horas
+    varchar(5) manana_inicio
+    varchar(5) manana_fin
+    varchar(5) tarde_inicio
+    varchar(5) tarde_fin
+    int faltas_limite
+    decimal(10_2) tarifa_hora
+    int alerta_seguro_dias
+    varchar(5) comedor_corte_turno_hora
+    int kiosco_token_dias
+    varchar(100) ia_modelo
+    int ia_timeout_segundos
+    int paginacion_filas
+  }
+  ALERGIA_INFANTE {
+    int id_alergia PK
+    int id_ficha FK
+    varchar(100) alergeno
+    enum(_Leve_Moderada_Severa_Anafilaxia_Severa_) severidad
+    varchar(255) menu_sustituto_indicado
+    tinyint(1) activa
+  }
+  ALERTA_SISTEMA {
+    int id_alerta PK
+    enum(_Sala_Descubierta_Alergia_Comedor_Vencimiento_Seguro_EBY_Inasistencia_Reiterada_Infante_Vacante_FIFO_Expirada_Jornada_Inconclusa_Dosis_Pendiente_Apto_Fisico_Vencido_Carga_de_asistencia_incompleta_) tipo_alerta
+    enum(_Baja_Media_Critica_) prioridad
+    varchar(255) mensaje
+    varchar(500) enlace_whatsapp_uri
+    tinyint(1) leida
+    datetime fecha_creacion
+    int id_infante_apto
+    int id_espacio_alerta
+    date fecha_alerta
+    enum(_Manana_Tarde_) turno_alerta
+    varchar(80) alerta_omision_pendiente UK
+    int apto_pendiente UK
+  }
+  APTO_FISICO {
+    int id_apto PK
+    int id_ficha FK
+    varchar(100) profesional_firmante
+    varchar(40) matricula_profesional
+    date fecha_emision
+    date fecha_vencimiento
+    varchar(255) observaciones
+  }
+  ASIGNACION_SALA_TURNO {
+    int id_asignacion PK
+    int id_auxiliar FK
+    int id_espacio FK
+    date fecha_asignacion
+    enum(_Manana_Tarde_) turno
+    enum(_Activa_Requiere_Suplente_Finalizada_) estado_cobertura
+    int asignado_por_directora FK
+  }
+  ASISTENCIA_INFANTE {
+    int id_asistencia PK
+    int id_matricula FK
+    int id_asignacion_custodia FK
+    date fecha
+    enum(_Presente_Ausente_Justificado_) estado_presentismo
+    time hora_registro
+    string constraint_unique_1 "UNIQUE(id_matricula,fecha)"
+  }
+  AUXILIAR_SALA {
+    int id_auxiliar PK
+    int id_voluntario FK,UK
+    varchar(100) especialidad_pedagogica
+    varchar(255) token_deeplink_jwt
+    datetime expiracion_jwt
+  }
+  AVISO_INASISTENCIA {
+    int id_aviso PK
+    int id_auxiliar FK
+    date fecha_ausencia
+    enum(_Manana_Tarde_) turno
+    varchar(255) motivo
+    datetime fecha_hora_aviso
+    enum(_Inasistencia_Total_Llegada_Tard_a_) tipo_novedad
+    varchar(255) observacion
+    enum(_Vigente_Cancelaci_n_Pendiente_de_Revisi_n_Cancelado_Confirmado_) estado
+    int id_asignacion_original
+    int id_auxiliar_original
+    int id_alerta_cobertura
+    datetime actualizado_en
+  }
+  DISPONIBILIDAD_AUXILIAR {
+    int id_disponibilidad PK
+    int id_auxiliar FK
+    enum(_Lunes_Martes_Miercoles_Jueves_Viernes_) dia_semana
+    enum(_Manana_Tarde_) turno
+    tinyint(1) disponible
+    datetime actualizado_en
+    string constraint_unique_1 "UNIQUE(id_auxiliar,dia_semana,turno)"
+  }
+  DISPOSITIVO_FICHAJE {
+    int id_dispositivo PK
+    int id_usuario FK
+    char(64) token_hash UK
+    bigint vence_en
+    bigint revocado_en
+  }
+  ESPACIO_FORMATIVO {
+    int id_espacio PK
+    varchar(80) nombre_espacio
+    enum(_Salita_Maternal_Taller_Apoyo_Escolar_Taller_Comunitario_) tipo_espacio
+    enum(_Manana_Tarde_) turno
+    int cupo_maximo
+    int cupo_disponible
+    int ratio_recomendado_auxiliar
+    tinyint(1) activo
+  }
+  ESTUDIO_CARDIOGRAMA {
+    int id_cardiograma PK
+    int id_ficha FK
+    date fecha_estudio
+    varchar(100) cardiologo_firmante
+    varchar(40) matricula_profesional
+    enum(_Normal_Requiere_Seguimiento_Patologia_Detectada_) resultado_diagnostico
+    varchar(255) indicaciones_cuidado
+  }
+  FICHA_MEDICA {
+    int id_ficha PK
+    int id_infante FK,UK
+    enum(_A_B_AB_O_) grupo_sanguineo
+    enum(_) factor_rh
+    decimal(5_2) peso_kg
+    decimal(5_2) talla_cm
+    tinyint(1) derivacion_caps23
+    text seguimiento_escuela45
+    date ultima_actualizacion
+  }
+  INFANTE {
+    int id_infante PK
+    int id_tutor FK
+    varchar(15) dni UK
+    varchar(80) nombre
+    varchar(80) apellido
+    date fecha_nacimiento
+    varchar(100) escuela_contra_turno
+    enum(_Aspirante_Activo_Baja_Logica_) estado_expediente
+  }
+  JORNADA {
+    int id_jornada PK
+    int id_voluntario FK
+    date fecha
+    time hora_entrada
+    time hora_salida
+    decimal(5_2) horas_trabajadas
+    enum(_Abierta_Cerrada_Inconclusa_Regularizada_) estado_jornada
+    varchar(255) justificacion_directora
+  }
+  LIQUIDACION {
+    int id_liquidacion PK
+    int id_voluntario FK
+    date fecha_desde
+    date fecha_hasta
+    decimal(6_2) total_horas_liquidadas
+    decimal(10_2) tarifa_hora_congelada
+    decimal(12_2) monto_total
+    varchar(255) ruta_recibo_pdf
+    datetime fecha_emision
+  }
+  LISTA_ESPERA {
+    int id_espera PK
+    int id_infante FK
+    int id_espacio_solicitado FK
+    datetime fecha_hora_inscripcion
+    enum(_En_Cola_FIFO_Vacante_Notificada_Confirmada_Expirada_Rechazada_) estado_espera
+    datetime fecha_hora_notificacion
+    datetime fecha_hora_vencimiento
+    varchar(100) token_confirmacion_tutor UK
+  }
+  LOG_AUDITORIA {
+    bigint id_log PK
+    int id_usuario FK
+    varchar(100) accion
+    varchar(60) tabla_afectada
+    int id_registro_afectado
+    text detalle_cambio
+    varchar(45) ip_origen
+    datetime fecha_hora
+  }
+  MATRICULA {
+    int id_matricula PK
+    int id_infante FK
+    int id_espacio FK
+    year ciclo_lectivo
+    date fecha_alta
+    enum(_Vigente_Suspendida_Inactiva_) estado_matricula
+    varchar(255) motivo_baja
+  }
+  MEMORIA_ANUAL_IA {
+    int id_memoria PK
+    year anio_ejercicio
+    text prompt_metricas_anonimas
+    longtext borrador_generado_ollama
+    longtext texto_final_editado
+    enum(_En_Cola_Asincrona_Borrador_Preliminar_Aprobado_Oficial_Descartado_) estado_documento
+    tinyint(1) declaracion_revision_humana
+    int aprobado_por_directora FK
+    datetime fecha_hora_aprobacion
+    varchar(255) ruta_memoria_pdf
+    datetime fecha_hora_descarte
+    int descartado_por_directora FK
+    varchar(255) motivo_descarte
+  }
+  OBSERVACION_PEDAGOGICA {
+    int id_observacion PK
+    int id_infante FK
+    int id_usuario FK
+    text observacion
+    datetime fecha_hora
+  }
+  ORDEN_COMEDOR {
+    int id_orden PK
+    date fecha
+    enum(_Manana_Tarde_) turno
+    int total_presentes
+    int raciones_estandar
+    int raciones_especiales_alergia
+    text detalle_alertas_nominales
+    datetime generado_en
+  }
+  PERSONAL_VOLUNTARIO {
+    int id_voluntario PK
+    int id_usuario FK,UK
+    varchar(15) dni UK
+    varchar(80) nombre
+    varchar(80) apellido
+    varchar(25) telefono_whatsapp
+    enum(_Directora_Auxiliar_de_Sala_Cocina_y_Comedor_Mantenimiento_y_Limpieza_Gabinete_Profesional_) funcion_operativa
+    varchar(255) pin_fichaje
+    decimal(10_2) valor_hora
+    tinyint(1) activo
+  }
+  POLIZA_SEGURO {
+    int id_poliza PK
+    varchar(60) numero_poliza UK
+    varchar(100) compania_aseguradora
+    enum(_Edilicio_EBY_Responsabilidad_Civil_Accidentes_Personales_Voluntariado_) tipo_cobertura
+    date fecha_vigencia_desde
+    date fecha_vencimiento
+    enum(_Vigente_Proxima_a_Vencer_Vencida_) estado_poliza
+  }
+  ROL {
+    int id_rol PK
+    varchar(50) nombre_rol UK
+    varchar(255) descripcion
+  }
+  TUTOR_RESPONSABLE {
+    int id_tutor PK
+    varchar(15) dni UK
+    varchar(80) nombre
+    varchar(80) apellido
+    varchar(40) parentesco
+    varchar(25) telefono_whatsapp
+    varchar(150) domicilio_barrio
+  }
+  USUARIO {
+    int id_usuario PK
+    int id_rol FK
+    varchar(50) username UK
+    varchar(100) email UK
+    varchar(255) password_hash
+    varchar(255) token_recuperacion
+    datetime expiracion_token
+    tinyint(1) activo
+    datetime creado_en
+    tinyint(1) debe_cambiar_password
+  }
+  VACUNA_INFANTE {
+    int id_vacuna PK
+    int id_ficha FK
+    varchar(100) nombre_vacuna
+    varchar(50) dosis
+    enum(_Aplicada_Pendiente_) estado_vacunacion
+    date fecha_aplicacion
+    varchar(40) lote
+    varchar(100) centro_salud_efector
+    int id_alerta_pendiente FK,UK
+    string constraint_unique_1 "UNIQUE(id_ficha,nombre_vacuna,dosis)"
+  }
+  ASISTENCIA_EVENTO {
+    int id_evento PK
+    int id_asistencia FK
+    int id_usuario FK
+    date fecha
+    time hora_registro
+    enum(_Presente_Ausente_Justificado_) estado_presentismo
+    int id_asignacion FK
+    int id_auxiliar FK
+    int id_espacio FK
+    date fecha_asignacion
+    enum(_Manana_Tarde_) turno
+    enum(_Activa_Requiere_Suplente_Finalizada_) estado_cobertura
+  }
+  POLIZA_SEGURO_VERSION {
+    int id_version PK
+    int id_poliza FK
+    int version
+    int id_usuario FK
+    enum(_Actualizar_Renovar_) operacion
+    enum(_Baseline_Observado_) origen_anterior
+    json anterior
+    json posterior
+    datetime capturado_en
+    string constraint_unique_1 "UNIQUE(id_poliza,version)"
+  }
+  ASIGNACION_CUSTODIA_VERSION {
+    int id_version PK
+    int id_asignacion FK
+    int version
+    int id_usuario FK
+    enum(_Inexistente_Desconocido_Observado_) origen_anterior
+    json anterior
+    json posterior
+    datetime capturado_en
+    string constraint_unique_1 "UNIQUE(id_asignacion,version)"
+  }
+  LIQUIDACION_JORNADA {
+    int id_liquidacion FK
+    int id_jornada FK,UK
+    date fecha
+    time hora_entrada
+    time hora_salida
+    decimal(5_2) horas_trabajadas
+    enum(_Cerrada_Regularizada_) estado_jornada
+    string constraint_pk "PK(id_liquidacion,id_jornada)"
+  }

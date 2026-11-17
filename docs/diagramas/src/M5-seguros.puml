@@ -1,0 +1,15 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam usecaseBorderColor #4A235A
+skinparam ArrowColor #1E4D2B
+actor "Directora" as D #1E4D2B
+rectangle "M5 Seguros" #F4FAF6 {
+(CU37 Registrar póliza de seguro [Completado]) as U37
+(CU48 Modificar póliza de seguro [Completado]) as U48
+(CU49 Renovar póliza de seguro [Completado]) as U49
+}
+D -- U37
+D -- U48
+D -- U49
+@enduml

@@ -1,0 +1,45 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam usecaseBorderColor #4A235A
+skinparam ArrowColor #1E4D2B
+actor "Directora" as D #1E4D2B
+actor "Auxiliar de Sala" as A #4A235A
+actor "Tutor responsable" as T #1E4D2B
+rectangle "M3 Infantes y FIFO" #F4FAF6 {
+(CU18 Buscar infante [Completado]) as U18
+(CU19 Registrar tutor responsable [Completado]) as U19
+(CU20 Modificar tutor responsable [Parcial]) as U20
+(CU21 Registrar sala o taller [Completado]) as U21
+(CU22 Inscribir aspirante en lista de espera [Completado]) as U22
+(CU23 Confirmar vacante asignada [Completado]) as U23
+(CU24 Matricular infante en sala [Completado]) as U24
+(CU25 Modificar datos de infante [Parcial]) as U25
+(CU26 Dar de baja infante [Completado]) as U26
+(CU27 Trasladar infantes de sala o turno en lote [Completado]) as U27
+(CU28 Consultar legajo de infante [Parcial]) as U28
+(CU29 Consultar responsable a cargo de infante [Completado]) as U29
+(CU46 Dar de baja infantes en lote [Completado]) as U46
+(CU47 Reactivar matrículas en lote [Completado]) as U47
+(CU55 Registrar observaciones pedagógicas de infante [Completado]) as U55
+}
+D -- U18
+D -- U19
+D -- U20
+D -- U21
+D -- U22
+D -- U24
+D -- U25
+D -- U26
+D -- U27
+D -- U28
+D -- U29
+D -- U46
+D -- U47
+D -- U55
+A -- U18
+A -- U22
+A -- U28
+A -- U55
+T -- U23
+@enduml

@@ -1,0 +1,27 @@
+%% SGIEL v1.0 — arquitectura estática del árbol público actual
+flowchart LR
+  classDef green fill:#E7F1EA,stroke:#1E4D2B,stroke-width:2px,color:#1E4D2B
+  classDef purple fill:#EEE6F1,stroke:#4A235A,stroke-width:2px,color:#4A235A
+  Browser["Navegador"]:::green
+  subgraph Web["Aplicación PHP / Apache"]
+    Entry["index.php + config/routes.php"]:::purple
+    Auth["AuthMiddleware"]:::green
+    subgraph MVC["MVC integrado"]
+      Controllers["controllers/*.php"]:::purple
+      Models["models/*.php"]:::green
+      Views["views/*.php"]:::purple
+    end
+    Pdf["PdfService / Dompdf"]:::green
+  end
+  subgraph Jobs["Proceso CLI separado"]
+    Cron["bin/cron.php"]:::purple
+    Automations["CronAutomations"]:::green
+  end
+  MySQL[("MySQL / PDO")]:::green
+  Ollama["Ollama local opcional"]:::purple
+  Browser --> Entry --> Auth --> Controllers
+  Controllers --> Models --> MySQL
+  Controllers --> Views --> Browser
+  Controllers --> Pdf --> Browser
+  Cron --> Automations --> MySQL
+  Models -. "borrador anual; transporte síncrono" .-> Ollama
