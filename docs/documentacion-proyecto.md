@@ -16,7 +16,7 @@
 | Relevamiento y análisis (D2) | [Relevamiento y requerimientos](relevamiento-requisitos.md) | Actores, procesos, alcance, privacidad, aceptación y trazabilidad a 56 CU; entrevistas históricas atribuidas, no entrevistas nuevas. |
 | Diseño (D3) | [Diseño del sistema](diseno-sistema.md) | Stack, esquema, roles y flujos; distingue construido de propuesto. No acredita despliegue. |
 | Testing: metodología (D4) | [Metodología](testing/metodologia.md) | Inspiración en ISO/IEC/IEEE 29119, no certificación ni cumplimiento integral. |
-| Testing: catálogo y evidencia (D4) | [Inventario](testing/inventario.md) | 105 archivos: 78 scripts de prueba, 6 diagnósticos, 14 helpers/routers/workers y 7 fixtures SQL. No son 105 tests ni porcentaje de cobertura. |
+| Testing: catálogo y evidencia (D4) | [Inventario](testing/inventario.md) | 113 archivos actuales: 85 scripts de prueba, 6 diagnósticos, 15 helpers/routers/workers y 7 fixtures SQL. El corte histórico D4/S3 conserva 105 archivos (78 scripts, 6 diagnósticos, 14 helpers/routers/workers y 7 fixtures); no son tests autónomos ni porcentaje de cobertura. |
 | Manual de usuario (D5) | [Manual en español](manual-usuario.md) | 32 tareas por rol, con pasos, resultados, errores y privacidad; pendientes y controles deshabilitados explícitos. |
 | Revisión editorial (D6) | Plan documental, Log L3 | Revisión independiente de solo lectura comunicada por el padre: `mwjrfopb-3l-5w4h`, sin bloqueos de contenido; integración de índice/plan y comprobación de enlaces/metadatos. |
 

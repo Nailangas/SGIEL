@@ -1,6 +1,6 @@
 # Inventario de archivos de prueba de SGIEL
 
-**El corte actualizado contiene 110 archivos en `tests/`, no 110 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
+**El corte actualizado contiene 113 archivos en `tests/`, no 113 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
 
 ## Ruta rápida
 
@@ -10,15 +10,15 @@
 
 ## Alcance, conteo y procedencia
 
-El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informaba 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El corte actual se contrastó por descubrimiento recursivo de nombres y conteo de metadatos: 110 archivos, incluidos los tres de Personal, `mail-transport-contract.php` y el nuevo `phpmailer-integration.php`. El recuento de nombres/metadatos confirmó 96 archivos raíz y 14 en fixtures. No se deduce el total solo de una suma histórica ni de `git ls-files`; no se leen datos privados ni se ejecutan pruebas para clasificarlos.
+El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informaba 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El corte actual se contrastó por descubrimiento recursivo de nombres y conteo de metadatos: 113 archivos. Frente al corte previo de 110, se incorporan `annual-report-discard.php`, `expired-medical-alert.php` y `mail-smoke-command.php`; `mail-transport-contract.php` y `phpmailer-integration.php` ya estaban incluidos en el corte de 110. El recuento de nombres/metadatos confirmó 99 archivos raíz y 14 en fixtures. No se deduce el total solo de una suma histórica ni de `git ls-files`; no se leen datos privados ni se ejecutan pruebas para clasificarlos.
 
 | Superficie | PHP | CJS | SQL | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Raíz `tests/` | 86 | 7 | 3 | 96 |
+| Raíz `tests/` | 89 | 7 | 3 | 99 |
 | `tests/fixtures/` (incluido, no adicional) | 10 | 0 | 4 | 14 |
-| Total recursivo | 96 | 7 | 7 | **110** |
+| Total recursivo | 99 | 7 | 7 | **113** |
 
-Clasificación excluyente del catálogo: **82 scripts de prueba**, **6 diagnósticos**, **15 helpers/routers/workers** y **7 fixtures SQL**. Los 15 apoyos son 10 PHP de `fixtures/` y cinco PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
+Clasificación excluyente del catálogo: **85 scripts de prueba**, **6 diagnósticos**, **15 helpers/routers/workers** y **7 fixtures SQL**. Los 15 apoyos son 10 PHP de `fixtures/` y cinco PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
 
 **Convenciones:** P = script de prueba; D = diagnóstico (puede incluir aserciones); H = helper/router/worker; F = fixture SQL. G1–G12 remiten a las agrupaciones de abajo; X indica infraestructura transversal. En la columna evidencia, «—» significa **sin informe de ejecución identificado en esta lectura: NOT RUN**, no ausencia demostrada de toda evidencia histórica. La fuente del archivo siempre está enlazada. Cuando no existe una asociación CU/BM explícita en estas tablas o en la evidencia, se mantiene **sin trazabilidad identificada a nivel de caso**; la agrupación temática no inventa ese vínculo.
 
@@ -51,6 +51,7 @@ Las rutas se muestran relativas a `tests/`. Para todos los renglones: comando re
 | Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia histórica identificada |
 | --- | --- | --- | --- | --- |
 | [absence-notice-mysql.php](../../tests/absence-notice-mysql.php) | P | G3 | Avisos de ausencia con adaptador MySQL; requiere revisión de entorno antes de cualquier uso | — |
+| [annual-report-discard.php](../../tests/annual-report-discard.php) | P | G12 | Descarte de borrador de memoria anual, autorización, auditoría y preservación de estado en fixture SQLite | — |
 | [absence-notice-review.php](../../tests/absence-notice-review.php) | P | G3 | Revisión/cancelación supervisada de avisos | [Matriz CU11](../evidencias/matriz.md) |
 | [absence-notice.php](../../tests/absence-notice.php) | P | G3 | Alta de aviso y efectos HTTP aislados | [Matriz CU11](../evidencias/matriz.md) |
 | [account-reset-actor-transaction.php](../../tests/account-reset-actor-transaction.php) | P | G1 | Revalidar actor dentro de la transacción y preservar rollback | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
@@ -58,6 +59,7 @@ Las rutas se muestran relativas a `tests/`. Para todos los renglones: comando re
 | [assignment-history-consumers.php](../../tests/assignment-history-consumers.php) | P | G3 | Historia desde consumidores y rollback de múltiples escrituras | [Historial](../evidencias/historial-asignaciones.md) |
 | [assignment-history.php](../../tests/assignment-history.php) | P | G3 | API pública de historia y tablero de asignación | [Historial](../evidencias/historial-asignaciones.md) |
 | [availability.php](../../tests/availability.php) | P | G3 | Disponibilidad de auxiliares | — |
+| [mail-smoke-command.php](../../tests/mail-smoke-command.php) | P | G1 | Validación offline de argumentos y salidas del comando manual de correo; no envía ni lee configuración privada | — |
 | [mail-transport-contract.php](../../tests/mail-transport-contract.php) | P | G1 | Contrato público de transporte deshabilitado por defecto, validación y errores sanitizados mediante espía offline; sin SMTP real | [Contrato offline MET](../evidencias/mail-transport-offline.md), [guía](../email-integration.md) |
 | [password-reset-fixture.php](../../tests/password-reset-fixture.php) | H | G1 | Router aislado de restablecimiento | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
 | [password-reset-fixture.sql](../../tests/password-reset-fixture.sql) | F | G1 | Estado sintético para restablecimiento | [Cuenta web](../evidencias/restablecimiento-cuenta-web.md) |
@@ -122,6 +124,7 @@ Las rutas se muestran relativas a `tests/`. Para todos los renglones: comando re
 | [allergy.php](../../tests/allergy.php) | P | G10 | Registro y validación de alergias alimentarias | [Alergias](../evidencias/alergias.md) |
 | [cardiogram.php](../../tests/cardiogram.php) | P | G10 | Registro de estudios de cardiograma | [Cardiogramas](../evidencias/cardiogramas.md) |
 | [dining-cutoff-parameters.php](../../tests/dining-cutoff-parameters.php) | P | G9 | Parámetro de corte de comedor y asistencia preservada | [Corte](../evidencias/corte-comedor.md) |
+| [expired-medical-alert.php](../../tests/expired-medical-alert.php) | P | G10/G12 | Alertas sintéticas por aptos físicos vencidos, permisos, privacidad y no mutación de consultas | — |
 | [kitchen-diet-presentation.php](../../tests/kitchen-diet-presentation.php) | P | G9 | Restricciones literales, escape, dietas y formularios preservados | Informe del padre de esta delegación: 21; detalle abajo |
 | [kitchen-emission-fixture.php](../../tests/kitchen-emission-fixture.php) | H | G9 | Router aislado de comedor | [Raciones/emisión](../evidencias/raciones-comedor.md) |
 | [kitchen-emission.php](../../tests/kitchen-emission.php) | P | G9 | Previsualización no mutativa y emisión atómica autorizada | [Raciones/emisión](../evidencias/raciones-comedor.md) |
