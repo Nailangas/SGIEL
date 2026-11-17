@@ -58,16 +58,21 @@ CREATE TABLE `alergia_infante` (
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `alerta_sistema` (
   `id_alerta` int NOT NULL AUTO_INCREMENT,
-  `tipo_alerta` enum('Sala Descubierta','Alergia Comedor','Vencimiento Seguro EBY','Inasistencia Reiterada Infante','Vacante FIFO Expirada','Jornada Inconclusa','Dosis Pendiente','Apto Fisico Vencido') NOT NULL,
+  `tipo_alerta` enum('Sala Descubierta','Alergia Comedor','Vencimiento Seguro EBY','Inasistencia Reiterada Infante','Vacante FIFO Expirada','Jornada Inconclusa','Dosis Pendiente','Apto Fisico Vencido','Carga de asistencia incompleta') NOT NULL,
   `prioridad` enum('Baja','Media','Critica') NOT NULL,
   `mensaje` varchar(255) NOT NULL,
   `enlace_whatsapp_uri` varchar(500) DEFAULT NULL,
   `leida` tinyint(1) NOT NULL DEFAULT '0',
   `fecha_creacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `id_infante_apto` int DEFAULT NULL,
+  `id_espacio_alerta` int DEFAULT NULL,
+  `fecha_alerta` date DEFAULT NULL,
+  `turno_alerta` enum('Manana','Tarde') DEFAULT NULL,
+  `alerta_omision_pendiente` varchar(80) GENERATED ALWAYS AS (CASE WHEN `tipo_alerta` = 'Carga de asistencia incompleta' AND `leida` = 0 THEN CONCAT(`id_espacio_alerta`, '|', `fecha_alerta`, '|', `turno_alerta`) END) STORED,
   `apto_pendiente` int GENERATED ALWAYS AS (CASE WHEN `tipo_alerta` = 'Apto Fisico Vencido' AND `leida` = 0 THEN `id_infante_apto` ELSE NULL END) STORED,
   PRIMARY KEY (`id_alerta`),
-  UNIQUE KEY `uk_alerta_apto_pendiente` (`apto_pendiente`)
+  UNIQUE KEY `uk_alerta_apto_pendiente` (`apto_pendiente`),
+  UNIQUE KEY `uk_alerta_omision_pendiente` (`alerta_omision_pendiente`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/ExpiredMedicalAlert.php';
+require_once __DIR__ . '/RoomAttendanceOmissionAlert.php';
 
 final class CronAutomations
 {
@@ -14,6 +15,7 @@ final class CronAutomations
             $r40 = $this->closeOrphanJornadas();
             $r38 = $this->checkExpiringPoliciesAndMedicals();
             $r50 = $this->checkExpiredMedicals();
+            $r51 = $this->checkRoomAttendanceOmissions();
             $r39 = $this->checkRepeatedAbsences();
             $r41 = $this->expireWaitlistVacancies();
 
@@ -23,6 +25,7 @@ final class CronAutomations
                 'cu40_inconclusas' => $r40,
                 'cu38_seguros_alertas' => $r38,
                 'cu50_aptos_vencidos_alertas' => $r50,
+                'cu51_omisiones_asistencia_alertas' => $r51,
                 'cu39_inasistencias_alertas' => $r39,
                 'cu41_vacantes_expiradas' => $r41,
             ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
@@ -33,6 +36,7 @@ final class CronAutomations
                 'inconclusas_marcadas' => $r40,
                 'alertas_seguros' => $r38,
                 'alertas_aptos_vencidos' => $r50,
+                'alertas_asistencia_incompleta' => $r51,
                 'alertas_inasistencias' => $r39,
                 'vacantes_expiradas' => $r41,
             ];
@@ -97,6 +101,11 @@ final class CronAutomations
     public function checkExpiredMedicals(?string $date = null): int
     {
         return (new ExpiredMedicalAlert($this->db))->createPending($date);
+    }
+
+    public function checkRoomAttendanceOmissions(?string $date = null, ?string $time = null): int
+    {
+        return (new RoomAttendanceOmissionAlert($this->db))->createPending($date, $time);
     }
 
     /** CU-39: Detección de inasistencias reiteradas según límite configurado */
