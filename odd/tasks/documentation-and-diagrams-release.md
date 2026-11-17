@@ -20,9 +20,9 @@ S7. Preservar como fuentes históricas `docs/project-specification.md`, `docs/pl
 
 ## Tasks
 
-- T1 [S1,S2,S6,S7] route=`gentle-ai-worker` status=done — Reconciliar documentación canónica, manual, diseño, requisitos, testing e índices. Evidencia: 56 CU únicos, 33/20/3; enlaces decodificados válidos; verificación independiente MET S1/S6/S7 y S2 sin defecto real. Commit: pendiente.
-- T2 [S1,S3,S6] route=`gentle-ai-worker` status=done — Crear fuentes PlantUML/Mermaid y equivalentes `.drawio`, con índice e instrucciones de edición. Evidencia: validador PASS para 56 CU, actores general+M1–M6, 9 XML, 32 tablas, 40 FK, 21 UNIQUE y 1 PK compuesta; render visual no disponible. Commit: pendiente.
-- T3 [S4,S5,S6] route=parent status=pending — Verificar consistencia, revisar diffs, actualizar evidencias/tracker, crear commits revisables y subir la rama. Commit: pendiente.
+- T1 [S1,S2,S6,S7] route=`gentle-ai-worker` status=done — Reconciliar documentación canónica, manual, diseño, requisitos, testing e índices. Evidencia: 56 CU únicos, 33/20/3; enlaces decodificados válidos; verificación independiente MET S1/S6/S7 y S2 sin defecto real. Commit: `8e8c085`.
+- T2 [S1,S3,S6] route=`gentle-ai-worker` status=done — Crear fuentes PlantUML/Mermaid y equivalentes `.drawio`, con índice e instrucciones de edición. Evidencia: validador PASS para 56 CU, actores general+M1–M6, 9 XML, 32 tablas, 40 FK, 21 UNIQUE y 1 PK compuesta; render visual no disponible. Commit: `0817365`.
+- T3 [S4,S5,S6] route=parent status=in_progress — Verificar consistencia, revisar diffs, actualizar evidencias/tracker, crear commits revisables y subir la rama. Commits de trabajo: `8e8c085`, `0817365`; evaluación nativa no disponible por directorios `odd/*` no rastreados; push pendiente.
 
 ## Log
 
@@ -37,3 +37,5 @@ L4. Pronóstico: cambio documental generado superior a 400 líneas; estrategia s
 L5. T1 completada: se reconciliaron manual, diseño, requisitos, índice, backlog, testing y continuidad. El verificador independiente confirmó 56 CU y 33/20/3, CU03 y CU50/51/53/54 con límites honestos, inventario 128 NOT RUN y preservación íntegra del antiguo handoff en `docs/evidencias/continuidad-historica.md`. Su único señalamiento fue un falso positivo: `../to%20do/device-offline-registration.md` resuelve al archivo existente al decodificar `%20` según URL Markdown.
 
 L6. T2 completada tras dos correcciones acotadas: la primera verificación rechazó un DER resumido y asociaciones de actores inconsistentes; la segunda detectó actores M2 divergentes y claves UNIQUE compuestas mal rotuladas. El resultado final representa 32 tablas y 40 FK declaradas hasta migración 026, 21 restricciones UNIQUE y la PK compuesta exactas; PlantUML y Draw.io coinciden en actores y 56 CU. `node docs/diagramas/validar.mjs` y SimpleXML pasan. La reverificación independiente final quedó no disponible por timeout y no se repitió; el render visual sigue pendiente por ausencia de renderizadores.
+
+L7. Se crearon los commits revisables `8e8c085` (`docs: reconcile canonical SGIEL guidance`) y `0817365` (`docs: add editable SGIEL diagrams`). Las evaluaciones nativas comprometidas fueron no disponibles: RDD no pudo evaluar por directorios `odd/*` no rastreados y no creó candidato/linaje. Los cambios ajenos `README.md`, `odd/tasks/ghibli-local-import.md`, datos, screenshots y scratch quedaron excluidos.
