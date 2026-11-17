@@ -16,6 +16,19 @@ final class PersonnelWebAccountReset
     {
         $this->db->beginTransaction();
         try {
+            $driver = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME);
+            if (!in_array($driver, ['mysql', 'sqlite'], true)) throw new LogicException('Unsupported database driver.');
+            $lock = $driver === 'mysql' ? ' FOR UPDATE' : '';
+            // Account -> personnel lock order; hold actor authority until reset + audit commit.
+            // SQLite reserves the writer before reading; this is not MySQL concurrency evidence.
+            if ($driver === 'sqlite') $this->db->exec('UPDATE usuario SET activo = activo WHERE 1 = 0');
+            $account = $this->db->prepare('SELECT activo FROM usuario WHERE id_usuario = ?' . $lock);
+            $account->execute([$actor]);
+            $active = $account->fetchColumn();
+            $personnel = $this->db->prepare('SELECT id_voluntario FROM personal_voluntario WHERE id_usuario = ? ORDER BY id_voluntario' . $lock);
+            $personnel->execute([$actor]);
+            $personnel->fetchAll(PDO::FETCH_COLUMN);
+            if ($active === false || (int)$active !== 1 || !(new DirectorPolicy($this->db))->isDirector($actor)) throw new DomainException();
             $row = $this->find($id);
             if (!$row || (int)$row['activo'] !== 1 || !$row['id_usuario'] || (int)$row['usuario_activo'] !== 1) throw new DomainException();
             $update = $this->db->prepare('UPDATE usuario SET password_hash = ?, debe_cambiar_password = 1 WHERE id_usuario = ? AND activo = 1 AND EXISTS (SELECT 1 FROM personal_voluntario WHERE id_voluntario = ? AND id_usuario = usuario.id_usuario AND activo = 1)');
