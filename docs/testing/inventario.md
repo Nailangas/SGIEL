@@ -1,6 +1,6 @@
 # Inventario de archivos de prueba de SGIEL
 
-**El corte actualizado contiene 117 archivos en `tests/`, no 117 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
+**Corte2026-11-17:128 archivos físicos enumerados en `tests/`, no128 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
 
 ## Ruta rápida
 
@@ -10,25 +10,25 @@
 
 ## Alcance, conteo y procedencia
 
-El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informaba 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El corte actual se contrastó por descubrimiento recursivo de nombres y conteo de metadatos: 117 archivos. Se conserva el snapshot anterior de 113 (85 scripts, 6 diagnósticos, 15 apoyos y 7 fixtures SQL); se agregan tres PHP (`annual-report-save-draft.php`, `annual-report-discard-differential.php`, `room-attendance-omission-alert.php`) y un CJS (`cu53-verifier-launcher.cjs`), todos scripts de prueba. Frente al corte previo de 110, se incorporan `annual-report-discard.php`, `expired-medical-alert.php` y `mail-smoke-command.php`; `mail-transport-contract.php` y `phpmailer-integration.php` ya estaban incluidos en el corte de 110. El recuento actual de nombres/metadatos confirma 103 archivos raíz y 14 en fixtures. No se deduce el total solo de una suma histórica ni de `git ls-files`; no se leen datos privados ni se ejecutan pruebas para clasificarlos.
+El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informaba 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El corte2026-11-17 se contrastó por enumeración recursiva física de nombres/metadatos:128 archivos. El anterior117 (89 scripts,6 diagnósticos,15 apoyos,7 SQL) queda histórico. Se conserva el snapshot anterior de 113 (85 scripts, 6 diagnósticos, 15 apoyos y 7 fixtures SQL); se agregan tres PHP (`annual-report-save-draft.php`, `annual-report-discard-differential.php`, `room-attendance-omission-alert.php`) y un CJS (`cu53-verifier-launcher.cjs`), todos scripts de prueba. Frente al corte previo de 110, se incorporan `annual-report-discard.php`, `expired-medical-alert.php` y `mail-smoke-command.php`; `mail-transport-contract.php` y `phpmailer-integration.php` ya estaban incluidos en el corte de 110. El recuento actual confirma109 archivos raíz y19 en fixtures. Se incorporan seis scripts PHP de M1, tres routers y dos SQL listados abajo. No se deduce el total solo de una suma histórica ni de `git ls-files`; no se leen datos privados ni se ejecutan pruebas para clasificarlos.
 
 | Superficie | PHP | CJS | SQL | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Raíz `tests/` | 92 | 8 | 3 | 103 |
-| `tests/fixtures/` (incluido, no adicional) | 10 | 0 | 4 | 14 |
-| Total recursivo | 102 | 8 | 7 | **117** |
+| Raíz `tests/` | 98 | 8 | 3 | 109 |
+| `tests/fixtures/` (incluido, no adicional) | 13 | 0 | 6 | 19 |
+| Total recursivo | 111 | 8 | 9 | **128** |
 
-Clasificación excluyente del catálogo: **89 scripts de prueba**, **6 diagnósticos**, **15 helpers/routers/workers** y **7 fixtures SQL**. Los 15 apoyos son 10 PHP de `fixtures/` y cinco PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
+Clasificación excluyente del catálogo: **95 scripts de prueba**, **6 diagnósticos**, **18 helpers/routers/workers** y **9 fixtures SQL**. Los18 apoyos son13 PHP de `fixtures/` y cinco PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
 
 **Convenciones:** P = script de prueba; D = diagnóstico (puede incluir aserciones); H = helper/router/worker; F = fixture SQL. G1–G12 remiten a las agrupaciones de abajo; X indica infraestructura transversal. En la columna evidencia, «—» significa **sin informe de ejecución identificado en esta lectura: NOT RUN**, no ausencia demostrada de toda evidencia histórica. La fuente del archivo siempre está enlazada. Cuando no existe una asociación CU/BM explícita en estas tablas o en la evidencia, se mantiene **sin trazabilidad identificada a nivel de caso**; la agrupación temática no inventa ese vínculo.
 
 ## Trazabilidad funcional: 12 agrupaciones, no seis subsistemas
 
-Esta tabla es un mapa de lectura del [plan secuencial](../../odd/tasks/modules-sequential-completion.md), no otro backlog. Los estados pertenecen al [maestro](../backlog-maestro.md). G1/T1 sigue pausada y abierta; G2/T2 está activa/parcial por excepción humana, no cerrada. Documentar G3–G12 no las activa ni las cierra.
+Esta tabla es un mapa de lectura del [plan secuencial](../../odd/tasks/modules-sequential-completion.md), no otro backlog. Los estados pertenecen al [maestro](../backlog-maestro.md). G1/T1 retomada y OPEN/parcial con bloqueo operativo; la excepción anterior G2/T2 es histórica, no cierre ni prioridad vigente. Documentar G3–G12 no las activa ni las cierra.
 
 | Grupo | Función y requisitos de referencia | Archivos orientadores | Límite principal |
 | --- | --- | --- | --- |
-| G1 | Acceso, administración, auditoría: CU01–05/45/56; BM-001–005 | account-*, password-reset, settings | Independiente de seguridad pendiente; CU03 institucional/OTP pausado, CU04 nativo/runtime/integración pendientes; 006 viva desconocida |
+| G1 | Acceso, administración, auditoría: CU01–05/45/56; BM-001–005 | account-*, password-reset, settings | CU03 offline53/41/73, CU04 nativo25, acceso135 y actor43 independientes; SMTP/despliegue pendientes,006 viva desconocida |
 | G2 | Personal: BM-006/007 | personnel-* | Concurrencia e integración no inferidas del fixture |
 | G3 | Disponibilidad, ausencias, asignaciones: BM-008–010 | availability, absence-*, assignment-*, infant-custody* | Deep Link requiere contrato/decisión; historia aislada no cierra integración |
 | G4 | Fichaje/jornadas: CU13–15; BM-011/034 | kiosk-*, jornada-*, ui01-* | Terminal, reapertura e integración tienen brechas propias |
@@ -47,6 +47,18 @@ Esta tabla es un mapa de lectura del [plan secuencial](../../odd/tasks/modules-s
 Las rutas se muestran relativas a `tests/`. Para todos los renglones: comando realmente ejecutado aquí, fecha de ejecución, entorno de ejecución, salida y código de salida de producto = **no disponible / NOT RUN**. La observación nueva es exclusivamente documental. Los datos conocidos de ejecuciones anteriores están en las fuentes enlazadas y el resumen posterior; no se reconstruyen comandos ni fechas ausentes. Los casos, entradas y aserciones detallados se consultan en el script público, no se presentan como casos ejecutados nuevos.
 
 ### Acceso, personal y asignaciones
+
+Incorporaciones físicas M1 del corte2026-11-17 (incluidas, no adicionales al total):
+
+| Ruta (fuente) | Tipo | Grupo | Propósito / evidencia recibida |
+| --- | --- | --- | --- |
+| [access-module-acceptance.php](../../tests/access-module-acceptance.php) | P | G1 | [Acceso integrado135 independiente](../evidencias/acceso-auditoria-integracion-m1.md), `49c3ceb`; no operación real |
+| [password-recovery.php](../../tests/password-recovery.php) | P | G1 | [Dominio SQLite53 independiente](../evidencias/password-recovery-cu03.md), `ef9c098` |
+| [password-recovery-mysql.php](../../tests/password-recovery-mysql.php) | P | G1 | [MySQL41 independiente con026 aislada](../evidencias/password-recovery-cu03.md), `940fe3b` |
+| [password-recovery-http.php](../../tests/password-recovery-http.php) | P | G1 | [HTTP73 independiente offline](../evidencias/password-recovery-cu03.md), `c476c56`; nueve diferenciales incluidos |
+| [native-mysql-factory-identity.php](../../tests/native-mysql-factory-identity.php) | P | X | [Identidad/parada/cleanup nativo y guardas28](../evidencias/native-mysql-factory-cu03.md), `e74d2d9` |
+| [settings-mysql-runtime.php](../../tests/settings-mysql-runtime.php) | P | G1 | [CU04 runtime25 independiente](../evidencias/parametros-mysql-runtime.md), `8d514d8`; cuatro familias, no seguros/IA |
+
 
 | Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia histórica identificada |
 | --- | --- | --- | --- | --- |
@@ -181,7 +193,16 @@ Las rutas se muestran relativas a `tests/`. Para todos los renglones: comando re
 
 `seed-manifest-diagnostic.php` se clasifica P porque su modo principal es una suite de aserciones de regresión; su nombre no lo convierte automáticamente en diagnóstico exploratorio. Las referencias Ghibli se clasifican P tras leer su modo principal de aserciones; sus subprocesos `--probe` son parte de esos runners, no archivos ni suites adicionales.
 
-### `tests/fixtures/`: 14 apoyos incluidos en el total
+### `tests/fixtures/`:19 archivos incluidos en el total
+
+| Ruta (fuente) | Tipo | Grupo | Propósito / evidencia |
+| --- | --- | --- | --- |
+| [fixtures/access-module-router.php](../../tests/fixtures/access-module-router.php) | H | G1 | Dispatcher real aislado; access-module-acceptance.php |
+| [fixtures/password-recovery-router.php](../../tests/fixtures/password-recovery-router.php) | H | G1 | HTTP sintético CU03; password-recovery-http.php |
+| [fixtures/settings-mysql-router.php](../../tests/fixtures/settings-mysql-router.php) | H | G1 | Router MySQL aislado CU04; settings-mysql-runtime.php |
+| [fixtures/password-recovery-schema.sql](../../tests/fixtures/password-recovery-schema.sql) | F | G1 | Esquema SQLite sintético CU03 |
+| [fixtures/password-recovery-mysql.sql](../../tests/fixtures/password-recovery-mysql.sql) | F | G1 | Fixture histórico; prueba MySQL actual aplica026 real aislada |
+
 
 | Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia o consumidor conocido |
 | --- | --- | --- | --- | --- |
@@ -210,7 +231,7 @@ No son ejecuciones nuevas. Si una fuente no ofrece fecha exacta, entorno complet
 | `php tests/phpmailer-integration.php` | Escritor20 e independiente20, sin sumar cobertura; independiente exit0, CHECKS20/FAILURES0, stderr vacío, exactamente una ejecución | Padre comunica `mwjyure4-4p-jiex`, preparación válida vinculada a Git, baseline `f634307`; PHPMailer real7.2 | [MIME offline](../evidencias/phpmailer-integracion-offline.md): preSend sin SMTP; no prueba TLS/certificados, entrega ni OTP, no cierre M1 |
 | `php tests/mail-transport-contract.php` | Autor35, padre35 e independiente35; independiente exit0, FAILURES0, stderr vacío, una ejecución; no sumar cobertura | Padre comunica verificador `mwjy9sca-4d-9ras`, preparación exit0, baseline Git `4d0484f`, candidato mínimo de tres archivos | [Contrato offline MET](../evidencias/mail-transport-offline.md). Supera setup anterior de 0 probes solo para correo offline; en ese corte no había PHPMailer real instalado; sin bootstrap, SMTP/TLS, entrega, credenciales ni OTP verificados. Espía adaptado posteriormente sin reejecutar35; evidencia histórica, no aprobación del árbol modificado ni cierre M1 |
 | `php tests/account-self-reset-contract.php` | 96 comprobaciones, 0 fallos; exit0, cleanup PASS | Padre confirma bgjob7; sesiones sintéticas y controladores/middleware reales | [Plan L3](../../odd/tasks/modules-sequential-completion.md#log). Verificación independiente de fuentes previa no equivale a runtime independiente; sin MySQL/CAS ni integración completa |
-| `php tests/account-reset-actor-transaction.php` | Autor RED exit1, 43/9; GREEN exit0, 43/0. Padre confirma 43/0 | SQLite sintético en memoria, modelo/política reales | [Evidencia](../evidencias/restablecimiento-cuenta-web.md). Autor y padre = autocomprobación. Independiente pendiente: dos fallos de setup, ENOENT y guard temporal vacío, **0 probes**; ni fallo ni aprobación del producto. Corrección de seguridad sin commit |
+| `php tests/account-reset-actor-transaction.php` | Autor RED exit1, 43/9; GREEN exit0, 43/0. Padre confirma 43/0 | SQLite sintético en memoria, modelo/política reales | [Evidencia](../evidencias/restablecimiento-cuenta-web.md). Autor y padre = autocomprobación. Pendiente independiente histórico superado: verificador `mwkn9lr5-6p-83w6` exit0/stderr vacío,43/0 y cleanup PASS. Se conservan fallos previos de preparación/0 probes; no concurrencia MySQL/CAS completa |
 | `node tests/personnel-browser-acceptance.cjs --run` | Padre confirma job13: exit0, CHECKS23/FAILURES0, cleanup PASS | Login/controladores/middleware reales, navegador y PHP/SQLite sintético propio | [Aceptación acotada CU06–09](../evidencias/personal-aceptacion-navegador.md). Sin cuenta vinculada al objetivo ni reemplazos; sin index productivo/DB viva, independiente y entrega pendientes; M2 OPEN |
 | `php tests/personnel-concurrency.php --native --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe` | Padre confirma job12: exit0, CHECKS25/FAILURES0, cleanup PASS | MySQL Community8.4.3 propio aislado, dos conexiones esperando locks observados | [Concurrencia](../evidencias/personal-concurrencia-mysql.md). Revisión de fuentes no es ejecución independiente; no prueba despliegue ni cierra M2 |
 | `php tests/kitchen-diet-presentation.php` | 21 comprobaciones verificadas comunicadas en la delegación; salida exacta/código/fecha no disponibles en esa comunicación | Fuente pública: prueba de presentación sin bootstrap/sesión/DB; commit de cocina `9937c03` citado por [plan L2](../../odd/tasks/modules-sequential-completion.md#log) | Informe atribuido al padre, no ejecución ni verificación independiente de este escritor. Sin evidencia durable de salida identificada aquí. No acredita cocina integrada, decisiones clínicas ni aceptación visual |
@@ -218,7 +239,7 @@ No son ejecuciones nuevas. Si una fuente no ofrece fecha exacta, entorno complet
 
 El [informe PDF-01 anterior](../evidencias/pdf01-recibo.md) registra 10 controles y describe dos páginas mediante MediaBox. Se conserva sin sobrescribirlo: para el artefacto retenido del diagnóstico posterior prevalece la corrección de una página del checkpoint. No extrapolar un artefacto a todos los recibos ni convertir presencia de texto de firmas en aceptación visual. También se preservan informes válidos de [emisión71 y raciones6](../evidencias/raciones-comedor.md), distintos de las 21 comprobaciones de presentación; no sumarlos para afirmar cobertura.
 
-Otros ejemplos de límites vigentes: los 70 sintéticos de parámetros no completan CU04; la evidencia de DNI aislada no demuestra PASS del árbol local ([checkpoint](../CONTINUAR-AQUI.md)); los conteos acumulativos de tutor en la [matriz](../evidencias/matriz.md) no se suman. No hay afirmación «todos los scripts PASS».
+[Handoff M1 vigente](../evidencias/cierre-tecnico-modulo-1.md): los70 sintéticos de parámetros son históricos;25 nativos independientes no completan CU04; la evidencia de DNI aislada no demuestra PASS del árbol local ([checkpoint](../CONTINUAR-AQUI.md)); los conteos acumulativos de tutor en la [matriz](../evidencias/matriz.md) no se suman. No hay afirmación «todos los scripts PASS».
 
 ## Fuera de `tests/`: descubrimiento acotado y exclusiones
 

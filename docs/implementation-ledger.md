@@ -10,6 +10,21 @@ El padre aportó consulta `Database::getConexion` exit 0: MySQL 8.4.3, base `sgi
 
 El canónico conserva resultados posteriores acotados: T36/L104, 254 controles independientes en dos intentos; T42/L98, 170; T43/L109, 344; T44/L110, 204 del padre. No sumar corridas como cobertura independiente. Alertas por dosis pendiente S1–S4 siguen sin implementar como unidad: falta vínculo persistido y creación/resolución. Preparación documental de T3, no entrega de comportamiento.
 
+## Corte M1 — 2026-11-17
+
+[Handoff técnico](evidencias/cierre-tecnico-modulo-1.md): **M1 OPEN/parcial, bloqueado operativamente**, no entregado en producción. Las afirmaciones iniciales de este ledger son cortes históricos; el maestro manda sobre ellas.
+
+| Entrega | Commit real comprobado por metadatos Git | Evidencia y pendiente |
+| --- | --- | --- |
+| CU03 dominio | `ef9c098` | Independiente SQLite53; OTP15 min, tres solicitudes/15 min por cuenta e IP, cinco intentos |
+| Factory MySQL Windows | `e74d2d9` | Guardas28 + identidad/parada/cleanup nativo; no limpieza histórica |
+| CU03 persistencia y026 | `940fe3b` | Independiente MySQL41 con migración real aislada;026 no aplicada live en esta unidad, sincronización schema reservada M4 |
+| CU03 web | `c476c56` | Independiente HTTP73 offline, nueve diferenciales autenticados incluidos; SMTP/recepción/despliegue pendientes |
+| CU04/kiosco | `8d514d8` | Independiente25 runtime; cuatro familias consumidoras verificadas;70 anteriores históricos, seguros/IA no recorridos |
+| Acceso/auditoría y CU56 | `49c3ceb` | Independiente135 MySQL; CU56 público revoca sesión previa en siguiente solicitud. Actor SQLite43 independiente resuelto; sin concurrencia/CAS completa |
+
+No sumar comprobaciones como cobertura. CU03 pasa a Parcial funcional implementado/verificado offline en el maestro, no Completado desplegado. Responsable de correo debe realizar el diagnóstico manual público; operador explícito, inventario, respaldo/restauración y ventana preceden cualquier aplicación. Manual intacto. Revisión nativa previamente indisponible no equivale a aprobación; disposición del padre. Esta unidad solo documenta, sin runtime ni acceso privado.
+
 ## Entregas y afirmaciones históricas (alcance limitado)
 
 | Delivery | Implementation / decision | Git evidence | Detailed evidence |

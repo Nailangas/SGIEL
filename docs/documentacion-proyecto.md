@@ -16,13 +16,13 @@
 | Relevamiento y análisis (D2) | [Relevamiento y requerimientos](relevamiento-requisitos.md) | Actores, procesos, alcance, privacidad, aceptación y trazabilidad a 56 CU; entrevistas históricas atribuidas, no entrevistas nuevas. |
 | Diseño (D3) | [Diseño del sistema](diseno-sistema.md) | Stack, esquema, roles y flujos; distingue construido de propuesto. No acredita despliegue. |
 | Testing: metodología (D4) | [Metodología](testing/metodologia.md) | Inspiración en ISO/IEC/IEEE 29119, no certificación ni cumplimiento integral. |
-| Testing: catálogo y evidencia (D4) | [Inventario](testing/inventario.md) | 117 archivos actuales: 89 scripts de prueba, 6 diagnósticos, 15 helpers/routers/workers y 7 fixtures SQL. Los snapshots de 110 y 113 se conservan en el inventario; el preparador externo de CU53 no se suma. El corte histórico D4/S3 conserva 105 archivos (78 scripts, 6 diagnósticos, 14 helpers/routers/workers y 7 fixtures); no son tests autónomos ni porcentaje de cobertura. |
+| Testing: catálogo y evidencia (D4) | [Inventario](testing/inventario.md) | Corte2026-11-17:128 archivos físicos enumerados,95 scripts de prueba,6 diagnósticos,18 helpers/routers/workers y9 fixtures SQL. Los snapshots de 110 y 113 se conservan en el inventario; el preparador externo de CU53 no se suma. El corte histórico D4/S3 conserva 105 archivos (78 scripts, 6 diagnósticos, 14 helpers/routers/workers y 7 fixtures); no son tests autónomos ni porcentaje de cobertura. |
 | Manual de usuario (D5) | [Manual en español](manual-usuario.md) | 32 tareas por rol, con pasos, resultados, errores y privacidad; pendientes y controles deshabilitados explícitos. |
 | Revisión editorial (D6) | Plan documental, Log L3 | Revisión independiente de solo lectura comunicada por el padre: `mwjrfopb-3l-5w4h`, sin bloqueos de contenido; integración de índice/plan y comprobación de enlaces/metadatos. |
 
 ## Preparación local de correo
 
-La [guía de preparación de correo](email-integration.md) explica cómo el responsable puede crear y completar el archivo privado en su propio equipo, sin compartir credenciales. Solo hay una plantilla desactivada: SMTP no está configurado y OTP no está implementado.
+La [guía de preparación de correo](email-integration.md) explica cómo el responsable puede crear y completar el archivo privado en su propio equipo, sin compartir credenciales. CU03/OTP ya está implementado y verificado offline (`ef9c098`, `940fe3b`, `c476c56`); no se inspeccionó configuración privada ni se acreditó SMTP real. Las frases preparatorias de la guía se conservan como historia. El [handoff M1](evidencias/cierre-tecnico-modulo-1.md) distingue evidencia y operación pendiente.
 
 ## Fuentes existentes y cómo interpretarlas
 
@@ -34,7 +34,7 @@ La [guía de preparación de correo](email-integration.md) explica cómo el resp
 
 ## Verificación y límites
 
-D1–D5 están entregadas documentalmente; D6 cierra revisión editorial y comprobación de enlaces/metadatos, no aceptación de uso. Los resultados de producto históricos siguen atribuidos a sus fuentes: no se reejecutaron pruebas, servicios ni operaciones. M1 permanece bloqueada y los estados canónicos 33/19/4 no cambian.
+D1–D5 están entregadas documentalmente; D6 cierra revisión editorial y comprobación de enlaces/metadatos, no aceptación de uso. Los resultados de producto históricos siguen atribuidos a sus fuentes: no se reejecutaron pruebas, servicios ni operaciones. M1 sigue OPEN/parcial, bloqueado operativamente. El histórico33/19/4 no describe el corte2026-11-17: solo CU03 pasa de Pendiente a Parcial en el maestro (33/20/3), sin porcentajes ni cierre global.
 
 **Aceptación humana por tareas: pendiente como limitación.** No se realizó una prueba de usabilidad con personas de cada rol, render independiente del diagrama ni validación institucional de entrevistas. Las menciones de D6 pendiente en los entregables describen su corte de redacción anterior; el Log L3 del plan actualiza el cierre editorial sin afirmar esas comprobaciones humanas. No se crea otra tarea documental pendiente por esta limitación.
 

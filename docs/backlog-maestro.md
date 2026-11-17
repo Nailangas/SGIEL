@@ -52,12 +52,14 @@ Las columnas «restante / aceptación» y «depende» delimitan trabajo: para un
 
 ### M1 — Seguridad
 
+Corte documental 2026-11-17: [handoff técnico M1](evidencias/cierre-tecnico-modulo-1.md). M1 sigue **OPEN/parcial, bloqueado operativamente**; evidencia offline no equivale a despliegue ni cierre institucional. Los antecedentes anteriores conservan sus fechas y límites.
+
 | ID | Resultado | Estado | Prioridad | Fuente / evidencia atribuida | Restante / aceptación | Depende |
 |---|---|---|---|---|---|---|
 | <a id="bm-001"></a>BM-001 | Base web: login/logout, roles, CSRF y auditoría consultable (CU01/02/05) | Completado | P0 | H/ledger: `22a1043`, `05edee9`, `24b4398`, `fd7de4c`; C rutas presentes | Resultado histórico de implementación, no navegador autenticado actual; aceptación exclusivamente BM-030 | BM-030 para cierre |
-| <a id="bm-002"></a>BM-002 | Parámetros versionados, auditoría y consumidores (CU04) | Parcial | P1 | H `b3f3864`, `5b53efd`; F L41/L71 y [aceptación parámetros](evidencias/parametros-mvp-aceptacion.md), `7feee1c` (303 líneas):70 PASS escritor/padre y supervisor cleanup PASS; T13 done_scoped sintético, sin independiente ni cambio productivo | Teardown ante fallo corregido: exit después de finally, PID propio detenido/socket cerrado/temporal retirado. Históricos2/2 intactos y adicional1/1 consumido, sin más correcciones. Distinguir inventario estático de consumidores de recorridos runtime:70 no acepta todos los consumidores; prueba nativa pendiente. Integración pendiente; aplicar solo con BM-032. No quitar required por inferencia | BM-030, BM-032 |
-| <a id="bm-003"></a>BM-003 | Recuperación propia por correo de acceso web (CU03) | Pendiente | P0 | A catálogo: previsto; D mezclaba recuperación/PIN; C sin flujo dedicado de recuperación por correo en rutas | Decidir canal, proveedor, entrega y ciclo de token/credencial, privacidad y abuso; implementar y probar solo tras decisión. No enviar correos espontáneos ni aprovisionar secretos | Decisión humana de canal; BM-004 |
-| <a id="bm-004"></a>BM-004 | Restablecimiento administrativo de cuenta web y revocación (CU56) | Parcial | P0 | [Evidencia web](evidencias/restablecimiento-cuenta-web.md), H T16: 31 autor + 37 kiosco; regresión falló en fixture, no defecto confirmado de aplicación | Validar actor activo en transacción, CAS/concurrencia, restablecimiento propio, cambio obligatorio, revocación real de sesiones y auditoría; independiente pendiente. No confundir con CU03 ni PIN | Nuevo ciclo acotado por padre; BM-032 (006), BM-030 |
+| <a id="bm-002"></a>BM-002 | Parámetros versionados, auditoría y consumidores (CU04) | Parcial | P1 | H `b3f3864`, `5b53efd`; F L41/L71 y [aceptación parámetros](evidencias/parametros-mvp-aceptacion.md), `7feee1c` (303 líneas):70 PASS escritor/padre y supervisor cleanup PASS; T13 done_scoped sintético, sin independiente ni cambio productivo | Teardown ante fallo corregido: exit después de finally, PID propio detenido/socket cerrado/temporal retirado. Históricos2/2 intactos y adicional1/1 consumido, sin más correcciones. Distinguir inventario estático de consumidores de recorridos runtime:70 no acepta todos los consumidores y se conserva como histórico. `8d514d8`, [MySQL runtime](evidencias/parametros-mysql-runtime.md):25 PASS independiente, configuración y cuatro familias consumidoras (vacantes, auditoría, comedor y kiosco/IP confiable), cleanup propio confirmado. Seguros/IA y otros dueños de paginación no probados; no exigir todos los módulos para reconocer este avance acotado. Integración operativa pendiente; aplicar solo con BM-032. No quitar required por inferencia | BM-030, BM-032 |
+| <a id="bm-003"></a>BM-003 | Recuperación propia por correo de acceso web (CU03) | Parcial | P0 | `ef9c098` dominio, `940fe3b` MySQL/migración026, `c476c56` web; [evidencia CU03](evidencias/password-recovery-cu03.md): independientes SQLite53, MySQL41 y HTTP73, no acumulables | Funcional implementado y verificado offline: OTP15 min, tres solicitudes/15 min por cuenta e IP, cinco intentos; privacidad uniforme, consumo único y auditoría/rollback. Pendientes SMTP/TLS/recepción, aceptación operativa y despliegue;026 no aplicada a base viva en estas unidades, esquema reservado M4. No reimplementar ni aprovisionar secretos | BM-030/032/033; responsable de correo/despliegue |
+| <a id="bm-004"></a>BM-004 | Restablecimiento administrativo de cuenta web y revocación (CU56) | Parcial | P0 | [Evidencia web](evidencias/restablecimiento-cuenta-web.md): actor transaccional SQLite43 independiente resuelto; self-reset96 paterno histórico. `49c3ceb`, [integración M1](evidencias/acceso-auditoria-integracion-m1.md):135 independiente sobre MySQL propio | Actor activo/rechazos/rollback acotados verificados; CU56 público y revocación de sesión anterior observada en siguiente solicitud. No acredita concurrencia/CAS completa, revocación instantánea ni despliegue;006 viva desconocida. No confundir CU03 con PIN | BM-032 (006), BM-030/033 |
 | <a id="bm-005"></a>BM-005 | Restablecimiento de PIN de fichaje separado (CU45) | Completado | P0 | H/plan: `78a5d84`, alcance independiente acotado; C `/personal/pin` | No rehacer como recuperación web; sesión/terminal/legado en BM-030 y operación en BM-033 | BM-030, BM-033 para cierre |
 
 ### M2 — Personal y custodia
@@ -133,7 +135,7 @@ Estado = resultado funcional acotado descrito en el BM principal, **no aceptaci�
 |---|---|---|---|---|
 | CU01 | Iniciar sesión | M1 | Completado | [BM-001](#bm-001), [BM-030](#bm-030) |
 | CU02 | Cerrar sesión | M1 | Completado | [BM-001](#bm-001), [BM-030](#bm-030) |
-| CU03 | Recuperar contraseña de acceso web | M1 | Pendiente | [BM-003](#bm-003) |
+| CU03 | Recuperar contraseña de acceso web | M1 | Parcial | [BM-003](#bm-003) |
 | CU04 | Configurar parámetros del sistema | M1 | Parcial | [BM-002](#bm-002) |
 | CU05 | Consultar historial de auditoría | M1 | Completado | [BM-001](#bm-001), [BM-030](#bm-030) |
 | CU45 | Restablecer PIN de fichaje | M1 | Completado | [BM-005](#bm-005), [BM-030](#bm-030) |
@@ -218,7 +220,7 @@ Esta tabla es índice de procedencia, no otro backlog ni tareas nuevas. Los esta
 | Tema recuperado | Fuente anterior | Dueño canónico / reconciliación |
 |---|---|---|
 | «43 CU /100%», plan P00/P11/P14 y cierre de módulos | H, plan/ledger | CATALOGO56 + BM-030; ningún porcentaje de entrega inferido |
-| Credenciales mezcladas CU03, PIN y cuenta administrativa | D/H T16/P01 | BM-003 correo previsto; BM-004 cuenta web parcial; BM-005 PIN acotado |
+| Credenciales mezcladas CU03, PIN y cuenta administrativa | D/H T16/P01 | BM-003 correo implementado/verificado offline, operación pendiente; BM-004 cuenta web parcial; BM-005 PIN acotado |
 | Tutor, observaciones y padrón; P03 | H | BM-013/014/015; no rehacer alta válida ni observaciones append-only |
 | FIFO, parámetros y P02/P04/P05/P06 | H/F | BM-002/016/017; CU27/46/47 separados por catálogo, núcleo ya implementado |
 | Custodia P07, «faltan propietarios/historia» | H/F hasta L65 | BM-010/018/031; cinco propietarios implementados; BM-030 solo prueba integrada/nativa restante |
@@ -249,17 +251,17 @@ Prioridad vigente L83: UI-01 y T23/UI-02 verificadas en alcance UI; UI-02 commit
 
 Las unidades de la lista y los CU no son la misma métrica; un BM puede servir varios CU. Ningún recuento representa porcentaje de aceptación global.
 
-- Lista única: **40 unidades** (BM-001–BM-040): **18 Completado, 14 Parcial, 8 Pendiente**.
-- CATALOGO: **56 CU**: **33 Completado, 19 Parcial, 4 Pendiente** en alcance acotado; aceptación global BM-030 Pendiente.
+- Corte histórico anterior:40 unidades,18 Completado/14 Parcial/8 Pendiente;56 CU,33/19/4. Se conserva como historia, no estado actual.
+- Corte 2026-11-17, único cambio de estado CU03/BM-003 Pendiente → Parcial: **40 unidades**, **18 Completado, 15 Parcial, 7 Pendiente**; **56 CU**, **33 Completado, 20 Parcial, 3 Pendiente**. No son porcentajes de aceptación; BM-030 sigue Pendiente.
 
 | Subsistema | CU | Completado | Parcial | Pendiente |
 |---|---:|---:|---:|---:|
-| M1 Seguridad | 7 | 4 | 2 | 1 |
+| M1 Seguridad | 7 | 4 | 3 | 0 |
 | M2 Personal y custodia | 12 | 5 | 7 | 0 |
 | M3 Infantes y FIFO | 15 | 12 | 3 | 0 |
 | M4 Salud 3FN y comedor | 8 | 8 | 0 | 0 |
 | M5 Seguros | 3 | 3 | 0 | 0 |
 | M6 Alertas automáticas, memoria e IA | 11 | 1 | 7 | 3 |
-| Total | 56 | 33 | 19 | 4 |
+| Total | 56 | 33 | 20 | 3 |
 
 Verificación de esta entrega: readback estructural de56 IDs únicos, dominio de estados, suma7+12+15+8+3+11=56, referencias relativas/anchors y diff check. No prueba funcional/DB ni auditoría externa nueva. Las evidencias recibidas permanecen atribuidas arriba.
