@@ -5,12 +5,12 @@ declare(strict_types=1);
 final class MailTransport
 {
     /** @param null|Closure(array): object $factory Fresh PHPMailer-compatible adapter per send (offline tests). */
-    public function __construct(private array $config = [], private ?Closure $factory = null)
+    public function __construct(#[SensitiveParameter] private array $config = [], #[SensitiveParameter] private ?Closure $factory = null)
     {
     }
 
     /** Send one plain-text message; all failures are silent, sanitized exceptions. */
-    public function send(string $recipient, string $subject, string $body): void
+    public function send(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $subject, #[SensitiveParameter] string $body): void
     {
         if (($this->config['enabled'] ?? false) !== true) {
             throw new RuntimeException('Mail transport is disabled.');
@@ -35,7 +35,7 @@ final class MailTransport
             $mail->Password = $this->config['password'];
             $mail->SMTPSecure = $mail::ENCRYPTION_STARTTLS;
             $mail->Timeout = 15;
-            $mail->Timelimit = 30;
+            $mail->getSMTPInstance()->Timelimit = 30;
             $mail->SMTPDebug = 0;
             $mail->CharSet = 'UTF-8';
             // Leave PHPMailer/PHP certificate verification defaults intact.

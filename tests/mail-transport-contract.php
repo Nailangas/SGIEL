@@ -19,7 +19,9 @@ final class MailSpy {
     public const ENCRYPTION_STARTTLS = 'tls';
     public array $calls = [];
     public mixed $Host, $Port, $SMTPAuth, $Username, $Password, $SMTPSecure,
-        $Timeout, $Timelimit, $SMTPDebug, $CharSet, $Subject, $Body;
+        $Timeout, $SMTPDebug, $CharSet, $Subject, $Body;
+    private ?object $smtp = null;
+    public function getSMTPInstance(): object { return $this->smtp ??= (object) ['Timelimit'=>300]; }
     public bool $result = true;
     public bool $throws = false;
     public function isSMTP(): void { $this->calls[] = ['smtp']; }
@@ -84,7 +86,7 @@ check(count($created) === 2 && $created[0] !== $created[1] && $factoryConfigs ==
 foreach ($created as $i=>$spy) {
     check($spy->Host === 'smtp.gmail.com' && $spy->Port === 587 && $spy->SMTPAuth === true
         && $spy->Username === $config['username'] && $spy->Password === $config['password']
-        && $spy->SMTPSecure === 'tls' && $spy->Timeout === 15 && $spy->Timelimit === 30
+        && $spy->SMTPSecure === 'tls' && $spy->Timeout === 15 && $spy->getSMTPInstance()->Timelimit === 30
         && $spy->SMTPDebug === 0 && $spy->CharSet === 'UTF-8', "SMTP secure arguments #$i");
     check($spy->calls === [['smtp'], ['from','sender@example.test','SGIEL'],
         ['to', $i === 0 ? 'first@example.test' : 'second@example.test'], ['html',false], ['send']]
