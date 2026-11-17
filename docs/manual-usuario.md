@@ -346,6 +346,14 @@ El resumen del legajo puede variar por autorización: completo, preventivo o no 
 
 **Resultado esperado:** incidencia identificada y responsable informado. Existen rutinas previstas para jornadas abiertas al cierre del día, vencimientos de seguros, ausencias reiteradas y ofertas de vacante vencidas. **Este manual no comprueba que esas rutinas estén programadas o funcionando en la instalación.** Si falta una alerta esperada, avisá; no asumas que no existe riesgo.
 
+### 12.1.1 Directora activa: revisar aptos físicos vencidos (CU50)
+
+Con el esquema CU50 desplegado, abrí **Aptos vencidos (Dirección)** en el menú o `/alertas/aptos-vencidos`. La cuenta necesita perfil SuperAdmin y vinculación activa como Directora; otro perfil o función no habilita la consulta.
+
+La lista **Requiere atención** muestra solo identificador, nombre y vencimiento para expedientes activos con matrícula vigente y alerta pendiente. El día del vencimiento no genera alerta: empieza al día siguiente, cuando se ejecuta el proceso nocturno. Se considera el mayor vencimiento registrado, por lo que una renovación vigente evita mostrar el apto antiguo. Sin apto registrado no se inventa uno vencido.
+
+Contrastá la documentación con el responsable sanitario. Consultar no cambia el estado del infante ni marca alertas como leídas; tampoco hay envío automático al tutor ni botón de resolución en esta pantalla. No compartas la lista con auxiliares ni incluyas observaciones clínicas en incidencias. Una lista vacía no acredita aptitud médica ni que el proceso nocturno esté instalado o haya corrido. Si falta una alerta esperada, informá a soporte sin ejecutar procesos manualmente sobre datos reales.
+
 ### 12.2 Directora: quiero preparar y aprobar la memoria anual
 
 1. Abrí **Memoria Anual IA**. Elegí **Ejercicio / Año** y presioná **Consultar Ejercicio**.

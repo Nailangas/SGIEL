@@ -61,6 +61,9 @@ try {
         require_once __DIR__ . '/models/InfantBatch.php';
         require_once __DIR__ . '/controllers/InfantBatchController.php';
     }
+    if ($action === 'expiredMedicalAlerts') {
+        require_once __DIR__ . '/controllers/ExpiredMedicalAlertController.php';
+    }
     match ($action) {
         'login' => $auth->login(),
         'logout' => $auth->logout($user),
@@ -111,6 +114,7 @@ try {
         'medicalShow' => (new MedicalController(new MedicalRecord($db)))->show($user),
         'medicalSaveBasic' => (new MedicalController(new MedicalRecord($db)))->saveBasic($user),
         'medicalAddComponent' => (new MedicalController(new MedicalRecord($db)))->addComponent($user),
+        'expiredMedicalAlerts' => (new ExpiredMedicalAlertController(new ExpiredMedicalAlert($db)))->show($user),
         'insuranceList' => (new InsuranceController(new InsurancePolicy($db)))->list($user),
         'insuranceSave' => (new InsuranceController(new InsurancePolicy($db)))->save($user),
         'insuranceEdit' => (new InsuranceController(new InsurancePolicy($db)))->edit($user),

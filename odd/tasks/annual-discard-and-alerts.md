@@ -55,7 +55,7 @@ Preservar generación válida de borradores, aprobación con declaración humana
 - **T2/CU50 → S2, BM-025:** día de vencimiento sin alerta; desde el siguiente, aviso mínimo a Dirección y ninguna duplicación mientras siga pendiente. Antes de implementar, confrontar automatizaciones y creación/resolución existentes de alertas; delimitar identidad, repetición/resolución y alcance de aptos vigentes sin inventar reglas clínicas. Preparar pruebas de frontera temporal, privacidad y repetición. No confundir con CU34 ni alertas por dosis.
 - **T3/CU51 → S3, BM-025:** al terminar el turno, distinguir falta de carga de ausencia física. Preparar pruebas de antes/al terminar el turno, carga existente/faltante y preservación de todas las asistencias sin inserciones automáticas de `Ausente`. Delimitar cierre de turno, salas elegibles y manejo de repetición con el padre; S3 no decide esas políticas adicionales. No autorizar scheduler ni valores horarios nuevos por inferencia.
 
-Estas dos tareas siguen pendientes; este documento no deriva superficies productivas ni permisos de escritura para ellas de las rutas verificadas de CU54.
+T2 recibió posteriormente autorización acotada de implementación por continuación humana transmitida por el padre; véase Log L3 y evidencia CU50. T3 sigue pendiente y no recibe autorización de esta unidad. No se cambian los límites históricos ni el estado de T1 mediante esta continuación.
 
 ## Tasks
 
@@ -64,10 +64,12 @@ Tres tareas funcionales locales; no sustituyen las filas del maestro. Cada unida
 | ID | Specs / vínculo | Resultado y ruta | Estado | Riesgo / commit |
 | --- | --- | --- | --- | --- |
 | T1 | S1; CU54 / BM-029, interacción BM-026/027/028 | Preparar y luego implementar descarte conservador con pruebas/evidencia, mediante escritor acotado y verificación independiente aplicable; decisión de regeneración y autorización de ejecución previas. | active — planificación; implementación y aceptación pendientes | Ítems 2/3/4: autorización/privacidad, flujo público y consistencia transaccional/auditoría. Además ítem 1 de alto riesgo por esquema/enum y migración aditiva preparada, **sin aplicar**. Commit propio pending, padre. |
-| T2 | S2; CU50 / BM-025 | Delimitar e implementar alerta de apto vencido después de T1, con privacidad y no duplicación pendiente demostradas. | pending | Evaluar riesgo al delimitar superficies; commit propio pending, padre. |
+| T2 | S2; CU50 / BM-025 | Implementación acotada autorizada por continuación humana: alerta tipada, listado exclusivo de Directora activa, máximo vencimiento y unicidad pendiente; evidencia en `docs/evidencias/apto-vencido-cu50.md`. | active — implementación y prueba sintética realizadas; revisión/disposición y aceptación integrada pendientes | Esquema/enum aditivo 024 preparado sin aplicar; autorización, privacidad y consistencia. Commit propio pending, padre. |
 | T3 | S3; CU51 / BM-025 | Delimitar e implementar alerta por omisión al terminar turno después de T2, sin ausencias automáticas. | pending | Evaluar riesgo al delimitar superficies; commit propio pending, padre. |
 
 ## Log
+
+L3. Continuación T2/S2 autorizada por el padre con superficies exactas y runner único `php -d max_execution_time=30 tests/expired-medical-alert.php`, un RED y un GREEN, timeout 30 s cada uno. RED observado exit 1 por método inexistente; GREEN exit 0, `OK 22 assertions`, sin stderr. Tipo dedicado conforme a enum `Apto Fisico Vencido`, identidad de infante y unicidad SQL pendiente, máximo vencimiento registrado; ruta GET exclusiva SuperAdmin + Directora activa, sin proyección pública/auxiliar. No hay cambios automáticos de expediente ni resolución por lectura. Migración 024 aditiva preparada, no aplicada. Evidencia detallada en `docs/evidencias/apto-vencido-cu50.md`; manual actualizado. Auditoría estática de lectores operativos no encontró feed global que exponga el nuevo tipo. Sin DB real/bootstrap/red/instalación/otros suites/stage/commit. Revisión, aceptación integrada y entrega pendientes del padre; no se cierra módulo ni BM-025, T3 no implementada. Cambios y scratch ajenos M1 preservados.
 
 L1. Contexto literal recibido del padre: intervención humana original «continua.»; aceptación humana posterior «si apruebo». Las tres citas S1–S3 pertenecen a la propuesta del padre aceptada por esa respuesta, no a un mensaje original redactado por el usuario. El padre comunica excepción humana para priorizar M12; M1/M2 y sus bloqueos/pendientes permanecen abiertos, sin cierre ni cambio del maestro.
 

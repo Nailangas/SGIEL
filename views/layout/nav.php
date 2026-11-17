@@ -19,6 +19,7 @@ $is = function(string $route) use ($currentPath): string {
         <a href="<?= escape(BASE_PATH) ?>/infantes"<?= $is('/infantes') ?>><i class="fa-solid fa-children"></i> Infantes</a>
         <a href="<?= escape(BASE_PATH) ?>/asistencia"<?= $is('/asistencia') ?>><i class="fa-solid fa-clipboard-user"></i> Asistencia</a>
         <a href="<?= escape(BASE_PATH) ?>/comedor"<?= $is('/comedor') ?>><i class="fa-solid fa-utensils"></i> Comedor (CU-36)</a>
+        <a href="<?= escape(BASE_PATH) ?>/alertas/aptos-vencidos"<?= $is('/alertas/aptos-vencidos') ?>><i class="fa-solid fa-bell"></i> Aptos vencidos (Dirección)</a>
         <a href="<?= escape(BASE_PATH) ?>/seguros"<?= $is('/seguros') ?>><i class="fa-solid fa-shield-halved"></i> Seguros EBY</a>
         <a href="<?= escape(BASE_PATH) ?>/memoria-anual"<?= $is('/memoria-anual') ?>><i class="fa-solid fa-robot"></i> Memoria Anual IA</a>
         <a href="<?= escape(BASE_PATH) ?>/liquidacion"<?= $is('/liquidacion') ?>><i class="fa-solid fa-file-invoice-dollar"></i> Liquidación</a>

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/ExpiredMedicalAlert.php';
+
 final class CronAutomations
 {
     public function __construct(private PDO $db) {}
@@ -11,6 +13,7 @@ final class CronAutomations
         try {
             $r40 = $this->closeOrphanJornadas();
             $r38 = $this->checkExpiringPoliciesAndMedicals();
+            $r50 = $this->checkExpiredMedicals();
             $r39 = $this->checkRepeatedAbsences();
             $r41 = $this->expireWaitlistVacancies();
 
@@ -19,6 +22,7 @@ final class CronAutomations
             $detail = json_encode([
                 'cu40_inconclusas' => $r40,
                 'cu38_seguros_alertas' => $r38,
+                'cu50_aptos_vencidos_alertas' => $r50,
                 'cu39_inasistencias_alertas' => $r39,
                 'cu41_vacantes_expiradas' => $r41,
             ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
@@ -28,6 +32,7 @@ final class CronAutomations
             return [
                 'inconclusas_marcadas' => $r40,
                 'alertas_seguros' => $r38,
+                'alertas_aptos_vencidos' => $r50,
                 'alertas_inasistencias' => $r39,
                 'vacantes_expiradas' => $r41,
             ];
@@ -86,6 +91,12 @@ final class CronAutomations
             }
         }
         return $created;
+    }
+
+    /** CU50 is separate from the existing insurance window and shared cron clock. */
+    public function checkExpiredMedicals(?string $date = null): int
+    {
+        return (new ExpiredMedicalAlert($this->db))->createPending($date);
     }
 
     /** CU-39: Detección de inasistencias reiteradas según límite configurado */
