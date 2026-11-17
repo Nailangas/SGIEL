@@ -62,7 +62,7 @@ Por ejemplo, habilitar terminal, restablecer cuentas, gestionar tutores, editar 
 2. Escribí tu **Usuario** y **Contraseña** personales.
 3. Presioná **Ingresar** una vez.
 
-**Resultado esperado:** aparece Inicio o el cambio obligatorio de contraseña. **Si falla:** `Credenciales inválidas.` no confirma si el usuario existe. Revisá lo escrito sin compartir la clave; si sigue fallando, pedí ayuda. **¿Olvidaste tu contraseña? (CU-03)** está deshabilitado: no envía correo ni códigos.
+**Resultado esperado:** aparece Inicio o el cambio obligatorio de contraseña. **Si falla:** `Credenciales inválidas.` no confirma si el usuario existe. Revisá lo escrito sin compartir la clave; si sigue fallando, pedí ayuda. **¿Olvidaste tu contraseña? (CU-03)** abre el flujo descrito en la sección 17 cuando la instalación tenga correo y esquema preparados; esta documentación no acredita que SMTP ni el despliegue estén operativos.
 
 ### 3.2 Quiero cambiar la contraseña temporal obligatoria
 
@@ -100,7 +100,7 @@ Por ejemplo, habilitar terminal, restablecer cuentas, gestionar tutores, editar 
 
 **Resultado esperado:** el nuevo PIN se muestra una sola vez. Entregalo en privado; no lo captures ni lo anotes en incidencias. **Si falla:** revisá modalidad, cuatro dígitos y estado activo con la Directora. No solicites el PIN anterior para verificarlo.
 
-**No disponible:** recuperación por correo, OTP (código de un solo uso) y rotación anual automática de contraseña. El restablecimiento administrativo y el PIN son procedimientos distintos; ninguno equivale a recuperación por correo.
+**Separación importante:** CU03 ofrece recuperación por correo y OTP solo cuando el responsable desplegó el esquema y configuró el transporte privado. Esa preparación operativa no fue verificada en esta entrega. La rotación anual automática no está disponible. El restablecimiento administrativo y el PIN siguen siendo procedimientos distintos; ninguno equivale a CU03.
 
 ## 5. Personal: buscar, registrar y corregir
 
@@ -420,7 +420,7 @@ Esta guía cubre la tarea documental D5 vinculada a S3 del [plan documental](../
 
 El contraste documental priorizó las [rutas actuales](../config/routes.php), [navegación](../views/layout/nav.php), [Inicio](../views/dashboard/index.php), vistas de cada tarea y controladores/modelos de autorización. El [README](../README.md) contiene también descripciones históricas: no deben interpretarse sus párrafos antiguos como prueba de disponibilidad actual ni como reemplazo de los controles encontrados.
 
-**Límites observados:** la pantalla de terminal dice 30 días, pero el modelo toma la duración configurada. El manual advierte esa diferencia sin modificar la aplicación. La recuperación de contraseña y las acciones de borrador deshabilitadas no se presentan como operativas. No se ejecutaron accesos, fichajes, altas, descargas ni cambios de datos para redactar esta guía.
+**Límites observados:** la pantalla de terminal dice 30 días, pero el modelo toma la duración configurada. El manual advierte esa diferencia sin modificar la aplicación. CU03 y las acciones CU53/CU54 se documentan desde las rutas y fuentes actuales, sin afirmar que SMTP, migraciones 023–026, scheduler o despliegue estén operativos. No se ejecutaron accesos, fichajes, altas, descargas ni cambios de datos para redactar esta guía.
 
 **Próximo paso pendiente:** una lectura independiente debe comprobar que una persona de cada recorrido encuentra su tarea, reconoce el resultado esperado y sabe detenerse ante errores. La revisión y disposición documental corresponden al responsable de la entrega; este texto no las da por aprobadas.
 

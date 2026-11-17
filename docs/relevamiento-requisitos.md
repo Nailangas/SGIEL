@@ -28,7 +28,7 @@ SGIEL busca reunir la información administrativa, educativa y sanitaria de la F
 - **Verificado en alcance acotado:** existe evidencia atribuida de una comprobación concreta. Su resultado vale para ese entorno y esos casos, no para todo el sistema.
 - **Pendiente:** falta una decisión, construcción o prueba identificada en el BM. Falta de prueba no significa necesariamente falta de código.
 
-El maestro registra **33 CU Completado, 19 Parcial y 4 Pendiente**, con el significado acotado definido allí; consulte sus [recuentos derivados](backlog-maestro.md#recuentos-derivados). No se crea aquí otro registro de estados. La aceptación integrada sigue en [BM-030](backlog-maestro.md#bm-030).
+El maestro registra **56 CU: 33 Completado, 20 Parcial y 3 Pendiente**, con el significado acotado definido allí; consulte sus [recuentos derivados](backlog-maestro.md#recuentos-derivados). No se crea aquí otro registro de estados. Estos estados describen resultados acotados, no despliegue ni aceptación integral; esta última sigue en [BM-030](backlog-maestro.md#bm-030).
 
 ### Método y procedencia del relevamiento
 
@@ -70,7 +70,7 @@ El universo vigente está delimitado por los **56 CU del maestro**, no por el an
 | Lectores biométricos, molinetes o escáneres QR para fichar. | El informe de relevamiento plantea fichaje web sin periféricos dedicados. |
 | Inventario físico de alimentos. | El comedor se plantea como prevención alimentaria, no control de stock. |
 | Portal completo de autogestión para tutores. | Son receptores externos según el modelo de actores; no inferir una cuenta interna. |
-| WhatsApp automático o recuperación por correo ya disponible. | [BM-016](backlog-maestro.md#bm-016) describe `wa.me` manual; [BM-003](backlog-maestro.md#bm-003) requiere decisión de canal y proveedor. |
+| WhatsApp automático o correo de recuperación ya operativo. | [BM-016](backlog-maestro.md#bm-016) describe `wa.me` manual. CU03 tiene flujo OTP y transporte implementados y verificados offline, pero SMTP/TLS, recepción, configuración privada y despliegue siguen sin comprobarse; por eso no se promete operación real. |
 | Operar sin servidor mediante una cola local ya construida. | [BM-038](backlog-maestro.md#bm-038) es diseño futuro. La contingencia manual no es sincronización automática. |
 | Despliegue, respaldo restaurable y scheduler actuales garantizados. | Requieren comprobaciones operativas en [BM-032](backlog-maestro.md#bm-032) y [BM-033](backlog-maestro.md#bm-033). |
 
@@ -118,7 +118,7 @@ Cocina necesita restricciones alimentarias pertinentes, no expedientes clínicos
 | Generar y editar borrador, aprobar con revisión humana y descargar PDF. | CU42, CU53, CU43, CU44 | RF-06/07; RN-09. | [BM-026](backlog-maestro.md#bm-026), [BM-027](backlog-maestro.md#bm-027), [BM-028](backlog-maestro.md#bm-028). |
 | Descartar borrador mediante un flujo definido. | CU54 | Extensión vigente; sin RF dedicado en la lista base. | [BM-029](backlog-maestro.md#bm-029). |
 
-Las rutas contrastan algunos límites del proceso: `/comedor` usa GET y `/comedor/emitir` POST; `/memoria-anual/aprobar` y `/memoria-anual/pdf` son operaciones separadas; `/personal/pin` y `/personal/restablecer-cuenta` no son el mismo flujo. En la tabla inspeccionada no hay ruta dedicada de recuperación por correo, guardado autónomo ni descarte de borrador. Esto es evidencia estática de esa tabla, no una búsqueda exhaustiva de toda implementación posible.
+Las rutas contrastan algunos límites del proceso: `/comedor` usa GET y `/comedor/emitir` POST; `/recuperar-contrasena` y `/restablecer-contrasena` corresponden a CU03; `/memoria-anual/guardar`, `/memoria-anual/descartar`, `/memoria-anual/aprobar` y `/memoria-anual/pdf` son operaciones separadas; `/alertas/aptos-vencidos` y `/alertas/asistencia-incompleta` exponen consultas distintas; `/personal/pin` y `/personal/restablecer-cuenta` no son el mismo flujo. Esto es evidencia estática de la tabla actual, no prueba de migraciones aplicadas, scheduler instalado, SMTP real ni despliegue.
 
 ## 6. Calidad, seguridad, privacidad y restricciones
 
@@ -145,7 +145,7 @@ La aceptación debe comparar un resultado esperado con una observación reproduc
 
 | Familia | Condición documental que debe contrastarse | Evidencia y límite a consultar |
 | --- | --- | --- |
-| Acceso y recuperación | Cada mecanismo opera por separado, con actor autorizado, revocación y auditoría; rechazo sin efectos indebidos. | BM-001–005 y BM-030. CU03 está pausado hasta decisión expresa; PIN y CU56 no lo sustituyen. |
+| Acceso y recuperación | Cada mecanismo opera por separado, con actor autorizado, revocación y auditoría; rechazo sin efectos indebidos. | BM-001–005 y BM-030. CU03 tiene implementación y evidencia offline; SMTP/configuración privada/despliegue permanecen sin verificar. PIN y CU56 no lo sustituyen. |
 | Personal, asignación y fichaje | Historia del responsable preservada; ausencia y reemplazo trazables; jornada inválida no habilita liquidación. | BM-006–012. La contingencia trata timeout como resultado desconocido, no invita a reenviar. |
 | Vacantes y lotes | Respeta orden, vigencia, cupo e historia; una operación rechazada no deja cambios parciales. | BM-013–017 y BM-030/032; conservar la diferencia entre oferta confirmada y matrícula. |
 | Salud y comedor | Asistencia con procedencia; componentes clínicos separados; consulta no emite orden; cocina recibe solo lo pertinente. | BM-018–021 y BM-014/030; no extender una prueba de proyección a toda ruta médica. |
@@ -168,12 +168,12 @@ No se agregan tareas nuevas: cada punto remite a su dueño existente.
 | --- | --- |
 | La especificación local mantiene 43 CU, mezcla recuperación/PIN y agrupa procesos que el maestro separa en 56. | BM-035 y padre: reconciliar artefactos sin renumerar ni sobrescribir fuentes históricas. Este índice enlaza el catálogo vigente. |
 | Entrevistas institucionales relatadas sin nueva confirmación en esta unidad. | D6/padre: mantener atribución; cualquier validación con personas requiere una actividad posterior delimitada. No inventar actas ni aprobaciones. |
-| CU03: correo, proveedor y ciclo de recuperación no resueltos. | BM-003; decisión humana expresa pendiente, no implementar por inferencia. |
+| CU03: flujo OTP, transporte y migración 026 preparados, con evidencia offline; no se verificaron SMTP/TLS, recepción, configuración privada ni aplicación de 026 en una base viva. | BM-003/BM-032/BM-033; no inferir operación real ni aprovisionar secretos. |
 | CU56/M1: corrección de seguridad no aceptada integralmente; preparación independiente fallida con cero comprobaciones de producto. | BM-004 y plan documental/secuencial. Autocomprobaciones comunicadas no sustituyen la independiente ni prueban concurrencia MySQL. |
 | Deep Link JWT descrito, no aceptado como construido. | BM-008; definir y verificar el enlace sin reemplazar sesiones globales por inferencia. |
 | CU39: consecutivas en especificación frente a acumuladas actuales de `Ausente`, con propuesta aceptada posteriormente según maestro. | BM-024; reconciliación canónica pendiente. No incluir `Justificado` ni declarar cumplimiento integral. |
 | Especificación describe cruce automático de comedor; maestro distingue consulta y emisión explícita. | BM-021 vigente; BM-035 para alineación documental. No enseñar GET como emisión. |
-| CU50/51 y descarte CU54 previstos; cola y guardado autónomo de borrador incompletos. | BM-025/026/029. Faltan contratos y pruebas según cada fila; no describirlos como operativos. |
+| CU50/51, guardado CU53 y descarte CU54 tienen rutas, modelos, migraciones 023–025 y pruebas/evidencias acotadas en el árbol actual. | BM-025/026/029. La presencia de código y DDL preparado no acredita migraciones aplicadas, scheduler, despliegue ni aceptación integrada; la cola asíncrona de IA sigue fuera de lo demostrado. |
 | Retención legal, cifrado, disponibilidad y hardware son afirmaciones o metas de la especificación, no constataciones actuales. | BM-030/032/033; confirmación institucional, técnica o jurídica según corresponda. |
 | No hay demostración nueva de legibilidad por otra persona ni aceptación integrada. | D6 y BM-030. La revisión y disposición del padre siguen pendientes. |
 

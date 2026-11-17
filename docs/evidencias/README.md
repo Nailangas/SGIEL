@@ -1,11 +1,12 @@
 # Evidencias académicas de SGIEL
 
-Esta carpeta orienta la lectura de evidencias disponibles, no certifica que los 43 casos de uso estén completos ni reemplaza una auditoría integral.
+Esta carpeta orienta la lectura de evidencias disponibles y preserva su procedencia; no certifica que los **56 CU canónicos** estén completos ni reemplaza una auditoría integral. Las matrices, planes y resultados que hablan de **43 CU** son snapshots históricos: no deben reinterpretarse como catálogo vigente ni reescribirse para simular cobertura actual.
 
 ## Continuidad del proyecto
 
-- [Continuar aquí](../CONTINUAR-AQUI.md): entrada breve para una nueva sesión o IA.
-- [Plan de cierre](../plan-de-cierre.md): seis módulos, matriz de 43 casos y paquetes de trabajo con sus límites.
+- [Handoff de sesión vigente](cierre-sesion-2026-11-17.md): continuidad y condiciones de cierre de la sesión del 2026-11-17.
+- [Continuidad histórica archivada](continuidad-historica.md): antecedentes preservados del antiguo documento de continuidad; no sustituye el handoff vigente ni el backlog maestro.
+- [Plan de cierre](../plan-de-cierre.md): material histórico de seis módulos y matriz de 43 casos; conserva su corte y sus límites, pero el catálogo vigente es el [backlog maestro de 56 CU](../backlog-maestro.md#catalogo--cobertura-completa-de-56-cu).
 
 ## Recorrido
 

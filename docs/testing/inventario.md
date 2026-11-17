@@ -89,21 +89,21 @@ Incorporaciones físicas M1 del corte2026-11-17 (incluidas, no adicionales al to
 
 | Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia histórica identificada |
 | --- | --- | --- | --- | --- |
-| [jornada-regularization-contract.php](../../tests/jornada-regularization-contract.php) | D | G4 | Diagnóstico del contrato actual de regularización CU15 | [Checkpoint](../CONTINUAR-AQUI.md) |
+| [jornada-regularization-contract.php](../../tests/jornada-regularization-contract.php) | D | G4 | Diagnóstico del contrato actual de regularización CU15 | [Checkpoint](../evidencias/continuidad-historica.md) |
 | [kiosk-fixture.php](../../tests/kiosk-fixture.php) | H | G4 | Router HTTP sintético de terminal | [Infraestructura](../evidencias/infraestructura-y-fichaje.md) |
 | [kiosk-fixture.sql](../../tests/kiosk-fixture.sql) | F | G4 | Estado sintético de terminal/jornadas | [Infraestructura](../evidencias/infraestructura-y-fichaje.md) |
-| [kiosk-terminal.php](../../tests/kiosk-terminal.php) | P | G4 | Contrato de terminal y autorización de fichaje | [Checkpoint](../CONTINUAR-AQUI.md), [infraestructura](../evidencias/infraestructura-y-fichaje.md) |
+| [kiosk-terminal.php](../../tests/kiosk-terminal.php) | P | G4 | Contrato de terminal y autorización de fichaje | [Checkpoint](../evidencias/continuidad-historica.md), [infraestructura](../evidencias/infraestructura-y-fichaje.md) |
 | [kiosk-token-parameters.php](../../tests/kiosk-token-parameters.php) | P | G4 | Parámetro de vigencia del token de terminal | [Parámetros](../evidencias/parametros-del-sistema.md) |
 | [liquidation-receipt-contract.php](../../tests/liquidation-receipt-contract.php) | P | G5 | Membresías, snapshots, recibo y modo HTTP público | [Contrato](../evidencias/liquidacion-recibo-contrato.md) |
 | [pdf01-receipt.php](../../tests/pdf01-receipt.php) | P | G5 | Binario PDF, A4 y contenido de recibo | [PDF-01 histórico](../evidencias/pdf01-recibo.md) |
-| [receipt-presentation-diagnostic.php](../../tests/receipt-presentation-diagnostic.php) | D | G5 | CGI real, PDF retenido sintético y texto; no aprobación visual | [Corrección posterior](../CONTINUAR-AQUI.md) |
+| [receipt-presentation-diagnostic.php](../../tests/receipt-presentation-diagnostic.php) | D | G5 | CGI real, PDF retenido sintético y texto; no aprobación visual | [Corrección posterior](../evidencias/continuidad-historica.md) |
 | [ui01-markup.php](../../tests/ui01-markup.php) | P | G4 | Markup de fichaje y contrato de controlador | [UI-01](../evidencias/ui01-fichaje-rapido.md) |
 | [ui01-interaction.cjs](../../tests/ui01-interaction.cjs) | P | G4 | Teclado, foco, tiempos y POST en Chromium interceptado | [UI-01](../evidencias/ui01-fichaje-rapido.md) |
 | [ui02-markup.php](../../tests/ui02-markup.php) | P | G3/G6 | Markup de salas/custodia | [UI-02](../evidencias/ui02-salas-custodia.md) |
 | [ui02-interaction.cjs](../../tests/ui02-interaction.cjs) | P | G3/G6 | Interacción de tablero con transporte simulado | [UI-02](../evidencias/ui02-salas-custodia.md) |
 | [operational-overview.php](../../tests/operational-overview.php) | P | X | Shell y estados operativos con vista real y datos sintéticos | [Vista operativa](../evidencias/operational-overview.md) |
 | [operational-overview.cjs](../../tests/operational-overview.cjs) | P | X | Layout compartido responsive en Chromium | [Vista operativa](../evidencias/operational-overview.md) |
-| [visual-operations.cjs](../../tests/visual-operations.cjs) | P | X | Maqueta autónoma; no backend operativo | [Checkpoint T31](../CONTINUAR-AQUI.md) |
+| [visual-operations.cjs](../../tests/visual-operations.cjs) | P | X | Maqueta autónoma; no backend operativo | [Checkpoint T31](../evidencias/continuidad-historica.md) |
 | [frontend-cdn-diagnostic.cjs](../../tests/frontend-cdn-diagnostic.cjs) | D | X | Diagnóstico de recursos CDN y presentación; no ejecutar por catálogo | — |
 
 ### Infantes, tutores, salas y matrícula
@@ -117,13 +117,13 @@ Incorporaciones físicas M1 del corte2026-11-17 (incluidas, no adicionales al to
 | [infant-birth-date.php](../../tests/infant-birth-date.php) | P | G6/G8 | Fecha de nacimiento en alta/edición y matrícula preservada | [Fecha](../evidencias/infant-birth-date.md) |
 | [infant-custody-history.php](../../tests/infant-custody-history.php) | P | G3 | Consulta histórica de custodia CU29 | [Custodia histórica](../evidencias/custodia-historica-cu29.md) |
 | [infant-custody.php](../../tests/infant-custody.php) | P | G3 | Consulta de custodia y permisos | [Matriz](../evidencias/matriz.md), [historial](../evidencias/historial-asignaciones.md) |
-| [infant-dossier-alert-permission.php](../../tests/infant-dossier-alert-permission.php) | D | G8 | Diagnóstico de permiso opcional de alertas en legajo | [Checkpoint CU28](../CONTINUAR-AQUI.md) |
+| [infant-dossier-alert-permission.php](../../tests/infant-dossier-alert-permission.php) | D | G8 | Diagnóstico de permiso opcional de alertas en legajo | [Checkpoint CU28](../evidencias/continuidad-historica.md) |
 | [infant-dossier-clinical.php](../../tests/infant-dossier-clinical.php) | P | G8/G10 | Resumen clínico, niveles de acceso y privacidad CU28 | [Resumen clínico](../evidencias/legajo-resumen-clinico-cu28.md) |
-| [infant-edit-contract.php](../../tests/infant-edit-contract.php) | D | G8 | Diagnóstico de comportamiento actual de edición CU25 | [Checkpoint CU25](../CONTINUAR-AQUI.md) |
+| [infant-edit-contract.php](../../tests/infant-edit-contract.php) | D | G8 | Diagnóstico de comportamiento actual de edición CU25 | [Checkpoint CU25](../evidencias/continuidad-historica.md) |
 | [infant-edit-dossier-contract.php](../../tests/infant-edit-dossier-contract.php) | P | G8 | Contrato no clínico de edición/legajo | [Contrato](../evidencias/infante-edicion-legajo-contrato.md) |
 | [infant-registration.php](../../tests/infant-registration.php) | P | G6 | Alta integral mediante CGI sin servidor productivo | — |
 | [space-capacity.php](../../tests/space-capacity.php) | P | G6 | Salas/cupos y protocolo de locks; no concurrencia real | [Salas](../evidencias/salas-cupos.md) |
-| [tutor-edit-contract.php](../../tests/tutor-edit-contract.php) | D | G8 | Contrato actual de edición de tutor CU20 | [Checkpoint CU20](../CONTINUAR-AQUI.md) |
+| [tutor-edit-contract.php](../../tests/tutor-edit-contract.php) | D | G8 | Contrato actual de edición de tutor CU20 | [Checkpoint CU20](../evidencias/continuidad-historica.md) |
 | [tutor-registration.php](../../tests/tutor-registration.php) | P | G6/G8/G1 | Suite acumulativa de tutor/sala/edición y PIN | [Matriz histórica](../evidencias/matriz.md) |
 | [vacancy-72-hours.php](../../tests/vacancy-72-hours.php) | P | G7 | Ventana configurable de vacantes y política Directora | [72 horas](../evidencias/vacantes-72-horas.md) |
 | [vacancy-offers-http.php](../../tests/vacancy-offers-http.php) | P | G7 | Ofertas y acciones por controlador/rutas | [Reservas](../evidencias/reservas-vacantes.md) |
@@ -165,7 +165,7 @@ Incorporaciones físicas M1 del corte2026-11-17 (incluidas, no adicionales al to
 | [insurance-policy-http.php](../../tests/insurance-policy-http.php) | P | G11 | Edición/renovación por HTTP aislado | [Pólizas](../evidencias/polizas-versionadas.md) |
 | [insurance-policy-versions.php](../../tests/insurance-policy-versions.php) | P | G11 | Versiones, renovación y rollback del modelo | [Pólizas](../evidencias/polizas-versionadas.md) |
 | [pagination-parameters.php](../../tests/pagination-parameters.php) | P | X | Paginación configurable; carga bootstrap: no asumir aislamiento | [Parámetros](../evidencias/parametros-del-sistema.md) |
-| [repeated-absence-contract.php](../../tests/repeated-absence-contract.php) | P | G12 | Contrato acumulado actual de ausencias CU39 | [Checkpoint CU39](../CONTINUAR-AQUI.md) |
+| [repeated-absence-contract.php](../../tests/repeated-absence-contract.php) | P | G12 | Contrato acumulado actual de ausencias CU39 | [Checkpoint CU39](../evidencias/continuidad-historica.md) |
 
 ### Infraestructura, identidad y semilla
 
@@ -176,7 +176,7 @@ Incorporaciones físicas M1 del corte2026-11-17 (incluidas, no adicionales al to
 | [concurrency.php](../../tests/concurrency.php) | P | X/G1 | Conflicto de versión de parámetros en MySQL scratch | [README](../../README.md) |
 | [database-contract.php](../../tests/database-contract.php) | P | X | DDL, alias canónicos, guardas y estructura documental | [Reconciliación](../evidencias/reconciliacion-base-datos-s45.md) |
 | [database.php](../../tests/database.php) | P | X | Rechazo de configuración antes de conectar | [README](../../README.md) |
-| [dni-contract.php](../../tests/dni-contract.php) | P | X | DNI ASCII exacto en APIs/controladores compartidos | [DNI](../evidencias/dni-eight-digits.md), [checkpoint local](../CONTINUAR-AQUI.md) |
+| [dni-contract.php](../../tests/dni-contract.php) | P | X | DNI ASCII exacto en APIs/controladores compartidos | [DNI](../evidencias/dni-eight-digits.md), [checkpoint local](../evidencias/continuidad-historica.md) |
 | [ghibli-assignment-reference.php](../../tests/ghibli-assignment-reference.php) | P | X/G3 | API/CLI de extracción de asignaciones con narrativa sintética | — |
 | [ghibli-clinical-reference.php](../../tests/ghibli-clinical-reference.php) | P | X/G10 | API/CLI de extracción clínica con narrativa sintética | — |
 | [ghibli-policy-reference.php](../../tests/ghibli-policy-reference.php) | P | X/G11 | API/CLI de anotaciones de estado de pólizas | — |
@@ -235,11 +235,11 @@ No son ejecuciones nuevas. Si una fuente no ofrece fecha exacta, entorno complet
 | `node tests/personnel-browser-acceptance.cjs --run` | Padre confirma job13: exit0, CHECKS23/FAILURES0, cleanup PASS | Login/controladores/middleware reales, navegador y PHP/SQLite sintético propio | [Aceptación acotada CU06–09](../evidencias/personal-aceptacion-navegador.md). Sin cuenta vinculada al objetivo ni reemplazos; sin index productivo/DB viva, independiente y entrega pendientes; M2 OPEN |
 | `php tests/personnel-concurrency.php --native --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe` | Padre confirma job12: exit0, CHECKS25/FAILURES0, cleanup PASS | MySQL Community8.4.3 propio aislado, dos conexiones esperando locks observados | [Concurrencia](../evidencias/personal-concurrencia-mysql.md). Revisión de fuentes no es ejecución independiente; no prueba despliegue ni cierra M2 |
 | `php tests/kitchen-diet-presentation.php` | 21 comprobaciones verificadas comunicadas en la delegación; salida exacta/código/fecha no disponibles en esa comunicación | Fuente pública: prueba de presentación sin bootstrap/sesión/DB; commit de cocina `9937c03` citado por [plan L2](../../odd/tasks/modules-sequential-completion.md#log) | Informe atribuido al padre, no ejecución ni verificación independiente de este escritor. Sin evidencia durable de salida identificada aquí. No acredita cocina integrada, decisiones clínicas ni aceptación visual |
-| `php tests/receipt-presentation-diagnostic.php` | 17 PASS nuevos en aislamiento; exit/fecha exactos no disponibles en checkpoint | Resultado verificado comunicado por padre; CGI sintético y PDF retenido según fuente | [Checkpoint](../CONTINUAR-AQUI.md): vista `eb0d3d2`, corrección de conteo `3f46133`; artefacto retenido **1 página A4**. No 2 ni 3: contar MediaBox era incorrecto. No se abrió el artefacto aquí; firmas/cortes/visual pendientes |
+| `php tests/receipt-presentation-diagnostic.php` | 17 PASS nuevos en aislamiento; exit/fecha exactos no disponibles en checkpoint | Resultado verificado comunicado por padre; CGI sintético y PDF retenido según fuente | [Checkpoint](../evidencias/continuidad-historica.md): vista `eb0d3d2`, corrección de conteo `3f46133`; artefacto retenido **1 página A4**. No 2 ni 3: contar MediaBox era incorrecto. No se abrió el artefacto aquí; firmas/cortes/visual pendientes |
 
 El [informe PDF-01 anterior](../evidencias/pdf01-recibo.md) registra 10 controles y describe dos páginas mediante MediaBox. Se conserva sin sobrescribirlo: para el artefacto retenido del diagnóstico posterior prevalece la corrección de una página del checkpoint. No extrapolar un artefacto a todos los recibos ni convertir presencia de texto de firmas en aceptación visual. También se preservan informes válidos de [emisión71 y raciones6](../evidencias/raciones-comedor.md), distintos de las 21 comprobaciones de presentación; no sumarlos para afirmar cobertura.
 
-[Handoff M1 vigente](../evidencias/cierre-tecnico-modulo-1.md): los70 sintéticos de parámetros son históricos;25 nativos independientes no completan CU04; la evidencia de DNI aislada no demuestra PASS del árbol local ([checkpoint](../CONTINUAR-AQUI.md)); los conteos acumulativos de tutor en la [matriz](../evidencias/matriz.md) no se suman. No hay afirmación «todos los scripts PASS».
+[Handoff M1 vigente](../evidencias/cierre-tecnico-modulo-1.md): los70 sintéticos de parámetros son históricos;25 nativos independientes no completan CU04; la evidencia de DNI aislada no demuestra PASS del árbol local ([checkpoint](../evidencias/continuidad-historica.md)); los conteos acumulativos de tutor en la [matriz](../evidencias/matriz.md) no se suman. No hay afirmación «todos los scripts PASS».
 
 ## Fuera de `tests/`: descubrimiento acotado y exclusiones
 
