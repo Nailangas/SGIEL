@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** SQLite domain unit; MySQL locking/schema and MailTransport wiring belong to T1a/T2.
+/** SQLite/MySQL domain persistence; production migration and MailTransport wiring remain separate.
  * send(recipient, code): void must throw on failure, like MailTransport::send.
  * Only that supplied callback receives the raw 256-bit code; no body/exception is returned.
  * clock(): int returns Unix seconds. Production defaults to time(), tests inject a fake.
@@ -12,10 +12,13 @@ final class PasswordRecovery
     private const INVALID = 'El código ingresado es inválido o ha expirado';
     private Closure $clock;
     private Closure $send;
+    private bool $mysql;
 
     public function __construct(private PDO $db, ?callable $clock, callable $send)
     {
-        if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'sqlite') {
+        $driver = $db->getAttribute(PDO::ATTR_DRIVER_NAME);
+        $this->mysql = $driver === 'mysql';
+        if (!in_array($driver, ['sqlite', 'mysql'], true)) {
             throw new LogicException('Recovery persistence is not available for this driver.');
         }
         $this->clock = $clock === null ? static fn(): int => time() : Closure::fromCallable($clock);
@@ -31,10 +34,10 @@ final class PasswordRecovery
 
     private function begin(): void
     {
-        // Same SQLite writer-reservation convention as PersonnelWebAccountReset.
-        // Account first, then personnel, auxiliary state and quotas; no network under lock.
+        // MySQL rereads eligibility after locks, not an earlier repeatable-read snapshot.
+        if ($this->mysql) $this->db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
         $this->db->beginTransaction();
-        $this->db->exec('UPDATE usuario SET activo = activo WHERE 1 = 0');
+        if (!$this->mysql) $this->db->exec('UPDATE usuario SET activo = activo WHERE 1 = 0');
     }
 
     private function rollback(): void
@@ -54,9 +57,34 @@ final class PasswordRecovery
         if ($dni === '') return null;
         $id = $this->query('SELECT id_usuario FROM personal_voluntario WHERE dni = ? AND activo = 1', [$dni])->fetchColumn();
         if ($id === false || !$id) return null;
+        // All paths: quota(account -> IP, request only) -> user -> personnel -> state.
+        // Never acquire quota locks during activation/consume (no reverse edge).
+        if ($this->mysql) {
+            $this->query('SELECT id_usuario FROM usuario WHERE id_usuario = ? FOR UPDATE', [$id])->fetchColumn();
+            $person = $this->query('SELECT id_usuario, dni, activo FROM personal_voluntario WHERE id_usuario = ? ORDER BY id_voluntario FOR UPDATE', [$id])->fetch(PDO::FETCH_ASSOC);
+            if (!$person || $person['dni'] !== $dni || (int)$person['activo'] !== 1) return null;
+        }
         // Reuse login's canonical role mapping, including its existing aliases.
         $user = (new Usuario($this->db))->byId((int)$id);
         return $user && (int)$user['activo'] === 1 && $user['role'] !== null && $user['email'] === $email ? $user : null;
+    }
+
+    private function quota(string $scope, string $key): void
+    {
+        if (!$this->mysql) return; // SQLite has already reserved its single writer.
+        // Durable absent-key mutex: no broad IGNORE; unrelated constraints must fail.
+        $this->query('INSERT INTO password_recovery_quota(scope, quota_key) VALUES (?,?) ON DUPLICATE KEY UPDATE quota_key = password_recovery_quota.quota_key', [$scope,$key]);
+        $this->query('SELECT quota_key FROM password_recovery_quota WHERE scope = ? AND quota_key = ? FOR UPDATE', [$scope,$key])->fetchColumn();
+    }
+
+    private function expiry(mixed $value): int|false
+    {
+        if ($value === null) return false;
+        // Accept SQLite INTEGER epoch storage as well as the existing UTC DATETIME.
+        if (is_int($value) || (is_string($value) && ctype_digit($value))) return (int)$value;
+        if (!is_string($value)) return false;
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value, new DateTimeZone('UTC'));
+        return $date && $date->format('Y-m-d H:i:s') === $value ? $date->getTimestamp() : false;
     }
 
     /** Uniform notice for every outcome. Sliding-window admitted requests include invalid identities. */
@@ -70,6 +98,8 @@ final class PasswordRecovery
             $ipKey = hash('sha256', 'ip:'.(filter_var($ip, FILTER_VALIDATE_IP) !== false ? inet_ntop(inet_pton($ip)) : $ip));
             $this->begin();
             $now = ($this->clock)();
+            $this->quota('a', $accountKey);
+            $this->quota('i', $ipKey);
             $user = $this->account($normalized, $email);
             // Separate counts are essential: neither the sum nor their intersection is the quota.
             $accountCount = $this->query('SELECT COUNT(*) FROM password_recovery_request WHERE requested_at > ? AND account_key = ?', [$now - 900, $accountKey])->fetchColumn();
@@ -115,7 +145,7 @@ final class PasswordRecovery
             if (!$user) { $this->db->commit(); return self::INVALID; }
             $id = (int)$user['id_usuario'];
             $state = $this->query('SELECT * FROM password_recovery_state WHERE id_usuario = ?', [$id])->fetch(PDO::FETCH_ASSOC);
-            $expires = $user['expiracion_token'] === null ? false : strtotime($user['expiracion_token'].' UTC');
+            $expires = $this->expiry($user['expiracion_token']);
             if (!$state || !$user['token_recuperacion'] || $expires === false || ($this->clock)() >= $expires
                 || (int)$state['attempts'] >= 5 || !hash_equals($user['password_hash'], $state['password_snapshot'] ?? '')) {
                 $this->db->commit(); return self::INVALID;
