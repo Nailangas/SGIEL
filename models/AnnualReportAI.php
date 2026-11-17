@@ -38,6 +38,7 @@ final class AnnualReportAI
 
     public function generateDraftWithOllama(int $year, ?string $model = null): string
     {
+        $this->assertNoDiscardedReport($year);
         $settings = (new ParametroSistema($this->db))->current();
         $model ??= $settings['ia_modelo'];
         $metrics = $this->getMetrics($year);
@@ -97,9 +98,11 @@ final class AnnualReportAI
             $upd = $this->db->prepare(
                 'UPDATE memoria_anual_ia
                  SET prompt_metricas_anonimas = ?, borrador_generado_ollama = ?, estado_documento = "Borrador Preliminar"
-                 WHERE id_memoria = ?'
+                 WHERE id_memoria = ? AND estado_documento <> "Descartado"'
             );
             $upd->execute([$prompt, $draft, $idMemoria]);
+            // The guard is repeated after transport; a concurrent discard must win.
+            $this->assertNoDiscardedReport($year);
         } else {
             $ins = $this->db->prepare(
                 'INSERT INTO memoria_anual_ia (anio_ejercicio, prompt_metricas_anonimas, borrador_generado_ollama, estado_documento)
@@ -119,6 +122,7 @@ final class AnnualReportAI
 
         $this->db->beginTransaction();
         try {
+            $this->assertNoDiscardedReport($year, true);
             $now = date('Y-m-d H:i:s');
             $upd = $this->db->prepare(
                 'UPDATE memoria_anual_ia
@@ -131,6 +135,72 @@ final class AnnualReportAI
             $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
             $audit->execute([$directoraUserId, 'Aprobar Memoria Anual', 'memoria_anual_ia', $year, "Memoria anual $year aprobada con supervisión humana.", $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
 
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    private function lockSuffix(): string
+    {
+        return $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+    }
+
+    private function assertNoDiscardedReport(int $year, bool $lock = false): void
+    {
+        $q = $this->db->prepare('SELECT estado_documento FROM memoria_anual_ia WHERE anio_ejercicio = ?' . ($lock ? $this->lockSuffix() : ''));
+        $q->execute([$year]);
+        foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $state) {
+            if ($state === 'Descartado') {
+                throw new DomainException('La memoria descartada se conserva; no puede regenerarse ni aprobarse.');
+            }
+        }
+    }
+
+    public static function discardSnapshot(array $report): string
+    {
+        return hash('sha256', json_encode($report, JSON_THROW_ON_ERROR));
+    }
+
+    public function discard(int $id, int $year, int $actorId, string $reason, string $snapshot): void
+    {
+        $reason = trim($reason);
+        $length = preg_match_all('/./us', $reason);
+        if ($length === false || $length < 1 || $length > 255) {
+            throw new InvalidArgumentException('El motivo debe contener entre 1 y 255 caracteres.');
+        }
+        $this->db->beginTransaction();
+        try {
+            // Lock the same source rows used by the existing user/director policies,
+            // then re-read those policies inside this transaction (not request claims).
+            foreach (['usuario' => 'id_usuario', 'personal_voluntario' => 'id_usuario'] as $table => $key) {
+                $q = $this->db->prepare("SELECT * FROM $table WHERE $key = ?" . $this->lockSuffix());
+                $q->execute([$actorId]);
+                $q->fetchAll(PDO::FETCH_ASSOC);
+            }
+            $q = $this->db->prepare('SELECT r.* FROM rol r JOIN usuario u ON u.id_rol = r.id_rol WHERE u.id_usuario = ?' . $this->lockSuffix());
+            $q->execute([$actorId]);
+            $q->fetchAll(PDO::FETCH_ASSOC);
+            $actor = (new Usuario($this->db))->byId($actorId);
+            if (!$actor || (int)$actor['activo'] !== 1 || $actor['role'] !== 'SuperAdmin'
+                || !(new DirectorPolicy($this->db))->isDirector($actorId)) {
+                throw new DomainException('Solo Dirección activa puede descartar borradores.');
+            }
+            $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE id_memoria = ? AND anio_ejercicio = ?' . $this->lockSuffix());
+            $q->execute([$id, $year]);
+            $report = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$report || $report['estado_documento'] !== 'Borrador Preliminar'
+                || !hash_equals(self::discardSnapshot($report), $snapshot)) {
+                throw new DomainException('El borrador cambió o no está disponible para descarte.');
+            }
+            $q = $this->db->prepare('UPDATE memoria_anual_ia SET estado_documento = ?, fecha_hora_descarte = ?, descartado_por_directora = ?, motivo_descarte = ? WHERE id_memoria = ? AND anio_ejercicio = ? AND estado_documento = ?');
+            $q->execute(['Descartado', date('Y-m-d H:i:s'), $actorId, $reason, $id, $year, 'Borrador Preliminar']);
+            if ($q->rowCount() !== 1) {
+                throw new DomainException('El borrador cambió o no está disponible para descarte.');
+            }
+            $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
+            $audit->execute([$actorId, 'Descartar Memoria Anual', 'memoria_anual_ia', $id, "Memoria anual $year descartada. Motivo: $reason", $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
             $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) $this->db->rollBack();

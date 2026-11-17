@@ -25,6 +25,9 @@ final class AnnualReportController
             'metrics' => $metrics,
             'error' => $error,
             'success' => $success,
+            'canDiscard' => ($user['role'] ?? null) === 'SuperAdmin'
+                && (int)($user['activo'] ?? 0) === 1
+                && (new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario']),
         ]);
     }
 
@@ -64,6 +67,24 @@ final class AnnualReportController
             $_SESSION['rep_success'] = "¡Memoria Anual $year aprobada oficialmente con supervisión humana!";
         } catch (Exception $e) {
             $_SESSION['rep_error'] = $e->getMessage();
+        }
+        redirectTo('/memoria-anual?anio=' . $year);
+    }
+
+    public function discard(array $user): void
+    {
+        if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        $year = is_scalar($_POST['anio'] ?? null) ? (int)$_POST['anio'] : 0;
+        $id = is_scalar($_POST['id_memoria'] ?? null) ? (int)$_POST['id_memoria'] : 0;
+        $reason = is_string($_POST['motivo'] ?? null) ? trim($_POST['motivo']) : '';
+        $snapshot = is_string($_POST['snapshot'] ?? null) ? $_POST['snapshot'] : '';
+        try {
+            $this->model->discard($id, $year, (int)($user['id_usuario'] ?? 0), $reason, $snapshot);
+            $_SESSION['rep_success'] = "Borrador de memoria anual $year descartado.";
+        } catch (DomainException | InvalidArgumentException $e) {
+            $_SESSION['rep_error'] = $e->getMessage();
+        } catch (Throwable $e) {
+            $_SESSION['rep_error'] = 'No se pudo descartar el borrador. Intentá nuevamente.';
         }
         redirectTo('/memoria-anual?anio=' . $year);
     }

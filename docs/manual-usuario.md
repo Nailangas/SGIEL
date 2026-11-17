@@ -354,9 +354,15 @@ El resumen del legajo puede variar por autorización: completo, preventivo o no 
 4. Solo después de revisar, marcá la declaración de validación humana y presioná **Aprobar Oficialmente y Sellar Memoria Anual**.
 5. Con estado **Aprobado Oficial**, usá **Descargar Memoria Oficial en PDF Foliado**.
 
-**Resultado esperado:** documento aprobado con fecha de aprobación y descarga habilitada. No apruebes solo para guardar. **Guardar Borrador (CU-53)** y **Descartar Borrador (CU-54)** están deshabilitados; salir puede perder las correcciones no aprobadas. No se promete reapertura o reversión de una aprobación desde la pantalla.
+**Resultado esperado:** documento aprobado con fecha de aprobación y descarga habilitada. No apruebes solo para guardar. **Guardar Borrador (CU-53)** sigue deshabilitado; salir puede perder las correcciones no aprobadas. No se promete reapertura o reversión de una aprobación desde la pantalla.
 
 **Si falla:** revisá año, texto no vacío y declaración. Si las cifras o afirmaciones no son comprobables, detené la aprobación y pedí revisión a Dirección. No agregues nombres, DNI ni información clínica innecesaria al texto.
+
+### 12.3 Directora: descartar un borrador anual (CU-54)
+
+Con el esquema CU54 desplegado, solo Dirección activa puede usar **Descartar Borrador (CU-54)** en un **Borrador Preliminar**. Indicá un motivo de 1 a 255 caracteres y enviá el formulario. Si el documento cambió, volvé a consultar el ejercicio antes de intentarlo nuevamente. La pantalla muestra la confirmación o el error real.
+
+Se conserva el registro, sus textos almacenados y metadatos de aprobación; las correcciones todavía no aprobadas del otro formulario no se guardan al descartar. El estado **Descartado** muestra fecha, identificador del responsable y motivo, con un evento de auditoría. No permite aprobar ni regenerar, tampoco descartar una memoria aprobada. No existe reapertura ni generación de otra versión después del descarte: esa continuación requiere una decisión funcional futura. El descarte no envía correo ni invoca IA.
 
 ## 13. Parámetros y auditoría
 

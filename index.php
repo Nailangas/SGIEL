@@ -118,6 +118,7 @@ try {
         'annualReport' => (new AnnualReportController(new AnnualReportAI($db), $db))->show($user),
         'annualReportGenerate' => (new AnnualReportController(new AnnualReportAI($db), $db))->generate($user),
         'annualReportApprove' => (new AnnualReportController(new AnnualReportAI($db), $db))->approve($user),
+        'annualReportDiscard' => (new AnnualReportController(new AnnualReportAI($db), $db))->discard($user),
         'annualReportPdf' => (new AnnualReportController(new AnnualReportAI($db), $db))->downloadPdf($user),
         'attendanceForm' => (new AttendanceController(new InfantAttendance($db), $db))->form($user),
         'attendanceSubmit' => (new AttendanceController(new InfantAttendance($db), $db))->submit($user),

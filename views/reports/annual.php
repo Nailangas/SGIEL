@@ -67,7 +67,12 @@ if ($hasLayout) {
             <?php endif; ?>
         </p>
 
-        <?php if ($report['estado_documento'] !== 'Aprobado Oficial'): ?>
+        <?php if ($report['estado_documento'] === 'Descartado'): ?>
+            <p>Descartado el <?= escape((string)$report['fecha_hora_descarte']) ?> por el usuario responsable #<?= (int)$report['descartado_por_directora'] ?>.</p>
+            <p>Motivo: <?= escape((string)$report['motivo_descarte']) ?></p>
+            <p>El documento se conserva. No puede regenerarse ni aprobarse; una nueva generación requiere una decisión funcional futura.</p>
+            <div style="white-space: pre-wrap;"><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></div>
+        <?php elseif ($report['estado_documento'] !== 'Aprobado Oficial'): ?>
             <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/aprobar">
                 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                 <input type="hidden" name="anio" value="<?= (int)$year ?>">
@@ -82,9 +87,21 @@ if ($hasLayout) {
                     <i class="fa-solid fa-stamp mr-1"></i> Aprobar Oficialmente y Sellar Memoria Anual
                 </button>
                 <button type="button" class="btn btn-secondary" disabled aria-describedby="draft-actions-pending">Guardar Borrador (CU-53)</button>
-                <button type="button" class="btn btn-secondary" disabled aria-describedby="draft-actions-pending">Descartar Borrador (CU-54)</button>
-                <p id="draft-actions-pending" class="text-muted"><small>Pendiente de implementación: guardar y descartar borradores no están disponibles.</small></p>
+                <p id="draft-actions-pending" class="text-muted"><small>Pendiente de implementación: guardar borradores no está disponible.</small></p>
             </form>
+            <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/descartar">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="anio" value="<?= (int)$year ?>">
+                    <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
+                    <input type="hidden" name="snapshot" value="<?= escape(AnnualReportAI::discardSnapshot($report)) ?>">
+                    <label>Motivo del descarte (obligatorio, hasta 255 caracteres):
+                        <textarea name="motivo" maxlength="255" required></textarea>
+                    </label>
+                    <p>Se conserva el contenido almacenado, no las correcciones sin aprobar de este formulario. No podrá regenerarse ni aprobarse el descartado.</p>
+                    <button type="submit" class="btn btn-secondary">Descartar Borrador (CU-54)</button>
+                </form>
+            <?php endif; ?>
         <?php else: ?>
             <div style="background: var(--surface-alt); padding: 20px; border: 1.5px solid var(--border); border-radius: var(--radius); white-space: pre-wrap; font-family: inherit;">
                 <?= escape($report['texto_final_editado']) ?>
