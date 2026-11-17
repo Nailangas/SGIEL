@@ -40,7 +40,7 @@ final class KioskTerminal
             $query->execute([$userId, hash('sha256', $token), $expires]);
             $id = (int) $this->db->lastInsertId();
             $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
-            $audit->execute([$userId, 'Habilitar Terminal', 'dispositivo_fichaje', $id, 'Terminal habilitada.', null]);
+            $audit->execute([$userId, 'Habilitar Terminal', 'dispositivo_fichaje', $id, 'Terminal habilitada.', $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
             $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) $this->db->rollBack();
