@@ -10,7 +10,7 @@ header('Content-Type: text/html; charset=UTF-8');
 
 // Built-in server uses SCRIPT_NAME for requested paths; Apache uses the front controller.
 $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
-$base = PHP_SAPI === 'cli-server' ? '' : rtrim(str_replace('\\', '/', dirname($script)), '/.');
+$base = PHP_SAPI === 'cli-server' && !str_ends_with($script, '/index.php') ? '' : rtrim(str_replace('\\', '/', dirname($script)), '/.');
 define('BASE_PATH', $base);
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 if ($base !== '' && str_starts_with($path, $base . '/')) $path = substr($path, strlen($base));
@@ -46,10 +46,18 @@ session_set_cookie_params([
     'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
     'httponly' => true, 'samesite' => 'Lax',
 ]);
+// Keep the explicit no-store policy; PHP's default limiter otherwise replaces it.
+session_cache_limiter('');
 session_start();
-require __DIR__ . '/config/bootstrap.php';
+require_once __DIR__ . '/config/bootstrap.php';
 try {
     [$action, $roles] = $routes[$path][$method];
+    if (in_array($action, ['passwordRecovery', 'passwordRecoveryReset'], true)) {
+        // The optional closure is supplied only by an embedding PHP dispatcher, never HTTP input.
+        $controller = isset($passwordRecoveryFactory) ? $passwordRecoveryFactory() : passwordRecoveryController();
+        $controller->handle($action === 'passwordRecoveryReset', $method === 'POST');
+        exit;
+    }
     // Rendering the login form does not require a healthy database connection.
     if ($action === 'loginForm') { renderView('auth/login', ['error' => '']); exit; }
     if ($roles && !isset($_SESSION['user_id'])) redirectTo('/login');

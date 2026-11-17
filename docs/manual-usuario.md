@@ -427,3 +427,17 @@ El contraste documental priorizó las [rutas actuales](../config/routes.php), [n
 ## 16. Dirección: consultar alertas de asistencia incompleta (CU51)
 
 Al finalizar el horario configurado de cada turno, Dirección puede abrir `/alertas/asistencia-incompleta` para consultar las salas cuya carga de asistencia está incompleta. La alerta es neutral, no muestra infantes ni datos clínicos y nunca marca ausencias automáticamente.
+
+## 17. Recuperar mi contraseña por correo (CU-03)
+
+Esta sección actualiza las referencias históricas a recuperación deshabilitada de las secciones 3, 4 y 15, sin modificar sus textos. No acredita despliegue ni envío real en la instalación.
+
+1. En **Iniciar sesión**, elegí **Olvidé mi contraseña**. Completá DNI y correo registrado; presioná **Solicitar Código**.
+2. Siempre aparece el mismo aviso: **Si los datos coinciden con una cuenta activa, recibirá un código en su correo**, y el mismo formulario. No confirma existencia de cuenta ni entrega de correo. Volvé a completar DNI y correo en ese formulario.
+3. Copiá el código recibido, escribí la nueva contraseña y su confirmación; presioná **Actualizar Contraseña**. El código vale 15 minutos y se usa una sola vez. No compartas códigos ni contraseñas.
+4. **Las contraseñas no coinciden** o **Mínimo 8 caracteres** permiten corregir sin consumir el código. Ante **El código ingresado es inválido o ha expirado**, podés elegir **Solicitar Código**. Cinco intentos de código incorrecto lo invalidan.
+5. Al completar el cambio volvés a **Iniciar sesión**: no se inicia sesión automáticamente. Las sesiones vinculadas al hash anterior dejan de ser válidas. Este procedimiento no modifica el PIN ni sustituye el restablecimiento administrativo.
+
+Se admiten tres solicitudes por cuenta y por IP cada 15 minutos. El límite y los fallos de entrega no generan un aviso distinto. Un nuevo código reemplaza al anterior solo tras entrega exitosa. Si no recibís correo, esperá y consultá a soporte sin enviar secretos.
+
+**Preparación técnica:** recuperación usa `MailTransport`; por defecto el envío está deshabilitado. Solo el runtime carga el array privado `config/mail.local.php`, si existe, según `config/mail.example.php`; la plantilla pública no se carga ni hay overrides de entorno. La operación requiere el esquema de recuperación preparado por el responsable del despliegue. Esta guía no autoriza migraciones ni configurar SMTP real.

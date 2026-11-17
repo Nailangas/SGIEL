@@ -4,6 +4,8 @@ return [
     '/fichaje' => ['GET' => ['kioskShow', []], 'POST' => ['kioskPunch', []]],
     '/jornadas/inconclusas' => ['GET' => ['jornadasInconclusas', ['SuperAdmin']]],
     '/jornadas/regularizar' => ['POST' => ['jornadasRegularize', ['SuperAdmin']]],
+    '/recuperar-contrasena' => ['GET' => ['passwordRecovery', []], 'POST' => ['passwordRecovery', []]],
+    '/restablecer-contrasena' => ['GET' => ['passwordRecoveryReset', []], 'POST' => ['passwordRecoveryReset', []]],
     '/login' => ['GET' => ['loginForm', []], 'POST' => ['login', []]],
     '/cambiar-contrasena' => ['GET' => ['changePassword', ['SuperAdmin', 'Personal Pedagogico']], 'POST' => ['changePasswordSave', ['SuperAdmin', 'Personal Pedagogico']]],
     '/personal/restablecer-cuenta' => ['GET' => ['personnelWebReset', ['SuperAdmin', 'Personal Pedagogico']], 'POST' => ['personnelWebResetSave', ['SuperAdmin', 'Personal Pedagogico']]],

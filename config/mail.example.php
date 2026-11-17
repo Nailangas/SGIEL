@@ -1,9 +1,10 @@
 <?php
 
-// Plantilla pública e inactiva: ningún transporte ni bootstrap la carga.
-// Contrato propuesto para una integración futura, no configuración SMTP activa.
+// Plantilla pública e inactiva; nunca se carga automáticamente.
+// El runtime de recuperación lee config/mail.local.php si existe (array con estas claves).
+// Sin archivo, enabled=false por defecto. No hay precedencia de variables de entorno.
+// Mantener la configuración privada fuera del control de versiones y del acceso HTTP.
 // "starttls" significa SMTP con actualización explícita a TLS (puerto 587).
-// No es una constante de PHP ni una opción ya conectada a una biblioteca.
 return [
     'enabled' => false,
     'host' => 'smtp.gmail.com',

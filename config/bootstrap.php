@@ -67,6 +67,25 @@ require_once dirname(__DIR__) . '/controllers/PersonnelDeactivationController.ph
 require_once dirname(__DIR__) . '/controllers/PersonnelEditingController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelRegistrationController.php';
 
+require_once dirname(__DIR__) . '/models/Dni.php';
+require_once dirname(__DIR__) . '/models/PasswordRecovery.php';
+require_once dirname(__DIR__) . '/services/MailTransport.php';
+require_once dirname(__DIR__) . '/controllers/PasswordRecoveryController.php';
+
+/** Explicit offline injection; production dependencies remain lazy and private config is runtime-only. */
+function passwordRecoveryController(?PDO $db = null, ?MailTransport $mail = null, ?callable $clock = null): PasswordRecoveryController
+{
+    return new PasswordRecoveryController(static function () use ($db, $mail, $clock): PasswordRecovery {
+        if ($mail === null) {
+            $path = __DIR__ . '/mail.local.php';
+            $config = is_file($path) ? require $path : [];
+            $mail = new MailTransport(is_array($config) ? $config : []);
+        }
+        return new PasswordRecovery($db ?? Database::getConexion(), $clock,
+            static fn(string $recipient, string $code) => $mail->send($recipient, 'Recuperar contraseña — SGIEL', "Código de verificación (15 minutos):\n" . $code));
+    });
+}
+
 function escape(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
