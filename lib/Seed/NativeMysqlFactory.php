@@ -6,6 +6,7 @@ final class NativeMysqlFactory
     public const BINARY='C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe';
     private string $root; private string $token; private int $port; private int $serverId;
     private mixed $process=null; private ?PDO $db=null; private int $pid=0;
+    private bool $processIdentityUnproven=false;
     private function __construct(){}
     public static function environment(callable $read):array{
         $env=[];foreach(['SystemRoot','WINDIR'] as $key){$v=$read($key);if(!is_string($v)||!preg_match('~^[A-Za-z]:[\\\\/]~',$v)||str_contains($v,"\0"))throw new InvalidArgumentException('native_environment');$env[$key]=$v;}return $env;
@@ -13,12 +14,26 @@ final class NativeMysqlFactory
     public static function command(string $root,array $extra):array{
         return [self::BINARY,'--no-defaults','--basedir='.dirname(dirname(self::BINARY)),'--datadir='.$root.'/data','--tmpdir='.$root.'/tmp',...$extra];
     }
+    /** Windows monitor forks the server; retain the actual server handle instead. */
+    public static function serverCommand(string $root,array $extra,string $osFamily=PHP_OS_FAMILY):array{
+        return self::command($root,$osFamily==='Windows'?['--no-monitor',...$extra]:$extra);
+    }
     public static function identity(array $id,int $port,string $root,int $server):void{
         $norm=static fn($s)=>strtolower(rtrim(str_replace('\\','/',(string)$s),'/'));
         if($port<1024||$port>65535||$port===3306||$norm($id['dir']??'')!==$norm($root.'/data')||($id['version']??'')!=='8.4.3'||(int)($id['port']??0)!==$port||$norm($id['pid']??'')!==$norm($root.'/owned.pid')||(int)($id['server']??0)!==$server)throw new RuntimeException('native_identity');
     }
     private function processGuard():void{
-        if(!is_resource($this->process)||!proc_get_status($this->process)['running']||proc_get_status($this->process)['pid']!==$this->pid||is_link($this->root)||!hash_equals($this->token,(string)file_get_contents($this->root.'/owner'))||!is_file($this->root.'/owned.pid')||is_link($this->root.'/owned.pid')||(int)trim((string)file_get_contents($this->root.'/owned.pid'))!==$this->pid)throw new RuntimeException('native_process_identity');
+        $status=is_resource($this->process)?proc_get_status($this->process):null;
+        $rootSafe=!is_link($this->root);$owner=$this->root.'/owner';$pidFile=$this->root.'/owned.pid';
+        $ownerMatches=$rootSafe&&is_file($owner)&&!is_link($owner)&&hash_equals($this->token,(string)file_get_contents($owner));
+        $pidSafe=$rootSafe&&is_file($pidFile)&&!is_link($pidFile);
+        $pidText=$pidSafe?trim((string)file_get_contents($pidFile)):'';
+        $pidValid=preg_match('/^[1-9][0-9]*$/D',$pidText)===1;
+        if(!$status||!$status['running']||$status['pid']!==$this->pid||!$ownerMatches||!$pidSafe||!$pidValid||(int)$pidText!==$this->pid){
+            $this->processIdentityUnproven=true;
+            echo 'PROCESS_IDENTITY running='.(int)($status['running']??false).' handle_pid='.(int)($status['pid']??0).' expected_pid='.$this->pid.' root_safe='.(int)$rootSafe.' owner_matches='.(int)$ownerMatches.' pid_safe='.(int)$pidSafe.' pid_valid='.(int)$pidValid.' file_pid='.($pidValid?(int)$pidText:0)."\n";
+            throw new RuntimeException('native_process_identity');
+        }
     }
     public function connection():PDO{
         $this->processGuard();if(!$this->db)throw new RuntimeException('native_closed');
@@ -37,7 +52,8 @@ final class NativeMysqlFactory
         $db->exec("SET SESSION sql_mode='STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
     }
     private function spawn(array $extra,string $label,array $env):mixed{
-        $p=proc_open(self::command($this->root,$extra),[['pipe','r'],['file',$this->root.'/'.$label.'.stdout','w'],['file',$this->root.'/'.$label.'.stderr','w']],$pipes,dirname(dirname(self::BINARY)),$env,['bypass_shell'=>true]);if(!is_resource($p))throw new RuntimeException('native_spawn');fclose($pipes[0]);return $p;
+        $command=$label==='server'?self::serverCommand($this->root,$extra):self::command($this->root,$extra);
+        $p=proc_open($command,[['pipe','r'],['file',$this->root.'/'.$label.'.stdout','w'],['file',$this->root.'/'.$label.'.stderr','w']],$pipes,dirname(dirname(self::BINARY)),$env,['bypass_shell'=>true]);if(!is_resource($p))throw new RuntimeException('native_spawn');fclose($pipes[0]);return $p;
     }
     /** Parent-only opt-in entry. Missing prerequisites create no process or directory. */
     public static function run(callable $proof):void{
@@ -74,12 +90,28 @@ final class NativeMysqlFactory
                 // Only our retained process handle, never a global PID/service kill.
                 if($status['running']&&$status['pid']===$this->pid){proc_terminate($this->process);usleep(100000);$status=proc_get_status($this->process);}
             }$stopped=!$status['running'];if($stopped)proc_close($this->process);
-        }$this->db=null;echo 'OWNED_PROCESS_STOPPED '.($stopped?'yes':'no')."\n";
+        }$this->db=null;
+        // A stopped launcher does not prove that a different PID in owned.pid stopped.
+        $stopped=$stopped&&!$this->processIdentityUnproven;
+        echo 'OWNED_PROCESS_STOPPED '.($stopped?'yes':'no')."\n";
         // Never print raw MySQL logs, exception messages, paths or SQL/data.
         foreach(['init.stdout','init.stderr','server.stdout','server.stderr','server.log'] as $file){$p=$this->root.'/'.$file;echo 'LOG '.$file.' '.(is_file($p)&&!is_link($p)?'captured_redacted':'absent')."\n";}
-        if(!$stopped||is_link($this->root)||!is_file($this->root.'/owner')||!hash_equals($this->token,(string)file_get_contents($this->root.'/owner')))throw new RuntimeException('native_residual');
+        if(!$stopped||is_link($this->root)||is_link($this->root.'/owner')||!is_file($this->root.'/owner')||!hash_equals($this->token,(string)file_get_contents($this->root.'/owner')))throw new RuntimeException('native_residual');
         $items=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
         foreach($items as $item)if($item->isLink()||!str_starts_with((string)$item->getRealPath(),(string)realpath($this->root).DIRECTORY_SEPARATOR))throw new RuntimeException('native_cleanup_guard');
-        foreach($items as $item){if($item->isDir())rmdir($item->getPathname());else unlink($item->getPathname());}rmdir($this->root);echo "OWNED_CLEANUP yes\n";
+        // Keep the capability until every other file has actually been removed.
+        $owner=$this->root.'/owner';
+        foreach($items as $item){
+            if($item->getPathname()===$owner||str_replace('\\','/',$item->getPathname())===$owner)continue;
+            $removed=$item->isDir()?@rmdir($item->getPathname()):@unlink($item->getPathname());
+            if(!$removed)throw new RuntimeException('native_residual');
+        }
+        if(!@unlink($owner))throw new RuntimeException('native_residual');
+        if(!@rmdir($this->root)){
+            // Root removal failed: restore ownership rather than leave unowned residue.
+            file_put_contents($owner,$this->token);
+            throw new RuntimeException('native_residual');
+        }
+        echo "OWNED_CLEANUP yes\n";
     }
 }

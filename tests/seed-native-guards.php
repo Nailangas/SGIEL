@@ -13,6 +13,10 @@ try{
     $keys=[];$env=NativeMysqlFactory::environment(function($key)use(&$keys){$keys[]=$key;return 'C:/Windows';});guard($keys===['SystemRoot','WINDIR']&&array_keys($env)===$keys);
     try{NativeMysqlFactory::environment(fn($key)=>'relative');guard(false);}catch(InvalidArgumentException){guard(true);}
     $cmd=NativeMysqlFactory::command('C:/owned',[]);guard($cmd[1]==='--no-defaults'&&in_array('--tmpdir=C:/owned/tmp',$cmd,true));
+    $extra=['--port=43307','--pid-file=C:/owned/owned.pid'];
+    guard(NativeMysqlFactory::serverCommand('C:/owned',$extra,'Windows')===[...NativeMysqlFactory::command('C:/owned',[]),'--no-monitor',...$extra]);
+    guard(NativeMysqlFactory::serverCommand('C:/owned',$extra,'Linux')===NativeMysqlFactory::command('C:/owned',$extra));
+    guard(NativeMysqlFactory::serverCommand('C:/owned',$extra)===NativeMysqlFactory::serverCommand('C:/owned',$extra,PHP_OS_FAMILY));
     $id=['dir'=>'C:/owned/data/','port'=>43307,'version'=>'8.4.3','pid'=>'C:/owned/owned.pid','server'=>12345];
     NativeMysqlFactory::identity($id,43307,'C:/owned',12345);guard(true);
     foreach(['dir'=>'C:/foreign/data','port'=>3306,'version'=>'8.4.30','pid'=>'C:/foreign.pid','server'=>54321] as $k=>$v){try{NativeMysqlFactory::identity(array_replace($id,[$k=>$v]),43307,'C:/owned',12345);guard(false);}catch(RuntimeException){guard(true);}}
