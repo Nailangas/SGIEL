@@ -1,6 +1,6 @@
 # Inventario de archivos de prueba de SGIEL
 
-**El corte actualizado contiene 113 archivos en `tests/`, no 113 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
+**El corte actualizado contiene 117 archivos en `tests/`, no 117 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
 
 ## Ruta rápida
 
@@ -10,15 +10,15 @@
 
 ## Alcance, conteo y procedencia
 
-El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informaba 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El corte actual se contrastó por descubrimiento recursivo de nombres y conteo de metadatos: 113 archivos. Frente al corte previo de 110, se incorporan `annual-report-discard.php`, `expired-medical-alert.php` y `mail-smoke-command.php`; `mail-transport-contract.php` y `phpmailer-integration.php` ya estaban incluidos en el corte de 110. El recuento de nombres/metadatos confirmó 99 archivos raíz y 14 en fixtures. No se deduce el total solo de una suma histórica ni de `git ls-files`; no se leen datos privados ni se ejecutan pruebas para clasificarlos.
+El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informaba 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El corte actual se contrastó por descubrimiento recursivo de nombres y conteo de metadatos: 117 archivos. Se conserva el snapshot anterior de 113 (85 scripts, 6 diagnósticos, 15 apoyos y 7 fixtures SQL); se agregan tres PHP (`annual-report-save-draft.php`, `annual-report-discard-differential.php`, `room-attendance-omission-alert.php`) y un CJS (`cu53-verifier-launcher.cjs`), todos scripts de prueba. Frente al corte previo de 110, se incorporan `annual-report-discard.php`, `expired-medical-alert.php` y `mail-smoke-command.php`; `mail-transport-contract.php` y `phpmailer-integration.php` ya estaban incluidos en el corte de 110. El recuento actual de nombres/metadatos confirma 103 archivos raíz y 14 en fixtures. No se deduce el total solo de una suma histórica ni de `git ls-files`; no se leen datos privados ni se ejecutan pruebas para clasificarlos.
 
 | Superficie | PHP | CJS | SQL | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Raíz `tests/` | 89 | 7 | 3 | 99 |
+| Raíz `tests/` | 92 | 8 | 3 | 103 |
 | `tests/fixtures/` (incluido, no adicional) | 10 | 0 | 4 | 14 |
-| Total recursivo | 99 | 7 | 7 | **113** |
+| Total recursivo | 102 | 8 | 7 | **117** |
 
-Clasificación excluyente del catálogo: **85 scripts de prueba**, **6 diagnósticos**, **15 helpers/routers/workers** y **7 fixtures SQL**. Los 15 apoyos son 10 PHP de `fixtures/` y cinco PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
+Clasificación excluyente del catálogo: **89 scripts de prueba**, **6 diagnósticos**, **15 helpers/routers/workers** y **7 fixtures SQL**. Los 15 apoyos son 10 PHP de `fixtures/` y cinco PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
 
 **Convenciones:** P = script de prueba; D = diagnóstico (puede incluir aserciones); H = helper/router/worker; F = fixture SQL. G1–G12 remiten a las agrupaciones de abajo; X indica infraestructura transversal. En la columna evidencia, «—» significa **sin informe de ejecución identificado en esta lectura: NOT RUN**, no ausencia demostrada de toda evidencia histórica. La fuente del archivo siempre está enlazada. Cuando no existe una asociación CU/BM explícita en estas tablas o en la evidencia, se mantiene **sin trazabilidad identificada a nivel de caso**; la agrupación temática no inventa ese vínculo.
 
@@ -142,6 +142,10 @@ Las rutas se muestran relativas a `tests/`. Para todos los renglones: comando re
 | Ruta (fuente) | Tipo | Grupo | Propósito | Evidencia histórica identificada |
 | --- | --- | --- | --- | --- |
 | [ai-generation-parameters.php](../../tests/ai-generation-parameters.php) | P | G12 | Modelo/timeout IA configurables y revisión humana preservada | [Parámetros](../evidencias/parametros-del-sistema.md) |
+| [annual-report-save-draft.php](../../tests/annual-report-save-draft.php) | P | G12 | Guardado CU53 sin aprobación, autorización, snapshot, no-op, rollback y vista real escapada | [CU53: independiente 55](../evidencias/memoria-guardar-borrador-cu53.md#resultado-independiente-vigente--t4s4s5) |
+| [annual-report-discard-differential.php](../../tests/annual-report-discard-differential.php) | P | G12 | PRESERVE del descarte entre baseline y candidato en procesos aislados; 11 casos | [CU53: independiente 63](../evidencias/memoria-guardar-borrador-cu53.md#resultado-independiente-vigente--t4s4s5) |
+| [cu53-verifier-launcher.cjs](../../tests/cu53-verifier-launcher.cjs) | P | G12/X | Contrato offline del preparador, argv nativo y aislamiento; no ejecuta producto real | [Preparador CU53](../evidencias/memoria-guardar-borrador-cu53.md) |
+| [room-attendance-omission-alert.php](../../tests/room-attendance-omission-alert.php) | P | G12 | Alertas CU51 por omisión de carga, fronteras temporales y preservación sin ausencias automáticas | [CU51](../evidencias/omision-asistencia-cu51.md) |
 | [annual-report-human-review.php](../../tests/annual-report-human-review.php) | P | G12 | Declaración explícita antes de aprobar memoria CU43 | [Matriz](../evidencias/matriz.md) |
 | [annual-report-pdf.php](../../tests/annual-report-pdf.php) | P | G12 | PDF CU44, acceso y servicio compartido | [Memoria PDF](../evidencias/memoria-pdf-cu44.md) |
 | [cron-mvp-acceptance.php](../../tests/cron-mvp-acceptance.php) | P | G12 | APIs de automatización sintéticas; no scheduler instalado | [Cron](../evidencias/cron-mvp-aceptacion.md) |
@@ -202,6 +206,7 @@ No son ejecuciones nuevas. Si una fuente no ofrece fecha exacta, entorno complet
 
 | Alcance / comando informado | Resultado atribuido | Entorno / procedencia | Límite y fuente |
 | --- | --- | --- | --- |
+| `php -d max_execution_time=30 tests/annual-report-save-draft.php` y `php -d max_execution_time=30 tests/annual-report-discard-differential.php` | Independiente: 55 y 63 aserciones respectivamente; 11 casos diferenciales, baseline y candidato exactamente iguales; ambos exit0, stderr vacío | Padre comunica `mwkly8np-6a-puj5`, preparador Git válido por launcher Node nativo, primera invocación exit0; scratch baseline `a929961` | [CU53 S4/S5 MET](../evidencias/memoria-guardar-borrador-cu53.md#resultado-independiente-vigente--t4s4s5), sin hallazgos severos; SQLite, no concurrencia MySQL ni producción; commit padre pendiente |
 | `php tests/phpmailer-integration.php` | Escritor20 e independiente20, sin sumar cobertura; independiente exit0, CHECKS20/FAILURES0, stderr vacío, exactamente una ejecución | Padre comunica `mwjyure4-4p-jiex`, preparación válida vinculada a Git, baseline `f634307`; PHPMailer real7.2 | [MIME offline](../evidencias/phpmailer-integracion-offline.md): preSend sin SMTP; no prueba TLS/certificados, entrega ni OTP, no cierre M1 |
 | `php tests/mail-transport-contract.php` | Autor35, padre35 e independiente35; independiente exit0, FAILURES0, stderr vacío, una ejecución; no sumar cobertura | Padre comunica verificador `mwjy9sca-4d-9ras`, preparación exit0, baseline Git `4d0484f`, candidato mínimo de tres archivos | [Contrato offline MET](../evidencias/mail-transport-offline.md). Supera setup anterior de 0 probes solo para correo offline; en ese corte no había PHPMailer real instalado; sin bootstrap, SMTP/TLS, entrega, credenciales ni OTP verificados. Espía adaptado posteriormente sin reejecutar35; evidencia histórica, no aprobación del árbol modificado ni cierre M1 |
 | `php tests/account-self-reset-contract.php` | 96 comprobaciones, 0 fallos; exit0, cleanup PASS | Padre confirma bgjob7; sesiones sintéticas y controladores/middleware reales | [Plan L3](../../odd/tasks/modules-sequential-completion.md#log). Verificación independiente de fuentes previa no equivale a runtime independiente; sin MySQL/CAS ni integración completa |
@@ -221,6 +226,7 @@ Se buscaron nombres de test en `controllers/`, `models/`, `services/` y `lib/`, 
 
 | Ruta o superficie | Clasificación / tratamiento |
 | --- | --- |
+| [scripts/prepare-cu53-verification.cjs](../../scripts/prepare-cu53-verification.cjs) | Preparador/launcher operativo, fuera de `tests/`: enlazado pero no contado como test ni archivo del catálogo |
 | [bin/cron.php](../../bin/cron.php) | Utilidad operativa; no suite ni prueba de scheduler instalada |
 | [bin/seed-disposable.php](../../bin/seed-disposable.php) | Utilidad de semilla, no ejecución de prueba acreditada |
 | [database/preflight/medical_contract.sql](../../database/preflight/medical_contract.sql) | Diagnóstico SQL de metadatos; NOT RUN aquí; [contexto](../evidencias/reconciliacion-base-datos.md) |

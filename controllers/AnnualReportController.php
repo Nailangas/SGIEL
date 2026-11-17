@@ -71,6 +71,24 @@ final class AnnualReportController
         redirectTo('/memoria-anual?anio=' . $year);
     }
 
+    public function saveDraft(array $user): void
+    {
+        if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        $year = is_scalar($_POST['anio'] ?? null) ? (int)$_POST['anio'] : 0;
+        $id = is_scalar($_POST['id_memoria'] ?? null) ? (int)$_POST['id_memoria'] : 0;
+        $text = is_string($_POST['texto_final'] ?? null) ? $_POST['texto_final'] : '';
+        $snapshot = is_string($_POST['snapshot'] ?? null) ? $_POST['snapshot'] : '';
+        try {
+            $this->model->saveDraft($id, $year, $text, $snapshot, (int)($user['id_usuario'] ?? 0));
+            $_SESSION['rep_success'] = "Borrador de memoria anual $year guardado sin aprobar.";
+        } catch (DomainException | InvalidArgumentException $e) {
+            $_SESSION['rep_error'] = $e->getMessage();
+        } catch (Throwable $e) {
+            $_SESSION['rep_error'] = 'No se pudo guardar el borrador. Intentá nuevamente.';
+        }
+        redirectTo('/memoria-anual?anio=' . $year);
+    }
+
     public function discard(array $user): void
     {
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }

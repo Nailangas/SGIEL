@@ -163,6 +163,55 @@ final class AnnualReportAI
         return hash('sha256', json_encode($report, JSON_THROW_ON_ERROR));
     }
 
+    public function saveDraft(int $id, int $year, string $text, string $snapshot, int $actorId): void
+    {
+        if (trim($text) === '' || preg_match('//u', $text) !== 1) {
+            throw new InvalidArgumentException('El texto de la memoria debe ser UTF-8 válido y no puede estar vacío.');
+        }
+        $this->db->beginTransaction();
+        try {
+            $this->lockDirectorActor($actorId, 'Solo Dirección activa puede guardar borradores.');
+            $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE id_memoria = ? AND anio_ejercicio = ?' . $this->lockSuffix());
+            $q->execute([$id, $year]);
+            $report = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$report || $report['estado_documento'] !== 'Borrador Preliminar'
+                || !hash_equals(self::discardSnapshot($report), $snapshot)) {
+                throw new DomainException('El borrador cambió o no está disponible para guardar.');
+            }
+            if ($report['texto_final_editado'] !== $text) {
+                $q = $this->db->prepare('UPDATE memoria_anual_ia SET texto_final_editado = ? WHERE id_memoria = ? AND anio_ejercicio = ? AND estado_documento = ?');
+                $q->execute([$text, $id, $year, 'Borrador Preliminar']);
+                if ($q->rowCount() !== 1) {
+                    throw new DomainException('El borrador cambió o no está disponible para guardar.');
+                }
+                $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
+                $audit->execute([$actorId, 'Guardar Borrador Memoria Anual', 'memoria_anual_ia', $id, "Memoria anual $year: edición de borrador guardada sin aprobación.", $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
+            }
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    private function lockDirectorActor(int $actorId, string $error): void
+    {
+        // Same source rows and ordering as discard; never trust request role claims.
+        foreach (['usuario' => 'id_usuario', 'personal_voluntario' => 'id_usuario'] as $table => $key) {
+            $q = $this->db->prepare("SELECT * FROM $table WHERE $key = ?" . $this->lockSuffix());
+            $q->execute([$actorId]);
+            $q->fetchAll(PDO::FETCH_ASSOC);
+        }
+        $q = $this->db->prepare('SELECT r.* FROM rol r JOIN usuario u ON u.id_rol = r.id_rol WHERE u.id_usuario = ?' . $this->lockSuffix());
+        $q->execute([$actorId]);
+        $q->fetchAll(PDO::FETCH_ASSOC);
+        $actor = (new Usuario($this->db))->byId($actorId);
+        if (!$actor || (int)$actor['activo'] !== 1 || $actor['role'] !== 'SuperAdmin'
+            || !(new DirectorPolicy($this->db))->isDirector($actorId)) {
+            throw new DomainException($error);
+        }
+    }
+
     public function discard(int $id, int $year, int $actorId, string $reason, string $snapshot): void
     {
         $reason = trim($reason);
@@ -172,21 +221,7 @@ final class AnnualReportAI
         }
         $this->db->beginTransaction();
         try {
-            // Lock the same source rows used by the existing user/director policies,
-            // then re-read those policies inside this transaction (not request claims).
-            foreach (['usuario' => 'id_usuario', 'personal_voluntario' => 'id_usuario'] as $table => $key) {
-                $q = $this->db->prepare("SELECT * FROM $table WHERE $key = ?" . $this->lockSuffix());
-                $q->execute([$actorId]);
-                $q->fetchAll(PDO::FETCH_ASSOC);
-            }
-            $q = $this->db->prepare('SELECT r.* FROM rol r JOIN usuario u ON u.id_rol = r.id_rol WHERE u.id_usuario = ?' . $this->lockSuffix());
-            $q->execute([$actorId]);
-            $q->fetchAll(PDO::FETCH_ASSOC);
-            $actor = (new Usuario($this->db))->byId($actorId);
-            if (!$actor || (int)$actor['activo'] !== 1 || $actor['role'] !== 'SuperAdmin'
-                || !(new DirectorPolicy($this->db))->isDirector($actorId)) {
-                throw new DomainException('Solo Dirección activa puede descartar borradores.');
-            }
+            $this->lockDirectorActor($actorId, 'Solo Dirección activa puede descartar borradores.');
             $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE id_memoria = ? AND anio_ejercicio = ?' . $this->lockSuffix());
             $q->execute([$id, $year]);
             $report = $q->fetch(PDO::FETCH_ASSOC);

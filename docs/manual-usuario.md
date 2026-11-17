@@ -358,13 +358,13 @@ Contrastá la documentación con el responsable sanitario. Consultar no cambia e
 
 1. Abrí **Memoria Anual IA**. Elegí **Ejercicio / Año** y presioná **Consultar Ejercicio**.
 2. Revisá las métricas y, si corresponde, **Generar Borrador Preliminar con Ollama**. **Regenerar Borrador con Ollama** puede sustituir el borrador: no lo uses como guardado.
-3. Leé y corregí todo el texto. Contrastá afirmaciones y cifras con registros autorizados. Puede existir texto de respaldo si no responde la IA local; obtener un borrador no prueba que la IA respondió ni que el contenido es cierto.
-4. Solo después de revisar, marcá la declaración de validación humana y presioná **Aprobar Oficialmente y Sellar Memoria Anual**.
+3. Leé y corregí todo el texto. Contrastá afirmaciones y cifras con registros autorizados. Puede existir texto de respaldo si no responde la IA local; obtener un borrador no prueba que la IA respondió ni que el contenido es cierto. Para conservar correcciones sin aprobar, Dirección activa con perfil SuperAdmin usa **Edición del borrador sin aprobación → Guardar Borrador (CU-53)**: no requiere declaración jurada. Solo admite **Borrador Preliminar**; conserva el original IA, estado y metadatos, y registra una auditoría mínima sin copiar el texto. Guardar el mismo contenido no agrega otra auditoría.
+4. Después de guardar, comprobá el texto recargado. El formulario de aprobación es independiente: solo después de revisar su contenido, marcá la declaración de validación humana y presioná **Aprobar Oficialmente y Sellar Memoria Anual**.
 5. Con estado **Aprobado Oficial**, usá **Descargar Memoria Oficial en PDF Foliado**.
 
-**Resultado esperado:** documento aprobado con fecha de aprobación y descarga habilitada. No apruebes solo para guardar. **Guardar Borrador (CU-53)** sigue deshabilitado; salir puede perder las correcciones no aprobadas. No se promete reapertura o reversión de una aprobación desde la pantalla.
+**Resultado esperado:** guardar muestra confirmación sin aprobar ni habilitar PDF; aprobar es otra operación y habilita la descarga. No apruebes solo para guardar. Salir sin **Guardar Borrador (CU-53)** puede perder las correcciones. No se promete reapertura o reversión de una aprobación desde la pantalla.
 
-**Si falla:** revisá año, texto no vacío y declaración. Si las cifras o afirmaciones no son comprobables, detené la aprobación y pedí revisión a Dirección. No agregues nombres, DNI ni información clínica innecesaria al texto.
+**Si falla:** revisá año y texto no vacío; la declaración solo es necesaria para aprobar. Si el borrador cambió, recargá y compará antes de reenviar: no se sobrescribe una versión desactualizada. Un error de guardado no confirma una edición parcial. Si las cifras o afirmaciones no son comprobables, detené la aprobación y pedí revisión a Dirección. No agregues nombres, DNI ni información clínica innecesaria al texto.
 
 ### 12.3 Directora: descartar un borrador anual (CU-54)
 

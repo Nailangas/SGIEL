@@ -43,6 +43,7 @@ return [
     '/memoria-anual' => ['GET' => ['annualReport', ['SuperAdmin']]],
     '/memoria-anual/generar' => ['POST' => ['annualReportGenerate', ['SuperAdmin']]],
     '/memoria-anual/aprobar' => ['POST' => ['annualReportApprove', ['SuperAdmin']]],
+    '/memoria-anual/guardar' => ['POST' => ['annualReportSaveDraft', ['SuperAdmin']]],
     '/memoria-anual/descartar' => ['POST' => ['annualReportDiscard', ['SuperAdmin']]],
     '/memoria-anual/pdf' => ['GET' => ['annualReportPdf', ['SuperAdmin']]],
     '/alertas/aptos-vencidos' => ['GET' => ['expiredMedicalAlerts', ['SuperAdmin']]],

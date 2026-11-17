@@ -73,6 +73,19 @@ if ($hasLayout) {
             <p>El documento se conserva. No puede regenerarse ni aprobarse; una nueva generación requiere una decisión funcional futura.</p>
             <div style="white-space: pre-wrap;"><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></div>
         <?php elseif ($report['estado_documento'] !== 'Aprobado Oficial'): ?>
+            <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/guardar">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="anio" value="<?= (int)$year ?>">
+                    <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
+                    <input type="hidden" name="snapshot" value="<?= escape(AnnualReportAI::discardSnapshot($report)) ?>">
+                    <label>Edición del borrador sin aprobación:
+                        <textarea name="texto_final" class="report-textarea watermark-ia" style="min-height: 260px; font-family: monospace;" required><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></textarea>
+                    </label>
+                    <button type="submit" class="btn btn-secondary">Guardar Borrador (CU-53)</button>
+                    <p>Guarda sin aprobar y sin declaración jurada. Después de guardar, revisá el texto recargado en el formulario de aprobación independiente.</p>
+                </form>
+            <?php endif; ?>
             <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/aprobar">
                 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                 <input type="hidden" name="anio" value="<?= (int)$year ?>">
@@ -86,8 +99,6 @@ if ($hasLayout) {
                 <button type="submit" class="btn btn-accent" style="padding: 12px 24px; margin-top: 10px; font-weight: bold;">
                     <i class="fa-solid fa-stamp mr-1"></i> Aprobar Oficialmente y Sellar Memoria Anual
                 </button>
-                <button type="button" class="btn btn-secondary" disabled aria-describedby="draft-actions-pending">Guardar Borrador (CU-53)</button>
-                <p id="draft-actions-pending" class="text-muted"><small>Pendiente de implementación: guardar borradores no está disponible.</small></p>
             </form>
             <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
                 <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/descartar">
