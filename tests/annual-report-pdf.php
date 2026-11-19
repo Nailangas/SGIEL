@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-// Dedicated CU44 acceptance: php tests/annual-report-pdf.php.
+// Dedicated CU44 acceptance: php tests/annual-report-pdf.php [--retain-pdf=storage/annual-report-presentation-diagnostic/NAME.pdf].
+// Default: cleanup only. Retention is opt-in after all functional assertions pass.
 // Only synthetic SQLite and loopback; never bootstrap/Database/AI generation.
 $root = dirname(__DIR__);
 if (PHP_SAPI === 'cli-server') {
@@ -24,6 +25,33 @@ if (PHP_SAPI === 'cli-server') {
     return;
 }
 
+// Validate before creating any fixture or output. Only a direct PDF child of the
+// designated repository directory is accepted; no traversal, absolute paths or symlinks.
+$retainPath = null;
+$args = array_slice($argv, 1);
+if ($args === ['--help']) {
+    echo "Usage: php tests/annual-report-pdf.php [--retain-pdf=storage/annual-report-presentation-diagnostic/NAME.pdf]\n";
+    echo "Default: temporary cleanup, no retained PDF. Retains only the exact approved synthetic 2026 response after all assertions pass.\n";
+    exit(0);
+}
+if ($args !== []) {
+    $prefix = '--retain-pdf=';
+    $relative = count($args) === 1 && str_starts_with($args[0], $prefix) ? substr($args[0], strlen($prefix)) : '';
+    $valid = preg_match('~\Astorage/annual-report-presentation-diagnostic/[A-Za-z0-9][A-Za-z0-9_-]*\.pdf\z~D', $relative) === 1;
+    if ($valid) {
+        $cursor = $root;
+        foreach (explode('/', $relative) as $part) {
+            $cursor .= '/' . $part;
+            // Reject symlinks, including dangling links, and noncanonical ancestors.
+            if (is_link($cursor) || (file_exists($cursor) && str_replace('\\', '/', (string)realpath($cursor)) !== str_replace('\\', '/', $cursor))) { $valid = false; break; }
+        }
+        if (file_exists($cursor) && !is_file($cursor)) $valid = false;
+    }
+    if (!$valid) { fwrite(STDERR, "Invalid retention path.\n"); exit(2); }
+    $retainPath = $root . '/' . $relative;
+}
+
+$approvedPdf = null; $approvedPages = null;
 $checks = 0; $failures = 0;
 function check(bool $ok, string $label): void {
     global $checks, $failures;
@@ -89,6 +117,7 @@ try {
         $text = pdfText($b, $tmp);
         check((bool)preg_match('/EJERCICIO\\s+' . $year . '/', $text) && (bool)preg_match('/Dirección\\s+General/', $text), 'institutional content ' . $year);
         $pages = array_values(array_filter(explode("\f", $text), static fn($p) => trim($p) !== ''));
+        if ($year === 2026) { $approvedPdf = $b; $approvedPages = count($pages); }
         $folio = true; foreach ($pages as $n => $page) $folio = $folio && str_contains($page, 'Página ' . ($n + 1) . ' de ' . count($pages));
         check($folio && ($year !== 2026 || count($pages) > 1), 'every actual page numbered ' . $year);
         if ($year === 2026) check(str_contains($text, 'CU44 INICIO') && str_contains($text, 'CU44 FIN <script>MARCA_LITERAL</script>') && !str_contains($text, 'BORRADOR PRIVADO'), 'long escaped content complete');
@@ -107,6 +136,13 @@ try {
     check(snapshot($db) === $before, 'all requests preserve synthetic state');
     $log = file_get_contents($tmp . '/err');
     check(!preg_match('/PHP (Warning|Fatal|Deprecated|Notice)|Uncaught/', $log) && file_get_contents($tmp . '/out') === '', 'server stdout empty and no PHP diagnostics');
+    if ($failures === 0 && $retainPath !== null) {
+        if ($approvedPdf === null) throw new RuntimeException('Approved synthetic PDF response missing.');
+        $directory = dirname($retainPath);
+        if (!is_dir($directory) && !mkdir($directory, 0700)) throw new RuntimeException('Cannot create retention directory.');
+        if (file_put_contents($retainPath, $approvedPdf) !== strlen($approvedPdf)) throw new RuntimeException('Cannot retain complete approved PDF response.');
+        echo 'RETAINED: ' . $relative . "\nSHA256: " . hash('sha256', $approvedPdf) . "\nBYTES: " . strlen($approvedPdf) . "\nPAGES: " . $approvedPages . "\n";
+    }
 } catch (Throwable $e) { ++$failures; fwrite(STDERR, $e->getMessage() . "\n"); }
 finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
