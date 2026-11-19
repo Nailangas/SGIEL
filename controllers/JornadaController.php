@@ -42,6 +42,8 @@ final class JornadaController
         try {
             $this->model->regularize($idJornada, is_string($horaSalida) && trim($horaSalida) !== '' ? $horaSalida : null, $justificacion, (int)$user['id_usuario']);
             $_SESSION['jornada_success'] = 'Jornada regularizada correctamente.';
+        } catch (UnexpectedValueException $e) {
+            http_response_code(403); echo $e->getMessage(); return;
         } catch (DomainException $e) {
             http_response_code(409);
             $_SESSION['jornada_error'] = $e->getMessage();
