@@ -18,8 +18,16 @@ require dirname(__DIR__) . '/layout/nav.php';
         </p>
     </div>
 
+    <form method="get" action="<?= escape(BASE_PATH) ?>/jornadas/inconclusas">
+        <label for="jornada-search">Buscar por DNI, nombre o apellido</label>
+        <input id="jornada-search" type="search" name="q" value="<?= escape($search) ?>">
+        <button type="submit">Buscar</button>
+        <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas">Ver todas</a>
+        <p>Coincidencia literal parcial. Solo se muestran jornadas inconclusas, incluso de colaboradores inactivos.</p>
+    </form>
+
     <?php if (empty($inconclusas)): ?>
-        <p><em>No hay jornadas inconclusas pendientes de resolución.</em></p>
+        <p><em><?= $search !== '' ? 'No hay jornadas inconclusas que coincidan con la búsqueda.' : 'No hay jornadas inconclusas pendientes de resolución.' ?></em></p>
     <?php else: ?>
         <table>
             <thead>
@@ -29,6 +37,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                     <th>DNI</th>
                     <th>Función</th>
                     <th>Hora Entrada</th>
+                    <th>Turno asignado</th>
                     <th>Acción</th>
                 </tr>
             </thead>
@@ -40,6 +49,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <td><?= escape($j['dni']) ?></td>
                         <td><?= escape($j['funcion_operativa']) ?></td>
                         <td><?= escape(substr($j['hora_entrada'], 0, 5)) ?> hs</td>
+                        <td><?= escape($j['turno_asignado'] ?? 'Desconocido (sin registro histórico vinculado)') ?></td>
                         <td>
                             <form method="post" action="<?= escape(BASE_PATH) ?>/jornadas/regularizar">
                                 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">

@@ -112,16 +112,28 @@ final class KioskAttendance
         }
     }
 
-    public function listInconclusive(): array
+    public function listInconclusive(string $search = ''): array
     {
-        $q = $this->db->query(
+        $search = trim($search);
+        $where = '';
+        $params = [];
+        if ($search !== '') {
+            // Literal substring matching, consistent with the personal search's ESCAPE convention.
+            $value = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search) . '%';
+            $where = " AND (p.dni LIKE ? ESCAPE '!' OR p.nombre LIKE ? ESCAPE '!' OR p.apellido LIKE ? ESCAPE '!')";
+            $params = [$value, $value, $value];
+        }
+        // Jornada has no historical assignment link. Current availability is not evidence of its shift.
+        $q = $this->db->prepare(
             "SELECT j.id_jornada, j.fecha, j.hora_entrada, j.estado_jornada,
-                    p.id_voluntario, p.nombre, p.apellido, p.dni, p.funcion_operativa
+                    p.id_voluntario, p.nombre, p.apellido, p.dni, p.funcion_operativa,
+                    NULL AS turno_asignado
              FROM jornada j
              JOIN personal_voluntario p ON p.id_voluntario = j.id_voluntario
-             WHERE j.estado_jornada = 'Inconclusa'
+             WHERE j.estado_jornada = 'Inconclusa'" . $where . "
              ORDER BY j.fecha DESC, j.hora_entrada ASC"
         );
+        $q->execute($params);
         return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 

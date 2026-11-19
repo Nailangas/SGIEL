@@ -7,13 +7,19 @@ final class JornadaController
 
     public function list(array $user): void
     {
-        $inconclusas = $this->model->listInconclusive();
+        $search = $_GET['q'] ?? '';
+        if (!is_string($search)) {
+            http_response_code(400); echo 'Búsqueda inválida.'; return;
+        }
+        $search = trim($search);
+        $inconclusas = $this->model->listInconclusive($search);
         $error = $_SESSION['jornada_error'] ?? '';
         $success = $_SESSION['jornada_success'] ?? '';
         unset($_SESSION['jornada_error'], $_SESSION['jornada_success']);
 
         renderView('jornadas/inconclusas', [
             'inconclusas' => $inconclusas,
+            'search' => $search,
             'error' => $error,
             'success' => $success,
         ]);
