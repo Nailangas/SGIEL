@@ -79,7 +79,11 @@
                     <td><?= escape($row['fecha']) ?></td>
                     <td><?= escape(substr($row['hora_entrada'], 0, 5)) ?> hs</td>
                     <td><?= escape(substr($row['hora_salida'] ?? '', 0, 5)) ?> hs</td>
-                    <td><?= escape($row['estado_jornada']) ?></td>
+                    <td><?= escape(match ($row['estado_jornada']) {
+                        'Cerrada' => 'Cerrada Válida',
+                        'Regularizada' => 'Regularizada por Dirección',
+                        default => $row['estado_jornada'],
+                    }) ?></td>
                     <td><?= number_format((float)$row['horas_trabajadas'], 2) ?> hs</td>
                 </tr>
             <?php endforeach; ?>

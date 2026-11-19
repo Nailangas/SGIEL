@@ -61,7 +61,7 @@ final class LiquidationController
 
         try {
             $idLiq = $this->model->emit($volunteerId, $dateFrom, $dateTo, (int)$user['id_usuario']);
-            redirectTo('/liquidacion/recibo?id=' . $idLiq);
+            redirectTo('/liquidacion/recibo?id=' . $idLiq . '&pdf=1');
         } catch (DomainException $e) {
             http_response_code(409);
             echo escape($e->getMessage());

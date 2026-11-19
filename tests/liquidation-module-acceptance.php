@@ -1,11 +1,37 @@
 <?php
 declare(strict_types=1);
-/** Existing-contract probe only. php -d max_execution_time=30 tests/liquidation-module-acceptance.php */
+/** Integrated liquidation acceptance; use --help for test-only retention usage. */
 require_once __DIR__.'/../lib/Seed/NativeMysqlFactory.php';
-$checks=0; $phase='native';
+/** Exact allowlist: no normalization, alternate names, symlinks or directory creation. */
+function liqRetentionTarget(array $args): ?string {
+    if ($args===[]) return null;
+    $relative='storage/receipt-presentation-diagnostic/synthetic-eb5bb10ac653bddb.pdf';
+    if ($args!==['--retain-pdf='.$relative]) throw new InvalidArgumentException('retention_option');
+    $root=str_replace('\\','/',(string)realpath(dirname(__DIR__)));
+    foreach (['storage','storage/receipt-presentation-diagnostic',$relative] as $part) {
+        $path=$root.'/'.$part;
+        if (is_link($path) || str_replace('\\','/',(string)realpath($path))!==$path) throw new InvalidArgumentException('retention_target');
+    }
+    $target=$root.'/'.$relative;
+    if (!is_file($target) || !is_writable($target)) throw new InvalidArgumentException('retention_target');
+    return $target;
+}
+$args=array_slice($argv,1);
+if ($args===['--help']) {
+    echo "Usage: php tests/liquidation-module-acceptance.php [--retain-pdf=storage/receipt-presentation-diagnostic/synthetic-eb5bb10ac653bddb.pdf]\nDefault: cleanup only; no PDF retained. The exact existing repository-local target is the only allowed path.\nRetention copies one authenticated PDF response only after all checks and owned cleanup succeed; never production persistence.\n";
+    exit(0);
+}
+try { $retentionTarget=liqRetentionTarget($args); }
+catch (InvalidArgumentException) {
+    fwrite(STDERR,"Invalid retention option or unsafe target. Use --help.\n"); exit(2);
+}
+$checks=0; $phase='native'; $retainedBytes=null;
 function liqCheck(bool $ok,string $label): void {
     global $checks,$phase; $phase=$label;
-    if (!$ok) throw new RuntimeException($label);
+    if (!$ok) {
+        fwrite(STDERR,'FAILED_CHECK '.$label."\n");
+        throw new RuntimeException($label);
+    }
     ++$checks;
 }
 function liqState(PDO $db): array {
@@ -48,7 +74,7 @@ function liqReject(PDO $db,int $port,array &$jar,string $path,?array $post,int $
     liqCheck(liqState($db)===$before,'rejection_all_rows_audits_counters_unchanged');
 }
 try {
-    NativeMysqlFactory::run(function(NativeMysqlFactory $factory): void {
+    NativeMysqlFactory::run(function(NativeMysqlFactory $factory) use (&$retainedBytes,$retentionTarget): void {
         $db=$factory->connection(); $db->exec('SET SESSION information_schema_stats_expiry=0');
         $migration=file_get_contents(__DIR__.'/../database/migrations/022_liquidacion_jornadas.sql');
         $ddl=substr($migration,strpos($migration,'CREATE TABLE'));
@@ -108,7 +134,14 @@ try {
             liqReject($db,$port,$director,'/liquidacion/emitir',$post+['csrf'=>$csrf],409,$inconclusive);
             $db->exec("UPDATE jornada SET estado_jornada='Regularizada' WHERE id_jornada=2");
             $before=liqState($db); $r=liqHttp($port,$director,'/liquidacion/emitir',$post+['csrf'=>$csrf]);
-            $id=(int)$db->query('SELECT MAX(id_liquidacion) FROM liquidacion')->fetchColumn(); liqRedirect($r,'/liquidacion/recibo?id='.$id);
+            $id=(int)$db->query('SELECT MAX(id_liquidacion) FROM liquidacion')->fetchColumn();
+            // One behavior unit: confirmation includes CU17 and receipt-only canonical labels.
+            $receiptProbe=liqHttp($port,$director,'/liquidacion/recibo?id='.$id);
+            $redirectOk=$r['status']===303 && $r['body']==='' && ($r['headers']['location']??[])===['/liquidacion/recibo?id='.$id.'&pdf=1'];
+            $labelsOk=$receiptProbe['status']===200 && str_contains($receiptProbe['body'],'<td>Cerrada Válida</td>') && str_contains($receiptProbe['body'],'<td>Regularizada por Dirección</td>');
+            liqCheck($redirectOk && $labelsOk,'auto_pdf_redirect_'.($redirectOk?'PASS':'FAIL').'_canonical_labels_'.($labelsOk?'PASS':'FAIL'));
+            liqRedirect($r,'/liquidacion/recibo?id='.$id.'&pdf=1');
+            $pdfTarget=$r['headers']['location'][0];
             $after=liqState($db);
             foreach (array_keys($before) as $table) if (!in_array($table,['liquidacion','liquidacion_jornada','log_auditoria','counters'],true)) liqCheck($before[$table]===$after[$table],'emit_preserves_'.$table);
             foreach (['liquidacion'=>1,'liquidacion_jornada'=>2,'log_auditoria'=>1] as $table=>$delta) {
@@ -124,7 +157,7 @@ try {
             liqReject($db,$port,$director,'/liquidacion/emitir',$post+['csrf'=>$csrf],409,'El colaborador no registra horas pendientes de liquidación en el período seleccionado.');
             $path='/liquidacion/recibo?id='.$id; $before=liqState($db); $html=liqHttp($port,$director,$path);
             liqCheck($html['status']===200 && ($html['headers']['cache-control']??[])===['no-store'],'receipt_status_privacy');
-            foreach (['2030-01-01','2030-01-02','08:00 hs','10:00 hs','09:30 hs','Cerrada','Regularizada','2.00 hs','1.50 hs','3.50 hs','$12.50','$43.75','FUNDACIÓN "ESPERANZA DE LUZ"','no fiscal','Firma del Colaborador/a','Firma Dirección','pdf=1'] as $text) liqCheck(str_contains($html['body'],$text),'receipt_content_'.$text);
+            foreach (['2030-01-01','2030-01-02','08:00 hs','10:00 hs','09:30 hs','<td>Cerrada Válida</td>','<td>Regularizada por Dirección</td>','2.00 hs','1.50 hs','3.50 hs','$12.50','$43.75','FUNDACIÓN "ESPERANZA DE LUZ"','no fiscal','Firma del Colaborador/a','Firma Dirección','pdf=1'] as $text) liqCheck(str_contains($html['body'],$text),'receipt_content_'.$text);
             liqCheck(!str_contains($html['body'],'Detalle histórico no disponible.'),'new_receipt_has_detail');
             // Actual source rate + global parameter changes must not rewrite history.
             $db->exec('UPDATE personal_voluntario SET valor_hora=99 WHERE id_voluntario=2');
@@ -134,9 +167,10 @@ try {
             $before=liqState($db); $r=liqHttp($port,$director,'/liquidacion?'.http_build_query($post));
             liqCheck($r['status']===200 && str_contains($r['body'],'El colaborador no registra horas pendientes de liquidación en el período seleccionado.') && !str_contains($r['body'],'Confirmar y Emitir Liquidación'),'paid_memberships_not_reoffered');
             $r=liqHttp($port,$director,'/liquidacion/recibo?id='.$legacy);
-            liqCheck($r['status']===200 && str_contains($r['body'],'Detalle histórico no disponible.') && !str_contains($r['body'],'<table class="receipt-table">') && str_contains($r['body'],'$12.50'),'director_other_volunteer_legacy_aggregate_only');
+            liqCheck($r['status']===200 && str_contains($r['body'],'Detalle histórico no disponible.') && !str_contains($r['body'],'<table class="receipt-table">') && !str_contains($r['body'],'Cerrada Válida') && !str_contains($r['body'],'Regularizada por Dirección') && str_contains($r['body'],'$12.50'),'director_other_volunteer_legacy_aggregate_only');
             liqReject($db,$port,$director,'/liquidacion/recibo?id=999999',null,404,'Liquidación no encontrada.');
-            $pdf=liqHttp($port,$director,$path.'&pdf=1'); $bytes=$pdf['body'];
+            // Follow the exact confirmation Location with the authenticated session.
+            $pdf=liqHttp($port,$director,$pdfTarget); $bytes=$pdf['body'];
             liqCheck($pdf['status']===200 && ($pdf['headers']['content-type']??[])===['application/pdf'] && ($pdf['headers']['content-disposition']??[])===['attachment; filename="'.sprintf('recibo_liquidacion_%06d.pdf',$id).'"'],'pdf_binary_status_type_safe_filename');
             liqCheck(($pdf['headers']['cache-control']??[])===['private, no-store, no-cache, must-revalidate, max-age=0'] && ($pdf['headers']['pragma']??[])===['no-cache'] && ($pdf['headers']['expires']??[])===['Sat, 26 Jul 1997 05:00:00 GMT'],'pdf_privacy_headers');
             liqCheck(str_starts_with($bytes,'%PDF-') && preg_match('/%%EOF\s*$/',$bytes)===1 && !preg_match('/<!doctype|<html|Servicio temporalmente|Error generando/i',$bytes) && (int)($pdf['headers']['content-length'][0]??0)===strlen($bytes),'pdf_complete_not_html');
@@ -147,7 +181,8 @@ try {
             liqCheck($pages>0,'pdf_real_page_objects');
             liqCheck(liqState($db)===$before,'receipt_preview_pdf_reads_no_writes');
             echo 'PDF bytes='.strlen($bytes).' pages='.$pages." format=A4_portrait visual_acceptance=NOT_CLAIMED\n";
-            echo "CU17 confirmation=303_to_real_receipt download=explicit_authenticated_GET automatic_persisted_pdf=NOT_CLAIMED\n";
+            echo "CU17 confirmation=303_to_authenticated_pdf auto_pdf_redirect=PASS persisted_pdf=NOT_USED\n";
+            if ($retentionTarget!==null) $retainedBytes=$bytes; // Memory only until teardown and factory cleanup pass.
         } finally {
             $status=proc_get_status($server); if ($status['running']) proc_terminate($server);
             $deadline=microtime(true)+1;
@@ -158,6 +193,14 @@ try {
             liqCheck(!preg_match('/PHP (Warning|Fatal|Notice|Deprecated)|SGIEL: request failed|SQLSTATE|Stack trace/',$out.$err),'http_no_php_diagnostics');
         }
     });
+    if ($retentionTarget!==null) {
+        $phase='test_only_retention';
+        // Recheck the allowlist/real paths after cleanup, immediately before the only disk write.
+        if (liqRetentionTarget($args)!==$retentionTarget || !is_string($retainedBytes)
+            || file_put_contents($retentionTarget,$retainedBytes,LOCK_EX)!==strlen($retainedBytes)
+            || hash_file('sha256',$retentionTarget)!==hash('sha256',$retainedBytes)) throw new RuntimeException('retention_write');
+        echo 'RETAINED_PDF path=storage/receipt-presentation-diagnostic/synthetic-eb5bb10ac653bddb.pdf bytes='.strlen($retainedBytes).' sha256='.hash('sha256',$retainedBytes)." source=authenticated_confirmation_location visual_acceptance=NOT_CLAIMED\n";
+    }
     echo "PASS liquidation_module CHECKS=$checks FAILURES=0\n";
 } catch (Throwable $e) {
     fwrite(STDERR,"FAIL liquidation_module phase=$phase CHECKS=$checks FAILURES=1 class=".get_class($e)."\n"); exit(1);

@@ -330,7 +330,7 @@ El resumen del legajo puede variar por autorización: completo, preventivo o no 
 
 1. En **Liquidación** o **Liquidación y Recibos**, elegí colaborador y fechas **Desde / Hasta**; presioná **Calcular Haberes**.
 2. Revisá jornadas, horas, tarifa y monto. Solo si corresponde, presioná **Confirmar y Emitir Liquidación**.
-3. En el recibo, usá **Descargar PDF Oficial (A4)** o **Imprimir**. **Volver a liquidaciones** vuelve al formulario.
+3. Al confirmar correctamente, el sistema solicita automáticamente el PDF autenticado del recibo; el navegador puede abrirlo o descargarlo según su configuración. No hace falta otro clic para generarlo. Si consultás la vista HTML del recibo, siguen disponibles **Descargar PDF Oficial (A4)**, **Imprimir** y **Volver a liquidaciones**.
 
 **Resultado esperado:** liquidación de horas elegibles no liquidadas, con tarifa congelada. El recibo es **comprobante interno no fiscal**, aunque el botón diga PDF Oficial. No acredita por sí solo un pago externo.
 
