@@ -4,7 +4,7 @@
 
 Una aceptación nueva: `php tests/priority3-integrated-acceptance.php`, máximo 260 solicitudes HTTP locales, timeout de 4 segundos por solicitud, una ejecución inicial contra producción existente. No se ejecutan suites históricas. Si se reproduce un defecto actual, se informa sin corregir producción. Sin DB real, secretos, instalaciones, migraciones, cron, correo, staging, commit ni push.
 
-Clasificación: **acceptance-only**. Primera ejecución limpia: **exit 0, 82 comprobaciones, 0 fallos, 221 solicitudes / 260**. No hubo correcciones ni segunda ejecución. La prueba incluye dos fallos de auditoría deliberados, ambos con respuesta pública 503 y rollback correcto; no son defectos ni fallos de la aceptación.
+Clasificación: **acceptance-only**. Ejecución original: exit 0, 82 comprobaciones, 0 fallos, 221 solicitudes / 260. Extensión EBY autorizada posteriormente: **una sola ejecución actualizada, exit 0, 85 comprobaciones, 0 fallos, 227 solicitudes / 260**. No hubo correcciones de producción ni reintentos. Los totales no se suman. La prueba incluye dos fallos de auditoría deliberados, ambos con respuesta pública 503 y rollback correcto; no son defectos ni fallos de la aceptación.
 
 ## Recorrido y aislamiento
 
@@ -24,6 +24,7 @@ Clasificación: **acceptance-only**. Primera ejecución limpia: **exit 0, 82 com
 | Auditoría fallida | Trigger SQLite únicamente al insertar auditoría con `ROLLBACK_SENTINEL`: cada edición llega a la frontera real de `index.php`, responde 503 con mensaje exacto y revierte datos, auditoría y secuencias. Dos diagnósticos esperados y ningún otro diagnóstico de aplicación. |
 | CU50 | Director ve exactamente una fila pendiente elegible y vencida. Renovado, vencimiento del día, baja y sin matrícula no aparecen pese a alertas pendientes sembradas; sin certificado no se inventa vencimiento. Contenido neutral, sin texto libre clínico ni diagnóstico, incluso con mensajes sintéticos clínicos en alertas excluidas. |
 | CU51 | Director ve exactamente una fila pendiente, sala/fecha/turno esperados y literal **`Carga de asistencia incompleta`**. Alerta leída excluida. Se conserva asistencia existente y no se genera ni modifica asistencia. |
+| EBY (lectura) | `GET /seguros` por login/index/ruta reales, `InsuranceController::list`, `InsurancePolicy::list` y `views/insurance/index.php`. Director ve una sola fila `Edilicio EBY`, número `EBY <policy> & "Synthetic"` y compañía `Company <EBY> & "Synthetic"` escapados exactamente, con fechas esperadas y sin markup crudo. Tabla mínima `poliza_seguro` y una fila sintética; lectura sin cambios en filas/auditoría/secuencias. Auxiliar obtiene exactamente 403, sin Location y cuerpo `Acceso denegado.`, con estado global intacto mediante helper existente. |
 | Autorización | Invitado: 303 a login. Auxiliar: 403 de ruta. Administrador web no Director y Director operativo inactivo: 403 del controlador/policy. GET y POST de ambas ediciones; GET de ambos listados. Cuenta web inactiva no puede iniciar sesión; cuenta autenticada desactivada es invalidada por middleware y redirigida a login. Sin efectos persistidos en rechazos. |
 | Lecturas | Formularios, legajos y listados repetidos no escriben tablas, auditorías, alertas ni secuencias. Sesiones/CSRF son estado normal de transporte, no se afirma ausencia de escrituras en archivos de sesión. |
 
@@ -31,22 +32,17 @@ Cuatro logins válidos producen únicamente una auditoría de sesión y su incre
 
 ## Comandos y evidencia
 
-- `php tests/priority3-integrated-acceptance.php`: exit 0; `CHECKS=82 FAILURES=0 REQUESTS=221 BUDGET=260`. Primera pasada limpia, sin modificación de producción.
+- `php tests/priority3-integrated-acceptance.php`: ejecución actualizada única exit 0; `CHECKS=85 FAILURES=0 REQUESTS=227 BUDGET=260`. Tres checks y seis solicitudes adicionales frente a la ejecución original, sin modificación de producción.
 - `php -l tests/priority3-integrated-acceptance.php`: exit 0, sin errores de sintaxis.
-- `php -l tests/fixtures/priority3-integrated-router.php`: exit 0, sin errores de sintaxis.
-- `git diff --check -- odd/tasks/priority3-privacy-alerts-pdf.md`: exit 0.
-- `git diff --no-index --check -- /dev/null tests/priority3-integrated-acceptance.php`: exit 1, stdout/stderr vacíos; sin diagnósticos whitespace (archivo nuevo distinto de `/dev/null`).
-- `git diff --no-index --check -- /dev/null tests/fixtures/priority3-integrated-router.php`: exit 1, stdout/stderr vacíos; sin diagnósticos whitespace.
-- `git diff --no-index --check -- /dev/null docs/evidencias/priority3-integrated-acceptance.md`: exit 1, stdout/stderr vacíos; sin diagnósticos whitespace.
+- `php -l tests/fixtures/priority3-integrated-router.php`: evidencia original exit 0; no reejecutado en la extensión (router sin cambios).
+- `git diff --check -- tests/priority3-integrated-acceptance.php docs/evidencias/priority3-integrated-acceptance.md odd/tasks/priority3-privacy-alerts-pdf.md`: exit 0, sin diagnósticos whitespace en las tres superficies tracked de la extensión.
 
-En este Git, `--no-index --check` retorna 1 por diferencias con `/dev/null`, no por errores de whitespace; no se presenta como exit 0.
-
-Teardown observado: servidor detenido, socket cerrado y directorio temporal eliminado: `C:\Users\naila\AppData\Local\Temp\gpkFw0q0\ga41CEgP/sgiel-priority3-658c8ec7b03c11b5`. stdout de servidor vacío; stderr solo transporte reconocido.
+Teardown observado: servidor detenido, socket cerrado y directorio temporal eliminado: `C:\Users\naila\AppData\Local\Temp\gpkFw0q0\gaL0RUv3/sgiel-priority3-d84b61768f65cc4e`. stdout de servidor vacío; stderr solo transporte reconocido.
 
 ## Specs y Risk items
 
-- **S1:** autorización posterior de esta unidad, sin reinterpretar la preparación histórica. Solo cuatro superficies delegadas; sin commit/push.
-- **S3:** pasa el subconjunto público integrado CU20/CU25/CU50/CU51. **No cierra S3 ni T2 completos**: pólizas EBY figuran en el spec pero no en esta aceptación autorizada. Propuesta al padre: conservar T2 parcial y delegar aceptación EBY separada si corresponde, sin ampliar aquí.
+- **S1:** autorización posterior de esta unidad, sin reinterpretar la preparación histórica. Extensión limitada a las tres superficies delegadas; sin commit/push.
+- **S3/T2:** aceptación integrada sintética acotada satisfecha en los recorridos CU20/CU25/CU50/CU51 y consulta EBY añadida. Estado **accepted_scoped**, sujeto a disposición independiente del padre; no cierre operativo ni aceptación global. EBY solo lectura de una póliza: no se prueban altas, edición, renovación, versiones, alertas EBY generadas, vencimientos/bordes EBY, cron ni esquema MySQL real.
 - **S5:** respetado; sin repetir suites agotadas ni afirmar aplicación de migraciones, operación o despliegue.
 - **S2/S4:** sin nuevo veredicto; no se reacepta T1/CU28 ni CU44 visual/PDF.
 
@@ -54,4 +50,4 @@ Risk item 2 — privacidad/autorización: evidencia sintética por interfaz púb
 
 Risk item 3 — contrato público/persistencia: respuestas exactas y rollback sintético; no demuestra compatibilidad MySQL de escritura concurrente, generación nocturna o unicidad SQL de alertas. No hay cambio de producción ni necesidad de corrección demostrada.
 
-Pendientes: EBY dentro de S3/T2; CU44 condicional; disposición independiente y cierre propiedad del padre. Trabajo ajeno Ghibli y restantes archivos tracked/untracked preservados. No se suman comprobaciones históricas a estas 82.
+Pendientes: CU44 condicional; disposición independiente y cierre propiedad del padre; límites operativos y sintéticos anteriores. Trabajo ajeno Ghibli y restantes archivos tracked/untracked preservados. No se suman comprobaciones históricas a estas 85. Excepción RED: extensión acceptance-only de comportamiento existente, una ejecución autorizada, sin cambio de producción ni fallo provocado previo.

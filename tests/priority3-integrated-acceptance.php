@@ -93,6 +93,8 @@ CREATE TABLE observacion_pedagogica(id INTEGER PRIMARY KEY AUTOINCREMENT,id_infa
 INSERT INTO observacion_pedagogica VALUES(1,1,'SYNTHETIC_OBSERVATION');
 CREATE TABLE alerta_sistema(id_alerta INTEGER PRIMARY KEY AUTOINCREMENT,tipo_alerta TEXT,prioridad TEXT,mensaje TEXT,leida INTEGER DEFAULT 0,id_infante_apto INTEGER,id_espacio_alerta INTEGER,fecha_alerta TEXT,turno_alerta TEXT);
 INSERT INTO alerta_sistema VALUES(1,'Apto Fisico Vencido','Media','Hay un apto físico vencido pendiente de revisión por Dirección.',0,1,NULL,NULL,NULL),(2,'Apto Fisico Vencido','Media','CLINICAL_UNTRUSTED_MESSAGE',0,3,NULL,NULL,NULL),(3,'Apto Fisico Vencido','Media','CLINICAL_UNTRUSTED_MESSAGE',0,4,NULL,NULL,NULL),(4,'Apto Fisico Vencido','Media','CLINICAL_UNTRUSTED_MESSAGE',0,5,NULL,NULL,NULL),(5,'Carga de asistencia incompleta','Media','Carga de asistencia incompleta',0,NULL,1,'2026-01-01','Manana'),(6,'Carga de asistencia incompleta','Media','RESOLVED_SENTINEL',1,NULL,1,'2025-01-01','Tarde');
+CREATE TABLE poliza_seguro(id_poliza INTEGER PRIMARY KEY AUTOINCREMENT,numero_poliza TEXT,compania_aseguradora TEXT,tipo_cobertura TEXT,fecha_vigencia_desde TEXT,fecha_vencimiento TEXT,estado_poliza TEXT);
+INSERT INTO poliza_seguro VALUES(1,'EBY <policy> & "Synthetic"','Company <EBY> & "Synthetic"','Edilicio EBY','2026-01-01','2999-01-01','Vigente');
 CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT);
 INSERT INTO log_auditoria VALUES(1,1,'Synthetic baseline','infante',1,'Preserve','127.0.0.1');
 CREATE TRIGGER reject_synthetic_audit BEFORE INSERT ON log_auditoria WHEN NEW.detalle_cambio LIKE '%ROLLBACK_SENTINEL%' BEGIN SELECT RAISE(ABORT,'synthetic audit rejection'); END;
@@ -157,6 +159,17 @@ SQL);
         readPage($path,$director,[$rows[1] ?? 'MISSING'],'repeat read neither acknowledges alerts nor generates/modifies attendance');
         foreach (['guest','aux','admin','inactive'] as $actor) stable('alert denial ' . $actor,$path,${$actor},null,$actor==='guest'?[303,'/login','']:[403,'',$actor==='aux'?'Acceso denegado.':$denial]);
     }
+    // EBY listing only: real public route/controller/model/view; no insurance writes or generation.
+    $insuranceHtml = readPage('/seguros',$director,[
+        '<td><strong>EBY &lt;policy&gt; &amp; &quot;Synthetic&quot;</strong></td>',
+        '<td>Company &lt;EBY&gt; &amp; &quot;Synthetic&quot;</td>',
+        '<td>Edilicio EBY</td>', '<td>2026-01-01</td>', '<td>2999-01-01</td>'
+    ],'Director EBY escaped policy/company and coverage listing');
+    preg_match('~<tbody>(.*?)</tbody>~s',$insuranceHtml,$insuranceRows);
+    check(isset($insuranceRows[1]) && substr_count($insuranceRows[1],'<tr>')===1
+        && !str_contains($insuranceHtml,'EBY <policy>') && !str_contains($insuranceHtml,'Company <EBY>'),
+        'EBY exactly one synthetic policy row; raw policy/company markup absent');
+    stable('EBY wrong-role denial','/seguros',$aux,null,[403,'','Acceso denegado.']);
     // Inactive web account: real login is rejected without audit/counter writes.
     $disabled=[]; $r=request('/login',$disabled); preg_match('/name="csrf" value="([^"]+)"/',$r[2],$m);
     $before=state(); $r=request('/login',$disabled,['csrf'=>$m[1],'username'=>'synthetic-5','password'=>'Synthetic-only-acceptance!']);
