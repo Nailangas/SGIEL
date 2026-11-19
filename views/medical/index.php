@@ -1,4 +1,31 @@
 <?php
+// Preventive records have no ficha/history fields and never render clinical forms.
+if (!empty($r['preventivo'])) {
+    echo '<!doctype html><html lang="es"><meta charset="utf-8"><title>Prevención — SGIEL</title><main>';
+    echo '<h1>Información preventiva</h1><h2>' . escape($r['infante']['apellido'] . ', ' . $r['infante']['nombre']) . '</h2>';
+    echo '<h3>Alergias activas</h3>';
+    if ($r['alergias']) {
+        echo '<ul>';
+        foreach ($r['alergias'] as $allergy) {
+            echo '<li>' . escape($allergy['alergeno_prohibido']) . ' | ' . escape($allergy['dieta_sustituta']) . ' | ' . escape($allergy['nivel_gravedad']) . '</li>';
+        }
+        echo '</ul>';
+    } else {
+        echo '<p>Sin alergias activas registradas.</p>';
+    }
+    echo '<h3>Alertas preventivas vinculadas</h3>';
+    if (!empty($r['alertas_no_disponibles'])) {
+        echo '<p>Alertas preventivas no disponibles.</p>';
+    } elseif ($r['alertas']) {
+        echo '<ul>';
+        foreach ($r['alertas'] as $alert) echo '<li>' . escape($alert['tipo_alerta']) . '</li>';
+        echo '</ul>';
+    } else {
+        echo '<p>Sin alertas preventivas vinculadas.</p>';
+    }
+    echo '</main></html>';
+    return;
+}
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
     $pageHeading = 'Ficha Médica Infantil (CU-31 a CU-35)';

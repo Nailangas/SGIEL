@@ -12,9 +12,18 @@ final class MedicalController
             http_response_code(400); echo 'Identificador inválido.'; return;
         }
 
-        $record = $this->model->getFullRecord($idInfante);
+        try {
+            $record = $this->model->getPublicRecord($idInfante, (int)($user['id_usuario'] ?? 0), (string)($user['role'] ?? ''));
+        } catch (DomainException) {
+            http_response_code(403); echo 'Acceso denegado.'; return;
+        }
         if (!$record) {
             http_response_code(404); echo 'Infante no encontrado.'; return;
+        }
+
+        if (!empty($record['preventivo'])) {
+            renderView('medical/index', ['r' => $record]);
+            return;
         }
 
         $error = $_SESSION['med_error'] ?? '';

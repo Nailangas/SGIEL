@@ -20,6 +20,39 @@ final class MedicalRecord
 
     public function __construct(private PDO $db) {}
 
+    /** Select the public read boundary before loading any clinical fields. */
+    public function getPublicRecord(int $idInfante, int $actor, string $webRole): ?array
+    {
+        if ($actor <= 0 || !in_array($webRole, ['SuperAdmin', 'Personal Pedagogico'], true)) {
+            throw new DomainException('Acceso denegado.');
+        }
+        if ((new DirectorPolicy($this->db))->isDirector($actor)) {
+            return $this->getFullRecord($idInfante);
+        }
+        if ($webRole !== 'Personal Pedagogico') {
+            throw new DomainException('Acceso denegado.');
+        }
+        $q = $this->db->prepare("SELECT id_voluntario FROM personal_voluntario WHERE id_usuario = ? AND funcion_operativa = 'Auxiliar de Sala' AND activo = 1");
+        $q->execute([$actor]);
+        if (!$q->fetchColumn()) throw new DomainException('Acceso denegado.');
+
+        // Reuse the established preventive projection, including explicit alert links
+        // and its missing-schema/optional-alert handling. Never call getFullRecord here.
+        require_once __DIR__ . '/InfantMatriculation.php';
+        $dossier = (new InfantMatriculation($this->db))->dossier($idInfante, $actor, $webRole);
+        if (!$dossier) return null;
+        if (($dossier['clinica']['nivel'] ?? '') !== 'preventivo') {
+            throw new DomainException('Acceso denegado.');
+        }
+        return [
+            'preventivo' => true,
+            'infante' => ['nombre' => $dossier['nombre'], 'apellido' => $dossier['apellido']],
+            'alergias' => $dossier['clinica']['alergias'],
+            'alertas' => $dossier['clinica']['alertas'],
+            'alertas_no_disponibles' => $dossier['clinica']['alertas_no_disponibles'] ?? false,
+        ];
+    }
+
     public function getFullRecord(int $idInfante): ?array
     {
         $qInf = $this->db->prepare('SELECT id_infante, dni, nombre, apellido FROM infante WHERE id_infante = ?');
