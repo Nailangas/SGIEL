@@ -79,3 +79,8 @@ Handoff
 - UI-01 terminal productiva: PASS 46 checks de markup, PASS 21 de interaccion
   Chromium/Playwright y PASS de sintaxis PHP/JS; se eliminaron dependencias CDN de la vista
   para conservar operacion autonoma con public/kiosk-ui.css y public/kiosk-ui.js.
+- CU06-CU09 padron y CU10-CU12 disponibilidad/inasistencia/asignacion: PASS en
+  tests/personnel-mysql.php (3 invariantes), tests/availability.php (8),
+  tests/absence-notice-mysql.php (10), tests/assignment-history.php (31) y
+  tests/assignment-history-consumers.php (124); el fixture de personal incluye
+  asignacion_custodia_version y la suite CU11 usa base descartable.

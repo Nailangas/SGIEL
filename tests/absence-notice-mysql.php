@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/config/Database.php';
-
 $database = 'sgiel_cu11_' . bin2hex(random_bytes(6));
-$pdo = Database::getConexion();
+$pdo = new PDO('mysql:host=127.0.0.1;charset=utf8mb4', 'root', '', [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+]);
 $checks = 0;
 $created = false;
 function check(bool $value, string $message): void

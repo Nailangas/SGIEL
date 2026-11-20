@@ -19,7 +19,7 @@ try {
     $schema = file_get_contents($root . '/database/schema.sql');
     // PDO does not understand mysql-client DELIMITER directives; use only needed original CREATE TABLE statements.
     $admin->exec('SET FOREIGN_KEY_CHECKS=0');
-    foreach (['rol','usuario','personal_voluntario','auxiliar_sala','log_auditoria','jornada','liquidacion','alerta_sistema','espacio_formativo','asignacion_sala_turno','disponibilidad_auxiliar'] as $table) {
+    foreach (['rol','usuario','personal_voluntario','auxiliar_sala','log_auditoria','jornada','liquidacion','alerta_sistema','espacio_formativo','asignacion_sala_turno','asignacion_custodia_version','disponibilidad_auxiliar'] as $table) {
         if (!preg_match('/CREATE TABLE `'. $table .'` \\(.*?ENGINE=InnoDB[^;]*;/s', $schema, $match)) throw new RuntimeException('Fixture table missing');
         $admin->exec($match[0]);
     }
