@@ -73,9 +73,21 @@ function snapshot(PDO $db): string {
     foreach (['rol', 'usuario', 'memoria_anual_ia', 'log_auditoria', 'sqlite_sequence'] as $table) $state[$table] = $db->query('SELECT * FROM ' . $table . ' ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
     return serialize($state);
 }
+function pdftotextExecutable(): string {
+    $name = PHP_OS_FAMILY === 'Windows' ? 'pdftotext.exe' : 'pdftotext';
+    $paths = explode(PATH_SEPARATOR, (string)getenv('PATH'));
+    if (PHP_OS_FAMILY === 'Windows') $paths[] = 'C:\\laragon\\bin\\git\\mingw64\\bin';
+    foreach ($paths as $directory) {
+        if ($directory === '') continue;
+        $candidate = rtrim($directory, "\\/") . DIRECTORY_SEPARATOR . $name;
+        if (is_file($candidate) && is_executable($candidate)) return $candidate;
+    }
+    throw new RuntimeException('pdftotext executable not found.');
+}
 function pdfText(string $binary, string $tmp): string {
     file_put_contents($tmp . '/document.pdf', $binary);
-    $p = proc_open(['pdftotext', '-enc', 'UTF-8', '-layout', $tmp . '/document.pdf', '-'], [['pipe','r'], ['pipe','w'], ['pipe','w']], $pipes, $tmp);
+    $p = proc_open([pdftotextExecutable(), '-enc', 'UTF-8', '-layout', $tmp . '/document.pdf', '-'], [['pipe','r'], ['pipe','w'], ['pipe','w']], $pipes, $tmp);
+    if (!is_resource($p)) throw new RuntimeException('pdftotext process could not start.');
     fclose($pipes[0]); $text = stream_get_contents($pipes[1]); $err = stream_get_contents($pipes[2]); fclose($pipes[1]); fclose($pipes[2]);
     if (proc_close($p) !== 0 || $err !== '') throw new RuntimeException('pdftotext: ' . $err);
     return $text;

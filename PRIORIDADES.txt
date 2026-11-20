@@ -1,0 +1,64 @@
+SGIEL - PRIORIDADES Y CIERRE REAL
+Actualizado: 2026-11-20
+Rama: feat/functional-completion
+
+Estado general
+- Las Prioridades 1, 2 y 3 tienen recorridos de producto verificados en entorno aislado.
+- No se acreditan despliegue real, migraciones aplicadas, scheduler instalado, SMTP real,
+  TLS de producción ni aceptación humana/operacional institucional.
+- No se hicieron cambios de base real/productiva ni git push.
+- La base local de prueba puede conservar datos Ghibli cargados en sesiones anteriores,
+  pero esa carga no es una aprobación global ni reemplaza inventario y despliegue.
+
+Prioridad 1 - M4, CU13/CU14/CU15
+- PASS: php tests/module4-mysql-acceptance.php --owned-mysql
+- Resultado: 102 comprobaciones, 0 fallos.
+- Verificado: entrada/salida DNI+PIN, rechazo de reaperturas, Directora activa,
+  regularización, auditoría/rollback y búsqueda literal.
+- Pendiente operativo: asociación inequívoca alerta-jornada, decisión Anulada frente a
+  Regularizada, turno histórico, despliegue, TLS, scheduler y concurrencia real.
+
+Prioridad 2 - M5, CU16/CU17
+- PASS: php -d max_execution_time=180 tests/liquidation-module-acceptance.php
+- Resultado: 158 comprobaciones, 0 fallos.
+- Verificado: bloqueo por jornadas inconclusas, confirmación, snapshots, auditoría,
+  descarga autenticada, redireccionamiento PDF y presentación A4 sintetica.
+- Pendiente: fuente historica autoritativa para Turno/Espacio y aceptación operacional.
+
+Prioridad 3 - M8/M12
+- CU28 privacidad: PASS 29 comprobaciones.
+- Permiso opcional de legajo: PASS 33 comprobaciones.
+- CU50 aptos vencidos: PASS 22 comprobaciones aisladas.
+- CU51 omision de asistencia: PASS 14 comprobaciones aisladas.
+- Integracion priorizada CU20/CU25/CU50/CU51/EBY: PASS 85.
+- CU53 guardar borrador: PASS 55.
+- CU54 descartar borrador: PASS 46.
+- CU44 memoria anual: PASS 44 comprobaciones en entorno aislado.
+  La prueba ahora resuelve pdftotext desde PATH y, en Windows Laragon,
+  desde C:\laragon\bin\git\mingw64\bin sin depender del PATH global.
+  La extraccion textual no acredita aceptacion visual, clipping ni superposicion.
+- Pendiente: migraciones 023/024/025 en base real, scheduler, aceptación humana y despliegue.
+
+Migraciones
+- 023 memoria/descarte: preparado, no aplicado en vivo.
+- 024 apto vencido: preparado, no aplicado en vivo.
+- 025 omision de asistencia: preparado, no aplicado en vivo.
+- 026 recuperacion web: columnas presentes en el esquema local observado, pero transporte
+  SMTP/TLS y sincronizacion operativa no acreditados.
+- 027: no existe migracion o marcador identificado.
+- Prueba aislada: tests/migrations-023-025-native.php PASS.
+
+Diferidos
+- OTP/codigo adicional de fichaje.
+- SMTP real de CU03.
+- Deep Links JWT persistentes de CU10.
+- Cola asincronica de CU42.
+- Scheduler externo del SO.
+- IA sincrona y edicion manual se conservan.
+
+Handoff
+- Detalles operativos en to do/mvp-deployment-handoff.md.
+- No aplicar migraciones ni cambiar base real sin respaldo/restauracion verificados
+  y autorizacion humana específica.
+- No modificar InfantRegistry.php ni cupo_disponible=0.
+- No ejecutar git push.
