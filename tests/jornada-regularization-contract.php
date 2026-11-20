@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-// CU15 current-behavior diagnostic, NOT CU15 acceptance or closure.
-// Fresh coverage only: no product change, no meaningful pre-implementation RED.
+// CU15 isolated contract for explicit Regularizada/Anulada behavior and linked alerts.
+// No live bootstrap, configuration, credentials or database.
 // No bootstrap execution, configuration, credentials, live database or browser requests.
 $root = dirname(__DIR__);
 function fixturePathKey(string $path): string {
@@ -137,8 +137,9 @@ function success(PDO $db, array $post, ?string $exitTime, float $hours, int $act
     $expectedSession = $session; $expectedSession['jornada_success'] = 'Jornada regularizada correctamente.';
     check(sessionState() === $expectedSession, $label . ': exact success flash/session');
     $after = snapshot($db); $expected = $before;
+    $estado = $exitTime === null ? 'Anulada' : 'Regularizada';
     $expected['jornada'][$index] = array_replace($before['jornada'][$index], [
-        'hora_salida' => $exitTime, 'horas_trabajadas' => $hours, 'estado_jornada' => 'Regularizada', 'justificacion_directora' => trim($post['justificacion']),
+        'hora_salida' => $exitTime, 'horas_trabajadas' => $hours, 'estado_jornada' => $estado, 'justificacion_directora' => trim($post['justificacion']),
     ]);
     // SQLite NUMERIC returns integral hours as int, fractional hours as float.
     if (floor($hours) === $hours) $expected['jornada'][$index]['horas_trabajadas'] = (int)$hours;
@@ -155,8 +156,14 @@ function success(PDO $db, array $post, ?string $exitTime, float $hours, int $act
     $expected['log_auditoria'] = $after['log_auditoria'];
     foreach ($expected['sqlite_sequence'] as &$sequence) if ($sequence['name'] === 'log_auditoria') $sequence['seq']++;
     unset($sequence);
+    $expectedAlerts = $before['alerta_sistema'];
+    foreach ($expectedAlerts as &$alert) {
+        if (($alert['id_jornada'] ?? null) === $id) $alert['leida'] = 1;
+    }
+    unset($alert);
+    $expected['alerta_sistema'] = $expectedAlerts;
     check($after === $expected, $label . ': exact before/after target transition; unrelated rows and all other counters conserved');
-    check($after['alerta_sistema'] === $before['alerta_sistema'], $label . ': CURRENT GAP observation only: alerts unchanged, NOT associated-alert deactivation compliance');
+    check($after['alerta_sistema'] === $expectedAlerts, $label . ': linked Jornada Inconclusa alert is atomically closed');
 }
 
 $fixtureName = 'sgiel-jornada-' . bin2hex(random_bytes(8));
@@ -178,8 +185,8 @@ try {
     INSERT INTO personal_voluntario VALUES(1,1,'01234567','Sintética','Directora','Directora',1),(2,2,'01234568','Sintético','Auxiliar','Auxiliar de Sala',1),(3,3,'01234569','Sin','Dirección','Auxiliar de Sala',0);
     CREATE TABLE jornada(id_jornada INTEGER PRIMARY KEY AUTOINCREMENT,id_voluntario INTEGER,fecha TEXT,hora_entrada TEXT,hora_salida TEXT,horas_trabajadas NUMERIC,estado_jornada TEXT,justificacion_directora TEXT);
     INSERT INTO jornada VALUES(1,2,'2026-03-02','08:15:00',NULL,0,'Inconclusa',NULL),(2,2,'2026-03-03','08:15:00',NULL,0,'Inconclusa',NULL),(3,2,'2026-03-04','08:15:00',NULL,0,'Inconclusa',NULL),(4,2,'2026-03-05','08:15:00',NULL,0,'Abierta',NULL),(5,2,'2026-03-06','08:15:00','10:15:00',2,'Cerrada',NULL),(6,2,'2026-03-07','08:15:00','10:15:00',2,'Regularizada','Anterior');
-    CREATE TABLE alerta_sistema(id_alerta INTEGER PRIMARY KEY AUTOINCREMENT,tipo_alerta TEXT,prioridad TEXT,mensaje TEXT,enlace_whatsapp_uri TEXT,leida INTEGER,fecha_creacion TEXT);
-    INSERT INTO alerta_sistema VALUES(1,'Jornada Inconclusa','Media','Anomalía sintética sin vínculo',NULL,0,'2026-03-03 00:00:00'),(2,'Sala Descubierta','Critica','Otra alerta',NULL,0,'2026-03-03 00:00:00');
+    CREATE TABLE alerta_sistema(id_alerta INTEGER PRIMARY KEY AUTOINCREMENT,tipo_alerta TEXT,prioridad TEXT,mensaje TEXT,enlace_whatsapp_uri TEXT,leida INTEGER,fecha_creacion TEXT,id_jornada INTEGER);
+    INSERT INTO alerta_sistema VALUES(1,'Jornada Inconclusa','Media','Anomalía sintética vinculada',NULL,0,'2026-03-03 00:00:00',1),(2,'Jornada Inconclusa','Media','Anulación sintética vinculada',NULL,0,'2026-03-03 00:00:00',2),(3,'Sala Descubierta','Critica','Otra alerta',NULL,0,'2026-03-03 00:00:00',NULL);
     CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT);
     INSERT INTO log_auditoria VALUES(1,1,'Fixture','jornada',6,'Historia sintética','127.0.0.1');");
     $hash = password_hash('Synthetic-test-only-password', PASSWORD_DEFAULT);
@@ -189,8 +196,6 @@ try {
     $session = ['user_id' => 1, 'password_binding' => hash('sha256', $hash), 'csrf' => 'fixture-csrf',
         '_jornada_fixture' => ['root' => fixturePathKey($ownedRoot), 'dir' => fixturePathKey($dir), 'name' => $fixtureName, 'nonce' => $nonce]];
     saveSession($session);
-    echo "GAP CU15: no jornada-alert association/deactivation; alerts unchanged is current behavior, not requirement pass.\n";
-    echo "GAP CU15: annulment stores Regularizada, not specified Anulada; schema has no Anulada state.\n";
     $stable = snapshot($db);
     [$status, $location, $html] = request('GET', '/jornadas/inconclusas');
     preg_match_all('/name=\"id_jornada\" value=\"(\d+)\"/', $html, $matches);
@@ -200,7 +205,7 @@ try {
     $post = ['csrf' => 'fixture-csrf', 'id_jornada' => '1', 'hora_salida' => '10:45', 'justificacion' => '  Salida confirmada  '];
     success($db, $post, '10:45:00', 2.5, 1, 'later exit');
     rejected($db, 'repeated attempt', $post, 'La jornada seleccionada no está en estado Inconclusa.');
-    success($db, array_replace($post, ['id_jornada' => '2', 'hora_salida' => '', 'justificacion' => 'Marca errónea']), null, 0.0, 1, 'annulment CURRENT Regularizada/null/zero');
+    success($db, array_replace($post, ['id_jornada' => '2', 'hora_salida' => '', 'justificacion' => 'Marca errónea']), null, 0.0, 1, 'annulment explicit Anulada/null/zero');
     $pending = array_replace($post, ['id_jornada' => '3']);
     foreach (['empty' => '', 'whitespace' => '   ', 'over 255' => str_repeat('á', 256)] as $label => $value) {
         rejected($db, $label . ' justification', array_replace($pending, ['justificacion' => $value]), 'La justificación directiva es obligatoria y de hasta 255 caracteres.');

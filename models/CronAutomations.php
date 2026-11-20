@@ -50,13 +50,47 @@ final class CronAutomations
     public function closeOrphanJornadas(): int
     {
         $today = date('Y-m-d');
+        $orphans = [];
+        if ($this->hasJornadaIdentity()) {
+            $select = $this->db->prepare(
+                "SELECT id_jornada, id_voluntario, fecha, hora_entrada
+                 FROM jornada
+                 WHERE estado_jornada = 'Abierta' AND fecha <= ?"
+            );
+            $select->execute([$today]);
+            $orphans = $select->fetchAll(PDO::FETCH_ASSOC);
+        }
         $upd = $this->db->prepare(
             "UPDATE jornada
              SET estado_jornada = 'Inconclusa'
              WHERE estado_jornada = 'Abierta' AND fecha <= ?"
         );
         $upd->execute([$today]);
-        return $upd->rowCount();
+        $updated = $upd->rowCount();
+
+        if ($updated > 0 && $this->hasJornadaAlertLink()) {
+            foreach ($orphans as $jornada) {
+                $check = $this->db->prepare(
+                    "SELECT COUNT(*) FROM alerta_sistema
+                     WHERE tipo_alerta = 'Jornada Inconclusa' AND id_jornada = ?"
+                );
+                $check->execute([(int)$jornada['id_jornada']]);
+                if ((int)$check->fetchColumn() === 0) {
+                    $message = sprintf(
+                        'Jornada inconclusa: colaborador %d, %s, entrada %s.',
+                        (int)$jornada['id_voluntario'],
+                        (string)$jornada['fecha'],
+                        (string)$jornada['hora_entrada']
+                    );
+                    $insert = $this->db->prepare(
+                        "INSERT INTO alerta_sistema (tipo_alerta, prioridad, mensaje, id_jornada)
+                         VALUES ('Jornada Inconclusa', 'Media', ?, ?)"
+                    );
+                    $insert->execute([$message, (int)$jornada['id_jornada']]);
+                }
+            }
+        }
+        return $updated;
     }
 
     /** CU-38: Alertas preventivas por vencimiento de seguros EBY. */
@@ -167,5 +201,33 @@ final class CronAutomations
             }
         }
         return $count;
+    }
+
+    private function hasJornadaAlertLink(): bool
+    {
+        try {
+            $this->db->query('SELECT id_jornada FROM alerta_sistema WHERE 1 = 0');
+            return true;
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? null) === 1054) return false;
+            if (($e->errorInfo[1] ?? null) === 1146) return false;
+            if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite'
+                && (str_contains($e->getMessage(), 'no such column:')
+                    || str_contains($e->getMessage(), 'no such table: alerta_sistema'))) return false;
+            throw $e;
+        }
+    }
+
+    private function hasJornadaIdentity(): bool
+    {
+        try {
+            $this->db->query('SELECT id_jornada FROM jornada WHERE 1 = 0');
+            return true;
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? null) === 1054) return false;
+            if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite'
+                && str_contains($e->getMessage(), 'no such column:')) return false;
+            throw $e;
+        }
     }
 }

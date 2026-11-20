@@ -201,7 +201,7 @@ function module4NativeAcceptance(): void
             $page = m4Page('/jornadas/inconclusas');
             check($page['data']['success']==='Jornada regularizada correctamente.' && $page['data']['error']==='',"regularize $id exact flash");
             $after = m4Snapshot(); $expected = $before;
-            foreach ($expected['jornada'] as &$row) if ((int)$row['id_jornada']===$id) $row = array_replace($row,['hora_salida'=>$time===''?null:'12:30:00','horas_trabajadas'=>$time===''?'0.00':'4.50','estado_jornada'=>'Regularizada','justificacion_directora'=>'Synthetic adjustment']);
+            foreach ($expected['jornada'] as &$row) if ((int)$row['id_jornada']===$id) $row = array_replace($row,['hora_salida'=>$time===''?null:'12:30:00','horas_trabajadas'=>$time===''?'0.00':'4.50','estado_jornada'=>$time===''?'Anulada':'Regularizada','justificacion_directora'=>'Synthetic adjustment']);
             unset($row);
             $audit = array_pop($after['log_auditoria']);
             check((int)$audit['id_usuario']===1 && $audit['accion']==='Regularizar Jornada' && $audit['tabla_afectada']==='jornada' && (int)$audit['id_registro_afectado']===$id && $audit['ip_origen']==='127.0.0.1'
@@ -210,7 +210,7 @@ function module4NativeAcceptance(): void
             $expected['counters']['log_auditoria'] = $before['counters']['log_auditoria']+1;
             check($after===$expected,"regularize $id exact full state and counters");
             $m4Cookies['SGIEL_KIOSK']=str_repeat('c',64);
-            m4Rejected('/fichaje',['dni'=>(string)(10000000+$id),'pin'=>'4826'],[409,'Su jornada ya está cerrada.',null],"Regularizada $id reopen");
+            m4Rejected('/fichaje',['dni'=>(string)(10000000+$id),'pin'=>'4826'],[409,'Su jornada ya está cerrada.',null],($time===''?'Anulada':'Regularizada')." $id reopen");
         }
         $db->exec("CREATE TRIGGER module4_audit_failure BEFORE INSERT ON log_auditoria FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic audit failure'");
         m4Rejected('/jornadas/regularizar',['csrf'=>$csrf,'id_jornada'=>13,'hora_salida'=>'12:30','justificacion'=>'Synthetic rollback'],[503,'Servicio temporalmente no disponible. Intentá nuevamente más tarde.',null],'audit failure rollback');

@@ -179,7 +179,7 @@ try {
         $after = snapshot(); $expected = $before; $index = $id-1;
         $expected['jornada'][$index]['hora_salida'] = $id === 1 ? '12:30:00' : null;
         $expected['jornada'][$index]['horas_trabajadas'] = $id === 1 ? 4.5 : 0;
-        $expected['jornada'][$index]['estado_jornada'] = 'Regularizada';
+        $expected['jornada'][$index]['estado_jornada'] = $id === 1 ? 'Regularizada' : 'Anulada';
         $expected['jornada'][$index]['justificacion_directora'] = $reason;
         $audit = array_pop($after['log_auditoria']);
         check($audit['id_usuario'] === 2 && $audit['accion'] === 'Regularizar Jornada'
@@ -216,7 +216,7 @@ try {
         && snapshot('regularized') === $before, 'completed Regularizada refuses reopening without effects');
     $before = snapshot();
     check(request('POST','main/fichaje',['dni'=>'00100010','pin'=>'4826']) === [409,'Su jornada ya está cerrada.',null]
-        && snapshot() === $before, 'annulled Regularizada refuses reopening without effects');
+        && snapshot() === $before, 'annulled Anulada refuses reopening without effects');
     foreach (['entry','exit'] as $scenario) {
         $before = snapshot($scenario);
         check(request('POST',"$scenario/fichaje",['dni'=>'00100010','pin'=>'4826']) === [303,'','/fichaje'], "$scenario ordinary punch PRG");

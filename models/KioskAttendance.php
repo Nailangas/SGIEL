@@ -56,7 +56,7 @@ final class KioskAttendance
             $qJornada->execute([$idVol, $today]);
             $jornada = $qJornada->fetch(PDO::FETCH_ASSOC);
 
-            if ($jornada && in_array($jornada['estado_jornada'], ['Cerrada', 'Regularizada'], true)) {
+            if ($jornada && in_array($jornada['estado_jornada'], ['Cerrada', 'Regularizada', 'Anulada'], true)) {
                 throw new DomainException('Su jornada ya está cerrada.');
             }
 
@@ -175,13 +175,14 @@ final class KioskAttendance
             }
 
             if ($horaSalida === null || trim($horaSalida) === '') {
-                // Anulación por error (horas = 0.00)
+                // Anulación por error (horas = 0.00). Legacy schemas fall back to Regularizada.
+                $estado = $this->supportsAnulada() ? 'Anulada' : 'Regularizada';
                 $upd = $this->db->prepare(
                     "UPDATE jornada
-                     SET hora_salida = NULL, horas_trabajadas = 0.00, estado_jornada = 'Regularizada', justificacion_directora = ?
+                     SET hora_salida = NULL, horas_trabajadas = 0.00, estado_jornada = ?, justificacion_directora = ?
                      WHERE id_jornada = ?"
                 );
-                $upd->execute([$justificacion, $idJornada]);
+                $upd->execute([$estado, $justificacion, $idJornada]);
                 $horas = 0.00;
             } else {
                 $horaSalida = trim($horaSalida);
@@ -204,6 +205,15 @@ final class KioskAttendance
                      WHERE id_jornada = ?"
                 );
                 $upd->execute([$horaSalida, $horas, $justificacion, $idJornada]);
+            }
+
+            if ($this->hasJornadaAlertLink()) {
+                $alert = $this->db->prepare(
+                    "UPDATE alerta_sistema
+                     SET leida = 1
+                     WHERE tipo_alerta = 'Jornada Inconclusa' AND id_jornada = ? AND leida = 0"
+                );
+                $alert->execute([$idJornada]);
             }
 
             // Audit
@@ -232,6 +242,31 @@ final class KioskAttendance
             $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    private function supportsAnulada(): bool
+    {
+        if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql') return true;
+        $row = $this->db->query(
+            "SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'jornada' AND COLUMN_NAME = 'estado_jornada'"
+        )->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) && str_contains(strtolower((string)$row['COLUMN_TYPE']), "'anulada'");
+    }
+
+    private function hasJornadaAlertLink(): bool
+    {
+        try {
+            $this->db->query('SELECT id_jornada FROM alerta_sistema WHERE 1 = 0');
+            return true;
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? null) === 1054) return false;
+            if (($e->errorInfo[1] ?? null) === 1146) return false;
+            if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite'
+                && (str_contains($e->getMessage(), 'no such column:')
+                    || str_contains($e->getMessage(), 'no such table: alerta_sistema'))) return false;
             throw $e;
         }
     }

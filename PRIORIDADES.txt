@@ -20,14 +20,16 @@ Prioridad 1 - M4, CU13/CU14/CU15
   sin asignación activa de Directora y el teardown elimina su fixture.
 - Contrato HTTP CU15: PASS 54 comprobaciones aisladas y limpieza completa.
 - Regularización CU15: PASS 80 comprobaciones aisladas (`tests/jornada-regularization-contract.php`);
-  documenta formalmente que no hay desactivación automática de alerta y que las anulaciones
-  se persisten bajo estado Regularizada con horas en cero.
+  verifica desactivación de la alerta ligada y distingue Anulada de Regularizada.
 - Búsqueda literal CU15: PASS 31 comprobaciones aisladas (`tests/module4-jornadas-search.php`).
 - Terminal Kiosk CU13/CU14: PASS 50 comprobaciones aisladas (`tests/kiosk-terminal.php`),
   enrolamiento directivo, cookies seguras de larga duración y rechazo de duplicados.
-- Pendiente operativo: asociación inequívoca alerta-jornada, decisión Anulada frente a
-  Regularizada (el esquema solo modela Regularizada), turno histórico, despliegue,
-  TLS, scheduler y concurrencia real.
+- Resolución preparada CU15: migración 027 agrega trazabilidad `alerta_sistema.id_jornada`,
+  FK/único por jornada y estado `Anulada`; no aplica backfill ni inventa vínculos históricos.
+- La regularización actual desactiva únicamente la alerta vinculada, usa `Anulada` cuando
+  el esquema admite el estado y conserva `Regularizada` como fallback compatible en esquemas legados.
+- Pendiente operativo: aplicar migración 027 con respaldo específico, turno histórico,
+  despliegue, TLS, scheduler y concurrencia real.
 
 Prioridad 2 - M5, CU16/CU17
 - PASS: php -d max_execution_time=180 tests/liquidation-module-acceptance.php
@@ -67,7 +69,7 @@ Migraciones
 - 025 omision de asistencia: preparado, no aplicado en vivo.
 - 026 recuperacion web: columnas presentes en el esquema local observado, pero transporte
   SMTP/TLS y sincronizacion operativa no acreditados.
-- 027: no existe migracion o marcador identificado.
+- 027: preparada para trazabilidad CU15 y estado Anulada; no aplicada en vivo.
 - Prueba aislada: tests/migrations-023-025-native.php PASS.
 - Revalidación de migraciones 023–025: PASS en MySQL descartable, 3 comprobaciones,
   proceso y almacenamiento propios eliminados.

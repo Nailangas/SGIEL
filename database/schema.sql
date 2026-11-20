@@ -68,11 +68,13 @@ CREATE TABLE `alerta_sistema` (
   `id_espacio_alerta` int DEFAULT NULL,
   `fecha_alerta` date DEFAULT NULL,
   `turno_alerta` enum('Manana','Tarde') DEFAULT NULL,
+  `id_jornada` int DEFAULT NULL,
   `alerta_omision_pendiente` varchar(80) GENERATED ALWAYS AS (CASE WHEN `tipo_alerta` = 'Carga de asistencia incompleta' AND `leida` = 0 THEN CONCAT(`id_espacio_alerta`, '|', `fecha_alerta`, '|', `turno_alerta`) END) STORED,
   `apto_pendiente` int GENERATED ALWAYS AS (CASE WHEN `tipo_alerta` = 'Apto Fisico Vencido' AND `leida` = 0 THEN `id_infante_apto` ELSE NULL END) STORED,
   PRIMARY KEY (`id_alerta`),
   UNIQUE KEY `uk_alerta_apto_pendiente` (`apto_pendiente`),
-  UNIQUE KEY `uk_alerta_omision_pendiente` (`alerta_omision_pendiente`)
+  UNIQUE KEY `uk_alerta_omision_pendiente` (`alerta_omision_pendiente`),
+  UNIQUE KEY `uk_alerta_jornada` (`id_jornada`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -279,7 +281,7 @@ CREATE TABLE `jornada` (
   `hora_entrada` time NOT NULL,
   `hora_salida` time DEFAULT NULL,
   `horas_trabajadas` decimal(5,2) DEFAULT '0.00',
-  `estado_jornada` enum('Abierta','Cerrada','Inconclusa','Regularizada') NOT NULL DEFAULT 'Abierta',
+  `estado_jornada` enum('Abierta','Cerrada','Inconclusa','Regularizada','Anulada') NOT NULL DEFAULT 'Abierta',
   `justificacion_directora` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id_jornada`),
   KEY `fk_jornada_voluntario` (`id_voluntario`),
@@ -288,6 +290,8 @@ CREATE TABLE `jornada` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+ALTER TABLE `alerta_sistema`
+  ADD CONSTRAINT `fk_alerta_jornada` FOREIGN KEY (`id_jornada`) REFERENCES `jornada` (`id_jornada`);
 CREATE TABLE `liquidacion` (
   `id_liquidacion` int NOT NULL AUTO_INCREMENT,
   `id_voluntario` int NOT NULL,
