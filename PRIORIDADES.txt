@@ -6,7 +6,8 @@ Estado general
 - Las Prioridades 1, 2 y 3 tienen recorridos de producto verificados en entorno aislado.
 - No se acreditan despliegue real, migraciones aplicadas, scheduler instalado, SMTP real,
   TLS de producción ni aceptación humana/operacional institucional.
-- No se hicieron cambios de base real/productiva ni git push.
+- No se hicieron cambios de base real/productiva; el push queda limitado a commits
+  locales propios verificados de esta rama.
 - La base local de prueba puede conservar datos Ghibli cargados en sesiones anteriores,
   pero esa carga no es una aprobación global ni reemplaza inventario y despliegue.
 
@@ -30,6 +31,7 @@ Prioridad 3 - M8/M12
 - Permiso opcional de legajo: PASS 33 comprobaciones.
 - CU50 aptos vencidos: PASS 22 comprobaciones aisladas.
 - CU51 omision de asistencia: PASS 14 comprobaciones aisladas.
+- CU39 inasistencias reiteradas: PASS 43 comprobaciones aisladas.
 - Integracion priorizada CU20/CU25/CU50/CU51/EBY: PASS 85.
 - Automatizaciones aisladas CU38/CU39/CU40/CU41/CU50/CU51:
   PASS 38 comprobaciones; `runAll` incluye CU50/CU51 en resultado y auditoría,
@@ -40,6 +42,9 @@ Prioridad 3 - M8/M12
   La prueba ahora resuelve pdftotext desde PATH y, en Windows Laragon,
   desde C:\laragon\bin\git\mingw64\bin sin depender del PATH global.
   La extraccion textual no acredita aceptacion visual, clipping ni superposicion.
+- CU44 revisión humana: PASS; se rechaza declarar revisión sin persistencia válida.
+- Histórico de asignaciones y consumidores: PASS 155 comprobaciones aisladas;
+  conserva legado desconocido sin inventar actor, versión, turno ni espacio histórico.
 - Pendiente: migraciones 023/024/025 en base real, scheduler, aceptación humana y despliegue.
 
 Migraciones
