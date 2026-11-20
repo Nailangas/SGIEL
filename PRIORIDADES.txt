@@ -64,12 +64,16 @@ Prioridad 3 - M8/M12
 - Pendiente: migraciones 023/024/025 en base real, scheduler, aceptación humana y despliegue.
 
 Migraciones
-- 023 memoria/descarte: preparado, no aplicado en vivo.
-- 024 apto vencido: preparado, no aplicado en vivo.
-- 025 omision de asistencia: preparado, no aplicado en vivo.
+- 022 liquidación/jornadas: aplicado en MySQL local sgiel el 2026-11-20.
+- 023 memoria/descarte: aplicado en MySQL local sgiel el 2026-11-20.
+- 024 apto vencido: aplicado en MySQL local sgiel el 2026-11-20.
+- 025 omision de asistencia: aplicado en MySQL local sgiel el 2026-11-20.
 - 026 recuperacion web: columnas presentes en el esquema local observado, pero transporte
   SMTP/TLS y sincronizacion operativa no acreditados.
-- 027: preparada para trazabilidad CU15 y estado Anulada; no aplicada en vivo.
+- 026: tablas de recuperación aplicadas en MySQL local sgiel el 2026-11-20.
+- 027: aplicado en MySQL local sgiel el 2026-11-20; trazabilidad CU15 y estado Anulada activos.
+- Respaldo pre-migración: storage/backups/sgiel-pre-migration-027-20261120-154105.sql
+- Restauración íntegra verificada en base temporal: 31 tablas restauradas; invariantes de naila.lesiw verificadas.
 - Prueba aislada: tests/migrations-023-025-native.php PASS.
 - Revalidación de migraciones 023–025: PASS en MySQL descartable, 3 comprobaciones,
   proceso y almacenamiento propios eliminados.

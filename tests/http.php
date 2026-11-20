@@ -23,6 +23,7 @@ mkdir($tmp . '/config');
 foreach (['bootstrap.php', 'routes.php'] as $file) copy($root . '/config/' . $file, $tmp . '/config/' . $file);
 mkdir($tmp . '/services');
 copy($root . '/services/PdfService.php', $tmp . '/services/PdfService.php');
+copy($root . '/services/MailTransport.php', $tmp . '/services/MailTransport.php');
 // Exercise the public routes with the existing transport seam: no real Ollama request.
 $index = file_get_contents($root . '/index.php');
 $index = str_replace('new AnnualReportAI($db)', 'new AnnualReportAI($db, static fn(string $payload, int $timeout): array => [false, "synthetic Ollama unavailable"])', $index);
@@ -56,6 +57,8 @@ $legacyVaccine = 'CREATE TABLE vacuna_infante(id_vacuna INTEGER PRIMARY KEY,id_f
 if (substr_count($personnelSql, $legacyVaccine) !== 1) throw new RuntimeException('Synthetic vaccine definition changed; fixture normalization needs review.');
 $personnelSql = str_replace($legacyVaccine, file_get_contents(__DIR__ . '/fixtures/vaccine-schema.sql'), $personnelSql);
 $fixture->exec($personnelSql);
+$fixture->exec("ALTER TABLE espacio_formativo ADD COLUMN turno TEXT NOT NULL DEFAULT 'Manana'");
+$fixture->exec("ALTER TABLE espacio_formativo ADD COLUMN activo INTEGER NOT NULL DEFAULT 1");
 // 019 is required by the existing attendance POST. No historical event backfill.
 $fixture->exec("CREATE TABLE asistencia_evento (
     id_evento INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -73,9 +76,18 @@ $fixture->exec("CREATE TABLE asistencia_evento (
 CREATE INDEX idx_evento_asistencia ON asistencia_evento(id_asistencia,id_evento);
 CREATE TRIGGER asistencia_evento_no_update BEFORE UPDATE ON asistencia_evento BEGIN SELECT RAISE(ABORT,'Attendance events are immutable'); END;
 CREATE TRIGGER asistencia_evento_no_delete BEFORE DELETE ON asistencia_evento BEGIN SELECT RAISE(ABORT,'Attendance events are immutable'); END;");
+$fixture->exec(file_get_contents(__DIR__ . '/fixtures/assignment-history-schema.sql'));
+$fixture->exec("ALTER TABLE alerta_sistema ADD COLUMN id_infante_apto INTEGER");
+$fixture->exec("ALTER TABLE alerta_sistema ADD COLUMN id_espacio_alerta INTEGER");
+$fixture->exec("ALTER TABLE alerta_sistema ADD COLUMN fecha_alerta TEXT");
+$fixture->exec("ALTER TABLE alerta_sistema ADD COLUMN turno_alerta TEXT");
+$fixture->exec("ALTER TABLE alerta_sistema ADD COLUMN id_jornada INTEGER");
+$fixture->exec("ALTER TABLE alerta_sistema ADD COLUMN apto_pendiente TEXT");
+$fixture->exec("ALTER TABLE alerta_sistema ADD COLUMN alerta_omision_pendiente TEXT");
+$fixture->exec("CREATE TABLE IF NOT EXISTS liquidacion_jornada (id_liquidacion INTEGER NOT NULL REFERENCES liquidacion, id_jornada INTEGER NOT NULL UNIQUE REFERENCES jornada, fecha TEXT NOT NULL, hora_entrada TEXT NOT NULL, hora_salida TEXT, horas_trabajadas NUMERIC NOT NULL, estado_jornada TEXT NOT NULL, PRIMARY KEY(id_liquidacion,id_jornada));");
 // SQLite equivalent of canonical dispositivo_fichaje; synthetic browser enrollment only.
 $fixture->exec('CREATE TABLE dispositivo_fichaje(id_dispositivo INTEGER PRIMARY KEY, id_usuario INTEGER NOT NULL REFERENCES usuario(id_usuario), token_hash CHAR(64) NOT NULL UNIQUE, vence_en BIGINT NOT NULL, revocado_en BIGINT DEFAULT NULL)');
-$fixture->exec("CREATE TABLE memoria_anual_ia(id_memoria INTEGER PRIMARY KEY, anio_ejercicio INTEGER UNIQUE, prompt_metricas_anonimas TEXT, borrador_generado_ollama TEXT, texto_final_editado TEXT, estado_documento TEXT DEFAULT 'Borrador Preliminar', declaracion_revision_humana INTEGER DEFAULT 0, aprobado_por_directora INTEGER, fecha_hora_aprobacion TEXT, ruta_memoria_pdf TEXT)");
+$fixture->exec("CREATE TABLE memoria_anual_ia(id_memoria INTEGER PRIMARY KEY, anio_ejercicio INTEGER UNIQUE, prompt_metricas_anonimas TEXT, borrador_generado_ollama TEXT, texto_final_editado TEXT, estado_documento TEXT DEFAULT 'Borrador Preliminar', declaracion_revision_humana INTEGER DEFAULT 0, aprobado_por_directora INTEGER, fecha_hora_aprobacion TEXT, ruta_memoria_pdf TEXT, fecha_hora_descarte TEXT, descartado_por_directora INTEGER, motivo_descarte TEXT)");
 $fixture->exec("INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala'),(3,'Personal Voluntario')");
 $stmt = $fixture->prepare('INSERT INTO usuario VALUES(?,?,?,?,?)');
 foreach ([[1,1,'director',1],[2,2,'auxiliar',1],[3,1,'inactivo',0],[4,3,'operativo',1]] as [$id,$role,$name,$active]) {
@@ -144,6 +156,7 @@ try {
     [$status,,$headers]=request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
     check($status===303 && str_contains($headers,'Location: /') && ($cookies['SGIELSESSID']??'')!==$oldCookie && auditCount()===$before+1, 'successful login rotates session and audits');
     // --- CU-12: Asignación de auxiliar a sala y turno ---
+    $fixture->exec("UPDATE personal_voluntario SET id_usuario=1,funcion_operativa='Directora',activo=1 WHERE id_voluntario=2");
     $futureAsig=(new DateTimeImmutable('next monday'))->modify('+7 days')->format('Y-m-d');
     check(request('GET','/asignaciones')[0]===200, 'director reaches assignments board');
     check(request('GET','/asignaciones?fecha=invalid')[0]===400, 'invalid board date rejected');
@@ -196,6 +209,7 @@ try {
     check(request('POST','/asignaciones/asignar',$asigPost)[0]===403, 'pedagogical user denied assigning room');
 
     // --- CU-13 / CU-14: Terminal de Fichaje Kiosk (Entrada y Salida) ---
+    $fixture->exec("UPDATE personal_voluntario SET id_usuario=NULL,funcion_operativa='Cocina y Comedor',activo=0 WHERE id_voluntario=2");
     $webCookies = $cookies;
     $cookies = [];
     [$terminalStatus, $terminalBody] = request('GET','/fichaje');
@@ -229,6 +243,7 @@ try {
     check($jornadaCerrada && $jornadaCerrada['estado_jornada']==='Cerrada' && $jornadaCerrada['hora_salida']!==null, 'kiosk closes jornada and computes hours');
 
     // --- CU-15: Regularización de Jornadas Inconclusas ---
+    $fixture->exec("UPDATE personal_voluntario SET id_usuario=1,funcion_operativa='Directora',activo=1 WHERE id_voluntario=2");
     $csrf = token();
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
     check(request('GET','/jornadas/inconclusas')[0]===200, 'director accesses inconclusive jornadas list');
@@ -247,7 +262,7 @@ try {
     ];
     check(request('POST','/jornadas/regularizar',$regPost)[0]===303 && auditCount()===$regAuditBefore+1, 'inconclusive jornada regularized and audited');
     $jornadaReg = $fixture->query("SELECT estado_jornada, horas_trabajadas, justificacion_directora FROM jornada WHERE id_jornada=$idInconclusa")->fetch(PDO::FETCH_ASSOC);
-    check($jornadaReg['estado_jornada']==='Regularizada' && (float)$jornadaReg['horas_trabajadas']===0.00, 'inconclusive marked regularized with 0 hours');
+    check($jornadaReg['estado_jornada']==='Anulada' && (float)$jornadaReg['horas_trabajadas']===0.00, 'inconclusive marked anulada with 0 hours');
 
     // Regularize with real exit time
     $fixture->exec("INSERT INTO jornada(id_voluntario, fecha, hora_entrada, estado_jornada) VALUES(1, '2026-11-02', '08:00:00', 'Inconclusa')");
@@ -269,6 +284,7 @@ try {
     check(request('POST','/jornadas/regularizar',$regPost)[0]===403, 'pedagogical user denied regularizing');
 
     // --- CU-16 / CU-17: Liquidación semanal de honorarios y comprobante ---
+    $fixture->exec("UPDATE personal_voluntario SET id_usuario=1,funcion_operativa='Directora',activo=1 WHERE id_voluntario=2");
     $csrf = token();
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
     check(request('GET','/liquidacion')[0]===200, 'director reaches liquidation module');
@@ -476,6 +492,7 @@ try {
         'seguimiento_escuela45' => 'Seguimiento fonológico',
     ];
     // A web administrator without an operational Directora identity must remain denied.
+    $fixture->exec("UPDATE personal_voluntario SET id_usuario=NULL,activo=0 WHERE id_voluntario=2");
     $clinicalState = static function () use ($fixture): array {
         $state = [];
         foreach ($fixture->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN) as $table) {

@@ -4,15 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Iniciar sesión — SGIEL</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        // Keep existing styles intact; opt in to utilities with the tw- prefix.
-        tailwind.config = {
-            corePlugins: { preflight: false },
-            prefix: 'tw-',
-            important: false
-        };
-    </script>
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
 </head>
