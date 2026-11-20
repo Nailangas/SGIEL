@@ -76,3 +76,6 @@ Handoff
   y autorizacion humana específica.
 - No modificar InfantRegistry.php ni cupo_disponible=0.
 - No ejecutar git push.
+- UI-01 terminal productiva: PASS 46 checks de markup, PASS 21 de interaccion
+  Chromium/Playwright y PASS de sintaxis PHP/JS; se eliminaron dependencias CDN de la vista
+  para conservar operacion autonoma con public/kiosk-ui.css y public/kiosk-ui.js.
