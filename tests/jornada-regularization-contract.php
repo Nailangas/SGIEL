@@ -190,7 +190,7 @@ try {
         '_jornada_fixture' => ['root' => fixturePathKey($ownedRoot), 'dir' => fixturePathKey($dir), 'name' => $fixtureName, 'nonce' => $nonce]];
     saveSession($session);
     echo "GAP CU15: no jornada-alert association/deactivation; alerts unchanged is current behavior, not requirement pass.\n";
-    echo "GAP CU15: route SuperAdmin only; no active Director model policy. Audit has entry/exit context, not full state before/after. Annulment stores Regularizada, not specified Anulada.\n";
+    echo "GAP CU15: annulment stores Regularizada, not specified Anulada; schema has no Anulada state.\n";
     $stable = snapshot($db);
     [$status, $location, $html] = request('GET', '/jornadas/inconclusas');
     preg_match_all('/name=\"id_jornada\" value=\"(\d+)\"/', $html, $matches);
@@ -220,9 +220,11 @@ try {
     rejected($db, 'actual route role denial POST', $pending, 'Acceso denegado.', false, 403);
     $stable = snapshot($db);
     check(request('GET', '/jornadas/inconclusas') === [403, '', 'Acceso denegado.'] && snapshot($db) === $stable && sessionState() === $session, 'actual route role denial GET: exact response and unchanged state');
-    // Explicit CURRENT gap probe: valid SuperAdmin account without active Director assignment is admitted.
+    // A SuperAdmin account without an active Director assignment is rejected by the model policy.
     $session['user_id'] = 3; saveSession($session);
-    success($db, array_replace($pending, ['hora_salida' => '09:15:00', 'justificacion' => str_repeat('á', 255)]), '09:15:00', 1.0, 3, 'CURRENT policy gap: non-Director SuperAdmin accepted; 255-character boundary');
+    rejected($db, 'non-Director SuperAdmin policy denial', array_replace($pending, [
+        'hora_salida' => '09:15:00', 'justificacion' => str_repeat('á', 255),
+    ]), 'Solo la Directora activa puede regularizar jornadas.', false, 403);
     $session = sessionState(); $session['user_id'] = 1; saveSession($session);
     // Fresh inconclusive row for failure injection; never alter product validation or replace model methods.
     $db->exec("INSERT INTO jornada VALUES(7,2,'2026-03-08','08:15:00',NULL,0,'Inconclusa',NULL);
