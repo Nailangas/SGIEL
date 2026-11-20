@@ -285,6 +285,7 @@ try {
 
     // Remove inconclusive and create 2 valid closed jornadas in period (4 hs + 4 hs = 8 hs)
     $fixture->exec("DELETE FROM jornada WHERE id_voluntario=1 AND estado_jornada='Inconclusa'");
+    $fixture->exec("DELETE FROM jornada WHERE id_voluntario=1 AND fecha BETWEEN '2026-11-16' AND '2026-11-22' AND estado_jornada='Cerrada'");
     $fixture->exec("INSERT INTO jornada(id_voluntario, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada) VALUES(1, '2026-11-16', '08:00:00', '12:00:00', 4.00, 'Cerrada')");
     $fixture->exec("INSERT INTO jornada(id_voluntario, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada) VALUES(1, '2026-11-17', '08:00:00', '12:00:00', 4.00, 'Cerrada')");
 
