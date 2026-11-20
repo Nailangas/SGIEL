@@ -5,10 +5,12 @@ define('BASE_PATH', '');
 session_name('SGIELSESSID');
 session_start();
 require __DIR__ . '/config/helpers.php';
+$projectRoot = dirname(__DIR__);
+$runtimeRoot = is_dir(__DIR__ . '/models') ? __DIR__ : $projectRoot;
 foreach (['models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php', 'models/ParametroSistema.php',
     'models/KioskAttendance.php', 'models/KioskTerminal.php', 'middleware/AuthMiddleware.php',
     'controllers/AuthController.php', 'controllers/KioskController.php', 'controllers/JornadaController.php'] as $file) {
-    require __DIR__ . '/' . $file;
+    require $runtimeRoot . '/' . $file;
 }
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $scenario = 'fixture';
