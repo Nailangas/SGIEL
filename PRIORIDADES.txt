@@ -19,6 +19,12 @@ Prioridad 1 - M4, CU13/CU14/CU15
 - Diagnóstico CU15: PASS 80 comprobaciones aisladas; la política rechaza cuentas
   sin asignación activa de Directora y el teardown elimina su fixture.
 - Contrato HTTP CU15: PASS 54 comprobaciones aisladas y limpieza completa.
+- Regularización CU15: PASS 80 comprobaciones aisladas (`tests/jornada-regularization-contract.php`);
+  documenta formalmente que no hay desactivación automática de alerta y que las anulaciones
+  se persisten bajo estado Regularizada con horas en cero.
+- Búsqueda literal CU15: PASS 31 comprobaciones aisladas (`tests/module4-jornadas-search.php`).
+- Terminal Kiosk CU13/CU14: PASS 50 comprobaciones aisladas (`tests/kiosk-terminal.php`),
+  enrolamiento directivo, cookies seguras de larga duración y rechazo de duplicados.
 - Pendiente operativo: asociación inequívoca alerta-jornada, decisión Anulada frente a
   Regularizada (el esquema solo modela Regularizada), turno histórico, despliegue,
   TLS, scheduler y concurrencia real.
@@ -28,6 +34,10 @@ Prioridad 2 - M5, CU16/CU17
 - Resultado: 158 comprobaciones, 0 fallos.
 - Verificado: bloqueo por jornadas inconclusas, confirmación, snapshots, auditoría,
   descarga autenticada, redireccionamiento PDF y presentación A4 sintetica.
+- Recibo de liquidación: PASS 26 comprobaciones aisladas (`tests/liquidation-receipt-contract.php`),
+  consistencia de agregados congelados y transacciones atómicas.
+- Emisión y verificación A4 de recibo: PASS 10 comprobaciones (`tests/pdf01-receipt.php`) con
+  `pdftotext` resuelto localmente en MinGW64.
 - Pendiente: fuente historica autoritativa para Turno/Espacio y aceptación operacional.
 
 Prioridad 3 - M8/M12
@@ -76,18 +86,18 @@ Handoff
   y autorizacion humana específica.
 - No modificar InfantRegistry.php ni cupo_disponible=0.
 - No ejecutar git push.
-- UI-01 terminal productiva: PASS 46 checks de markup, PASS 21 de interaccion
-- Revalidacion complementaria: PASS tests/personnel-editing-draft.php (57),
-  tests/module4-jornadas-contract.php (54), tests/jornada-regularization-contract.php
-  (80), tests/liquidation-receipt-contract.php (26) y tests/pdf01-receipt.php (10).
-  tests/personnel-concurrency.php --native PASS (25 comprobaciones) con MySQL privado
-  descartable; las suites HTTP absence-notice.php y absence-notice-review.php PASS
+- UI-01 terminal productiva: PASS 46 comprobaciones de markup, PASS 21 de interacción
+  Chromium/Playwright y PASS de sintaxis PHP/JS; se eliminaron dependencias CDN de la vista
+  para conservar operación autónoma con `public/kiosk-ui.css` y `public/kiosk-ui.js`.
+- CU06-CU09 padrón y CU10-CU12 disponibilidad/inasistencia/asignación: PASS en
+  `tests/personnel-mysql.php` (3 invariantes), `tests/availability.php` (8),
+  `tests/absence-notice-mysql.php` (10), `tests/assignment-history.php` (31) y
+  `tests/assignment-history-consumers.php` (124); el fixture de personal incluye
+  `asignacion_custodia_version` y la suite CU11 usa base descartable.
+- Revalidación complementaria: PASS `tests/personnel-editing-draft.php` (57),
+  `tests/module4-jornadas-contract.php` (54), `tests/jornada-regularization-contract.php`
+  (80), `tests/liquidation-receipt-contract.php` (26) y `tests/pdf01-receipt.php` (10).
+  `tests/personnel-concurrency.php --native` PASS (25 comprobaciones) con MySQL privado
+  descartable; las suites HTTP `absence-notice.php` y `absence-notice-review.php` PASS
   (22 comprobaciones cada una) tras completar dependencias transitivas, historial aislado
   y teardown verificado.
-  Chromium/Playwright y PASS de sintaxis PHP/JS; se eliminaron dependencias CDN de la vista
-  para conservar operacion autonoma con public/kiosk-ui.css y public/kiosk-ui.js.
-- CU06-CU09 padron y CU10-CU12 disponibilidad/inasistencia/asignacion: PASS en
-  tests/personnel-mysql.php (3 invariantes), tests/availability.php (8),
-  tests/absence-notice-mysql.php (10), tests/assignment-history.php (31) y
-  tests/assignment-history-consumers.php (124); el fixture de personal incluye
-  asignacion_custodia_version y la suite CU11 usa base descartable.
