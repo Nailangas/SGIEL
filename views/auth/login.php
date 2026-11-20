@@ -7,20 +7,29 @@
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
 </head>
-<body><main>
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-    <div style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--primary);">
-        <i class="fa-solid fa-seedling"></i> S.G.I.E.L.
+<body><main style="max-width: 440px; margin: 6vh auto 2rem; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-light);">
+    <div style="display: inline-flex; align-items: center; gap: 0.6rem;">
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: #4A235A; display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <i class="fa-solid fa-seedling" style="color: #6ee7b7; font-size: 1.1rem;"></i>
+        </div>
+        <div>
+            <div style="font-weight: 800; font-size: 0.92rem; color: #1E4D2B; letter-spacing: 0.02em;">S.G.I.E.L.</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">Jardín Maternal Rayito de Luz</div>
+        </div>
     </div>
-    <button type="button" id="theme-toggle-btn" class="theme-toggle" onclick="toggleTheme()" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">🌙 Modo Oscuro</button>
+    <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">🌙 Modo Oscuro</button>
 </div>
-<h1>SGIEL</h1><h2>Iniciar sesión</h2>
+<h1 style="color: #1E4D2B; font-size: 1.6rem; font-weight: 800; margin: 0 0 0.25rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-lock" style="color: #1E4D2B; font-size: 1.25rem;"></i> SGIEL</h1>
+<h2 style="color: #4A235A; font-size: 1.15rem; font-weight: 700; margin: 0 0 1.25rem;">Iniciar sesión</h2>
 <?php if (($_SESSION['password_recovery_complete'] ?? false) === true): unset($_SESSION['password_recovery_complete']); ?><p role="status">Iniciar sesión</p><?php endif; ?>
 <?php if ($error !== ''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
 <form method="post" action="<?= escape(BASE_PATH) ?>/login">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-<label for="username">Usuario</label><input id="username" name="username" maxlength="50" autocomplete="username" required>
-<label for="password">Contraseña</label><input id="password" type="password" name="password" maxlength="4096" autocomplete="current-password" required>
-<button type="submit">Ingresar</button>
-<p><a href="<?= escape(BASE_PATH) ?>/recuperar-contrasena">Olvidé mi contraseña</a></p>
+<label for="username" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-user mr-1" style="color: #1E4D2B;"></i> Usuario</label>
+<input id="username" name="username" maxlength="50" autocomplete="username" required placeholder="Ingrese su usuario" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);">
+<label for="password" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-key mr-1" style="color: #1E4D2B;"></i> Contraseña</label>
+<input id="password" type="password" name="password" maxlength="4096" autocomplete="current-password" required placeholder="••••••••" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-bottom: 1.25rem; background: var(--surface); color: var(--text);">
+<button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-arrow-right-to-bracket mr-1"></i> Ingresar</button>
+<p style="text-align: center; margin-top: 1.25rem; font-size: 0.88rem;"><a href="<?= escape(BASE_PATH) ?>/recuperar-contrasena" style="color: #4A235A; font-weight: 600; text-decoration: none;"><i class="fa-solid fa-circle-question mr-1"></i> Olvidé mi contraseña</a></p>
 </form></main></body></html>

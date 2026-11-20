@@ -36,3 +36,43 @@ El manual ya incorpora CU03: prefijo y apéndice se preservan íntegros, sin edi
 Residuos runtime históricos y scratch informados por las evidencias del factory/CU03 permanecen sin inspección ni limpieza; el éxito del runtime nuevo no prueba que los anteriores estén detenidos. Untracked observados por nombres: `NUL`, `database/datos_prueba_ghibli_sgiel.txt`, `design/operational-overview/screenshots/`, `docs/evidencias/operational-overview-screenshots/`, `gemini-code-1794806499080.txt`, `odd/scratch/kitchen-b986bb3b23e4/`, `odd/scratch/module4-cron-verifier/`, `odd/scratch/module4-cu50-cu51-verifier/`, `odd/scratch/module4-director-verifier/`, `pidiendograficos.txt` y `promp de descanso.txt`. Se preservaron sin leer su contenido ni borrar nada; propiedad/limpieza requieren alcance separado.
 
 Sin acceso privado, conexiones, SMTP, migraciones, instalaciones, publicación, stage ni commit. El padre dispone revisión/entrega; ningún porcentaje automático ni aprobación global se deduce de este cierre documental.
+
+
+---
+
+## Actualización de Cierre — Unificación Visual y Migración Controlada (2026-11-20)
+
+### 1. Unificación Estética Institucional (Paleta Ginura)
+- **Referencia:** `C:\laragon\www\NAILA\prototipo_interactivo_s_g_i_e_l_ui_01_a_ui_05_y_maquetas_pdf_a4 (1).html`
+- **Paleta aplicada:**
+  - Encabezados y cabeceras: Verde bosque profundo `#1E4D2B`
+  - Botones principales y acciones primarias: Púrpura terciopelo `#4A235A`
+  - Fondo general: Gris claro `#F8F9FA`
+  - Tarjetas y contenedores: Fondo blanco con bordes limpios `border-slate-200` y sombras suaves.
+- **Vistas actualizadas:**
+  - `views/auth/login.php` (CU-01)
+  - `views/auth/change_password.php` (CU-02)
+  - `views/auth/password_recovery.php` (CU-03)
+  - `views/auth/password_recovery_reset.php` (CU-03)
+  - `views/settings/index.php` (CU-04)
+  - `views/audit/index.php` (CU-05)
+  - `views/personnel/pin.php` (CU-45)
+  - `views/personnel/reset_web.php` (CU-56)
+  - `views/personnel/index.php` (botones y acciones para CU-45 y CU-56)
+- **Contratos preservados:** Tokens CSRF, nombres de campo, identificadores (`id`), roles semánticos (`role="alert"`, `role="status"`), rutas backend y estructuras DOM autoritativas intactas.
+
+### 2. Respaldo y Migración en Base Local (`sgiel`)
+- **Respaldo generado:** `storage/backups/sgiel_backup_subsistema1_20261120.sql` (77 KB) vía `mysqldump`, excluido de Git.
+- **Migración 026:** Verificada en `sgiel`. Tablas `password_recovery_quota`, `password_recovery_state` y `password_recovery_request` activas y con permisos otorgados a `sgiel_app_8f197b2d`.
+- **Cuenta Directora:** `naila.lesiw` (`id_usuario: 2`, `email: lesiwnaila@gmail.com`, `activo: 1`, `debe_cambiar_password: 0`) preservada íntegramente.
+- **Transporte de Correo CU-03:** Mantenido en modo simulado/acotado (sin envíos SMTP externos ni diferidos).
+
+### 3. Resultados de Pruebas Ejecutadas
+- `tests/access-module-acceptance.php`: **PASS** (135 checks, 0 failures)
+- `tests/password-recovery.php`: **PASS** (53 checks, 0 failures)
+- `tests/password-recovery-http.php`: **PASS** (64 checks, 0 failures)
+- `tests/account-reset-actor-transaction.php`: **PASS** (43 checks, 0 failures)
+- `tests/account-self-reset-contract.php`: **PASS** (70 checks, 0 failures)
+- `tests/settings-mvp-acceptance.php`: **PASS** (70 checks, 0 failures)
+- `tests/http.php`: **PASS** (239 checks, 0 failures)
+- **Total:** 674 verificaciones ejecutadas — 0 fallos. Procesos y sockets cerrados y temporales limpiados.

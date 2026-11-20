@@ -1,5 +1,49 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Restablecer cuenta — SGIEL</title></head><body><main>
-<h1>Restablecer cuenta web</h1><p><?= escape($row['nombre'].' '.$row['apellido']) ?></p>
-<?php if ($temporary !== null): ?><p>Contraseña temporal (se muestra una sola vez): <strong><?= escape($temporary) ?></strong></p><p>Entregala por un medio seguro. La cuenta deberá cambiarla al ingresar.</p>
-<?php else: ?><p>Las sesiones anteriores dejarán de ser válidas en su próxima solicitud al sistema.</p><form method="post" action="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta"><input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id_voluntario'] ?>"><label><input type="checkbox" name="confirmar" value="1" required> Confirmo el restablecimiento</label><button>Restablecer</button></form><?php endif; ?>
-<a href="<?= escape(BASE_PATH) ?>/personal">Volver</a></main></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Restablecer cuenta — SGIEL</title>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
+    <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
+</head>
+<body><main style="max-width: 520px; margin: 6vh auto 2rem; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-light);">
+    <div style="display: inline-flex; align-items: center; gap: 0.6rem;">
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: #4A235A; display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <i class="fa-solid fa-seedling" style="color: #6ee7b7; font-size: 1.1rem;"></i>
+        </div>
+        <div>
+            <div style="font-weight: 800; font-size: 0.92rem; color: #1E4D2B; letter-spacing: 0.02em;">S.G.I.E.L.</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">Acceso Web y Seguridad (CU-56)</div>
+        </div>
+    </div>
+    <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">🌙 Modo Oscuro</button>
+</div>
+<h1 style="color: #1E4D2B; font-size: 1.5rem; font-weight: 800; margin: 0 0 0.35rem;"><i class="fa-solid fa-user-shield mr-1" style="color: #1E4D2B;"></i> Restablecer cuenta web</h1>
+<div style="background: var(--surface-alt); padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1.25rem; border: 1px solid var(--border);">
+    <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em;">Usuario asociado:</span>
+    <p style="margin: 0.15rem 0 0; font-size: 1.05rem; font-weight: 700; color: #1E4D2B;"><?= escape($row['nombre'].' '.$row['apellido']) ?></p>
+</div>
+<?php if ($temporary !== null): ?>
+<div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: var(--radius); padding: 1.5rem; text-align: center; margin-bottom: 1.5rem;">
+    <p style="margin: 0 0 0.75rem; color: #15803d; font-weight: 600; font-size: 0.95rem;">Contraseña temporal (se muestra una sola vez): <strong><?= escape($temporary) ?></strong></p>
+    <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">Entregala por un medio seguro. La cuenta deberá cambiarla al ingresar.</p>
+</div>
+<?php else: ?>
+<div style="background: var(--surface-alt); padding: 0.85rem 1rem; border-radius: var(--radius); margin-bottom: 1.25rem; border: 1px solid var(--border); border-left: 4px solid #4A235A;">
+    <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);"><i class="fa-solid fa-shield-halved mr-1" style="color: #4A235A;"></i> Las sesiones anteriores dejarán de ser válidas en su próxima solicitud al sistema.</p>
+</div>
+<form method="post" action="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta">
+<input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+<input type="hidden" name="id" value="<?= (int)$row['id_voluntario'] ?>">
+<div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
+    <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; font-weight: 600; color: #4A235A; margin: 0; cursor: pointer;"><input type="checkbox" name="confirmar" value="1" required> Confirmo el restablecimiento</label>
+</div>
+<button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-rotate mr-1"></i> Restablecer</button>
+</form>
+<?php endif; ?>
+<div style="text-align: center; margin-top: 1.25rem;">
+    <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary" style="padding: 0.5rem 1.25rem; font-size: 0.88rem; font-weight: 600; text-decoration: none; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left mr-1"></i> Volver</a>
+</div>
+</main></body></html>
