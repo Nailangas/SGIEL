@@ -47,6 +47,17 @@ function request(string $method, string $path, array $data = []): array {
     return [curl_getinfo($curl, CURLINFO_HTTP_CODE), $body, implode("\n", $headers)];
 }
 function check(bool $value, string $message): void { global $checks; if (!$value) throw new RuntimeException('FAIL: ' . $message); $checks++; echo "PASS: $message\n"; }
+function removeOwnedDirectory(string $directory): void {
+    if (!is_dir($directory)) return;
+    $files = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($files as $file) {
+        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+    }
+    rmdir($directory);
+}
 function csrf(): string { [, $body] = request('GET', '/login'); if (!preg_match('/name="csrf" value="([a-f0-9]+)"/', $body, $match)) throw new RuntimeException('Login token missing'); return $match[1]; }
 function login(string $username): void { request('POST', '/login', ['username'=>$username, 'password'=>'Test-password-123', 'csrf'=>csrf()]); }
 function notice(array $changes = []): array { return $changes + ['csrf'=>csrf(), 'tipo_novedad'=>'Inasistencia Total', 'fecha'=>date('Y-m-d'), 'turno'=>'Manana', 'motivo'=>'Salud', 'observacion'=>'Control médico']; }
@@ -109,4 +120,5 @@ try {
     $fixture = null;
     proc_terminate($process);
     proc_close($process);
+    removeOwnedDirectory($tmp);
 }

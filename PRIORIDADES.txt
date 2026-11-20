@@ -77,6 +77,12 @@ Handoff
 - No modificar InfantRegistry.php ni cupo_disponible=0.
 - No ejecutar git push.
 - UI-01 terminal productiva: PASS 46 checks de markup, PASS 21 de interaccion
+- Revalidacion complementaria: PASS tests/personnel-editing-draft.php (57),
+  tests/module4-jornadas-contract.php (54), tests/jornada-regularization-contract.php
+  (80), tests/liquidation-receipt-contract.php (26) y tests/pdf01-receipt.php (10).
+  tests/personnel-concurrency.php quedo NOT RUN por requerir --native y autorizacion
+  separada; las suites HTTP absence-notice.php y absence-notice-review.php quedaron
+  BLOCKED por HTTP 500 del fixture antes del token de login, con teardown verificado.
   Chromium/Playwright y PASS de sintaxis PHP/JS; se eliminaron dependencias CDN de la vista
   para conservar operacion autonoma con public/kiosk-ui.css y public/kiosk-ui.js.
 - CU06-CU09 padron y CU10-CU12 disponibilidad/inasistencia/asignacion: PASS en

@@ -24,6 +24,17 @@ function run(array $args): array {
     fclose($pipes[0]); $out = stream_get_contents($pipes[1]); $err = stream_get_contents($pipes[2]);
     fclose($pipes[1]); fclose($pipes[2]); return [proc_close($p),$out,$err];
 }
+function pdftotextExecutable(): string {
+    $name = PHP_OS_FAMILY === 'Windows' ? 'pdftotext.exe' : 'pdftotext';
+    $paths = explode(PATH_SEPARATOR, (string) getenv('PATH'));
+    if (PHP_OS_FAMILY === 'Windows') $paths[] = 'C:\\laragon\\bin\\git\\mingw64\\bin';
+    foreach ($paths as $directory) {
+        if ($directory === '') continue;
+        $candidate = rtrim($directory, "\\/") . DIRECTORY_SEPARATOR . $name;
+        if (is_file($candidate) && is_executable($candidate)) return $candidate;
+    }
+    throw new RuntimeException('pdftotext executable not found.');
+}
 function receiptHtml(array $r): string {
     $isPdf = true; ob_start(); require __DIR__ . '/../views/liquidation/receipt.php'; return ob_get_clean();
 }
@@ -61,7 +72,7 @@ try {
         foreach ($boxes as $box) $a4 = $a4 && abs((float)$box[1]-595.28)<0.1 && abs((float)$box[2]-841.89)<0.1;
         check($a4, 'every actual page A4 portrait (595.28 x 841.89 pt), pages=' . count($boxes) . ': ' . $mode);
         file_put_contents($tmp.'/receipt.pdf',$pdf);
-        [$exit,$text,$err] = run(['pdftotext','-enc','UTF-8','-layout',$tmp.'/receipt.pdf','-']);
+        [$exit,$text,$err] = run([pdftotextExecutable(),'-enc','UTF-8','-layout',$tmp.'/receipt.pdf','-']);
         if ($exit !== 0 || $err !== '') throw new RuntimeException('PDF text extraction unavailable: '.$err);
         $texts[] = $text;
         $ok = true;

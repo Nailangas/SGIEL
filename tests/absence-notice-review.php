@@ -35,6 +35,17 @@ function reviewRequest(string $method, string $path, array $data = []): array { 
 function reviewCsrf(): string { [, $body]=reviewRequest('GET','/login'); preg_match('/name="csrf" value="([a-f0-9]+)"/',$body,$m) or throw new RuntimeException('Token missing'); return $m[1]; }
 function reviewLogin(string $user): void { reviewRequest('POST','/login',['username'=>$user,'password'=>'Test-password-123','csrf'=>reviewCsrf()]); }
 function reviewCheck(bool $ok, string $message): void { global $checks; if(!$ok)throw new RuntimeException("FAIL: $message");$checks++;echo "PASS: $message\n"; }
+function removeOwnedDirectory(string $directory): void {
+    if (!is_dir($directory)) return;
+    $files = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($files as $file) {
+        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+    }
+    rmdir($directory);
+}
 function ownerNoticeRows(array $ownerCookies): string {
     global $cookies;
     $directorCookies = $cookies;
@@ -111,4 +122,4 @@ try {
     [, $board] = reviewRequest('GET','/asignaciones?fecha='.date('Y-m-d').'&turno=Manana');
     reviewCheck((bool) preg_match('/Sala Tres(?:(?!<\/tr>).)*Activa(?:(?!<\/tr>).)*Otra, Bea/s', $board), 'same-row replacement remains assigned after restoration decision');
     echo "CHECKS: $checks\n";
-} finally { $db=null; proc_terminate($process); proc_close($process); }
+} finally { $db=null; proc_terminate($process); proc_close($process); removeOwnedDirectory($tmp); }
