@@ -18,6 +18,7 @@ Prioridad 1 - M4, CU13/CU14/CU15
   regularización, auditoría/rollback y búsqueda literal.
 - Diagnóstico CU15: PASS 80 comprobaciones aisladas; la política rechaza cuentas
   sin asignación activa de Directora y el teardown elimina su fixture.
+- Contrato HTTP CU15: PASS 54 comprobaciones aisladas y limpieza completa.
 - Pendiente operativo: asociación inequívoca alerta-jornada, decisión Anulada frente a
   Regularizada (el esquema solo modela Regularizada), turno histórico, despliegue,
   TLS, scheduler y concurrencia real.
@@ -58,6 +59,8 @@ Migraciones
   SMTP/TLS y sincronizacion operativa no acreditados.
 - 027: no existe migracion o marcador identificado.
 - Prueba aislada: tests/migrations-023-025-native.php PASS.
+- Revalidación de migraciones 023–025: PASS en MySQL descartable, 3 comprobaciones,
+  proceso y almacenamiento propios eliminados.
 
 Diferidos
 - OTP/codigo adicional de fichaje.
