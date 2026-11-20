@@ -7,7 +7,7 @@ mkdir($tmp, 0700, true);
 // Bootstrap requires these application classes even when a route does not use them.
 $bootstrap = file_get_contents($root . '/config/bootstrap.php');
 preg_match_all("~require_once dirname\\(__DIR__\\) \\. '/((?:models|controllers|middleware|services)/[^']+)'~", $bootstrap, $matches);
-$files = array_merge($matches[1], ['index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css', 'views/auth/login.php', 'views/absences/form.php', 'views/absences/review.php', 'views/assignments/index.php', 'views/audit/index.php']);
+$files = array_merge($matches[1], ['models/AssignmentHistory.php', 'models/InfantBirthDate.php', 'models/ExpiredMedicalAlert.php', 'models/RoomAttendanceOmissionAlert.php', 'index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css', 'views/auth/login.php', 'views/absences/form.php', 'views/absences/review.php', 'views/assignments/index.php', 'views/audit/index.php']);
 foreach (array_unique($files) as $file) {
     $target = $tmp . '/' . $file;
     if (!is_file($root . '/' . $file)) throw new RuntimeException("Missing fixture dependency: $file; zero tests run.");
@@ -19,6 +19,7 @@ file_put_contents($tmp . '/vendor/autoload.php', '<?php require ' . var_export($
 $db = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,username TEXT,password_hash TEXT,activo INTEGER); CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY,id_usuario INTEGER,nombre TEXT,apellido TEXT,funcion_operativa TEXT,activo INTEGER); CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY,id_voluntario INTEGER); CREATE TABLE espacio_formativo(id_espacio INTEGER PRIMARY KEY,nombre_espacio TEXT,cupo_maximo INTEGER); CREATE TABLE asignacion_sala_turno(id_asignacion INTEGER PRIMARY KEY,id_auxiliar INTEGER,id_espacio INTEGER,fecha_asignacion TEXT,turno TEXT,estado_cobertura TEXT,asignado_por_directora INTEGER); CREATE TABLE alerta_sistema(id_alerta INTEGER PRIMARY KEY,tipo_alerta TEXT,prioridad TEXT,mensaje TEXT,leida INTEGER DEFAULT 0,fecha_creacion TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE aviso_inasistencia(id_aviso INTEGER PRIMARY KEY,id_auxiliar INTEGER,fecha_ausencia TEXT,turno TEXT,motivo TEXT,tipo_novedad TEXT,observacion TEXT,estado TEXT,id_asignacion_original INTEGER,id_auxiliar_original INTEGER,id_alerta_cobertura INTEGER,actualizado_en TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT,fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE disponibilidad_auxiliar(id_disponibilidad INTEGER PRIMARY KEY,id_auxiliar INTEGER,dia_semana TEXT,turno TEXT,disponible INTEGER);");
+$db->exec("CREATE TABLE asignacion_custodia_version(id_version INTEGER PRIMARY KEY AUTOINCREMENT,id_asignacion INTEGER,id_usuario INTEGER,version INTEGER,origen_anterior TEXT,anterior TEXT,posterior TEXT,capturado_en TEXT);");
 // The assignment board reads both fields from personnel records.
 $db->exec('ALTER TABLE personal_voluntario ADD COLUMN telefono_whatsapp TEXT');
 $db->exec('ALTER TABLE personal_voluntario ADD COLUMN dni TEXT');
