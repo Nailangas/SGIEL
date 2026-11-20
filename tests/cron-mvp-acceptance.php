@@ -18,18 +18,21 @@ function checkCron(bool $ok, string $label): void
 function cronFixture(): PDO
 {
     $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    $db->exec("CREATE TABLE parametro_sistema (id INTEGER PRIMARY KEY, vacante_horas INTEGER, faltas_limite INTEGER, alerta_seguro_dias INTEGER);
-        INSERT INTO parametro_sistema VALUES (1,72,3,7);
+    $db->exec("CREATE TABLE parametro_sistema (id INTEGER PRIMARY KEY, vacante_horas INTEGER, faltas_limite INTEGER, alerta_seguro_dias INTEGER, manana_fin TEXT, tarde_fin TEXT);
+    INSERT INTO parametro_sistema VALUES (1,72,3,7,'13:00:00','18:00:00');
         CREATE TABLE jornada (id INTEGER PRIMARY KEY AUTOINCREMENT, estado_jornada TEXT, fecha TEXT);
         CREATE TABLE poliza_seguro (id_poliza INTEGER PRIMARY KEY AUTOINCREMENT, numero_poliza TEXT, compania_aseguradora TEXT, tipo_cobertura TEXT, fecha_vencimiento TEXT, estado_poliza TEXT);
-        CREATE TABLE alerta_sistema (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo_alerta TEXT, prioridad TEXT, mensaje TEXT, leida INTEGER DEFAULT 0);
+        CREATE TABLE alerta_sistema (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo_alerta TEXT, prioridad TEXT, mensaje TEXT, leida INTEGER DEFAULT 0, id_infante_apto INTEGER, id_espacio_alerta INTEGER, fecha_alerta TEXT, turno_alerta TEXT);
         CREATE TABLE log_auditoria (id INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT);
-        CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY, nombre_espacio TEXT, cupo_disponible INTEGER);
-        CREATE TABLE infante (id_infante INTEGER PRIMARY KEY, nombre TEXT, apellido TEXT);
+        CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY, nombre_espacio TEXT, cupo_disponible INTEGER, activo INTEGER);
+        CREATE TABLE asignacion_sala_turno (id INTEGER PRIMARY KEY, id_espacio INTEGER, turno TEXT, fecha_asignacion TEXT);
+        CREATE TABLE infante (id_infante INTEGER PRIMARY KEY, nombre TEXT, apellido TEXT, estado_expediente TEXT);
+        CREATE TABLE ficha_medica (id_ficha INTEGER PRIMARY KEY, id_infante INTEGER);
+        CREATE TABLE apto_fisico (id_apto INTEGER PRIMARY KEY, id_ficha INTEGER, fecha_vencimiento TEXT);
         CREATE TABLE matricula (id_matricula INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, id_espacio INTEGER, estado_matricula TEXT);
         CREATE TABLE asistencia_infante (id_asistencia INTEGER PRIMARY KEY AUTOINCREMENT, id_matricula INTEGER, estado_presentismo TEXT);
         CREATE TABLE lista_espera (id_espera INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, id_espacio_solicitado INTEGER, estado_espera TEXT, fecha_hora_inscripcion TEXT, fecha_hora_notificacion TEXT, fecha_hora_vencimiento TEXT, token_confirmacion_tutor TEXT);
-        INSERT INTO espacio_formativo VALUES (1,'Sala sintética',2);");
+        INSERT INTO espacio_formativo VALUES (1,'Sala sintética',2,1);");
     return $db;
 }
 /** Complete observable fixture state, including generated IDs/counters and all audit columns. */
@@ -37,7 +40,10 @@ function cronState(PDO $db): array
 {
     $state = [];
     foreach (['parametro_sistema','jornada','poliza_seguro','alerta_sistema','log_auditoria','espacio_formativo','infante','matricula','asistencia_infante','lista_espera','sqlite_sequence'] as $table) {
-        $state[$table] = $db->query('SELECT * FROM ' . $table . ' ORDER BY rowid')->fetchAll(PDO::FETCH_ASSOC);
+        $columns = $table === 'alerta_sistema'
+            ? 'id,tipo_alerta,prioridad,mensaje,leida'
+            : '*';
+        $state[$table] = $db->query('SELECT ' . $columns . ' FROM ' . $table . ' ORDER BY rowid')->fetchAll(PDO::FETCH_ASSOC);
     }
     return $state;
 }
@@ -80,7 +86,7 @@ function cronQueue(PDO $db): void
         [8,8,'Vacante Notificada','2020-01-01 00:00:00',$stamp(-3600),$stamp(-1),'enrolled'],
     ] as $row) $insert->execute($row);
     $db->exec("INSERT INTO matricula (id_infante,id_espacio,estado_matricula) VALUES (8,1,'Vigente');
-        INSERT INTO infante VALUES (1,'Sintético','Uno');
+        INSERT INTO infante VALUES (1,'Sintético','Uno','Activo');
         UPDATE espacio_formativo SET cupo_disponible=3");
 }
 function cronAudit(int $id, array $counts): array
@@ -163,14 +169,14 @@ try {
     $db->exec("INSERT INTO jornada (estado_jornada,fecha) VALUES ('Abierta','2000-01-01')");
     cronPolicy($db,1,0);
     $before=cronState($db);
-    $counts=['cu40_inconclusas'=>1,'cu38_seguros_alertas'=>1,'cu39_inasistencias_alertas'=>0,'cu41_vacantes_expiradas'=>2];
-    checkCron($cron->runAll()===['inconclusas_marcadas'=>1,'alertas_seguros'=>1,'alertas_inasistencias'=>0,'vacantes_expiradas'=>2] && !$db->inTransaction(),'runAll exact result/committed transaction with empty CU39 input');
+    $counts=['cu40_inconclusas'=>1,'cu38_seguros_alertas'=>1,'cu50_aptos_vencidos_alertas'=>0,'cu51_omisiones_asistencia_alertas'=>0,'cu39_inasistencias_alertas'=>0,'cu41_vacantes_expiradas'=>2];
+    checkCron($cron->runAll()===['inconclusas_marcadas'=>1,'alertas_seguros'=>1,'alertas_aptos_vencidos'=>0,'alertas_asistencia_incompleta'=>0,'alertas_inasistencias'=>0,'vacantes_expiradas'=>2] && !$db->inTransaction(),'runAll exact result/committed transaction with empty CU39/CU50/CU51 input');
     $after=cronState($db);
     checkCron($after['log_auditoria']===[cronAudit(1,$counts)],'runAll exact audit payload and actor');
     $expected=$after; $expected['log_auditoria'][]=cronAudit(2,array_fill_keys(array_keys($counts),0));
     foreach ($expected['sqlite_sequence'] as &$sequence) if ($sequence['name']==='log_auditoria') $sequence['seq']=2;
     unset($sequence);
-    checkCron($cron->runAll()===['inconclusas_marcadas'=>0,'alertas_seguros'=>0,'alertas_inasistencias'=>0,'vacantes_expiradas'=>0]
+    checkCron($cron->runAll()===['inconclusas_marcadas'=>0,'alertas_seguros'=>0,'alertas_aptos_vencidos'=>0,'alertas_asistencia_incompleta'=>0,'alertas_inasistencias'=>0,'vacantes_expiradas'=>0]
         && cronState($db)===$expected,'runAll repeat: only second execution audit/counter changes, no duplicate business effects');
 
     foreach (['promotion','audit','notification','expiry','hours','space','insurance'] as $failure) {

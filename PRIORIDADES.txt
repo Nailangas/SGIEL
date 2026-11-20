@@ -31,6 +31,9 @@ Prioridad 3 - M8/M12
 - CU50 aptos vencidos: PASS 22 comprobaciones aisladas.
 - CU51 omision de asistencia: PASS 14 comprobaciones aisladas.
 - Integracion priorizada CU20/CU25/CU50/CU51/EBY: PASS 85.
+- Automatizaciones aisladas CU38/CU39/CU40/CU41/CU50/CU51:
+  PASS 38 comprobaciones; `runAll` incluye CU50/CU51 en resultado y auditoría,
+  conserva transacción/rollback y no genera asistencia automáticamente.
 - CU53 guardar borrador: PASS 55.
 - CU54 descartar borrador: PASS 46.
 - CU44 memoria anual: PASS 44 comprobaciones en entorno aislado.
