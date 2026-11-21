@@ -10,31 +10,102 @@ if ($hasLayout) {
 <body><main>
 <h1>Personal voluntario</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
-<?php if(!$detail): ?><form method="get" action="<?= escape(BASE_PATH) ?>/personal">
-<?php foreach(['dni'=>'DNI exacto','nombre'=>'Nombre o apellido'] as $key=>$label): ?><label><?= $label ?><input type="text" name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" <?= $key === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos."' : 'maxlength="100"' ?>></label><?php endforeach; ?>
-<?php foreach(['rol'=>array_combine(PersonalVoluntario::ROLES,PersonalVoluntario::ROLES),'turno'=>['Manana'=>'Mañana','Tarde'=>'Tarde'],'estado'=>['1'=>'Activo','0'=>'Inactivo']] as $key=>$options): ?><label><?= escape(ucfirst($key)) ?><select name="<?= $key ?>"><?php if($key!=='estado'): ?><option value="">Todos</option><?php endif; ?><?php foreach($options as $value=>$label): ?><option value="<?= escape((string)$value) ?>" <?= $filters[$key]===(string)$value?'selected':'' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label><?php endforeach; ?>
-<a href="<?= escape(BASE_PATH) ?>/personal/alta" class="btn btn-accent" style="margin-right: 0.5rem;">+ Registrar personal</a>
-<button type="submit">Buscar</button> <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary" style="margin-right: 0.5rem;">Limpiar filtros</a>
-<a href="<?= escape(BASE_PATH . '/personal/exportar-pdf?' . http_build_query($filters)) ?>" class="btn btn-pdf" style="margin-right: 0.5rem;">📄 Descargar Reporte PDF (A4)</a>
-<a href="<?= escape(BASE_PATH . '/personal/exportar?' . http_build_query($filters)) ?>" class="text-muted" style="margin-left: 0.5rem; font-size: 0.85rem;">Exportar CSV</a>
-<p style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">El reporte oficial PDF se emite en formato A4 con membrete institucional de la Fundación y código de auditoría.</p></form><?php endif; ?>
-<?php if($detail && isset($_SESSION['personnel_deactivated']) && (int)($_GET['id']??0)===(int)$_SESSION['personnel_deactivated']): unset($_SESSION['personnel_deactivated']); ?><p role="status">El colaborador ha sido dado de baja correctamente conservando su historial</p><?php endif; ?>
-<p>Total: <?= $result['total'] ?></p><table><thead><tr><th>DNI</th><th>Apellido y nombre</th><th>Función</th><th>Teléfono</th><th>Sala/turno hoy</th><th>Disponibilidad semanal</th><th>Estado</th><th>Ficha y acciones</th></tr></thead><tbody>
+
+<?php if(!$detail): ?>
+<div class="card" style="margin-bottom: 1.5rem; background: var(--surface); padding: 1.25rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+<h3 style="margin: 0 0 1rem; color: var(--primary); font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-filter"></i> Filtros de Búsqueda</h3>
+<form method="get" action="<?= escape(BASE_PATH) ?>/personal">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+<?php foreach(['dni'=>'DNI exacto','nombre'=>'Nombre o apellido'] as $key=>$label): ?>
+<label style="font-size: 0.9rem; font-weight: 600; color: var(--text);"><?= $label ?><input type="text" name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" <?= $key === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos."' : 'maxlength="100"' ?> placeholder="<?= $key === 'dni' ? '8 dígitos' : 'Nombre o apellido' ?>"></label>
+<?php endforeach; ?>
+<?php foreach(['rol'=>array_combine(PersonalVoluntario::ROLES,PersonalVoluntario::ROLES),'turno'=>['Manana'=>'Mañana','Tarde'=>'Tarde'],'estado'=>['1'=>'Activo','0'=>'Inactivo']] as $key=>$options): ?>
+<label style="font-size: 0.9rem; font-weight: 600; color: var(--text);"><?= escape(ucfirst($key)) ?><select name="<?= $key ?>"><?php if($key!=='estado'): ?><option value="">Todos</option><?php endif; ?><?php foreach($options as $value=>$label): ?><option value="<?= escape((string)$value) ?>" <?= $filters[$key]===(string)$value?'selected':'' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label>
+<?php endforeach; ?>
+</div>
+<div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+<button type="submit" class="btn btn-primary" style="background-color: var(--primary);"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar</button>
+<a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary">Limpiar filtros</a>
+<a href="<?= escape(BASE_PATH) ?>/personal/alta" class="btn btn-accent" style="margin-left: auto; background-color: var(--accent); color: #ffffff;"><i class="fa-solid fa-user-plus mr-1"></i> + Registrar personal</a>
+<a href="<?= escape(BASE_PATH . '/personal/exportar-pdf?' . http_build_query($filters)) ?>" class="btn btn-pdf" style="margin-right: 0.25rem;">📄 Descargar Reporte PDF (A4)</a>
+<a href="<?= escape(BASE_PATH . '/personal/exportar?' . http_build_query($filters)) ?>" class="text-muted" style="margin-left: 0.5rem; font-size: 0.85rem;"><i class="fa-solid fa-file-csv mr-1"></i> Exportar CSV</a>
+</div>
+<p style="margin-top: 0.75rem; margin-bottom: 0; font-size: 0.82rem; color: var(--text-muted);"><i class="fa-solid fa-circle-info mr-1"></i> El reporte oficial PDF se emite en formato A4 con membrete institucional de la Fundación y código de auditoría.</p>
+</form>
+</div>
+<?php endif; ?>
+
+<?php if($detail && isset($_SESSION['personnel_deactivated']) && (int)($_GET['id']??0)===(int)$_SESSION['personnel_deactivated']): unset($_SESSION['personnel_deactivated']); ?>
+<p role="status" class="alert alert-success"><i class="fa-solid fa-circle-check mr-1"></i> El colaborador ha sido dado de baja correctamente conservando su historial</p>
+<?php endif; ?>
+
+<p style="font-weight: 600; color: var(--primary); margin: 1rem 0 0.5rem;"><i class="fa-solid fa-users mr-1"></i> Total: <?= $result['total'] ?></p>
+
+<div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+<table style="width: 100%; border-collapse: collapse; margin: 0;">
+<thead>
+<tr style="background-color: var(--primary); color: #ffffff;">
+<th style="padding: 0.75rem 0.85rem; text-align: left;">DNI</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left;">Apellido y nombre</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left;">Función</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left;">Teléfono</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left;">Sala/turno hoy</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left;">Disponibilidad semanal</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left;">Estado</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left;">Ficha y acciones</th>
+</tr>
+</thead>
+<tbody>
 <?php foreach($result['rows'] as $row): ?><tr data-personnel-row>
 <?php foreach (['dni','apellido','funcion_operativa','telefono_whatsapp','asignaciones','disponibilidad'] as $key): ?>
     <?php $contactUrl = $key === 'telefono_whatsapp' ? WhatsAppContact::url((string)$row[$key]) : null; ?>
-    <td>
+    <td style="padding: 0.65rem 0.85rem;">
     <?php if ($contactUrl !== null): ?>
-        <a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp"><?= escape((string)$row[$key]) ?></a>
+        <a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp" style="color: #25D366; font-weight: 600; text-decoration: none;"><i class="fa-brands fa-whatsapp mr-1"></i> <?= escape((string)$row[$key]) ?></a>
     <?php else: ?>
         <?= escape((string)$row[$key] . ($key === 'apellido' ? ', ' . $row['nombre'] : '')) ?>
     <?php endif; ?>
     </td>
 <?php endforeach; ?>
-<td><?= (int)$row['activo']===1?'Activo':'Inactivo' ?></td><td><a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.2rem 0.55rem; font-size: 0.8rem; text-decoration: none;">Ver ficha</a> <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.2rem 0.55rem; font-size: 0.8rem; margin-left: 0.35rem; text-decoration: none;"><i class="fa-solid fa-key mr-1"></i> Restablecer PIN (CU-45)</a> <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-accent" style="padding: 0.2rem 0.55rem; font-size: 0.8rem; margin-left: 0.35rem; background-color: #4A235A; color: #ffffff; text-decoration: none;"><i class="fa-solid fa-user-shield mr-1"></i> Reset Cuenta Web (CU-56)</a></td></tr><?php endforeach; ?></tbody></table>
-<?php if(!$result['rows']): ?><p>No se encontraron voluntarios con los criterios especificados</p><?php endif; ?>
-<?php if(!$detail): ?><nav aria-label="Paginación"><?php foreach(['Anterior'=>$page-1,'Siguiente'=>$page+1] as $label=>$target): if($target<1||$target>ceil($result['total']/$result['limit']))continue; ?><a href="<?= escape(BASE_PATH.'/personal?'.http_build_query(array_merge($filters,['pagina'=>$target]))) ?>"><?= $label ?></a><?php endforeach; ?></nav><?php endif; ?>
-<?php if($detail && isset($result['rows'][0]) && (int)$result['rows'][0]['activo']===1): ?><div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1.5rem;"><a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar datos</a> <a href="<?= escape(BASE_PATH) ?>/personal/baja?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary" style="color: var(--danger);"><i class="fa-solid fa-user-xmark mr-1"></i> Dar de Baja</a> <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary"><i class="fa-solid fa-key mr-1"></i> Regenerar PIN de fichaje</a> <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff;"><i class="fa-solid fa-user-shield mr-1"></i> Restablecer cuenta web</a></div><?php endif; ?>
+<td style="padding: 0.65rem 0.85rem;">
+    <?php if ((int)$row['activo'] === 1): ?>
+        <span class="badge badge-success"><i class="fa-solid fa-circle-check mr-1"></i> Activo</span>
+    <?php else: ?>
+        <span class="badge badge-danger"><i class="fa-solid fa-circle-xmark mr-1"></i> Inactivo</span>
+    <?php endif; ?>
+</td>
+<td style="padding: 0.65rem 0.85rem; white-space: nowrap;">
+    <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.25rem 0.55rem; font-size: 0.8rem; text-decoration: none;"><i class="fa-solid fa-id-card mr-1"></i> Ver ficha</a>
+    <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.25rem 0.55rem; font-size: 0.8rem; margin-left: 0.35rem; text-decoration: none;"><i class="fa-solid fa-key mr-1"></i> Restablecer PIN (CU-45)</a>
+    <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-accent" style="padding: 0.25rem 0.55rem; font-size: 0.8rem; margin-left: 0.35rem; background-color: var(--accent); color: #ffffff; text-decoration: none;"><i class="fa-solid fa-user-shield mr-1"></i> Reset Cuenta Web (CU-56)</a>
+</td>
+</tr><?php endforeach; ?>
+</tbody>
+</table>
+</div>
+
+<?php if(!$result['rows']): ?>
+<div class="card" style="padding: 2rem; text-align: center; color: var(--text-muted); margin-bottom: 1.5rem;">
+<p style="margin: 0;">No se encontraron voluntarios con los criterios especificados</p>
+</div>
+<?php endif; ?>
+
+<?php if(!$detail): ?>
+<nav aria-label="Paginación" style="display: flex; gap: 0.5rem; justify-content: center; margin-top: 1.5rem;">
+<?php foreach(['Anterior'=>$page-1,'Siguiente'=>$page+1] as $label=>$target): if($target<1||$target>ceil($result['total']/$result['limit']))continue; ?>
+<a href="<?= escape(BASE_PATH.'/personal?'.http_build_query(array_merge($filters,['pagina'=>$target]))) ?>" class="btn btn-secondary"><?= $label ?></a>
+<?php endforeach; ?>
+</nav>
+<?php endif; ?>
+
+<?php if($detail && isset($result['rows'][0]) && (int)$result['rows'][0]['activo']===1): ?>
+<div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1.5rem;">
+<a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar datos</a>
+<a href="<?= escape(BASE_PATH) ?>/personal/baja?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary" style="color: var(--danger);"><i class="fa-solid fa-user-xmark mr-1"></i> Dar de Baja</a>
+<a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary"><i class="fa-solid fa-key mr-1"></i> Regenerar PIN de fichaje</a>
+<a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-accent" style="background-color: var(--accent); color: #ffffff;"><i class="fa-solid fa-user-shield mr-1"></i> Restablecer cuenta web</a>
+</div>
+<?php endif; ?>
 
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

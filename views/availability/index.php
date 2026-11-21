@@ -1,17 +1,75 @@
 <?php
-$pageHeading = 'Mi Disponibilidad Horaria Semanal (CU-10)';
+$pageHeading = 'Mi Disponibilidad Horaria Semanal (CU-09)';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 ?>
 <div style="background: var(--surface-alt); padding: 1rem 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
     <p style="margin: 0; font-weight: 600; color: var(--primary);"><i class="fa-solid fa-user-check mr-1"></i> Auxiliar: <?= escape($row['apellido'].', '.$row['nombre']) ?></p>
-    <p style="margin: 0.35rem 0 0; color: var(--text-muted); font-size: 0.88rem;">Anticipación mínima para cambios: <?= (int)$row['policy']['disponibilidad_horas'] ?> horas.</p>
+    <p style="margin: 0.35rem 0 0; color: var(--text-muted); font-size: 0.88rem;"><i class="fa-solid fa-clock mr-1"></i> Anticipación mínima para cambios: <?= (int)$row['policy']['disponibilidad_horas'] ?> horas.</p>
 </div>
-<?php if($error!==''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
-<form method="post" action="<?= escape(BASE_PATH) ?>/disponibilidad"><input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>"><input type="hidden" name="snapshot" value="<?= escape(AuxiliaryAvailability::snapshot($row)) ?>">
-<table><caption>Disponibilidad semanal recurrente</caption><thead><tr><th>Día</th><th>Mañana</th><th>Tarde</th></tr></thead><tbody>
-<?php foreach(AuxiliaryAvailability::DAYS as $day): ?><tr><th><?= escape($day==='Miercoles'?'Miércoles':$day) ?></th><?php foreach(AuxiliaryAvailability::SHIFTS as $shift): $key=$day.'_'.$shift; ?><td><label><input type="checkbox" name="slots[]" value="<?= escape($key) ?>" <?= in_array($key,$row['slots'],true)?'checked':'' ?>><?= escape($day.' '.$shift) ?></label></td><?php endforeach; ?></tr><?php endforeach; ?>
-</tbody></table><button>Guardar disponibilidad</button></form>
-<h2>Salas y turnos asignados</h2><ul><?php foreach($row['assignments'] as $a): ?><li><?= escape($a['nombre_espacio'].' — '.$a['fecha_asignacion'].' — '.$a['turno']) ?></li><?php endforeach; ?></ul>
-<p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 1rem;">Dentro de la ventana mínima, informá la inasistencia a Dirección.</p>
+
+<?php if($error!==''): ?><p role="alert" class="alert alert-danger"><i class="fa-solid fa-triangle-exclamation mr-1"></i> <?= escape($error) ?></p><?php endif; ?>
+
+<div class="card" style="margin-bottom: 2rem; background: var(--surface); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+    <h3 style="margin-top: 0; margin-bottom: 1rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-calendar-days"></i> Matriz de Disponibilidad Semanal
+    </h3>
+    <form method="post" action="<?= escape(BASE_PATH) ?>/disponibilidad">
+        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+        <input type="hidden" name="snapshot" value="<?= escape(AuxiliaryAvailability::snapshot($row)) ?>">
+        
+        <div style="overflow-x: auto; margin-bottom: 1.25rem;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <caption style="text-align: left; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-muted);">Disponibilidad semanal recurrente</caption>
+                <thead>
+                    <tr style="background: var(--primary); color: #ffffff;">
+                        <th style="padding: 0.75rem 1rem; text-align: left; width: 30%;">Día</th>
+                        <th style="padding: 0.75rem 1rem; text-align: center; width: 35%;">Mañana</th>
+                        <th style="padding: 0.75rem 1rem; text-align: center; width: 35%;">Tarde</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach(AuxiliaryAvailability::DAYS as $day): ?>
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <th style="padding: 0.75rem 1rem; text-align: left; font-weight: 600;"><?= escape($day==='Miercoles'?'Miércoles':$day) ?></th>
+                        <?php foreach(AuxiliaryAvailability::SHIFTS as $shift): $key=$day.'_'.$shift; ?>
+                        <td style="padding: 0.75rem 1rem; text-align: center;">
+                            <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; margin: 0;">
+                                <input type="checkbox" name="slots[]" value="<?= escape($key) ?>" <?= in_array($key,$row['slots'],true)?'checked':'' ?> style="width: 1.15rem; height: 1.15rem; accent-color: var(--accent);">
+                                <?= escape($day.' '.$shift) ?>
+                            </label>
+                        </td>
+                        <?php endforeach; ?>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end;">
+            <button type="submit" class="btn btn-accent" style="background-color: var(--accent); color: #ffffff;">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar disponibilidad
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+    <h2 style="margin-top: 0; margin-bottom: 0.75rem; font-size: 1.2rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-door-open"></i> Salas y turnos asignados
+    </h2>
+    <ul style="margin: 0; padding-left: 1.25rem;">
+        <?php foreach($row['assignments'] as $a): ?>
+            <li style="margin-bottom: 0.35rem; font-weight: 500;"><?= escape($a['nombre_espacio'].' — '.$a['fecha_asignacion'].' — '.$a['turno']) ?></li>
+        <?php endforeach; ?>
+        <?php if(empty($row['assignments'])): ?>
+            <li style="color: var(--text-muted); list-style: none; margin-left: -1.25rem;">No registra asignaciones de sala vigentes.</li>
+        <?php endif; ?>
+    </ul>
+    <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 1rem; margin-bottom: 0;">
+        <i class="fa-solid fa-circle-info mr-1" style="color: var(--primary);"></i>
+        Dentro de la ventana mínima, informá la inasistencia a Dirección.
+    </p>
+</div>
+
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

@@ -100,6 +100,17 @@ Handoff
   `tests/absence-notice-mysql.php` (10), `tests/assignment-history.php` (31) y
   `tests/assignment-history-consumers.php` (124); el fixture de personal incluye
   `asignacion_custodia_version` y la suite CU11 usa base descartable.
+- Subsistema 2 (Parte 1 - M2 y M3, CU-06 a CU-12): Vistas unificadas con estética Ginura
+  (Verde Bosque #1E4D2B, Púrpura Terciopelo #4A235A, fondo #F8F9FA, tarjetas y bordes limpios):
+  views/personnel/index.php, views/personnel/create.php, views/personnel/edit.php,
+  views/personnel/deactivate.php, views/availability/index.php, views/absences/form.php,
+  views/absences/review.php, views/assignments/index.php y public/assignments-ui.css.
+  Contratos de formulario, CSRF, names e IDs intactos.
+  Validación exhaustiva: 100% PASS en toda la suite de M2/M3 (tests/personnel-mysql.php,
+  tests/personnel-editing-draft.php, tests/availability.php, tests/absence-notice.php,
+  tests/absence-notice-mysql.php, tests/absence-notice-review.php, tests/repeated-absence-contract.php,
+  tests/assignment-history.php, tests/assignment-history-consumers.php, tests/dni-contract.php,
+  tests/phone.php, tests/ui02-markup.php y tests/http.php con 239 checks).
 - Revalidación complementaria: PASS `tests/personnel-editing-draft.php` (57),
   `tests/module4-jornadas-contract.php` (54), `tests/jornada-regularization-contract.php`
   (80), `tests/liquidation-receipt-contract.php` (26) y `tests/pdf01-receipt.php` (10).
