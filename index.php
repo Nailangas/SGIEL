@@ -22,20 +22,22 @@ $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: 
 if ($base !== '' && str_starts_with($path, $base . '/')) $path = substr($path, strlen($base));
 if ($path === '/index.php') $path = '/';
 // Only these public assets are allowed through direct front-controller bypass.
-if ($path === '/public/style.css' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-    header('Content-Type: text/css; charset=UTF-8');
-    readfile(__DIR__ . '/public/style.css');
-    exit;
-}
-if ($path === '/public/theme.js' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-    header('Content-Type: application/javascript; charset=UTF-8');
-    readfile(__DIR__ . '/public/theme.js');
-    exit;
-}
-if ($path === '/prototipo' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-    header('Content-Type: text/html; charset=UTF-8');
-    readfile(__DIR__ . '/public/prototipo.html');
-    exit;
+$allowedStatic = [
+    '/public/style.css' => 'text/css; charset=UTF-8',
+    '/public/kiosk-ui.css' => 'text/css; charset=UTF-8',
+    '/public/assignments-ui.css' => 'text/css; charset=UTF-8',
+    '/public/operational-overview.css' => 'text/css; charset=UTF-8',
+    '/public/theme.js' => 'application/javascript; charset=UTF-8',
+    '/public/kiosk-ui.js' => 'application/javascript; charset=UTF-8',
+    '/prototipo' => 'text/html; charset=UTF-8',
+];
+if (isset($allowedStatic[$path]) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    $file = $path === '/prototipo' ? __DIR__ . '/public/prototipo.html' : __DIR__ . $path;
+    if (is_file($file)) {
+        header('Content-Type: ' . $allowedStatic[$path]);
+        readfile($file);
+        exit;
+    }
 }
 $routes = require __DIR__ . '/config/routes.php';
 if (!isset($routes[$path])) { http_response_code(404); exit('Página no encontrada.'); }

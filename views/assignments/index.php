@@ -70,22 +70,23 @@ $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignac
     <?php if (!$salitas): ?><p>No hay salas para mostrar en esta consulta.</p><?php endif; ?>
     <div class="assignment-board" aria-labelledby="assignmentRooms">
         <?php foreach ($salitas as $sala): ?>
-            <article class="assignment-room" aria-labelledby="room-<?= (int)$sala['id_espacio'] ?>">
+            <?php $isCovered = $sala['asignacion'] && $sala['asignacion']['estado_cobertura'] === 'Activa'; ?>
+            <article class="assignment-room" aria-labelledby="room-<?= (int)$sala['id_espacio'] ?>" style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 5px solid <?= $isCovered ? '#1E4D2B' : '#dc2626' ?>; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
                 <div class="assignment-room-heading">
                     <h3 id="room-<?= (int)$sala['id_espacio'] ?>"><?= escape($sala['nombre_espacio']) ?></h3>
                     <span>Cupo: <?= (int)$sala['cupo_maximo'] ?></span>
                 </div>
-                <p class="assignment-state <?= $sala['asignacion'] && $sala['asignacion']['estado_cobertura'] === 'Activa' ? 'assignment-covered' : 'assignment-uncovered' ?>">
+                <p class="assignment-state <?= $isCovered ? 'assignment-covered' : 'assignment-uncovered' ?>" style="margin: 0.75rem 0; padding: 0.4rem 0.65rem; border-radius: 6px; font-weight: 700; font-size: 0.85rem; <?= $isCovered ? 'background: #dcfce7; color: #15803d; border-left: 4px solid #16a34a;' : 'background: #fee2e2; color: #b91c1c; border-left: 4px solid #dc2626;' ?>">
                     <strong><?= $sala['asignacion'] ? escape($sala['asignacion']['estado_cobertura']) : 'Descubierta · Requiere Suplente' ?></strong>
                 </p>
-                <p>Responsable asignado:<br><strong><?= $sala['asignacion'] ? escape($sala['asignacion']['apellido'] . ', ' . $sala['asignacion']['nombre']) : 'Sin asignar' ?></strong></p>
+                <p style="font-size: 0.88rem; color: #475569; margin: 0.5rem 0 1rem;">Responsable asignado:<br><strong style="font-size: 0.95rem; color: #0f172a;"><?= $sala['asignacion'] ? escape($sala['asignacion']['apellido'] . ', ' . $sala['asignacion']['nombre']) : 'Sin asignar' ?></strong></p>
                 <form method="post" action="<?= escape(BASE_PATH) ?>/asignaciones/asignar" aria-describedby="assignmentAvailability">
                     <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                     <input type="hidden" name="id_espacio" value="<?= (int)$sala['id_espacio'] ?>">
                     <input type="hidden" name="fecha" value="<?= escape($fecha) ?>">
                     <input type="hidden" name="turno" value="<?= escape($turno) ?>">
-                    <label>Asignar / Reubicar auxiliar
-                        <select name="id_auxiliar" required>
+                    <label style="font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 0.35rem;">Asignar / Reubicar auxiliar
+                        <select name="id_auxiliar" required style="width: 100%; padding: 0.5rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem; background: #ffffff; color: #1e293b; margin-top: 0.25rem;">
                             <option value="">Seleccionar auxiliar...</option>
                             <?php foreach ($auxiliares as $aux): ?>
                                 <option value="<?= (int)$aux['id_auxiliar'] ?>">
@@ -95,8 +96,8 @@ $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignac
                             <?php endforeach; ?>
                         </select>
                     </label>
-                    <label class="assignment-force"><input type="checkbox" name="forzar" value="1"> Forzar si no está disponible</label>
-                    <button type="submit">Asignar</button>
+                    <label class="assignment-force" style="font-size: 0.82rem; color: #64748b; margin: 0.4rem 0 0.75rem;"><input type="checkbox" name="forzar" value="1"> Forzar si no está disponible</label>
+                    <button type="submit" style="background-color: #4A235A; color: #ffffff; padding: 0.55rem 1rem; font-weight: 700; font-size: 0.88rem; border: none; border-radius: 6px; cursor: pointer; width: 100%;">Asignar</button>
                 </form>
             </article>
         <?php endforeach; ?>

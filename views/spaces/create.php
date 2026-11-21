@@ -22,8 +22,8 @@ if ($hasLayout) {
         <?php foreach ($spaces as $space): ?>
             <tr>
                 <td><strong><?= escape($space['nombre_espacio']) ?></strong></td>
-                <td><span class="badge" style="background: var(--surface-alt); border: 1px solid var(--border);"><?= escape($space['tipo_espacio']) ?></span></td>
-                <td><span class="badge" style="background: var(--primary-light); color: #1E4D2B;"><?= escape($space['turno'] === 'Manana' ? 'Mañana' : $space['turno']) ?></span></td>
+                <td><span class="badge" style="background: var(--surface-alt); border: 1px solid var(--border); font-weight: 600;"><?= escape($space['tipo_espacio']) ?></span></td>
+                <td><span class="badge <?= $space['turno'] === 'Manana' ? 'badge-manana' : 'badge-tarde' ?>" style="<?= $space['turno'] === 'Manana' ? 'background: #eaf2eb; color: #1E4D2B; border: 1px solid #cce3d0; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 999px;' : 'background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 999px;' ?>"><i class="fa-solid <?= $space['turno'] === 'Manana' ? 'fa-sun' : 'fa-cloud-sun' ?> mr-1"></i><?= escape($space['turno'] === 'Manana' ? 'Mañana' : $space['turno']) ?></span></td>
                 <td><?= escape((string) $space['cupo_maximo']) ?></td>
                 <td><strong style="color: <?= $space['cupo_disponible'] > 0 ? 'var(--success)' : 'var(--danger)' ?>;"><?= escape((string) $space['cupo_disponible']) ?></strong></td>
                 <td><?= escape((string) $space['ocupados']) ?></td>

@@ -33,7 +33,7 @@ if ($hasLayout) {
     <!-- Indicadores KPI Horizontales -->
     <div style="margin-bottom: 2rem;">
         <h2 style="color: #1E4D2B; font-size: 1.25rem; font-weight: 700; margin-top: 0; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-chart-line"></i> Métricas Cuantitativas del Período <?= (int)$year ?></h2>
-        <div class="metrics-bar" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
+        <div class="metrics-bar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
             <div class="metric-item" style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #1E4D2B; padding: 1.25rem; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
                 <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-children text-green-700"></i> NIÑOS ATENDIDOS</div>
                 <div class="metric-val" style="font-size: 1.85rem; font-weight: 800; color: #1E4D2B; margin-top: 0.5rem;"><?= (int)$metrics['infantes_matriculados'] ?></div>
@@ -132,7 +132,7 @@ if ($hasLayout) {
                         <span>Declaro bajo juramento que revisé y validé humanamente el contenido de esta memoria antes de aprobar su exportación definitiva a PDF.</span>
                     </label>
                     <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.75rem 1.6rem; font-weight: 700; font-size: 1rem; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1rem;">
-                        <i class="fa-solid fa-stamp mr-1"></i> Aprobar Oficialmente y Sellar Memoria Anual
+                        <i class="fa-solid fa-stamp mr-1"></i> Aprobar y Descargar PDF (CU-43)
                     </button>
                 </form>
 

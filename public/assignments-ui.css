@@ -13,7 +13,10 @@
 .assignments-ui :is(input, select, button):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .assignment-alert { padding: 1rem 1.25rem; border: 2px solid var(--danger-text); border-radius: var(--radius); background: var(--danger-bg); color: var(--danger-text); }
 .assignment-summary { padding: .75rem 0; font-weight: 600; color: var(--success); }
-.assignment-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; }
+.assignment-board { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1.25rem; }
+@media (min-width: 768px) {
+  .assignment-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .assignment-room { min-width: 0; padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); transition: transform 0.15s ease, box-shadow 0.15s ease; }
 .assignment-room:hover { box-shadow: var(--shadow); }
 .assignment-room-heading h3 { flex: 1 1 12rem; min-width: 0; color: var(--primary); font-size: 1.15rem; }

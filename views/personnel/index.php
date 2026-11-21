@@ -45,39 +45,43 @@ if ($hasLayout) {
 <table style="width: 100%; border-collapse: collapse; margin: 0;">
 <thead>
 <tr style="background-color: var(--primary); color: #ffffff;">
-<th style="padding: 0.75rem 0.85rem; text-align: left;">DNI</th>
-<th style="padding: 0.75rem 0.85rem; text-align: left;">Apellido y nombre</th>
-<th style="padding: 0.75rem 0.85rem; text-align: left;">Función</th>
-<th style="padding: 0.75rem 0.85rem; text-align: left;">Teléfono</th>
-<th style="padding: 0.75rem 0.85rem; text-align: left;">Sala/turno hoy</th>
-<th style="padding: 0.75rem 0.85rem; text-align: left;">Disponibilidad semanal</th>
-<th style="padding: 0.75rem 0.85rem; text-align: left;">Estado</th>
-<th style="padding: 0.75rem 0.85rem; text-align: left;">Ficha y acciones</th>
+<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">DNI</th>
+<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Apellido y nombre</th>
+<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Función</th>
+<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Teléfono</th>
+<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Sala/turno hoy</th>
+<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Disponibilidad semanal</th>
+<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Estado</th>
+<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Ficha y acciones</th>
 </tr>
 </thead>
 <tbody>
 <?php foreach($result['rows'] as $row): ?><tr data-personnel-row>
 <?php foreach (['dni','apellido','funcion_operativa','telefono_whatsapp','asignaciones','disponibilidad'] as $key): ?>
     <?php $contactUrl = $key === 'telefono_whatsapp' ? WhatsAppContact::url((string)$row[$key]) : null; ?>
-    <td style="padding: 0.65rem 0.85rem;">
+    <td style="padding: 0.5rem 0.65rem; font-size: 0.85rem;">
     <?php if ($contactUrl !== null): ?>
         <a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp" style="color: #25D366; font-weight: 600; text-decoration: none;"><i class="fa-brands fa-whatsapp mr-1"></i> <?= escape((string)$row[$key]) ?></a>
+    <?php elseif ($key === 'asignaciones' && trim((string)$row[$key]) === ''): ?>
+        <span class="badge" style="background: #f1f5f9; color: #64748b; font-size: 0.75rem; padding: 0.2rem 0.45rem; border-radius: 4px; border: 1px solid #cbd5e1; font-weight: 600;"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Sin asignar</span>
+    <?php elseif ($key === 'disponibilidad' && trim((string)$row[$key]) === ''): ?>
+        <span class="badge" style="background: #f8fafc; color: #94a3b8; font-size: 0.75rem; padding: 0.2rem 0.45rem; border-radius: 4px; border: 1px dashed #cbd5e1; font-weight: 600;"><i class="fa-regular fa-calendar-xmark mr-1"></i> No cargada</span>
     <?php else: ?>
         <?= escape((string)$row[$key] . ($key === 'apellido' ? ', ' . $row['nombre'] : '')) ?>
     <?php endif; ?>
     </td>
 <?php endforeach; ?>
-<td style="padding: 0.65rem 0.85rem;">
+<td style="padding: 0.5rem 0.65rem; font-size: 0.85rem;">
     <?php if ((int)$row['activo'] === 1): ?>
-        <span class="badge badge-success"><i class="fa-solid fa-circle-check mr-1"></i> Activo</span>
+        <span class="badge badge-success" style="font-size: 0.78rem; padding: 0.2rem 0.5rem;"><i class="fa-solid fa-circle-check mr-1"></i> Activo</span>
     <?php else: ?>
-        <span class="badge badge-danger"><i class="fa-solid fa-circle-xmark mr-1"></i> Inactivo</span>
+        <span class="badge badge-danger" style="font-size: 0.78rem; padding: 0.2rem 0.5rem;"><i class="fa-solid fa-circle-xmark mr-1"></i> Inactivo</span>
     <?php endif; ?>
 </td>
-<td style="padding: 0.65rem 0.85rem; white-space: nowrap;">
-    <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.25rem 0.55rem; font-size: 0.8rem; text-decoration: none;"><i class="fa-solid fa-id-card mr-1"></i> Ver ficha</a>
-    <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.25rem 0.55rem; font-size: 0.8rem; margin-left: 0.35rem; text-decoration: none;"><i class="fa-solid fa-key mr-1"></i> Restablecer PIN (CU-45)</a>
-    <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-accent" style="padding: 0.25rem 0.55rem; font-size: 0.8rem; margin-left: 0.35rem; background-color: var(--accent); color: #ffffff; text-decoration: none;"><i class="fa-solid fa-user-shield mr-1"></i> Reset Cuenta Web (CU-56)</a>
+<td style="padding: 0.45rem 0.55rem; white-space: nowrap;">
+    <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; text-decoration: none;"><i class="fa-solid fa-id-card mr-1"></i> Ver ficha</a>
+    <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; margin-left: 0.25rem; text-decoration: none;"><i class="fa-solid fa-key mr-1"></i> Restablecer PIN (CU-45)</a>
+    <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-accent" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; margin-left: 0.25rem; background-color: var(--accent); color: #ffffff; text-decoration: none;"><i class="fa-solid fa-user-shield mr-1"></i> Reset Cuenta Web (CU-56)</a>
 </td>
 </tr><?php endforeach; ?>
 </tbody>

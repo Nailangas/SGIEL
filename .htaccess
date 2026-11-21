@@ -3,5 +3,7 @@ RewriteEngine On
 RewriteRule ^(?:config|controllers|models|middleware|views|tests|storage|database|odd|vendor|\.git)(?:/|$) - [F,L,NC]
 RewriteRule (^|/)\. - [F,L]
 RewriteRule ^(?:composer\.(?:json|lock)|phpstan\.neon|README\.md|.*\.(?:sql|bak|log))$ - [F,L,NC]
-RewriteRule ^public/style\.css$ - [L]
+RewriteRule ^public/(?:style|kiosk-ui|assignments-ui|operational-overview)\.css$ - [L]
+RewriteRule ^public/(?:theme|kiosk-ui)\.js$ - [L]
+RewriteRule ^public/prototipo\.html$ - [L]
 RewriteRule ^ index.php [END,QSA]

@@ -25,13 +25,13 @@ if ($hasLayout) {
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Número de Póliza:
-                    <input type="text" name="numero_poliza" required maxlength="60" placeholder="Ej: POL-2026-EBY-01" style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;">
+                    <input type="text" name="numero_poliza" required maxlength="60" placeholder="Ej: POL-2026-EBY-01" style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #ffffff; color: #1e293b;">
                 </label>
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Compañía Aseguradora:
-                    <input type="text" name="compania_aseguradora" required maxlength="100" placeholder="Ej: Nación Seguros S.A." style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;">
+                    <input type="text" name="compania_aseguradora" required maxlength="100" placeholder="Ej: Nación Seguros S.A." style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #ffffff; color: #1e293b;">
                 </label>
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Tipo de Cobertura:
-                    <select name="tipo_cobertura" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #fff;">
+                    <select name="tipo_cobertura" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #ffffff; color: #1e293b;">
                         <?php foreach ($coverages as $cov): ?>
                             <option value="<?= escape($cov) ?>"><?= escape($cov) ?></option>
                         <?php endforeach; ?>
@@ -40,10 +40,10 @@ if ($hasLayout) {
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Vigencia Desde:
-                    <input type="date" name="fecha_vigencia_desde" value="<?= date('Y-m-d') ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;">
+                    <input type="date" name="fecha_vigencia_desde" value="<?= date('Y-m-d') ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #ffffff; color: #1e293b;">
                 </label>
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Fecha Vencimiento:
-                    <input type="date" name="fecha_vencimiento" value="<?= date('Y-m-d', strtotime('+1 year')) ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;">
+                    <input type="date" name="fecha_vencimiento" value="<?= date('Y-m-d', strtotime('+1 year')) ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #ffffff; color: #1e293b;">
                 </label>
             </div>
             <div style="margin-top: 0.5rem;">
@@ -75,8 +75,8 @@ if ($hasLayout) {
                     </thead>
                     <tbody>
                         <?php foreach ($policies as $p): ?>
-                            <tr style="border-bottom: 1px solid #e2e8f0;">
-                                <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #0f172a;"><strong><?= escape($p['numero_poliza']) ?></strong></td>
+                            <tr style="border-bottom: 1px solid #e2e8f0; background: #ffffff;">
+                                <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #1E4D2B;"><strong style="font-weight: 700;"><?= escape($p['numero_poliza']) ?></strong></td>
                                 <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #334155;"><?= escape($p['compania_aseguradora']) ?></td>
                                 <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #334155;"><?= escape($p['tipo_cobertura']) ?></td>
                                 <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #334155;"><?= escape($p['fecha_vigencia_desde']) ?></td>
@@ -90,10 +90,10 @@ if ($hasLayout) {
                                         <span class="badge badge-danger" style="display: inline-flex; align-items: center; gap: 0.25rem; background: #fee2e2; color: #b91c1c; padding: 0.25rem 0.6rem; border-radius: 9999px; font-weight: 700; font-size: 0.8rem; border: 1px solid #fca5a5;"><i class="fa-solid fa-circle-xmark"></i> Vencida</span>
                                     <?php endif; ?>
                                 </td>
-                                <td style="padding: 0.75rem 1rem; font-size: 0.88rem;">
-                                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                                        <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $p['id_poliza'] . '&accion=actualizar') ?>" style="display: inline-flex; align-items: center; gap: 0.3rem; background: #f1f5f9; color: #1E4D2B; padding: 0.35rem 0.7rem; border-radius: 4px; font-weight: 600; text-decoration: none; border: 1px solid #cbd5e1; font-size: 0.82rem;">Actualizar / historial</a>
-                                        <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $p['id_poliza'] . '&accion=renovar') ?>" style="display: inline-flex; align-items: center; gap: 0.3rem; background: #4A235A; color: #ffffff; padding: 0.35rem 0.7rem; border-radius: 4px; font-weight: 600; text-decoration: none; font-size: 0.82rem;">Renovar</a>
+                                <td style="padding: 0.75rem 1rem; font-size: 0.88rem; white-space: nowrap;">
+                                    <div style="display: inline-flex; gap: 0.5rem; align-items: center;">
+                                        <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $p['id_poliza'] . '&accion=actualizar') ?>" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 0.35rem; background: #ffffff; color: #1E4D2B; padding: 0.35rem 0.75rem; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1.5px solid #1E4D2B; font-size: 0.82rem;"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Actualizar / historial</a>
+                                        <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $p['id_poliza'] . '&accion=renovar') ?>" class="btn btn-accent" style="display: inline-flex; align-items: center; gap: 0.35rem; background: #4A235A; color: #ffffff; padding: 0.35rem 0.75rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.82rem; border: none;"><i class="fa-solid fa-arrows-rotate mr-1"></i> Renovar</a>
                                     </div>
                                 </td>
                             </tr>

@@ -49,7 +49,8 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
         <article class="home-card home-card--purple">
             <h3>Control Horario y Pagos</h3>
             <div class="home-card__actions">
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/fichaje">Terminal Fichaje</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/terminal"><i class="fa-solid fa-desktop mr-1"></i> Habilitar Terminal</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/fichaje"><i class="fa-solid fa-clock mr-1"></i> Terminal Fichaje</a>
                 <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/liquidacion">Liquidación y Recibos</a>
             </div>
         </article>

@@ -116,31 +116,26 @@ if ($hasLayout) {
                         <td><?= (int)$row['edad'] ?> años</td>
                         <td>
                             <?php if ($row['nombre_espacio']): ?>
-                                <?= escape($row['nombre_espacio'] . ' (' . $row['turno'] . ')') ?>
+                                <?= escape($row['nombre_espacio']) ?> (<span style="font-weight: 600;"><?= escape($row['turno'] === 'Manana' ? 'Mañana' : $row['turno']) ?></span>)
                             <?php else: ?>
-                                <em>Sin salita asignada</em>
+                                <em style="color: #94a3b8;">Sin salita asignada</em>
                             <?php endif; ?>
                         </td>
                         <td><?= escape($row['tutor_apellido'] . ', ' . $row['tutor_nombre'] . ' (DNI ' . $row['tutor_dni'] . ')') ?></td>
                         <td><?= escape($row['tutor_telefono'] ?? '-') ?></td>
                         <td><?= escape($row['estado_expediente']) ?></td>
-                        <td>
-                            <details>
-                                <summary>Acciones</summary>
-                                <ul>
-                                    <?php if ($canManageInfants ?? false): ?>
-                                        <li><a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>">Editar Infante</a></li>
-                                    <?php endif; ?>
-                                    <li><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>">Ver legajo</a></li>
-                                    <?php if ($canManageInfants ?? false): ?>
-                                        <li><a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$row['id_infante'] ?>">Consultar custodia por fecha y turno</a></li>
-                                    <?php endif; ?>
-                                    <li><a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$row['id_infante'] ?>">Ficha Médica</a></li>
-                                    <?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
-                                        <li><a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$row['id_infante'] ?>">Matricular / Cambiar Sala</a></li>
-                                    <?php endif; ?>
-                                </ul>
-                            </details>
+                        <td style="white-space: nowrap;">
+                            <div style="display: inline-flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
+                                <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; text-decoration: none;"><i class="fa-solid fa-folder-open mr-1"></i> Legajo</a>
+                                <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; text-decoration: none;"><i class="fa-solid fa-notes-medical mr-1"></i> Médica</a>
+                                <?php if ($canManageInfants ?? false): ?>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$row['id_infante'] ?>" class="btn btn-accent" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; background-color: #4A235A; color: #ffffff; text-decoration: none;"><i class="fa-solid fa-user-shield mr-1"></i> Custodia</a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.45rem; font-size: 0.78rem; text-decoration: none;" title="Editar"><i class="fa-solid fa-pen-to-square"></i></a>
+                                <?php endif; ?>
+                                <?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.45rem; font-size: 0.78rem; text-decoration: none;" title="Matricular"><i class="fa-solid fa-graduation-cap"></i></a>
+                                <?php endif; ?>
+                            </div>
                         </td>
                     </tr>
                 <?php endforeach; ?>
