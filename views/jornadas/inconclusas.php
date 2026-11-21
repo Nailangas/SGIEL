@@ -18,57 +18,65 @@ require dirname(__DIR__) . '/layout/nav.php';
         </p>
     </div>
 
-    <form method="get" action="<?= escape(BASE_PATH) ?>/jornadas/inconclusas">
-        <label for="jornada-search">Buscar por DNI, nombre o apellido</label>
-        <input id="jornada-search" type="search" name="q" value="<?= escape($search) ?>">
-        <button type="submit">Buscar</button>
-        <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas">Ver todas</a>
-        <p>Coincidencia literal parcial. Solo se muestran jornadas inconclusas, incluso de colaboradores inactivos.</p>
-    </form>
+    <div class="card" style="margin-bottom: 1.5rem; background: var(--surface); padding: 1.25rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+        <form method="get" action="<?= escape(BASE_PATH) ?>/jornadas/inconclusas">
+            <label for="jornada-search" style="font-weight: 600; font-size: 0.9rem; color: var(--text);">Buscar por DNI, nombre o apellido</label>
+            <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.35rem; align-items: center;">
+                <input id="jornada-search" type="search" name="q" value="<?= escape($search) ?>" placeholder="Ingresá DNI, nombre o apellido..." style="flex: 1; min-width: 220px; margin: 0;">
+                <button type="submit" class="btn btn-primary" style="background-color: var(--primary);"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar</button>
+                <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas" class="btn btn-secondary">Ver todas</a>
+            </div>
+            <p style="margin-top: 0.5rem; margin-bottom: 0; font-size: 0.82rem; color: var(--text-muted);"><i class="fa-solid fa-circle-info mr-1"></i> Coincidencia literal parcial. Solo se muestran jornadas inconclusas, incluso de colaboradores inactivos.</p>
+        </form>
+    </div>
 
     <?php if (empty($inconclusas)): ?>
-        <p><em><?= $search !== '' ? 'No hay jornadas inconclusas que coincidan con la búsqueda.' : 'No hay jornadas inconclusas pendientes de resolución.' ?></em></p>
+        <div class="card" style="padding: 2rem; text-align: center; color: var(--text-muted); background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border);">
+            <p style="margin: 0;"><em><?= $search !== '' ? 'No hay jornadas inconclusas que coincidan con la búsqueda.' : 'No hay jornadas inconclusas pendientes de resolución.' ?></em></p>
+        </div>
     <?php else: ?>
-        <table>
-            <thead>
-                <tr>
-                    <th>Fecha</th>
-                    <th>Colaborador</th>
-                    <th>DNI</th>
-                    <th>Función</th>
-                    <th>Hora Entrada</th>
-                    <th>Turno asignado</th>
-                    <th>Acción</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($inconclusas as $j): ?>
-                    <tr>
-                        <td><?= escape($j['fecha']) ?></td>
-                        <td><?= escape($j['apellido'] . ', ' . $j['nombre']) ?></td>
-                        <td><?= escape($j['dni']) ?></td>
-                        <td><?= escape($j['funcion_operativa']) ?></td>
-                        <td><?= escape(substr($j['hora_entrada'], 0, 5)) ?> hs</td>
-                        <td><?= escape($j['turno_asignado'] ?? 'Desconocido (sin registro histórico vinculado)') ?></td>
-                        <td>
-                            <form method="post" action="<?= escape(BASE_PATH) ?>/jornadas/regularizar">
-                                <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                                <input type="hidden" name="id_jornada" value="<?= (int)$j['id_jornada'] ?>">
-                                <label style="display:inline-block; font-size: 0.9em;">
-                                    Salida real:
-                                    <input type="time" name="hora_salida" style="padding: 4px;">
-                                </label>
-                                <label style="display:inline-block; font-size: 0.9em;">
-                                    Justificación:
-                                    <input type="text" name="justificacion" placeholder="Motivo de ajuste/anulación" maxlength="255" required style="padding: 4px;">
-                                </label>
-                                <button type="submit" style="padding: 4px 8px;">Regularizar</button>
-                            </form>
-                        </td>
+        <div class="card" style="padding: 0; overflow-x: auto; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); margin-bottom: 1.5rem;">
+            <table style="width: 100%; border-collapse: collapse; margin: 0;">
+                <thead>
+                    <tr style="background: var(--primary); color: #ffffff;">
+                        <th style="padding: 0.75rem 0.85rem; text-align: left;">Fecha</th>
+                        <th style="padding: 0.75rem 0.85rem; text-align: left;">Colaborador</th>
+                        <th style="padding: 0.75rem 0.85rem; text-align: left;">DNI</th>
+                        <th style="padding: 0.75rem 0.85rem; text-align: left;">Función</th>
+                        <th style="padding: 0.75rem 0.85rem; text-align: left;">Hora Entrada</th>
+                        <th style="padding: 0.75rem 0.85rem; text-align: left;">Turno asignado</th>
+                        <th style="padding: 0.75rem 0.85rem; text-align: left;">Acción</th>
                     </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    <?php foreach ($inconclusas as $j): ?>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 0.65rem 0.85rem; font-weight: 600;"><?= escape($j['fecha']) ?></td>
+                            <td style="padding: 0.65rem 0.85rem;"><?= escape($j['apellido'] . ', ' . $j['nombre']) ?></td>
+                            <td style="padding: 0.65rem 0.85rem; font-family: monospace;"><?= escape($j['dni']) ?></td>
+                            <td style="padding: 0.65rem 0.85rem;"><?= escape($j['funcion_operativa']) ?></td>
+                            <td style="padding: 0.65rem 0.85rem;"><?= escape(substr($j['hora_entrada'], 0, 5)) ?> hs</td>
+                            <td style="padding: 0.65rem 0.85rem;"><?= escape($j['turno_asignado'] ?? 'Desconocido (sin registro histórico vinculado)') ?></td>
+                            <td style="padding: 0.65rem 0.85rem;">
+                                <form method="post" action="<?= escape(BASE_PATH) ?>/jornadas/regularizar" style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem;">
+                                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                                    <input type="hidden" name="id_jornada" value="<?= (int)$j['id_jornada'] ?>">
+                                    <label style="display:inline-block; font-size: 0.85em; font-weight: 500; margin: 0;">
+                                        Salida real:
+                                        <input type="time" name="hora_salida" style="padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+                                    </label>
+                                    <label style="display:inline-block; font-size: 0.85em; font-weight: 500; margin: 0;">
+                                        Justificación:
+                                        <input type="text" name="justificacion" placeholder="Motivo de ajuste/anulación" maxlength="255" required style="padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+                                    </label>
+                                    <button type="submit" class="btn btn-accent" style="padding: 5px 12px; font-size: 0.85rem; background-color: var(--accent); color: #ffffff; align-self: flex-start; margin-top: 0.25rem;">Regularizar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     <?php endif; ?>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

@@ -111,6 +111,19 @@ Handoff
   tests/absence-notice-mysql.php, tests/absence-notice-review.php, tests/repeated-absence-contract.php,
   tests/assignment-history.php, tests/assignment-history-consumers.php, tests/dni-contract.php,
   tests/phone.php, tests/ui02-markup.php y tests/http.php con 239 checks).
+- Subsistema 2 (Parte 2 - M4 y M5, CU-13 a CU-17): Vistas unificadas con estética Ginura
+  (Verde Bosque #1E4D2B, Púrpura Terciopelo #4A235A, fondo #F8F9FA, tarjetas y bordes consistentes):
+  views/kiosk/terminal.php, views/jornadas/inconclusas.php, views/liquidation/index.php,
+  views/liquidation/receipt.php y public/kiosk-ui.css.
+  Contratos de formulario, CSRF, names e IDs intactos; sin OTP diferido ni invención histórica de Turno/Espacio.
+  Esquema en sgiel local verificado con respaldo previo en storage/backups/sgiel_backup_m4_m5_20261120.sql.
+  Validación exhaustiva: 100% PASS en toda la suite de M4/M5 (tests/kiosk-terminal.php 50 checks,
+  tests/kiosk-token-parameters.php 16 checks, tests/jornada-regularization-contract.php 80 checks,
+  tests/module4-director-authorization.php 13 checks, tests/module4-jornadas-contract.php 54 checks,
+  tests/module4-jornadas-search.php 31 checks, tests/liquidation-receipt-contract.php 26 checks,
+  tests/pdf01-receipt.php 10 checks, tests/mysql-liquidation-native.php 13 checks,
+  tests/module4-mysql-acceptance.php 102 checks, tests/liquidation-module-acceptance.php 158 checks
+  y tests/http.php 239 checks).
 - Revalidación complementaria: PASS `tests/personnel-editing-draft.php` (57),
   `tests/module4-jornadas-contract.php` (54), `tests/jornada-regularization-contract.php`
   (80), `tests/liquidation-receipt-contract.php` (26) y `tests/pdf01-receipt.php` (10).

@@ -11,81 +11,100 @@ require dirname(__DIR__) . '/layout/nav.php';
         <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <div style="background: var(--surface-alt); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
-    <form method="get" action="<?= escape(BASE_PATH) ?>/liquidacion">
-        <label>Colaborador:
-            <select name="id_voluntario" required>
-                <option value="">Seleccione voluntario...</option>
-                <?php foreach ($volunteers as $v): ?>
-                    <option value="<?= (int)$v['id_voluntario'] ?>" <?= $selectedId === (int)$v['id_voluntario'] ? 'selected' : '' ?>>
-                        <?= escape($v['apellido'] . ', ' . $v['nombre']) ?> (DNI <?= escape($v['dni']) ?> — <?= escape($v['funcion_operativa']) ?> — $<?= escape((string)$v['valor_hora']) ?>/h)
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </label>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-        <label>Desde:
-            <input type="date" name="desde" value="<?= escape($dateFrom) ?>" required>
-        </label>
-        <label>Hasta:
-            <input type="date" name="hasta" value="<?= escape($dateTo) ?>" required>
-        </label>
-        </div>
-        <button type="submit" class="btn btn-accent"><i class="fa-solid fa-calculator mr-1"></i> Calcular Haberes</button>
-    </form>
+    <div class="card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+        <h3 style="margin-top: 0; margin-bottom: 1rem; color: var(--primary); font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fa-solid fa-calculator"></i> Parámetros de Liquidación
+        </h3>
+        <form method="get" action="<?= escape(BASE_PATH) ?>/liquidacion">
+            <label style="font-weight: 600; font-size: 0.9rem;">Colaborador:
+                <select name="id_voluntario" required style="margin-top: 0.35rem; margin-bottom: 1rem;">
+                    <option value="">Seleccione voluntario...</option>
+                    <?php foreach ($volunteers as $v): ?>
+                        <option value="<?= (int)$v['id_voluntario'] ?>" <?= $selectedId === (int)$v['id_voluntario'] ? 'selected' : '' ?>>
+                            <?= escape($v['apellido'] . ', ' . $v['nombre']) ?> (DNI <?= escape($v['dni']) ?> — <?= escape($v['funcion_operativa']) ?> — $<?= escape((string)$v['valor_hora']) ?>/h)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+                <label style="font-weight: 600; font-size: 0.9rem;">Desde:
+                    <input type="date" name="desde" value="<?= escape($dateFrom) ?>" required style="margin-top: 0.35rem;">
+                </label>
+                <label style="font-weight: 600; font-size: 0.9rem;">Hasta:
+                    <input type="date" name="hasta" value="<?= escape($dateTo) ?>" required style="margin-top: 0.35rem;">
+                </label>
+            </div>
+            <button type="submit" class="btn btn-accent" style="background-color: var(--accent); color: #ffffff;">
+                <i class="fa-solid fa-calculator mr-1"></i> Calcular Haberes
+            </button>
+        </form>
     </div>
 
     <?php if ($preview): ?>
-        <h2>Pre-liquidación: <?= escape($preview['voluntario']['apellido'] . ', ' . $preview['voluntario']['nombre']) ?></h2>
-        <p><strong>Período:</strong> <?= escape($preview['fecha_desde']) ?> al <?= escape($preview['fecha_hasta']) ?></p>
-        <p><strong>Tarifa horaria vigente:</strong> $<?= number_format($preview['tarifa_hora'], 2) ?></p>
+        <div class="card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+            <div style="border-bottom: 2px solid var(--border-light); padding-bottom: 0.75rem; margin-bottom: 1rem;">
+                <h2 style="margin: 0; color: var(--primary); font-size: 1.3rem;">Pre-liquidación: <?= escape($preview['voluntario']['apellido'] . ', ' . $preview['voluntario']['nombre']) ?></h2>
+                <p style="margin: 0.35rem 0 0; color: var(--text-muted); font-size: 0.9rem;">
+                    <strong>Período:</strong> <?= escape($preview['fecha_desde']) ?> al <?= escape($preview['fecha_hasta']) ?> &bull; 
+                    <strong>Tarifa horaria vigente:</strong> $<?= number_format($preview['tarifa_hora'], 2) ?>
+                </p>
+            </div>
 
-        <?php if (empty($preview['jornadas'])): ?>
-            <p><em>El colaborador no registra horas pendientes de liquidación en el período seleccionado.</em></p>
-        <?php else: ?>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Fecha</th>
-                        <th>Entrada</th>
-                        <th>Salida</th>
-                        <th>Estado</th>
-                        <th>Horas netas</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($preview['jornadas'] as $j): ?>
-                        <tr>
-                            <td><?= escape($j['fecha']) ?></td>
-                            <td><?= escape(substr($j['hora_entrada'], 0, 5)) ?></td>
-                            <td><?= escape(substr($j['hora_salida'] ?? '', 0, 5)) ?></td>
-                            <td><?= escape($j['estado_jornada']) ?></td>
-                            <td><?= number_format((float)$j['horas_trabajadas'], 2) ?> hs</td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <th colspan="4" style="text-align: right;">Total de horas a liquidar:</th>
-                        <th><?= number_format($preview['total_horas'], 2) ?> hs</th>
-                    </tr>
-                    <tr>
-                        <th colspan="4" style="text-align: right;">Monto total a abonar:</th>
-                        <th>$<?= number_format($preview['monto_total'], 2) ?></th>
-                    </tr>
-                </tfoot>
-            </table>
+            <?php if (empty($preview['jornadas'])): ?>
+                <p style="color: var(--text-muted); margin: 1rem 0;"><em>El colaborador no registra horas pendientes de liquidación en el período seleccionado.</em></p>
+            <?php else: ?>
+                <div style="overflow-x: auto; margin-bottom: 1.5rem;">
+                    <table style="width: 100%; border-collapse: collapse; margin: 0;">
+                        <thead>
+                            <tr style="background: var(--primary); color: #ffffff;">
+                                <th style="padding: 0.75rem 0.85rem; text-align: left;">Fecha</th>
+                                <th style="padding: 0.75rem 0.85rem; text-align: left;">Entrada</th>
+                                <th style="padding: 0.75rem 0.85rem; text-align: left;">Salida</th>
+                                <th style="padding: 0.75rem 0.85rem; text-align: left;">Estado</th>
+                                <th style="padding: 0.75rem 0.85rem; text-align: right;">Horas netas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($preview['jornadas'] as $j): ?>
+                                <tr style="border-bottom: 1px solid var(--border);">
+                                    <td style="padding: 0.65rem 0.85rem; font-weight: 600;"><?= escape($j['fecha']) ?></td>
+                                    <td style="padding: 0.65rem 0.85rem;"><?= escape(substr($j['hora_entrada'], 0, 5)) ?></td>
+                                    <td style="padding: 0.65rem 0.85rem;"><?= escape(substr($j['hora_salida'] ?? '', 0, 5)) ?></td>
+                                    <td style="padding: 0.65rem 0.85rem;">
+                                        <?php if ($j['estado_jornada'] === 'Cerrada'): ?>
+                                            <span class="badge badge-success"><?= escape($j['estado_jornada']) ?></span>
+                                        <?php else: ?>
+                                            <span class="badge badge-purple"><?= escape($j['estado_jornada']) ?></span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td style="padding: 0.65rem 0.85rem; text-align: right; font-weight: 600;"><?= number_format((float)$j['horas_trabajadas'], 2) ?> hs</td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                        <tfoot>
+                            <tr style="background: var(--surface-alt); border-top: 2px solid var(--border);">
+                                <th colspan="4" style="padding: 0.75rem 0.85rem; text-align: right;">Total de horas a liquidar:</th>
+                                <th style="padding: 0.75rem 0.85rem; text-align: right; font-size: 1.05rem; color: var(--primary);"><?= number_format($preview['total_horas'], 2) ?> hs</th>
+                            </tr>
+                            <tr style="background: var(--surface-alt);">
+                                <th colspan="4" style="padding: 0.75rem 0.85rem; text-align: right;">Monto total a abonar:</th>
+                                <th style="padding: 0.75rem 0.85rem; text-align: right; font-size: 1.15rem; color: var(--accent);">$<?= number_format($preview['monto_total'], 2) ?></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
 
-            <form method="post" action="<?= escape(BASE_PATH) ?>/liquidacion/emitir">
-                <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                <input type="hidden" name="id_voluntario" value="<?= (int)$preview['voluntario']['id_voluntario'] ?>">
-                <input type="hidden" name="desde" value="<?= escape($preview['fecha_desde']) ?>">
-                <input type="hidden" name="hasta" value="<?= escape($preview['fecha_hasta']) ?>">
-                <button type="submit" class="btn btn-accent" style="padding: 10px 20px; font-size: 1.05rem;">
-                    <i class="fa-solid fa-file-invoice mr-1"></i> Confirmar y Emitir Liquidación
-                </button>
-            </form>
-        <?php endif; ?>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/liquidacion/emitir">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="id_voluntario" value="<?= (int)$preview['voluntario']['id_voluntario'] ?>">
+                    <input type="hidden" name="desde" value="<?= escape($preview['fecha_desde']) ?>">
+                    <input type="hidden" name="hasta" value="<?= escape($preview['fecha_hasta']) ?>">
+                    <button type="submit" class="btn btn-accent" style="padding: 10px 24px; font-size: 1.05rem; background-color: var(--accent); color: #ffffff;">
+                        <i class="fa-solid fa-file-invoice mr-1"></i> Confirmar y Emitir Liquidación
+                    </button>
+                </form>
+            <?php endif; ?>
+        </div>
     <?php endif; ?>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

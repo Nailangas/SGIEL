@@ -6,9 +6,9 @@
     <title>Recibo Interno de Liquidación #<?= (int)$r['id_liquidacion'] ?> — SGIEL</title>
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <style>
-        .receipt-container { max-width: 800px; margin: 20px auto; padding: 30px; border: 1px solid #333; background: #fff; font-family: sans-serif; }
-        .receipt-header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 20px; }
-        .receipt-header h1 { margin: 0; font-size: 1.6em; }
+        .receipt-container { max-width: 800px; margin: 20px auto; padding: 30px; border: 1px solid #1e4d2b; background: #fff; font-family: sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,0.08); border-radius: 4px; }
+        .receipt-header { text-align: center; border-bottom: 2px solid #1e4d2b; padding-bottom: 15px; margin-bottom: 20px; }
+        .receipt-header h1 { margin: 0; font-size: 1.6em; color: #1e4d2b; letter-spacing: -0.01em; }
         .receipt-header p { margin: 4px 0; color: #555; }
         .receipt-legal-note { font-size: 0.85em; color: #777; margin-top: 5px; font-style: italic; }
         .receipt-meta { display: flex; justify-content: space-between; margin-bottom: 20px; }
@@ -18,7 +18,7 @@
         table.receipt-table { display: table; overflow: visible; white-space: normal; }
         <?php endif; ?>
         .receipt-table th, .receipt-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        .receipt-table th { background: #f5f5f5; }
+        .receipt-table th { background: #eaf2eb; color: #1e4d2b; font-weight: bold; }
         .receipt-total { text-align: right; font-size: 1.2em; font-weight: bold; margin-bottom: 40px; }
         .receipt-signatures { display: flex; justify-content: space-between; margin-top: 60px; padding: 0 40px; }
         .signature-line { border-top: 1px solid #333; width: 220px; text-align: center; padding-top: 8px; font-size: 0.9em; }
@@ -26,16 +26,16 @@
         @media print {
             body { background: #fff; margin: 0; }
             .no-print { display: none !important; }
-            .receipt-container { border: none; padding: 0; max-width: 100%; }
+            .receipt-container { border: none; padding: 0; max-width: 100%; box-shadow: none; }
         }
     </style>
 </head>
 <body>
 <?php if (empty($isPdf)): ?>
-<div class="no-print" style="max-width: 800px; margin: 10px auto; text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
-    <a href="<?= escape(BASE_PATH) ?>/liquidacion">← Volver a liquidaciones</a>
-    <a href="<?= escape(BASE_PATH) ?>/liquidacion/recibo?id=<?= (int)$r['id_liquidacion'] ?>&pdf=1" class="btn btn-pdf" style="padding: 6px 14px; text-decoration: none; font-size: 0.9rem;">📄 Descargar PDF Oficial (A4)</a>
-    <button onclick="window.print()" class="btn btn-secondary" style="margin: 0; padding: 6px 14px; cursor: pointer;">Imprimir</button>
+<div class="no-print" style="max-width: 800px; margin: 15px auto; text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
+    <a href="<?= escape(BASE_PATH) ?>/liquidacion" class="btn btn-secondary" style="text-decoration: none;">&larr; Volver a liquidaciones</a>
+    <a href="<?= escape(BASE_PATH) ?>/liquidacion/recibo?id=<?= (int)$r['id_liquidacion'] ?>&pdf=1" class="btn btn-pdf" style="padding: 8px 16px; text-decoration: none; font-size: 0.9rem;">📄 Descargar PDF Oficial (A4)</a>
+    <button onclick="window.print()" class="btn btn-secondary" style="margin: 0; padding: 8px 16px; cursor: pointer;"><i class="fa-solid fa-print mr-1"></i> Imprimir</button>
 </div>
 <?php endif; ?>
 
@@ -94,7 +94,7 @@
     <div class="receipt-total">
         <p>Total de horas computadas: <?= number_format((float)$r['total_horas_liquidadas'], 2) ?> hs</p>
         <p>Tarifa horaria congelada: $<?= number_format((float)$r['tarifa_hora_congelada'], 2) ?> / hora</p>
-        <p style="font-size: 1.3em; color: #2c3e50;">MONTO TOTAL LIQUIDADO: $<?= number_format((float)$r['monto_total'], 2) ?></p>
+        <p style="font-size: 1.3em; color: #4a235a;">MONTO TOTAL LIQUIDADO: $<?= number_format((float)$r['monto_total'], 2) ?></p>
     </div>
 
     <div class="receipt-signatures">
