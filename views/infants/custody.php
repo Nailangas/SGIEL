@@ -1,15 +1,17 @@
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Consultar custodia</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
-<body><main>
-    <h1>Consultar custodia</h1>
-    <p><a href="<?= escape(BASE_PATH) ?>/infantes">Buscar infante</a></p>
-    <form method="get" action="<?= escape(BASE_PATH) ?>/infantes/custodia">
+<body><main style="max-width: 850px; margin: 2.5rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
+    <h1 style="color: #1E4D2B; font-size: 1.5rem; font-weight: 800; margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-shield-halved" style="color: #1E4D2B;"></i> Consultar custodia</h1>
+    <p style="margin: 0 0 1.25rem;"><a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Buscar infante</a></p>
+    <div class="card" style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem;">
+    <form method="get" action="<?= escape(BASE_PATH) ?>/infantes/custodia" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
         <input type="hidden" name="id" value="<?= (int) $id ?>">
-        <label>Fecha <input type="date" name="fecha" value="<?= escape($date) ?>" required></label>
-        <label>Turno <select name="turno" required><option value="">Seleccione</option><option value="Manana" <?= $shift === 'Manana' ? 'selected' : '' ?>>Mañana</option><option value="Tarde" <?= $shift === 'Tarde' ? 'selected' : '' ?>>Tarde</option></select></label>
-        <button>Consultar Custodia</button>
+        <label style="font-weight: 600; font-size: 0.88rem; margin: 0; flex: 1; min-width: 180px;">Fecha <input type="date" name="fecha" value="<?= escape($date) ?>" required style="width: 100%; margin-top: 0.25rem;"></label>
+        <label style="font-weight: 600; font-size: 0.88rem; margin: 0; flex: 1; min-width: 180px;">Turno <select name="turno" required style="width: 100%; margin-top: 0.25rem;"><option value="">Seleccione</option><option value="Manana" <?= $shift === 'Manana' ? 'selected' : '' ?>>Mañana</option><option value="Tarde" <?= $shift === 'Tarde' ? 'selected' : '' ?>>Tarde</option></select></label>
+        <button class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.55rem 1.25rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;"><i class="fa-solid fa-search mr-1"></i> Consultar Custodia</button>
     </form>
+    </div>
     <?php if ($result !== null): ?>
         <h2><?= escape($result['infante']['nombre'] . ' ' . $result['infante']['apellido']) ?></h2>
         <p>Las matrículas son posibles para el ciclo: no se registra fecha de baja. La asignación mostrada es la actualmente registrada para esa fecha y turno; puede haber sido reemplazada y no constituye historial inmutable. Las jornadas corresponden al día completo, no necesariamente al turno.</p>

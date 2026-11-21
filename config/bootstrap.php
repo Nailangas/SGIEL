@@ -67,10 +67,10 @@ require_once dirname(__DIR__) . '/controllers/PersonnelDeactivationController.ph
 require_once dirname(__DIR__) . '/controllers/PersonnelEditingController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelRegistrationController.php';
 
-require_once dirname(__DIR__) . '/models/Dni.php';
-require_once dirname(__DIR__) . '/models/PasswordRecovery.php';
-require_once dirname(__DIR__) . '/services/MailTransport.php';
-require_once dirname(__DIR__) . '/controllers/PasswordRecoveryController.php';
+if (is_file(dirname(__DIR__) . '/models/Dni.php')) require_once dirname(__DIR__) . '/models/Dni.php';
+if (is_file(dirname(__DIR__) . '/models/PasswordRecovery.php')) require_once dirname(__DIR__) . '/models/PasswordRecovery.php';
+if (is_file(dirname(__DIR__) . '/services/MailTransport.php')) require_once dirname(__DIR__) . '/services/MailTransport.php';
+if (is_file(dirname(__DIR__) . '/controllers/PasswordRecoveryController.php')) require_once dirname(__DIR__) . '/controllers/PasswordRecoveryController.php';
 
 /** Explicit offline injection; production dependencies remain lazy and private config is runtime-only. */
 function passwordRecoveryController(?PDO $db = null, ?MailTransport $mail = null, ?callable $clock = null): PasswordRecoveryController

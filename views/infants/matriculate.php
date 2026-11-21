@@ -7,29 +7,30 @@
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
 </head>
 <body>
-<main>
-    <h1>Matricular Infante en Salita (CU-24)</h1>
-    <nav>
-        <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
-        <a href="<?= escape(BASE_PATH) ?>/infantes">Padrón de Infantes</a>
+<main style="max-width: 580px; margin: 3rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
+    <h1 style="color: #1E4D2B; font-size: 1.4rem; font-weight: 800; margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-id-card" style="color: #1E4D2B;"></i> Matricular Infante en Salita (CU-24)</h1>
+    <nav style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+        <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-home mr-1"></i> Inicio</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-child mr-1"></i> Padrón de Infantes</a>
     </nav>
 
     <?php if ($error !== ''): ?>
-        <p role="alert" style="color: red;"><?= escape($error) ?></p>
+        <p role="alert" style="color: red; background: var(--danger-bg); color: var(--danger-text); padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1rem; border: 1px solid var(--danger);"><?= escape($error) ?></p>
     <?php endif; ?>
 
     <?php if ($infante): ?>
-        <h2>Infante: <?= escape($infante['apellido'] . ', ' . $infante['nombre']) ?> (DNI <?= escape($infante['dni']) ?>)</h2>
+        <h2 style="color: #4A235A; font-size: 1.15rem; margin: 0 0 1rem;">Infante: <?= escape($infante['apellido'] . ', ' . $infante['nombre']) ?> (DNI <?= escape($infante['dni']) ?>)</h2>
         <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/matricular">
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
             <input type="hidden" name="id_infante" value="<?= (int)$infante['id_infante'] ?>">
 
-            <label>Ciclo Lectivo:
-                <input type="number" name="ciclo_lectivo" value="<?= (int)$currentYear ?>" min="2020" max="2035" required>
+            <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.25rem;">
+            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Ciclo Lectivo:
+                <input type="number" name="ciclo_lectivo" value="<?= (int)$currentYear ?>" min="2020" max="2035" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
             </label>
 
-            <label>Salita o Taller:
-                <select name="id_espacio" required>
+            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Salita o Taller:
+                <select name="id_espacio" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
                     <option value="">Seleccione salita...</option>
                     <?php foreach ($spaces as $s): ?>
                         <option value="<?= (int)$s['id_espacio'] ?>">
@@ -38,8 +39,9 @@
                     <?php endforeach; ?>
                 </select>
             </label>
+            </div>
 
-            <button type="submit" style="padding: 10px 16px; background: #27ae60; color: white; margin-top: 10px;">
+            <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem 1rem; background-color: #4A235A; color: #ffffff; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">
                 Confirmar Matrícula Oficial
             </button>
         </form>

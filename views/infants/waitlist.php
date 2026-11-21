@@ -68,29 +68,40 @@ require dirname(__DIR__) . '/layout/nav.php';
             </label>
         </fieldset>
 
-        <button type="submit" style="background: #27ae60; color: white; padding: 10px 16px; margin-top: 10px;">
-            Verificar y Encolar Aspirante
+        <button type="submit" class="btn btn-accent" style="background: #4A235A; color: white; padding: 10px 20px; margin-top: 10px; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;">
+            <i class="fa-solid fa-user-plus mr-1"></i> Verificar y Encolar Aspirante
         </button>
     </form>
+    </div>
 
-    <h2>Ofertas de vacante — CU-23</h2>
-    <p>La Directora registra manualmente la respuesta del tutor. Aceptar reserva el lugar pendiente de matrícula; no matricula ni descuenta el cupo físico. Rechazar promueve automáticamente al siguiente aspirante FIFO elegible. El vencimiento de cada oferta no cambia al modificar el plazo general.</p>
+    <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+    <h2 style="color: #1E4D2B; margin: 0 0 0.5rem; font-size: 1.25rem;"><i class="fa-solid fa-bell mr-1"></i> Ofertas de vacante — CU-23</h2>
+    <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;">La Directora registra manualmente la respuesta del tutor. Aceptar reserva el lugar pendiente de matrícula; no matricula ni descuenta el cupo físico. Rechazar promueve automáticamente al siguiente aspirante FIFO elegible. El vencimiento de cada oferta no cambia al modificar el plazo general.</p>
+    <?php if (empty($offers)): ?>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;"><em>No hay ofertas de vacante activas en este momento.</em></p>
+    <?php endif; ?>
     <?php foreach ($offers as $offer): ?>
-        <section>
-            <p><?= escape($offer['apellido'] . ', ' . $offer['nombre'] . ' — ' . $offer['nombre_espacio']) ?>:
-                <?= escape($offer['estado_espera']) ?>. Vencimiento: <?= escape($offer['fecha_hora_vencimiento'] ?? 'Legado: requiere comprobar el plazo') ?></p>
+        <section style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+            <div>
+                <p style="margin: 0; font-weight: 700; color: var(--text);"><?= escape($offer['apellido'] . ', ' . $offer['nombre'] . ' — ' . $offer['nombre_espacio']) ?>:
+                    <span class="badge" style="background: var(--primary-light); color: #1E4D2B;"><?= escape($offer['estado_espera']) ?></span></p>
+                <p style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--text-muted);">Vencimiento: <?= escape($offer['fecha_hora_vencimiento'] ?? 'Legado: requiere comprobar el plazo') ?></p>
+            </div>
             <?php if ($offer['estado_espera'] === 'Vacante Notificada'): ?>
+                <div style="display: flex; gap: 0.5rem;">
                 <?php foreach (['aceptar' => 'Aceptar vacante', 'rechazar' => 'Rechazar vacante'] as $action => $label): ?>
-                    <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/<?= escape($action) ?>">
+                    <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/<?= escape($action) ?>" style="margin: 0;">
                         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                         <input type="hidden" name="id_espera" value="<?= (int)$offer['id_espera'] ?>">
                         <input type="hidden" name="id_espacio" value="<?= (int)$offer['id_espacio_solicitado'] ?>">
-                        <button type="submit"><?= escape($label) ?></button>
+                        <button type="submit" class="btn <?= $action === 'aceptar' ? 'btn-accent' : 'btn-secondary' ?>" style="<?= $action === 'aceptar' ? 'background-color: #4A235A; color: #fff;' : '' ?> font-size: 0.82rem; padding: 0.35rem 0.75rem;"><?= escape($label) ?></button>
                     </form>
                 <?php endforeach; ?>
+                </div>
             <?php endif; ?>
         </section>
     <?php endforeach; ?>
+    </div>
 
     <h2>Cola de espera actual (Orden estricto de prelación FIFO)</h2>
     <?php if (empty($waitlist)): ?>

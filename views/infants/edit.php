@@ -1,22 +1,24 @@
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modificar infante — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
-<body><main>
+<body><main style="max-width: 600px; margin: 3rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
     <h1>Modificar datos de infante</h1>
-    <a href="<?= escape(BASE_PATH) ?>/infantes">Buscar infante</a>
+    <div style="margin-bottom: 1.5rem;"><a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Buscar infante</a></div>
     <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/editar">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
         <input type="hidden" name="id" value="<?= (int) $row['id_infante'] ?>">
-        <label>DNI <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." required value="<?= escape($row['dni']) ?>"></label>
-        <label>Nombre <input name="nombre" required maxlength="80" value="<?= escape($row['nombre']) ?>"></label>
-        <label>Apellido <input name="apellido" required maxlength="80" value="<?= escape($row['apellido']) ?>"></label>
-        <label>Fecha de nacimiento <input type="date" name="fecha_nacimiento" max="<?= escape(InfantBirthDate::today()) ?>" required value="<?= escape($row['fecha_nacimiento']) ?>"></label>
-        <label>Escuela contraturno <input name="escuela_contra_turno" maxlength="100" value="<?= escape($row['escuela_contra_turno'] ?? '') ?>"></label>
-        <label>Tutor responsable <select name="id_tutor" required>
+        <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem;">
+        <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">DNI <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." required value="<?= escape($row['dni']) ?>" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);"></label>
+        <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Nombre <input name="nombre" required maxlength="80" value="<?= escape($row['nombre']) ?>" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);"></label>
+        <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Apellido <input name="apellido" required maxlength="80" value="<?= escape($row['apellido']) ?>" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);"></label>
+        <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Fecha de nacimiento <input type="date" name="fecha_nacimiento" max="<?= escape(InfantBirthDate::today()) ?>" required value="<?= escape($row['fecha_nacimiento']) ?>" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);"></label>
+        <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Escuela contraturno <input name="escuela_contra_turno" maxlength="100" value="<?= escape($row['escuela_contra_turno'] ?? '') ?>" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);"></label>
+        <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Tutor responsable <select style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);" name="id_tutor" required>
             <?php foreach ($tutors as $tutor): ?>
                 <option value="<?= (int) $tutor['id_tutor'] ?>" <?= (int) $tutor['id_tutor'] === (int) $row['id_tutor'] ? 'selected' : '' ?>><?= escape($tutor['apellido'] . ', ' . $tutor['nombre'] . ' (DNI ' . $tutor['dni'] . ')') ?></option>
             <?php endforeach; ?>
         </select></label>
-        <button type="submit">Guardar</button>
+        </div>
+        <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">Guardar</button>
     </form>
 </main></body></html>

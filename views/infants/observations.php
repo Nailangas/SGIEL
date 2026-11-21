@@ -17,27 +17,32 @@ if ($hasLayout) {
     <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int) $infant['id_infante'] ?>" class="btn btn-secondary" style="margin: 0; font-size: 0.85rem;">&larr; Volver al legajo</a>
 </div>
 
+<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #4A235A; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
     <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/observaciones">
         <input type="hidden" name="id" value="<?= (int) $infant['id_infante'] ?>">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-        <label for="observacion">Nueva observación pedagógica confidencial (máximo 2000 caracteres):</label>
-        <textarea id="observacion" name="observacion" maxlength="2000" required style="min-height: 120px;"></textarea>
-        <button type="submit" class="btn btn-accent"><i class="fa-solid fa-plus mr-1"></i> Registrar Observación</button>
+        <label for="observacion" style="display: block; font-weight: 700; color: #4A235A; margin-bottom: 0.5rem; font-size: 0.95rem;">Nueva observación pedagógica confidencial (máximo 2000 caracteres):</label>
+        <textarea id="observacion" name="observacion" maxlength="2000" required style="width: 100%; min-height: 120px; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);"></textarea>
+        <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.5rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;"><i class="fa-solid fa-plus mr-1"></i> Registrar Observación</button>
     </form>
-    <h2>Historial Evolutivo Registrado</h2>
+</div>
+
+<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+    <h2 style="color: #1E4D2B; margin: 0 0 1rem; font-size: 1.25rem;"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Historial Evolutivo Registrado</h2>
     <?php foreach ($rows as $row): ?>
-        <article>
+        <article style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 0.75rem;">
             <p><?= escape($row['fecha_hora']) ?> — <?= escape($row['username']) ?></p>
             <p><?= nl2br(escape($row['observacion'])) ?></p>
         </article>
     <?php endforeach; ?>
     <?php if (empty($rows)): ?>
-        <p><em>No hay observaciones pedagógicas registradas aún para este infante.</em></p>
+        <p style="color: var(--text-muted); margin: 0;"><em>No hay observaciones pedagógicas registradas aún para este infante.</em></p>
     <?php endif; ?>
     <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
-    <?php if ($page > 1): ?><a href="?id=<?= (int) $infant['id_infante'] ?>&amp;pagina=<?= $page - 1 ?>">Anterior</a><?php endif; ?>
-    <?php if ($more): ?><a href="?id=<?= (int) $infant['id_infante'] ?>&amp;pagina=<?= $page + 1 ?>">Siguiente</a><?php endif; ?>
+    <?php if ($page > 1): ?><a href="?id=<?= (int) $infant['id_infante'] ?>&amp;pagina=<?= $page - 1 ?>" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">Anterior</a><?php endif; ?>
+    <?php if ($more): ?><a href="?id=<?= (int) $infant['id_infante'] ?>&amp;pagina=<?= $page + 1 ?>" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">Siguiente</a><?php endif; ?>
     </div>
+</div>
 
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

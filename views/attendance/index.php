@@ -160,7 +160,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             </table>
 
         <?php if ($custody): ?>
-            <button type="submit" class="btn btn-accent" style="padding: 12px 24px; font-size: 1.05rem; margin-top: 15px;">
+            <button type="submit" class="btn btn-accent" style="padding: 12px 24px; font-size: 1.05rem; margin-top: 15px; background-color: #4A235A; color: #ffffff; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;">
                 <i class="fa-solid fa-check-double mr-1"></i> Guardar Asistencia y Sincronizar Comedor (CU-36)
             </button>
         </form>

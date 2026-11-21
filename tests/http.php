@@ -235,8 +235,10 @@ try {
     $jornadaHoy = $fixture->query("SELECT estado_jornada, hora_entrada, hora_salida FROM jornada WHERE id_voluntario=1 AND fecha='$todayDate' ORDER BY id_jornada DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
     check($jornadaHoy && $jornadaHoy['estado_jornada']==='Abierta' && $jornadaHoy['hora_salida']===null, 'kiosk registers open jornada for today');
 
-    // Valid SALIDA (simulate forward clock so salida > entrada)
-    $fixture->exec("UPDATE jornada SET hora_entrada='08:00:00' WHERE id_voluntario=1 AND fecha='$todayDate' AND estado_jornada='Abierta'");
+    // Valid SALIDA (simulate forward clock so salida > entrada regardless of time of day)
+    $nowBAs = new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires'));
+    $simulatedEntrada = $nowBAs->format('H:i:s') > '00:05:00' ? $nowBAs->modify('-2 minutes')->format('H:i:s') : '00:00:01';
+    $fixture->exec("UPDATE jornada SET hora_entrada='$simulatedEntrada' WHERE id_voluntario=1 AND fecha='$todayDate' AND estado_jornada='Abierta'");
     $punchOut = request('POST','/fichaje',['dni'=>'12345678','pin'=>'9876']);
     check($punchOut[0]===303, 'kiosk valid punch out redirects');
     $jornadaCerrada = $fixture->query("SELECT estado_jornada, hora_entrada, hora_salida, horas_trabajadas FROM jornada WHERE id_voluntario=1 AND fecha='$todayDate' ORDER BY id_jornada DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);

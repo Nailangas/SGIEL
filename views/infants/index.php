@@ -24,19 +24,21 @@ if ($hasLayout) {
         <p role="status" style="color: green; font-weight: bold;"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <p id="infant-filter-help">El padrón se muestra al ingresar. Los filtros se aplican automáticamente al modificarlos; también puede presionar Buscar.</p>
+<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+    <p id="infant-filter-help" style="margin: 0 0 1rem; color: var(--text-muted); font-size: 0.88rem;"><i class="fa-solid fa-filter mr-1"></i> El padrón se muestra al ingresar. Los filtros se aplican automáticamente al modificarlos; también puede presionar Buscar.</p>
     <form id="infant-filters" method="get" action="<?= escape(BASE_PATH) ?>/infantes" aria-describedby="infant-filter-help">
-        <label>DNI Infante:
-            <input type="text" name="dni" value="<?= escape($filters['dni']) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos.">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+        <label style="font-weight: 600; font-size: 0.82rem; margin: 0;">DNI Infante:
+            <input type="text" name="dni" value="<?= escape($filters['dni']) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos" style="width: 100%; margin-top: 0.2rem;">
         </label>
-        <label>Nombre o apellido:
-            <input type="text" name="nombre" value="<?= escape($filters['nombre']) ?>" maxlength="80">
+        <label style="font-weight: 600; font-size: 0.82rem; margin: 0;">Nombre o apellido:
+            <input type="text" name="nombre" value="<?= escape($filters['nombre']) ?>" maxlength="80" placeholder="Nombre / apellido" style="width: 100%; margin-top: 0.2rem;">
         </label>
-        <label>DNI Tutor:
-            <input type="text" name="dni_tutor" value="<?= escape($filters['dni_tutor']) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos.">
+        <label style="font-weight: 600; font-size: 0.82rem; margin: 0;">DNI Tutor:
+            <input type="text" name="dni_tutor" value="<?= escape($filters['dni_tutor']) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos" style="width: 100%; margin-top: 0.2rem;">
         </label>
-        <label>Salita / Taller:
-            <select name="id_espacio">
+        <label style="font-weight: 600; font-size: 0.82rem; margin: 0;">Salita / Taller:
+            <select name="id_espacio" style="width: 100%; margin-top: 0.2rem;">
                 <option value="">Todas</option>
                 <?php foreach ($spaces as $s): ?>
                     <option value="<?= (int)$s['id_espacio'] ?>" <?= $filters['id_espacio'] === (string)$s['id_espacio'] ? 'selected' : '' ?>>
@@ -45,24 +47,28 @@ if ($hasLayout) {
                 <?php endforeach; ?>
             </select>
         </label>
-        <label>Turno:
-            <select name="turno">
+        <label style="font-weight: 600; font-size: 0.82rem; margin: 0;">Turno:
+            <select name="turno" style="width: 100%; margin-top: 0.2rem;">
                 <option value="">Todos</option>
                 <option value="Manana" <?= $filters['turno'] === 'Manana' ? 'selected' : '' ?>>Mañana</option>
                 <option value="Tarde" <?= $filters['turno'] === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
             </select>
         </label>
-        <label>Estado:
-            <select name="estado">
+        <label style="font-weight: 600; font-size: 0.82rem; margin: 0;">Estado:
+            <select name="estado" style="width: 100%; margin-top: 0.2rem;">
                 <option value="">Todos</option>
                 <?php foreach (InfantRegistry::STATES as $st): ?>
                     <option value="<?= escape($st) ?>" <?= $filters['estado'] === $st ? 'selected' : '' ?>><?= escape($st) ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
-        <button type="submit">Buscar</button>
-        <a href="<?= escape(BASE_PATH) ?>/infantes">Limpiar filtros</a>
+        </div>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <button type="submit" class="btn btn-primary" style="background-color: #1E4D2B; color: #fff; padding: 0.5rem 1.25rem;"><i class="fa-solid fa-search mr-1"></i> Buscar</button>
+            <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Limpiar filtros</a>
+        </div>
     </form>
+</div>
     <script>
     (() => {
         const form = document.getElementById('infant-filters');
@@ -81,7 +87,11 @@ if ($hasLayout) {
     })();
     </script>
 
-    <p>Total de infantes encontrados: <?= (int)$result['total'] ?></p>
+<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <h3 style="margin: 0; color: #1E4D2B; font-size: 1.05rem;"><i class="fa-solid fa-children mr-1"></i> Nómina de Infantes</h3>
+        <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">Total de infantes encontrados: <strong><?= (int)$result['total'] ?></strong></p>
+    </div>
 
     <?php if (empty($result['rows'])): ?>
         <p><em>No se encontraron infantes registrados con los criterios ingresados.</em></p>
@@ -121,7 +131,7 @@ if ($hasLayout) {
                                     <?php if ($canManageInfants ?? false): ?>
                                         <li><a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>">Editar Infante</a></li>
                                     <?php endif; ?>
-                                    <li><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>">Ver Legajo / Custodia</a></li>
+                                    <li><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>">Ver legajo</a></li>
                                     <?php if ($canManageInfants ?? false): ?>
                                         <li><a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$row['id_infante'] ?>">Consultar custodia por fecha y turno</a></li>
                                     <?php endif; ?>
@@ -148,6 +158,7 @@ if ($hasLayout) {
             <?php endif; ?>
         </nav>
     <?php endif; ?>
+</div>
 
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

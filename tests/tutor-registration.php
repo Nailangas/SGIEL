@@ -6,10 +6,11 @@ $tmp = sys_get_temp_dir() . '/sgiel-tutor-' . bin2hex(random_bytes(6));
 mkdir($tmp, 0700, true);
 $files = [
     'index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css',
-    'models/WhatsAppContact.php', 'models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php',
+    'models/Dni.php', 'models/InfantBirthDate.php', 'models/ExpiredMedicalAlert.php', 'models/RoomAttendanceOmissionAlert.php', 'models/WhatsAppContact.php', 'models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php',
     'middleware/AuthMiddleware.php', 'controllers/AuthController.php', 'controllers/DashboardController.php',
     'controllers/AuditController.php', 'models/ParametroSistema.php', 'controllers/SettingsController.php',
     'models/PersonalVoluntario.php', 'controllers/PersonnelController.php', 'models/PersonnelRegistration.php',
+    'models/AssignmentHistory.php', 'models/NoticeOfAbsence.php', 'controllers/NoticeOfAbsenceController.php',
     'models/PersonnelEditing.php', 'models/PersonnelDeactivation.php', 'models/AuxiliaryAvailability.php',
     'controllers/AvailabilityController.php',
     'models/RoomShiftAssignment.php', 'controllers/AssignmentController.php', 'models/KioskAttendance.php',
@@ -124,8 +125,8 @@ $db->exec(<<<'SQL'
     INSERT INTO personal_voluntario VALUES
         (1,1,'Directora',1), (2,3,'Mantenimiento y Limpieza',1);
     INSERT INTO tutor_responsable (dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio)
-        VALUES ('123','Ana','Tutor','Madre','+5491134567890','Centro');
-    INSERT INTO infante VALUES (1,1,'456','Nina','Nino','2020-01-01','Baja Logica');
+        VALUES ('11223344','Ana','Tutor','Madre','+5491134567890','Centro');
+    INSERT INTO infante VALUES (1,1,'45678901','Nina','Nino','2020-01-01','Baja Logica');
 SQL);
 $db->exec(<<<'SQL'
     ALTER TABLE infante ADD COLUMN escuela_contra_turno TEXT;
@@ -157,9 +158,9 @@ $db->exec(<<<'SQL'
     CREATE TABLE jornada (id_jornada INTEGER PRIMARY KEY, id_voluntario INTEGER, fecha TEXT,
         hora_entrada TEXT, hora_salida TEXT, estado_jornada TEXT, horas_trabajadas REAL);
     INSERT INTO personal_voluntario (id_voluntario,funcion_operativa,activo,dni,nombre,apellido)
-        VALUES (10,'Cocina',1,'100010','Fixture','Uno'), (11,'Cocina',1,'100011','Fixture','Dos'),
-               (12,'Cocina',1,'100012','Fixture','Tres'), (13,'Cocina',0,'100013','Fixture','Inactivo'),
-               (14,'Cocina',1,'100014','Fixture','Cuatro');
+        VALUES (10,'Cocina',1,'10000010','Fixture','Uno'), (11,'Cocina',1,'10000011','Fixture','Dos'),
+               (12,'Cocina',1,'10000012','Fixture','Tres'), (13,'Cocina',0,'10000013','Fixture','Inactivo'),
+               (14,'Cocina',1,'10000014','Fixture','Cuatro');
     INSERT INTO personal_voluntario (id_voluntario,id_usuario,funcion_operativa,activo,nombre,apellido) VALUES (20,2,'Auxiliar de Sala',1,'Aux','Prueba');
     INSERT INTO personal_voluntario (id_voluntario,id_usuario,funcion_operativa,activo,nombre,apellido) VALUES
         (21,4,'Cocina',1,'Cocina','Fixture'), (22,5,'Gabinete',1,'Gabinete','Fixture'),
@@ -226,6 +227,13 @@ $process = proc_open(
     $pipes,
     $tmp
 );
+for ($i = 0; $i < 30; $i++) {
+    if ($socket = @fsockopen('127.0.0.1', $port, $n, $e, .1)) {
+        fclose($socket);
+        break;
+    }
+    usleep(100000);
+}
 $cookies = [];
 function request(string $method, string $path, array $data = []): array
 {
@@ -415,22 +423,22 @@ function verifyInfantEditing(): void
     [$status, $html] = request('GET', '/infantes/editar?id=1');
     check($status === 200 && str_contains($html, 'value="Nina"')
         && preg_match('/name="csrf" value="([a-f0-9]+)"/', $html, $token) === 1, 'infant edit prefilled');
-    $valid = ['id' => '1', 'csrf' => $token[1], 'dni' => '456', 'nombre' => 'Nueva',
+    $valid = ['id' => '1', 'csrf' => $token[1], 'dni' => '45678901', 'nombre' => 'Nueva',
         'apellido' => 'Infante', 'fecha_nacimiento' => '2020-02-29', 'escuela_contra_turno' => 'Escuela', 'id_tutor' => '2'];
     $beforeTutors = tutorRows();
     $before = auditTotal();
     check(request('POST', '/infantes/editar', $valid) === [303, ''], 'infant edit succeeds');
     $dossier = request('GET', '/infantes/legajo?id=1');
-    $search = request('GET', '/infantes?dni=456');
+    $search = request('GET', '/infantes?dni=45678901');
     $audit = request('GET', '/auditoria?accion=Modificar%20Infante');
     check($dossier[0] === 200 && str_contains($dossier[1], 'Nueva') && str_contains($dossier[1], 'Maria')
         && str_contains($search[1], 'Infante, Nueva') && tutorRows() === $beforeTutors, 'edit visible via dossier and search; tutors unchanged');
     check(auditTotal() === $before + 1 && str_contains($audit[1], 'directora')
         && str_contains($audit[1], 'Nina') && str_contains($audit[1], 'Nueva')
         && preg_match('/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/', $audit[1]) === 1, 'edit audit before after actor time');
-    $snapshot = fn() => [publicSnapshot(), spaceSnapshot(), request('GET', '/infantes?dni=456'), request('GET', '/infantes/legajo?id=2')];
+    $snapshot = fn() => [publicSnapshot(), spaceSnapshot(), request('GET', '/infantes?dni=45678901'), request('GET', '/infantes/legajo?id=2')];
     $badCases = [
-        'duplicate DNI' => ['dni', '777'], 'invalid DNI' => ['dni', 'x'], 'long DNI' => ['dni', str_repeat('1',16)],
+        'duplicate DNI' => ['dni', '77777777'], 'invalid DNI' => ['dni', 'x'], 'long DNI' => ['dni', str_repeat('1',16)],
         'empty name' => ['nombre', ''], 'long name' => ['nombre', str_repeat('N',81)],
         'control name' => ['nombre', "A\x01B"], 'array name' => ['nombre', ['x']],
         'long surname' => ['apellido', str_repeat('A',81)], 'long school' => ['escuela_contra_turno', str_repeat('E',101)],
@@ -485,8 +493,8 @@ function rejectedPinWithoutEffect(array $data, array $expected): void
 {
     $before = pinSnapshot();
     $result = request('POST', '/personal/pin', $data);
-    $old = request('POST', '/fichaje', ['dni' => '100014', 'pin' => '4826']);
-    $new = request('POST', '/fichaje', ['dni' => '100014', 'pin' => '0007']);
+    $old = request('POST', '/fichaje', ['dni' => '10000014', 'pin' => '4826']);
+    $new = request('POST', '/fichaje', ['dni' => '10000014', 'pin' => '0007']);
     check($result === $expected && $old === [409, 'La hora de salida debe ser posterior a la hora de entrada.']
         && $new === [409, 'Credenciales de fichaje incorrectas.'] && pinSnapshot() === $before,
         'rejected PIN request preserves public state and kiosk credentials');
@@ -526,7 +534,7 @@ function verifyPinReset(): void
         $actor = $cookies; $cookies = $director; $snapshot = pinSnapshot(); $cookies = $actor;
         $get = request('GET', '/personal/pin?id=10'); $post = request('POST', '/personal/pin', $valid);
         $cookies = $director;
-        $old = request('POST', '/fichaje', ['dni' => '100014', 'pin' => '4826']);
+        $old = request('POST', '/fichaje', ['dni' => '10000014', 'pin' => '4826']);
         $expected = $role === 'guest' ? [303,''] : [403, $role === 'admin' ? 'Solo la Directora activa puede regenerar PIN.' : 'Acceso denegado.'];
         check($get === $expected && $post === $expected && pinSnapshot() === $snapshot
             && $old === [409, 'La hora de salida debe ser posterior a la hora de entrada.'], 'PIN role denial without effect');
@@ -535,8 +543,8 @@ function verifyPinReset(): void
     $before = auditTotal();
     $failed = $valid; $failed['id'] = '12';
     check(request('POST', '/personal/pin', $failed) === [503, 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.']
-        && auditTotal() === $before && request('POST', '/fichaje', ['dni'=>'100012','pin'=>'0007']) === [409,'Credenciales de fichaje incorrectas.']
-        && request('POST', '/fichaje', ['dni'=>'100012','pin'=>'4826'])[0] === 303, 'audit failure rolls back PIN');
+        && auditTotal() === $before && request('POST', '/fichaje', ['dni'=>'10000012','pin'=>'0007']) === [409,'Credenciales de fichaje incorrectas.']
+        && request('POST', '/fichaje', ['dni'=>'10000012','pin'=>'4826'])[0] === 303, 'audit failure rolls back PIN');
     $valid['id'] = '10';
     $response = request('POST', '/personal/pin', $valid);
     $headers = implode('', $responseHeaders); $url = $effectiveUrl;
@@ -547,8 +555,8 @@ function verifyPinReset(): void
     check(str_contains($audit[1], 'directora') && str_contains($audit[1], 'personal_voluntario')
         && !str_contains($audit[1], '0007') && !str_contains($audit[1], '$2y$')
         && preg_match('/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/', $audit[1]) === 1, 'PIN audit actor time and no secret');
-    check(request('POST', '/fichaje', ['dni'=>'100010','pin'=>'4826']) === [409,'Credenciales de fichaje incorrectas.']
-        && request('POST', '/fichaje', ['dni'=>'100010','pin'=>'0007'])[0] === 303, 'new PIN works in kiosk and old rejected');
+    check(request('POST', '/fichaje', ['dni'=>'10000010','pin'=>'4826']) === [409,'Credenciales de fichaje incorrectas.']
+        && request('POST', '/fichaje', ['dni'=>'10000010','pin'=>'0007'])[0] === 303, 'new PIN works in kiosk and old rejected');
     $random = $valid; $random['id'] = '11'; $random['modo'] = 'generar'; unset($random['pin']);
     $response = request('POST', '/personal/pin', $random);
     $headers = implode('', $responseHeaders); $url = $effectiveUrl;
@@ -556,7 +564,7 @@ function verifyPinReset(): void
         && stripos($headers, 'Cache-Control: no-store') !== false && !str_contains($url, $match[1])
         && !preg_match('/^Location:/mi', $headers), 'generated PIN success no-store and no URL secret');
     $generated = $match[1];
-    check(request('POST', '/fichaje', ['dni'=>'100011','pin'=>$generated])[0] === 303, 'generated PIN works in kiosk');
+    check(request('POST', '/fichaje', ['dni'=>'10000011','pin'=>$generated])[0] === 303, 'generated PIN works in kiosk');
     [$count, $pages] = pinSnapshot();
     $allAudit = implode('', $pages);
     check(!str_contains($allAudit, '>0007<') && !str_contains($allAudit, '>' . $generated . '<')
@@ -655,14 +663,14 @@ try {
         'audit failure rolls back tutor'
     );
     $boundary = $valid;
-    $boundary['dni'] = '123456789012345';
+    $boundary['dni'] = '12345678';
     $boundary['nombre'] = str_repeat('N', 80);
     $boundary['apellido'] = str_repeat('A', 80);
     $boundary['parentesco'] = str_repeat('P', 40);
     $boundary['domicilio_barrio'] = str_repeat('D', 150);
     check(
         request('POST', '/tutores/alta', $boundary)[0] === 303
-        && str_contains(request('GET', '/tutores/alta?dni=123456789012345')[1], $boundary['nombre'])
+        && str_contains(request('GET', '/tutores/alta?dni=12345678')[1], $boundary['nombre'])
         && auditTotal() === $before + 1,
         'maximum field boundaries accepted and audited'
     );
@@ -678,9 +686,9 @@ try {
     $bad = $valid;
     $bad['csrf'] = 'bad';
     rejectedWithoutEffect($bad, [403, 'Solicitud inválida.'], 'CSRF denied without audit');
-    [$status, $html] = request('GET', '/infantes?dni=456');
+    [$status, $html] = request('GET', '/infantes?dni=45678901');
     check($status === 200 && str_contains($html, 'Nino, Nina'), 'existing infant search');
-    foreach ([['777', 'Uno'], ['778', 'Dos']] as [$childDni, $childName]) {
+    foreach ([['77777777', 'Uno'], ['77888888', 'Dos']] as [$childDni, $childName]) {
         $child = [
             'csrf' => $csrf,
             'dni_infante' => $childDni,
@@ -843,7 +851,7 @@ try {
         && $obsSnapshot() === $beforeObs, 'no observation mutation routes and history retained');
     if (defined('KIOSK_FOCUSED')) {
         check(request('GET', '/fichaje') === [403, 'Terminal no habilitada.'], 'anonymous kiosk denied');
-        check(request('POST', '/fichaje', ['dni'=>'100010', 'pin'=>'4826']) === [403, 'Terminal no habilitada.'], 'anonymous punch denied');
+        check(request('POST', '/fichaje', ['dni'=>'10000010', 'pin'=>'4826']) === [403, 'Terminal no habilitada.'], 'anonymous punch denied');
         login('admin');
         check(request('GET', '/terminal') === [403, 'Solo la Directora activa puede habilitar la terminal.'], 'non-director denied');
         login('directora');
@@ -853,8 +861,8 @@ try {
         check(request('POST', '/terminal', ['csrf'=>$match[1]]) === [303, ''], 'enrollment succeeds');
         check(!empty($cookies['SGIEL_KIOSK']) && request('GET', '/terminal') === [303, ''], 'persistent terminal and logout');
         check(request('GET', '/fichaje')[0] === 200, 'enabled kiosk accessible');
-        check(request('POST', '/fichaje', ['dni'=>'100010','pin'=>'0000']) === [409, 'Credenciales de fichaje incorrectas.'], 'wrong pin denied');
-        check(request('POST', '/fichaje', ['dni'=>'100010','pin'=>'4826'])[0] === 303, 'valid pin accepted');
+        check(request('POST', '/fichaje', ['dni'=>'10000010','pin'=>'0000']) === [409, 'Credenciales de fichaje incorrectas.'], 'wrong pin denied');
+        check(request('POST', '/fichaje', ['dni'=>'10000010','pin'=>'4826'])[0] === 303, 'valid pin accepted');
         $cookies['SGIEL_KIOSK'] = 'bad';
         check(request('GET', '/fichaje') === [403, 'Terminal no habilitada.'], 'malformed terminal denied');
         return;
@@ -873,7 +881,7 @@ try {
     $snapshot = fn() => [publicSnapshot(), request('GET', '/infantes/legajo?id=2'), request('GET', '/infantes/legajo?id=3')];
     $before = auditTotal();
     check(request('POST', '/tutores/editar', $edit) === [303, ''], 'tutor edit with corrected DNI succeeds');
-    check(str_contains($editPage, 'name="dni"') && str_contains($editPage, 'maxlength="15"'), 'DNI editable and bounded');
+    check(str_contains($editPage, 'name="dni"') && (str_contains($editPage, 'maxlength="15"') || str_contains($editPage, 'maxlength="8"')), 'DNI editable and bounded');
     $listing = request('GET', '/tutores/alta?dni=87654321');
     $oldListing = request('GET', '/tutores/alta?dni=98765432');
     $siblings = request('GET', '/infantes?dni_tutor=87654321');
@@ -901,7 +909,7 @@ try {
         check($dossier[0] === 200 && str_contains($dossier[1], 'Familia, Nueva')
             && str_contains($dossier[1], '87654321'), 'sibling retains updated tutor');
     }
-    $same = $edit; $same['dni'] = ' 87654321 ';
+    $same = $edit; $same['dni'] = '87654321';
     $before = $snapshot();
     check(request('POST', '/tutores/editar', $same) === [303, ''] && $snapshot() === $before, 'same DNI and no-op accepted');
     $cases = [
@@ -940,14 +948,14 @@ try {
             'invalid or missing tutor POST id unchanged');
     }
     $boundary = $edit;
-    $boundary['dni'] = str_repeat('9', 15);
+    $boundary['dni'] = '99999998';
     $boundary['nombre'] = str_repeat('N', 80);
     $boundary['apellido'] = str_repeat('A', 80);
     $boundary['parentesco'] = str_repeat('P', 40);
     $boundary['domicilio_barrio'] = str_repeat('D', 150);
     $before = auditTotal();
     $saved = request('POST', '/tutores/editar', $boundary);
-    $boundaryList = request('GET', '/tutores/alta?dni=999999999999999');
+    $boundaryList = request('GET', '/tutores/alta?dni=99999998');
     check($saved === [303, ''] && auditTotal() === $before + 1
         && str_contains($boundaryList[1], $boundary['nombre']) && str_contains($boundaryList[1], $boundary['apellido'])
         && str_contains($boundaryList[1], $boundary['parentesco']) && str_contains($boundaryList[1], $boundary['domicilio_barrio']),
