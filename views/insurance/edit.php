@@ -5,51 +5,91 @@ if ($hasLayout) {
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= escape($pageHeading) ?> — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head><body><main>
-<h1><?= escape($pageHeading) ?></h1>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= escape($pageHeading) ?> — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head><body style="background: #F8F9FA; min-height: 100vh; margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;"><main style="max-width: 1000px; margin: 2rem auto; padding: 0 1rem;">
+<h1 style="color: #1E4D2B; font-weight: 800; font-size: 1.6rem; margin-top: 0; margin-bottom: 0.5rem;"><?= escape($pageHeading) ?></h1>
 <?php } ?>
-<a href="<?= escape(BASE_PATH) ?>/seguros">Volver a pólizas</a>
-<p>El número identifica el contrato y no puede cambiar. Se conserva cada versión anterior.</p>
-<?php if ($action === 'renovar'): ?>
-<p>Indique las fechas del contrato renovado: el vencimiento debe ser posterior al actual. Las fechas no se cambian automáticamente.</p>
-<?php endif; ?>
-<form method="post" action="<?= escape(BASE_PATH) ?>/seguros/editar">
-    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-    <input type="hidden" name="id" value="<?= escape((string)$policy['id_poliza']) ?>">
-    <input type="hidden" name="accion" value="<?= escape($action) ?>">
-    <input type="hidden" name="revision" value="<?= escape($revision) ?>">
-    <label>Número de Póliza: <input name="numero_poliza" value="<?= escape($policy['numero_poliza']) ?>" readonly></label>
-    <label>Compañía Aseguradora: <input name="compania_aseguradora" value="<?= escape($policy['compania_aseguradora']) ?>" required maxlength="100"></label>
-    <label>Tipo de Cobertura:
-        <select name="tipo_cobertura" required>
-            <?php foreach ($coverages as $coverage): ?>
-            <option value="<?= escape($coverage) ?>" <?= $coverage === $policy['tipo_cobertura'] ? 'selected' : '' ?>><?= escape($coverage) ?></option>
-            <?php endforeach; ?>
-        </select>
-    </label>
-    <label>Vigencia Desde: <input type="date" name="fecha_vigencia_desde" value="<?= escape($policy['fecha_vigencia_desde']) ?>" required></label>
-    <label>Fecha Vencimiento: <input type="date" name="fecha_vencimiento" value="<?= escape($policy['fecha_vencimiento']) ?>" required></label>
-    <p>Estado actual: <?= escape($policy['estado_poliza']) ?>. Si otra operación cambia la póliza, deberá recargar antes de guardar.</p>
-    <button type="submit"><?= $action === 'renovar' ? 'Renovar póliza' : 'Guardar actualización' ?></button>
-</form>
-<h2>Historial del contrato</h2>
-<p>La fecha de captura es la de esta operación, no la fecha original del contrato. Baseline identifica la fila anterior observada al primer cambio; su autor y fecha históricos son desconocidos.</p>
-<?php if (!$versions): ?><p>No hay versiones capturadas todavía.</p><?php endif; ?>
-<?php foreach ($versions as $version): ?>
-<section>
-    <h3>Versión <?= escape((string)$version['version']) ?> — <?= escape($version['operacion']) ?></h3>
-    <p>Operación capturada: <?= escape($version['capturado_en']) ?>. Usuario del cambio: <?= escape((string)$version['id_usuario']) ?>. Origen anterior: <?= escape($version['origen_anterior']) ?>.</p>
-    <table>
-        <thead><tr><th>Campo</th><th>Antes</th><th>Después</th></tr></thead>
-        <tbody>
-        <?php
-        $before = json_decode($version['anterior'], true, 512, JSON_THROW_ON_ERROR);
-        $after = json_decode($version['posterior'], true, 512, JSON_THROW_ON_ERROR);
-        foreach (['numero_poliza'=>'Número', 'compania_aseguradora'=>'Compañía', 'tipo_cobertura'=>'Cobertura', 'fecha_vigencia_desde'=>'Desde', 'fecha_vencimiento'=>'Vencimiento', 'estado_poliza'=>'Estado'] as $key=>$label): ?>
-        <tr><th><?= escape($label) ?></th><td><?= escape((string)($before[$key] ?? '')) ?></td><td><?= escape((string)($after[$key] ?? '')) ?></td></tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
-</section>
-<?php endforeach; ?>
+<div style="margin-bottom: 1.25rem;">
+    <a href="<?= escape(BASE_PATH) ?>/seguros" style="display: inline-flex; align-items: center; gap: 0.35rem; color: #4A235A; font-weight: 600; text-decoration: none; font-size: 0.9rem;"><i class="fa-solid fa-arrow-left"></i> Volver a pólizas</a>
+</div>
+
+<div style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 5px solid #1E4D2B; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 1.5rem 2rem; margin-bottom: 2rem;">
+    <p style="color: #475569; font-size: 0.95rem; margin-top: 0; margin-bottom: 1rem; line-height: 1.5;">El número identifica el contrato y no puede cambiar. Se conserva cada versión anterior.</p>
+    <?php if ($action === 'renovar'): ?>
+    <p style="color: #1E4D2B; background: #f0fdf4; border-left: 4px solid #1E4D2B; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; font-size: 0.9rem; margin-bottom: 1.25rem;">Indique las fechas del contrato renovado: el vencimiento debe ser posterior al actual. Las fechas no se cambian automáticamente.</p>
+    <?php endif; ?>
+
+    <form method="post" action="<?= escape(BASE_PATH) ?>/seguros/editar" style="display: flex; flex-direction: column; gap: 1rem;">
+        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+        <input type="hidden" name="id" value="<?= escape((string)$policy['id_poliza']) ?>">
+        <input type="hidden" name="accion" value="<?= escape($action) ?>">
+        <input type="hidden" name="revision" value="<?= escape($revision) ?>">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Número de Póliza:
+                <input name="numero_poliza" value="<?= escape($policy['numero_poliza']) ?>" readonly style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #f1f5f9; color: #475569; cursor: not-allowed;">
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Compañía Aseguradora:
+                <input name="compania_aseguradora" value="<?= escape($policy['compania_aseguradora']) ?>" required maxlength="100" style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;">
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Tipo de Cobertura:
+                <select name="tipo_cobertura" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #fff;">
+                    <?php foreach ($coverages as $coverage): ?>
+                    <option value="<?= escape($coverage) ?>" <?= $coverage === $policy['tipo_cobertura'] ? 'selected' : '' ?>><?= escape($coverage) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Vigencia Desde:
+                <input type="date" name="fecha_vigencia_desde" value="<?= escape($policy['fecha_vigencia_desde']) ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;">
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Fecha Vencimiento:
+                <input type="date" name="fecha_vencimiento" value="<?= escape($policy['fecha_vencimiento']) ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;">
+            </label>
+        </div>
+        <p style="color: #64748b; font-size: 0.88rem; margin: 0.25rem 0;">Estado actual: <strong><?= escape($policy['estado_poliza']) ?></strong>. Si otra operación cambia la póliza, deberá recargar antes de guardar.</p>
+        <div style="margin-top: 0.5rem;">
+            <button type="submit" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.4rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: background 0.2s;"><?= $action === 'renovar' ? 'Renovar póliza' : 'Guardar actualización' ?></button>
+        </div>
+    </form>
+</div>
+
+<div style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 5px solid #1E4D2B; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 1.5rem 2rem;">
+    <h2 style="color: #1E4D2B; font-size: 1.25rem; font-weight: 700; margin-top: 0; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-clock-rotate-left"></i> Historial del contrato</h2>
+    <p style="color: #64748b; font-size: 0.88rem; line-height: 1.5; margin-bottom: 1.5rem;">La fecha de captura es la de esta operación, no la fecha original del contrato. Baseline identifica la fila anterior observada al primer cambio; su autor y fecha históricos son desconocidos.</p>
+    <?php if (!$versions): ?>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1rem; color: #64748b; font-size: 0.92rem;">
+            <p style="margin: 0;">No hay versiones capturadas todavía.</p>
+        </div>
+    <?php endif; ?>
+    <?php foreach ($versions as $version): ?>
+    <section style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1.25rem; margin-bottom: 1.25rem;">
+        <h3 style="color: #1E4D2B; font-size: 1.05rem; font-weight: 700; margin-top: 0; margin-bottom: 0.35rem;">Versión <?= escape((string)$version['version']) ?> — <?= escape($version['operacion']) ?></h3>
+        <p style="color: #64748b; font-size: 0.85rem; margin-top: 0; margin-bottom: 1rem;">Operación capturada: <?= escape($version['capturado_en']) ?>. Usuario del cambio: <?= escape((string)$version['id_usuario']) ?>. Origen anterior: <?= escape($version['origen_anterior']) ?>.</p>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; background: #ffffff; border-radius: 4px; overflow: hidden; border: 1px solid #e2e8f0;">
+                <thead>
+                    <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
+                        <th style="padding: 0.6rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #334155; width: 25%;">Campo</th>
+                        <th style="padding: 0.6rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #334155; width: 37%;">Antes</th>
+                        <th style="padding: 0.6rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #334155; width: 38%;">Después</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php
+                $before = json_decode($version['anterior'], true, 512, JSON_THROW_ON_ERROR);
+                $after = json_decode($version['posterior'], true, 512, JSON_THROW_ON_ERROR);
+                foreach (['numero_poliza'=>'Número', 'compania_aseguradora'=>'Compañía', 'tipo_cobertura'=>'Cobertura', 'fecha_vigencia_desde'=>'Desde', 'fecha_vencimiento'=>'Vencimiento', 'estado_poliza'=>'Estado'] as $key=>$label): ?>
+                <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <th style="padding: 0.6rem 0.85rem; text-align: left; font-size: 0.85rem; font-weight: 600; color: #475569; background: #f8fafc;"><?= escape($label) ?></th>
+                    <td style="padding: 0.6rem 0.85rem; font-size: 0.85rem; color: #334155;"><?= escape((string)($before[$key] ?? '')) ?></td>
+                    <td style="padding: 0.6rem 0.85rem; font-size: 0.85rem; color: #0f172a; font-weight: 600;"><?= escape((string)($after[$key] ?? '')) ?></td>
+                </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <?php endforeach; ?>
+</div>
+
 <?php if ($hasLayout) require dirname(__DIR__) . '/layout/footer.php'; else { ?></main></body></html><?php } ?>

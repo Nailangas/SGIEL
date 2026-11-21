@@ -134,12 +134,22 @@ final class CronAutomations
     /** CU50 is separate from the existing insurance window and shared cron clock. */
     public function checkExpiredMedicals(?string $date = null): int
     {
-        return (new ExpiredMedicalAlert($this->db))->createPending($date);
+        try {
+            return (new ExpiredMedicalAlert($this->db))->createPending($date);
+        } catch (PDOException $e) {
+            if ($this->isMissingTableOrColumn($e)) return 0;
+            throw $e;
+        }
     }
 
     public function checkRoomAttendanceOmissions(?string $date = null, ?string $time = null): int
     {
-        return (new RoomAttendanceOmissionAlert($this->db))->createPending($date, $time);
+        try {
+            return (new RoomAttendanceOmissionAlert($this->db))->createPending($date, $time);
+        } catch (PDOException $e) {
+            if ($this->isMissingTableOrColumn($e)) return 0;
+            throw $e;
+        }
     }
 
     /** CU-39: Detección de inasistencias reiteradas según límite configurado */
@@ -216,6 +226,14 @@ final class CronAutomations
                     || str_contains($e->getMessage(), 'no such table: alerta_sistema'))) return false;
             throw $e;
         }
+    }
+
+    private function isMissingTableOrColumn(PDOException $e): bool
+    {
+        $code = (int)($e->errorInfo[1] ?? 0);
+        if ($code === 1054 || $code === 1146) return true;
+        $msg = $e->getMessage();
+        return str_contains($msg, 'no such table:') || str_contains($msg, 'no such column:');
     }
 
     private function hasJornadaIdentity(): bool
