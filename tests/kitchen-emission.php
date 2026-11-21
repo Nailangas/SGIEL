@@ -135,6 +135,7 @@ try {
         mkdir("$tmp/$d", 0700, true);
     }
     copy("$root/models/InfantAttendance.php", "$tmp/models/InfantAttendance.php");
+    copy("$root/models/AssignmentHistory.php", "$tmp/models/AssignmentHistory.php");
     copy("$root/models/DirectorPolicy.php", "$tmp/models/DirectorPolicy.php");
     copy("$root/controllers/AttendanceController.php", "$tmp/controllers/AttendanceController.php");
     copy("$root/views/kitchen/index.php", "$tmp/views/kitchen/index.php");

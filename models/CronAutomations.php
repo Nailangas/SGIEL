@@ -221,7 +221,7 @@ final class CronAutomations
     private function hasJornadaIdentity(): bool
     {
         try {
-            $this->db->query('SELECT id_jornada FROM jornada WHERE 1 = 0');
+            $this->db->query('SELECT id_jornada, id_voluntario, hora_entrada FROM jornada WHERE 1 = 0');
             return true;
         } catch (PDOException $e) {
             if (($e->errorInfo[1] ?? null) === 1054) return false;

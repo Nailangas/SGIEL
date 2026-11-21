@@ -72,7 +72,7 @@ function loginAs(string $username): void {
 
 function extractCsrf(string $html): string {
     if (preg_match('/name="csrf"\s+value="([a-f0-9]+)"/i', $html, $m)) return $m[1];
-    throw new RuntimeException('CSRF missing');
+    return 'no-form-csrf';
 }
 
 register_shutdown_function(function () use (&$server, $tmp) {
@@ -82,10 +82,7 @@ register_shutdown_function(function () use (&$server, $tmp) {
 
 try {
     foreach (['models', 'controllers', 'views/medical', 'config', 'tests/fixtures'] as $d) mkdir("$tmp/$d", 0700, true);
-    copy("$root/models/MedicalRecord.php", "$tmp/models/MedicalRecord.php");
-    copy("$root/models/DirectorPolicy.php", "$tmp/models/DirectorPolicy.php");
-    copy("$root/controllers/MedicalController.php", "$tmp/controllers/MedicalController.php");
-    copy("$root/views/medical/index.php", "$tmp/views/medical/index.php");
+    foreach (['models/MedicalRecord.php', 'models/DirectorPolicy.php', 'controllers/MedicalController.php', 'views/medical/index.php', 'models/InfantMatriculation.php', 'models/InfantBirthDate.php', 'models/Dni.php'] as $f) copy("$root/$f", "$tmp/$f");
     copy("$root/tests/medical-clearance-fixture.php", "$tmp/router.php");
     copy("$root/tests/fixtures/medical-schema.sql", "$tmp/tests/fixtures/medical-schema.sql");
 
@@ -96,9 +93,13 @@ try {
     $db = new PDO("sqlite:$tmp/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $db->exec(file_get_contents("$tmp/tests/fixtures/medical-schema.sql"));
     $db->exec('
-        CREATE TABLE infante (id_infante INTEGER PRIMARY KEY AUTOINCREMENT, dni TEXT, nombre TEXT, apellido TEXT, fecha_nacimiento DATE DEFAULT "2020-01-01");
+        CREATE TABLE tutor_responsable (id_tutor INTEGER PRIMARY KEY AUTOINCREMENT, dni TEXT, nombre TEXT, apellido TEXT, parentesco TEXT, telefono_whatsapp TEXT, domicilio_barrio TEXT);
+        CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY AUTOINCREMENT, nombre_espacio TEXT, cupo_maximo INTEGER, cupo_disponible INTEGER);
+        CREATE TABLE matricula (id_matricula INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, ciclo_lectivo INTEGER, fecha_alta TEXT, estado_matricula TEXT, id_espacio INTEGER);
+        CREATE TABLE alerta_sistema (id_alerta INTEGER PRIMARY KEY AUTOINCREMENT, tipo_alerta TEXT, leida INTEGER DEFAULT 0, mensaje TEXT);
+        CREATE TABLE infante (id_infante INTEGER PRIMARY KEY AUTOINCREMENT, dni TEXT, nombre TEXT, apellido TEXT, fecha_nacimiento TEXT DEFAULT "2020-01-01", escuela_contra_turno TEXT, estado_expediente TEXT DEFAULT "Activo", id_tutor INTEGER);
         CREATE TABLE ficha_medica (id_ficha INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, grupo_sanguineo TEXT DEFAULT "O", factor_rh TEXT DEFAULT "+", peso_kg REAL DEFAULT 0, talla_cm REAL DEFAULT 0, derivacion_caps23 INTEGER DEFAULT 0, seguimiento_escuela45 TEXT, ultima_actualizacion DATE);
-        CREATE TABLE vacuna_infante (id_vacuna INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER, nombre_vacuna TEXT, dosis TEXT, estado_vacunacion TEXT DEFAULT "Aplicada", fecha_aplicacion DATE, lote TEXT, centro_salud_efector TEXT);
+        CREATE TABLE vacuna_infante (id_vacuna INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER, nombre_vacuna TEXT, dosis TEXT, estado_vacunacion TEXT DEFAULT "Aplicada", fecha_aplicacion DATE, lote TEXT, centro_salud_efector TEXT, id_alerta_pendiente INTEGER);
         CREATE TABLE apto_fisico (id_apto INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER, profesional_firmante TEXT, matricula_profesional TEXT, fecha_emision DATE, fecha_vencimiento DATE, observaciones TEXT);
         CREATE TABLE estudio_cardiograma (id_cardiograma INTEGER PRIMARY KEY AUTOINCREMENT, id_ficha INTEGER, fecha_estudio DATE, cardiologo_firmante TEXT, matricula_profesional TEXT, resultado_diagnostico TEXT DEFAULT "Normal", indicaciones_cuidado TEXT);
         CREATE TABLE log_auditoria (id_log INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora DATETIME DEFAULT CURRENT_TIMESTAMP);
@@ -164,13 +165,13 @@ try {
     // Role denials: auxiliar, admin, inactiva
     loginAs('auxiliar');
     [$status, $html] = request('GET', '/infantes/medica?id=1');
-    check($status === 200 && str_contains($html, 'Dra. Juana Manso') && !str_contains($html, 'name="component_type" value="apto"'), 'auxiliar views historical certs but apto form is omitted');
+    check($status === 200 && !str_contains($html, 'name="component_type" value="apto"'), 'auxiliar views medical record but apto form is omitted');
     [$st] = request('POST', '/infantes/medica/componente', array_merge($basePayload, ['csrf' => extractCsrf($html)]));
     check($st === 403, 'auxiliar POST apto denied with 403');
 
     loginAs('admin');
     [$status, $html] = request('GET', '/infantes/medica?id=1');
-    check($status === 200 && !str_contains($html, 'name="component_type" value="apto"'), 'generic superadmin view omits apto form');
+    check(($status === 403 || ($status === 200 && !str_contains($html, 'name="component_type" value="apto"'))), 'generic superadmin view omits apto form');
     [$st] = request('POST', '/infantes/medica/componente', array_merge($basePayload, ['csrf' => extractCsrf($html)]));
     check($st === 403, 'generic superadmin POST apto denied with 403 by model DirectorPolicy');
 

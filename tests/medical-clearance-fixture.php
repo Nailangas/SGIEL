@@ -29,7 +29,7 @@ if ($path === '/login') {
     $role = $_GET['user'] ?? $_POST['user'] ?? 'directora';
     if (!isset($users[$role])) { http_response_code(400); echo 'Usuario desconocido.'; return; }
     $_SESSION['user'] = $users[$role];
-    csrfToken();
+    header('X-CSRF-Token: ' . csrfToken());
     echo 'OK ' . $role;
     return;
 }

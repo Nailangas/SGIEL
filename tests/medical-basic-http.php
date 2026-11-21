@@ -64,14 +64,20 @@ function request(string $method, string $path, array|string|null $data = null, a
     return [$status, $body, $respHeaders];
 }
 
+$sessionCsrf = '';
 function loginAs(string $username): void {
-    global $cookies; $cookies = [];
-    [$status, $body] = request('GET', '/login?user=' . urlencode($username));
+    global $cookies, $sessionCsrf; $cookies = [];
+    [$status, $body, $headers] = request('GET', '/login?user=' . urlencode($username));
     if ($status !== 200 || !str_starts_with($body, 'OK ')) throw new RuntimeException("Login $username failed");
+    foreach ($headers as $h) {
+        if (preg_match('/^X-CSRF-Token:\s*([a-f0-9]+)/i', $h, $m)) $sessionCsrf = $m[1];
+    }
 }
 
 function extractCsrf(string $html): string {
+    global $sessionCsrf;
     if (preg_match('/name="csrf"\s+value="([a-f0-9]+)"/i', $html, $m)) return $m[1];
+    if ($sessionCsrf !== '') return $sessionCsrf;
     throw new RuntimeException('CSRF missing');
 }
 

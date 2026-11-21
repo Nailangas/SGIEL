@@ -16,10 +16,10 @@ if ($hasLayout) {
         .k-metrics { display: flex; gap: 20px; margin-bottom: 30px; }
         .k-card { flex: 1; padding: 20px; border-radius: 8px; text-align: center; color: white; }
         .k-num { font-size: 2.5em; font-weight: bold; margin: 5px 0; }
-        .card-green { background: #27ae60; }
-        .card-blue { background: #2980b9; }
-        .card-orange { background: #e67e22; }
-        .allergy-alert { border-left: 6px solid #c0392b; background: #fadbd8; padding: 12px; margin-bottom: 10px; border-radius: 4px; }
+        .card-green { background: #1E4D2B; }
+        .card-blue { background: #2C3E50; }
+        .card-orange { background: #4A235A; }
+        .allergy-alert { border-left: 6px solid #4A235A; background: #fadbd8; padding: 12px; margin-bottom: 10px; border-radius: 4px; }
     </style>
 </head>
 <body>
@@ -53,32 +53,36 @@ if ($hasLayout) {
         </div>
     <?php endif; ?>
     <?php if (!empty($success)): ?>
-        <div style="padding: 10px; margin-bottom: 15px; background: #d4efdf; color: #145a32; border-left: 5px solid #27ae60; border-radius: 4px;">
+        <div style="padding: 10px; margin-bottom: 15px; background: #d4efdf; color: #145a32; border-left: 5px solid #1E4D2B; border-radius: 4px;">
             <?= escape($success) ?>
         </div>
     <?php endif; ?>
 
-    <form method="get" action="<?= escape(BASE_PATH) ?>/comedor" style="margin-bottom: 10px;">
-        <label>Fecha:
-            <input type="date" name="fecha" value="<?= escape($date) ?>" required>
-        </label>
-        <label>Turno:
-            <select name="turno">
-                <option value="Manana" <?= $shift === 'Manana' ? 'selected' : '' ?>>Mañana</option>
-                <option value="Tarde" <?= $shift === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
-            </select>
-        </label>
-        <button type="submit">Consultar Raciones</button>
-    </form>
+    <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+        <form method="get" action="<?= escape(BASE_PATH) ?>/comedor" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem;">
+            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Fecha:
+                <input type="date" name="fecha" value="<?= escape($date) ?>" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Turno:
+                <select name="turno" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
+                    <option value="Manana" <?= $shift === 'Manana' ? 'selected' : '' ?>>Mañana</option>
+                    <option value="Tarde" <?= $shift === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
+                </select>
+            </label>
+            <button type="submit" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff; padding: 0.55rem 1.25rem; border: none; border-radius: var(--radius); font-weight: 700; cursor: pointer;"><i class="fa-solid fa-magnifying-glass mr-1"></i> Consultar Raciones</button>
+        </form>
 
-    <form method="post" action="<?= escape(BASE_PATH) ?>/comedor/emitir" style="margin-bottom: 20px;">
-        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-        <input type="hidden" name="fecha" value="<?= escape($date) ?>">
-        <input type="hidden" name="turno" value="<?= escape($shift) ?>">
-        <button type="submit">Emitir Orden de Comedor</button>
-    </form>
+        <form method="post" action="<?= escape(BASE_PATH) ?>/comedor/emitir" style="margin: 0;">
+            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+            <input type="hidden" name="fecha" value="<?= escape($date) ?>">
+            <input type="hidden" name="turno" value="<?= escape($shift) ?>">
+            <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.5rem; border: none; border-radius: var(--radius); font-weight: 700; cursor: pointer;"><i class="fa-solid fa-utensils mr-1"></i> Emitir Orden de Comedor</button>
+        </form>
+    </div>
 
-    <p><em>En cumplimiento de la Ley N° 25.326 de Protección de Datos Personales, el personal de cocina visualiza únicamente las restricciones alimentarias y la dieta sustituta, sin acceso al historial clínico del menor.</em></p>
+    <div style="background: var(--surface-alt); border-left: 4px solid #1E4D2B; padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1.5rem; font-size: 0.88rem; color: var(--text-muted);">
+        <p style="margin: 0;"><em><i class="fa-solid fa-shield-halved mr-1" style="color: #1E4D2B;"></i> En cumplimiento de la Ley N° 25.326 de Protección de Datos Personales, el personal de cocina visualiza únicamente las restricciones alimentarias y la dieta sustituta, sin acceso al historial clínico del menor.</em></p>
+    </div>
 
     <div class="k-metrics">
         <div class="k-card card-green">
@@ -98,10 +102,11 @@ if ($hasLayout) {
         </div>
     </div>
 
-    <h2>Restricciones alimentarias y dietas indicadas</h2>
+    <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #4A235A; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+        <h2>Restricciones alimentarias y dietas indicadas</h2>
 
     <?php if (empty($orden['alertas_dieta'])): ?>
-        <p><em>No se registran infantes con requerimientos dietarios especiales entre los presentes del turno.</em></p>
+        <p style="color: var(--text-muted); margin: 0;"><em>No se registran infantes con requerimientos dietarios especiales entre los presentes del turno.</em></p>
     <?php else: ?>
         <?php foreach ($orden['alertas_dieta'] as $al): ?>
             <div class="allergy-alert k-diet-alert">
@@ -113,6 +118,7 @@ if ($hasLayout) {
             </div>
         <?php endforeach; ?>
     <?php endif; ?>
+    </div>
 
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>
