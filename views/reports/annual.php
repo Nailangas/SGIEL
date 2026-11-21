@@ -7,117 +7,172 @@ if ($hasLayout) {
 } else { ?>
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Memoria Anual con IA Local (CU-42 y CU-43) — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
-<body><main>
-<h1>Memoria Anual con IA Local (CU-42 y CU-43)</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+<body style="background: #F8F9FA; min-height: 100vh; margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;"><main style="max-width: 1050px; margin: 2rem auto; padding: 0 1rem;">
+<h1 style="color: #1E4D2B; font-weight: 800; font-size: 1.6rem; margin-top: 0; margin-bottom: 0.5rem;">Memoria Anual con IA Local (CU-42 y CU-43)</h1><a href="<?= escape(BASE_PATH) ?>/" style="color: #4A235A; text-decoration: none; font-weight: 600; font-size: 0.9rem;">&larr; Volver al Inicio</a>
 <?php } ?>
 
-    <?php if ($error !== ''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
-    <?php if ($success !== ''): ?><p class="alert alert-success"><?= escape($success) ?></p><?php endif; ?>
+    <?php if ($error !== ''): ?>
+        <p role="alert" style="color: #b91c1c; background: #fef2f2; border-left: 4px solid #ef4444; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; margin-bottom: 1.25rem;"><?= escape($error) ?></p>
+    <?php endif; ?>
+    <?php if ($success !== ''): ?>
+        <p class="alert alert-success" style="color: #15803d; background: #f0fdf4; border-left: 4px solid #1E4D2B; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; margin-bottom: 1.25rem;"><?= escape($success) ?></p>
+    <?php endif; ?>
 
-    <form method="get" action="<?= escape(BASE_PATH) ?>/memoria-anual">
-        <label>Ejercicio / Año:
-            <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required>
-        </label>
-        <button type="submit" class="btn btn-secondary"><i class="fa-solid fa-calendar-days mr-1"></i> Consultar Ejercicio</button>
-    </form>
+    <!-- Selector de Ejercicio -->
+    <div style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 5px solid #1E4D2B; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 1.25rem 1.75rem; margin-bottom: 1.75rem;">
+        <form method="get" action="<?= escape(BASE_PATH) ?>/memoria-anual" style="display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap;">
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Ejercicio / Año:
+                <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; width: 140px;">
+            </label>
+            <button type="submit" class="btn btn-secondary" style="background: #f1f5f9; color: #1E4D2B; border: 1.5px solid #cbd5e1; padding: 0.55rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                <i class="fa-solid fa-calendar-days"></i> Consultar Ejercicio
+            </button>
+        </form>
+    </div>
 
-    <h2>Métricas Cuantitativas del Período <?= (int)$year ?></h2>
-    <div class="metrics-bar">
-        <div class="metric-item">
-            <div>NIÑOS ATENDIDOS</div>
-            <div class="metric-val"><?= (int)$metrics['infantes_matriculados'] ?></div>
-        </div>
-        <div class="metric-item">
-            <div>HORAS VOLUNTARIADO</div>
-            <div class="metric-val"><?= number_format($metrics['horas_voluntarias'], 1) ?> hs</div>
-        </div>
-        <div class="metric-item">
-            <div>RACIONES COMEDOR</div>
-            <div class="metric-val"><?= (int)$metrics['raciones_comedor'] ?></div>
-        </div>
-        <div class="metric-item">
-            <div>DIETAS ESPECIALES</div>
-            <div class="metric-val"><?= (int)$metrics['raciones_especiales'] ?></div>
+    <!-- Indicadores KPI Horizontales -->
+    <div style="margin-bottom: 2rem;">
+        <h2 style="color: #1E4D2B; font-size: 1.25rem; font-weight: 700; margin-top: 0; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-chart-line"></i> Métricas Cuantitativas del Período <?= (int)$year ?></h2>
+        <div class="metrics-bar" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
+            <div class="metric-item" style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #1E4D2B; padding: 1.25rem; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
+                <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-children text-green-700"></i> NIÑOS ATENDIDOS</div>
+                <div class="metric-val" style="font-size: 1.85rem; font-weight: 800; color: #1E4D2B; margin-top: 0.5rem;"><?= (int)$metrics['infantes_matriculados'] ?></div>
+                <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem;">Matrículas del ciclo <?= (int)$year ?></div>
+            </div>
+            <div class="metric-item" style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #4A235A; padding: 1.25rem; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
+                <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-clock text-purple-700"></i> HORAS VOLUNTARIADO</div>
+                <div class="metric-val" style="font-size: 1.85rem; font-weight: 800; color: #4A235A; margin-top: 0.5rem;"><?= number_format($metrics['horas_voluntarias'], 1) ?> hs</div>
+                <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem;">Jornadas computadas</div>
+            </div>
+            <div class="metric-item" style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #1E4D2B; padding: 1.25rem; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
+                <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-utensils text-green-700"></i> RACIONES COMEDOR</div>
+                <div class="metric-val" style="font-size: 1.85rem; font-weight: 800; color: #1E4D2B; margin-top: 0.5rem;"><?= (int)$metrics['raciones_comedor'] ?></div>
+                <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem;">Almuerzos servidos</div>
+            </div>
+            <div class="metric-item" style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #d97706; padding: 1.25rem; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
+                <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-wheat-awn-circle-exclamation text-amber-600"></i> DIETAS ESPECIALES</div>
+                <div class="metric-val" style="font-size: 1.85rem; font-weight: 800; color: #d97706; margin-top: 0.5rem;"><?= (int)$metrics['raciones_especiales'] ?></div>
+                <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem;">Menús adaptados por alergias</div>
+            </div>
         </div>
     </div>
 
+    <!-- Generación asistida por IA -->
     <?php if (!$report || $report['estado_documento'] === 'Borrador Preliminar'): ?>
-        <h2>Generar Borrador Asistido por IA (CU-42)</h2>
-        <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/generar" style="margin-bottom: 20px;">
-            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-            <input type="hidden" name="anio" value="<?= (int)$year ?>">
-            <button type="submit" style="padding: 10px 18px; background: #2980b9; color: white;">
-                <?= $report ? 'Regenerar Borrador con Ollama' : 'Generar Borrador Preliminar con Ollama' ?>
-            </button>
-        </form>
-    <?php endif; ?>
-
-    <?php if ($report): ?>
-        <h2>Revisión Humana y Aprobación Oficial (Human-in-the-Loop — CU-43)</h2>
-        <p>
-            Estado del documento:
-            <span class="status-badge <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'badge-approved' : 'badge-draft' ?>">
-                <?= escape($report['estado_documento']) ?>
-            </span>
-            <?php if ($report['estado_documento'] === 'Aprobado Oficial'): ?>
-                <br><em>Aprobado el <?= escape($report['fecha_hora_aprobacion']) ?> por Dirección.</em>
-                <a href="<?= escape(BASE_PATH . '/memoria-anual/pdf?anio=' . (int)$year) ?>" style="margin-left: 15px; font-weight: bold;">
-                    📥 Descargar Memoria Oficial en PDF Foliado
-                </a>
-            <?php endif; ?>
-        </p>
-
-        <?php if ($report['estado_documento'] === 'Descartado'): ?>
-            <p>Descartado el <?= escape((string)$report['fecha_hora_descarte']) ?> por el usuario responsable #<?= (int)$report['descartado_por_directora'] ?>.</p>
-            <p>Motivo: <?= escape((string)$report['motivo_descarte']) ?></p>
-            <p>El documento se conserva. No puede regenerarse ni aprobarse; una nueva generación requiere una decisión funcional futura.</p>
-            <div style="white-space: pre-wrap;"><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></div>
-        <?php elseif ($report['estado_documento'] !== 'Aprobado Oficial'): ?>
-            <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
-                <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/guardar">
-                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                    <input type="hidden" name="anio" value="<?= (int)$year ?>">
-                    <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
-                    <input type="hidden" name="snapshot" value="<?= escape(AnnualReportAI::discardSnapshot($report)) ?>">
-                    <label>Edición del borrador sin aprobación:
-                        <textarea name="texto_final" class="report-textarea watermark-ia" style="min-height: 260px; font-family: monospace;" required><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></textarea>
-                    </label>
-                    <button type="submit" class="btn btn-secondary">Guardar Borrador (CU-53)</button>
-                    <p>Guarda sin aprobar y sin declaración jurada. Después de guardar, revisá el texto recargado en el formulario de aprobación independiente.</p>
-                </form>
-            <?php endif; ?>
-            <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/aprobar">
+        <div style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 5px solid #1E4D2B; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 1.5rem 2rem; margin-bottom: 2rem;">
+            <h2 style="color: #1E4D2B; font-size: 1.2rem; font-weight: 700; margin-top: 0; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-wand-magic-sparkles"></i> Generar Borrador Asistido por IA (CU-42)</h2>
+            <p style="color: #64748b; font-size: 0.9rem; line-height: 1.5; margin-bottom: 1.25rem;">El sistema sintetiza un informe formal basado exclusivamente en las 4 métricas agregadas anónimas del ejercicio <?= (int)$year ?>, sin exponer datos de infantes ni del personal.</p>
+            <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/generar" style="margin-bottom: 0;">
                 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                 <input type="hidden" name="anio" value="<?= (int)$year ?>">
-                <label>Texto de la Memoria (Edición y Corrección Manual de la Directora):
-                    <textarea name="texto_final" class="report-textarea watermark-ia" style="min-height: 260px; font-family: monospace;"><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></textarea>
-                </label>
-                <label style="display: block; margin-top: 12px; font-weight: 600; color: var(--accent);">
-                    <input type="checkbox" name="declaracion_revision_humana" value="1" required>
-                    Declaro bajo juramento que revisé y validé humanamente el contenido de esta memoria antes de aprobar su exportación definitiva a PDF.
-                </label>
-                <button type="submit" class="btn btn-accent" style="padding: 12px 24px; margin-top: 10px; font-weight: bold;">
-                    <i class="fa-solid fa-stamp mr-1"></i> Aprobar Oficialmente y Sellar Memoria Anual
+                <button type="submit" style="background-color: #1E4D2B; color: #ffffff; padding: 0.65rem 1.4rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
+                    <i class="fa-solid fa-microchip"></i> <?= $report ? 'Regenerar Borrador con Ollama' : 'Generar Borrador Preliminar con Ollama' ?>
                 </button>
             </form>
-            <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
-                <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/descartar">
+        </div>
+    <?php endif; ?>
+
+    <!-- Revisión Humana y Aprobación Oficial -->
+    <?php if ($report): ?>
+        <div style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 5px solid #1E4D2B; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 1.5rem 2rem; margin-bottom: 2rem;">
+            <h2 style="color: #1E4D2B; font-size: 1.25rem; font-weight: 700; margin-top: 0; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-signature"></i> Revisión Humana y Aprobación Oficial (Human-in-the-Loop — CU-43)</h2>
+            <p style="margin-bottom: 1.25rem; font-size: 0.95rem;">
+                Estado del documento:
+                <span class="status-badge <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'badge-approved' : 'badge-draft' ?>" style="display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.3rem 0.75rem; border-radius: 9999px; font-weight: 700; font-size: 0.85rem; <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'background: #dcfce7; color: #15803d; border: 1px solid #86efac;' : ($report['estado_documento'] === 'Descartado' ? 'background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;' : 'background: #fef9c3; color: #854d0e; border: 1px solid #fde047;') ?>">
+                    <?= escape($report['estado_documento']) ?>
+                </span>
+                <?php if ($report['estado_documento'] === 'Aprobado Oficial'): ?>
+                    <br><em style="color: #15803d; font-weight: 600; display: inline-block; margin-top: 0.5rem;"><i class="fa-solid fa-check-double mr-1"></i> Aprobado el <?= escape($report['fecha_hora_aprobacion']) ?> por Dirección.</em>
+                    <a href="<?= escape(BASE_PATH . '/memoria-anual/pdf?anio=' . (int)$year) ?>" style="margin-left: 15px; font-weight: bold; color: #4A235A; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; background: #faf5ff; border: 1.5px solid #d8b4fe; padding: 0.4rem 0.85rem; border-radius: 6px;">
+                        📥 Descargar Memoria Oficial en PDF Foliado
+                    </a>
+                <?php endif; ?>
+            </p>
+
+            <?php if ($report['estado_documento'] === 'Descartado'): ?>
+                <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1.25rem; margin-bottom: 1.5rem; color: #991b1b;">
+                    <p style="margin-top: 0; font-weight: 700;">Descartado el <?= escape((string)$report['fecha_hora_descarte']) ?> por el usuario responsable #<?= (int)$report['descartado_por_directora'] ?>.</p>
+                    <p style="margin-bottom: 0.5rem;"><strong>Motivo:</strong> <?= escape((string)$report['motivo_descarte']) ?></p>
+                    <p style="font-size: 0.85rem; color: #b91c1c; margin-bottom: 0;">El documento se conserva. No puede regenerarse ni aprobarse; una nueva generación requiere una decisión funcional futura.</p>
+                </div>
+                <!-- Vista previa tipo hoja de documento descartado -->
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 2rem; box-shadow: 0 4px 10px rgba(0,0,0,0.05); font-family: Georgia, serif; line-height: 1.7; white-space: pre-wrap; color: #334155;">
+                    <?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?>
+                </div>
+
+            <?php elseif ($report['estado_documento'] !== 'Aprobado Oficial'): ?>
+                <!-- Guardar Borrador (CU-53) -->
+                <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
+                    <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/guardar" style="margin-bottom: 2rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1.25rem;">
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <input type="hidden" name="anio" value="<?= (int)$year ?>">
+                        <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
+                        <input type="hidden" name="snapshot" value="<?= escape(AnnualReportAI::discardSnapshot($report)) ?>">
+                        <label style="display: block; font-weight: 700; color: #1E4D2B; margin-bottom: 0.5rem;">Edición del borrador sin aprobación:
+                            <textarea name="texto_final" class="report-textarea watermark-ia" style="width: 100%; min-height: 260px; font-family: monospace; font-size: 0.95rem; line-height: 1.5; padding: 0.85rem; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #ffffff;" required><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></textarea>
+                        </label>
+                        <div style="margin-top: 0.75rem;">
+                            <button type="submit" class="btn btn-secondary" style="background: #1E4D2B; color: #ffffff; border: none; padding: 0.6rem 1.3rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                                <i class="fa-solid fa-floppy-disk"></i> Guardar Borrador (CU-53)
+                            </button>
+                        </div>
+                        <p style="font-size: 0.83rem; color: #64748b; margin-top: 0.5rem; margin-bottom: 0;">Guarda sin aprobar y sin declaración jurada. Después de guardar, revisá el texto recargado en el formulario de aprobación independiente.</p>
+                    </form>
+                <?php endif; ?>
+
+                <!-- Formulario de Aprobación Oficial (CU-43) -->
+                <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/aprobar" style="margin-bottom: 2rem;">
                     <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                     <input type="hidden" name="anio" value="<?= (int)$year ?>">
-                    <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
-                    <input type="hidden" name="snapshot" value="<?= escape(AnnualReportAI::discardSnapshot($report)) ?>">
-                    <label>Motivo del descarte (obligatorio, hasta 255 caracteres):
-                        <textarea name="motivo" maxlength="255" required></textarea>
+                    <label style="display: block; font-weight: 700; color: #1E4D2B; margin-bottom: 0.5rem;">Texto de la Memoria (Edición y Corrección Manual de la Directora):
+                        <textarea name="texto_final" class="report-textarea watermark-ia" style="width: 100%; min-height: 260px; font-family: monospace; font-size: 0.95rem; line-height: 1.5; padding: 0.85rem; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #ffffff;"><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></textarea>
                     </label>
-                    <p>Se conserva el contenido almacenado, no las correcciones sin aprobar de este formulario. No podrá regenerarse ni aprobarse el descartado.</p>
-                    <button type="submit" class="btn btn-secondary">Descartar Borrador (CU-54)</button>
+                    <label style="display: flex; align-items: flex-start; gap: 0.6rem; margin-top: 1rem; font-weight: 600; color: #4A235A; background: #faf5ff; border: 1.5px solid #d8b4fe; border-radius: 6px; padding: 0.85rem 1rem; cursor: pointer;">
+                        <input type="checkbox" name="declaracion_revision_humana" value="1" required style="margin-top: 0.2rem; cursor: pointer;">
+                        <span>Declaro bajo juramento que revisé y validé humanamente el contenido de esta memoria antes de aprobar su exportación definitiva a PDF.</span>
+                    </label>
+                    <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.75rem 1.6rem; font-weight: 700; font-size: 1rem; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1rem;">
+                        <i class="fa-solid fa-stamp mr-1"></i> Aprobar Oficialmente y Sellar Memoria Anual
+                    </button>
                 </form>
+
+                <!-- Descartar Borrador (CU-54) -->
+                <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-top: 3px solid #64748b; border-radius: 6px; padding: 1.25rem;">
+                        <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/descartar">
+                            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                            <input type="hidden" name="anio" value="<?= (int)$year ?>">
+                            <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
+                            <input type="hidden" name="snapshot" value="<?= escape(AnnualReportAI::discardSnapshot($report)) ?>">
+                            <label style="display: block; font-weight: 600; color: #475569; margin-bottom: 0.5rem;">Motivo del descarte (obligatorio, hasta 255 caracteres):
+                                <textarea name="motivo" maxlength="255" required style="width: 100%; min-height: 80px; padding: 0.55rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem;"></textarea>
+                            </label>
+                            <p style="font-size: 0.82rem; color: #64748b; margin: 0.4rem 0 0.75rem;">Se conserva el contenido almacenado, no las correcciones sin aprobar de este formulario. No podrá regenerarse ni aprobarse el descartado.</p>
+                            <button type="submit" class="btn btn-secondary" style="background: #ffffff; color: #dc2626; border: 1.5px solid #fca5a5; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                                <i class="fa-solid fa-trash-can"></i> Descartar Borrador (CU-54)
+                            </button>
+                        </form>
+                    </div>
+                <?php endif; ?>
+
+            <?php else: ?>
+                <!-- Vista Previa Tipo Hoja Institucional (Aprobado Oficial) -->
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 2.5rem 3rem; box-shadow: 0 4px 15px rgba(0,0,0,0.06); max-width: 850px; margin: 1.5rem auto; font-family: Georgia, 'Times New Roman', serif;">
+                    <div style="text-align: center; border-bottom: 2px solid #1E4D2B; padding-bottom: 1.25rem; margin-bottom: 1.75rem;">
+                        <div style="font-size: 0.85rem; font-weight: 700; color: #1E4D2B; letter-spacing: 0.1em; text-transform: uppercase;">Fundación "Esperanza de Luz" · Posadas, Misiones</div>
+                        <h3 style="margin: 0.5rem 0 0.25rem; font-size: 1.35rem; color: #0f172a; font-family: inherit;">MEMORIA ANUAL INSTITUCIONAL</h3>
+                        <div style="font-size: 0.95rem; color: #64748b; font-style: italic;">Ejercicio <?= (int)$year ?> · Folio Oficial</div>
+                    </div>
+                    <div style="white-space: pre-wrap; font-size: 1rem; line-height: 1.8; color: #1e293b; text-align: justify;">
+                        <?= escape($report['texto_final_editado']) ?>
+                    </div>
+                    <div style="margin-top: 2.5rem; pt-4; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: #64748b;">
+                        <div>Aprobación verificada con validación humana obligatoria</div>
+                        <div style="font-weight: 700; color: #1E4D2B;"><i class="fa-solid fa-stamp mr-1"></i> Documento Institucional Foliado</div>
+                    </div>
+                </div>
             <?php endif; ?>
-        <?php else: ?>
-            <div style="background: var(--surface-alt); padding: 20px; border: 1.5px solid var(--border); border-radius: var(--radius); white-space: pre-wrap; font-family: inherit;">
-                <?= escape($report['texto_final_editado']) ?>
-            </div>
-        <?php endif; ?>
+        </div>
     <?php endif; ?>
 
 <?php if ($hasLayout): ?>

@@ -91,6 +91,21 @@ function escape(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function isHttpsRequest(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    $proto = strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    if ($proto === 'https') {
+        $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+        if (preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\]|sgiel\.test|.*\.ngrok(?:-free)?\.(?:app|io))(?::[0-9]{1,5})?$/D', $host) === 1) {
+            return true;
+        }
+    }
+    return false;
+}
+
 function csrfToken(): string
 {
     return $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
@@ -114,7 +129,7 @@ function destroyWebSession(): void
     $params = session_get_cookie_params();
     setcookie(session_name(), '', [
         'expires' => time() - 3600, 'path' => $params['path'] ?: '/',
-        'secure' => (bool)$params['secure'], 'httponly' => true, 'samesite' => 'Lax',
+        'secure' => isHttpsRequest(), 'httponly' => true, 'samesite' => 'Lax',
     ]);
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_destroy();

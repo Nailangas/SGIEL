@@ -44,18 +44,18 @@ if (!isset($routes[$path][$method])) {
     header('Allow: ' . implode(', ', array_keys($routes[$path])));
     http_response_code(405); exit('Método no permitido.');
 }
+require_once __DIR__ . '/config/bootstrap.php';
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
 session_name('SGIELSESSID');
 session_set_cookie_params([
     'lifetime' => 0, 'path' => ($base ?: '') . '/',
-    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'secure' => isHttpsRequest(),
     'httponly' => true, 'samesite' => 'Lax',
 ]);
 // Keep the explicit no-store policy; PHP's default limiter otherwise replaces it.
 session_cache_limiter('');
 session_start();
-require_once __DIR__ . '/config/bootstrap.php';
 try {
     [$action, $roles] = $routes[$path][$method];
     if (in_array($action, ['passwordRecovery', 'passwordRecoveryReset'], true)) {

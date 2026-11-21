@@ -16,6 +16,9 @@ final class KioskTerminal
 
     private function secure(): bool
     {
+        if (function_exists('isHttpsRequest')) {
+            return isHttpsRequest();
+        }
         return !empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off';
     }
 
