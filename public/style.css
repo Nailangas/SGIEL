@@ -4,7 +4,7 @@
    Soporte Completo: Modo Claro / Modo Oscuro (Dark Mode) y Animaciones de Alerta
 */
 
-@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css');
+@import url('assets/vendor/fontawesome/css/all.min.css');
 
 :root {
   --primary: #1e4d2b;
@@ -671,3 +671,340 @@ table tbody tr:hover {
     color: #000 !important;
   }
 }
+
+/* =====================================================================
+   TEMÁTICA FOTOSÍNTESIS — "CUIDAR ES HACER CRECER"
+   Jardín Maternal "Rayito de Luz" & Huerta Educativa
+   Paleta Institucional Ginura:
+   Púrpura Terciopelo (#4A235A, hover #633078, suave #F5EEF8)
+   Verde Bosque Profundo (#1E4D2B, hover #14361E, suave #EAF2EB)
+   Ámbar Solar (#FDE047 / #F59E0B) y Clorofila (#10B981)
+   ===================================================================== */
+
+/* 1. Lienzo Global de Partículas tsParticles */
+#tsparticles-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* 2. Contenido interactivo siempre en capa superior */
+main, .operational-shell main, .photosynthesis-header, .garden-footer, nav, .op-navigation {
+  position: relative;
+  z-index: 10;
+}
+
+/* 3. Encabezado Maestro Fotosíntesis */
+.photosynthesis-header {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, #1E4D2B 0%, #2B3A42 42%, #4A235A 100%);
+  color: #FFFFFF;
+  border-radius: var(--radius-lg);
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 10px 25px -5px rgba(30, 77, 43, 0.25);
+  border: 1px solid rgba(216, 180, 254, 0.2);
+}
+
+html.dark .photosynthesis-header,
+html.dark-mode .photosynthesis-header,
+body.dark .photosynthesis-header,
+body.dark-mode .photosynthesis-header {
+  background: linear-gradient(120deg, #12331C 0%, #221738 50%, #3B184A 100%);
+  border-color: rgba(168, 85, 247, 0.25);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+.sun-ray-beam {
+  position: absolute;
+  top: -45%;
+  left: -4%;
+  width: 360px;
+  height: 230%;
+  background: linear-gradient(180deg, rgba(253, 224, 71, 0.25) 0%, rgba(253, 224, 71, 0.05) 65%, transparent 100%);
+  transform: rotate(24deg);
+  pointer-events: none;
+  animation: sunPulse 7s ease-in-out infinite alternate;
+}
+
+.sun-ray-beam-2 {
+  position: absolute;
+  top: -50%;
+  left: 16%;
+  width: 210px;
+  height: 230%;
+  background: linear-gradient(180deg, rgba(216, 180, 254, 0.18) 0%, rgba(167, 243, 208, 0.08) 60%, transparent 100%);
+  transform: rotate(28deg);
+  pointer-events: none;
+  animation: sunPulse 9s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes sunPulse {
+  0% { opacity: 0.45; transform: rotate(22deg) translateX(0px); }
+  100% { opacity: 0.95; transform: rotate(26deg) translateX(16px); }
+}
+
+.floating-leaf {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.24;
+  animation: leafFloat 8s ease-in-out infinite;
+}
+
+@keyframes leafFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(9deg); }
+}
+
+.photon-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #FDE047;
+  box-shadow: 0 0 10px #FDE047;
+  pointer-events: none;
+  animation: photonRise 5s linear infinite;
+}
+
+@keyframes photonRise {
+  0% { transform: translateY(18px) scale(0.6); opacity: 0; }
+  40% { opacity: 0.9; }
+  100% { transform: translateY(-30px) scale(1.15); opacity: 0; }
+}
+
+/* 4. Pie de Página con Huertita SVG Animada */
+.garden-footer {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(245, 238, 248, 0.92) 0%, rgba(232, 245, 233, 0.96) 100%);
+  border-top: 2px solid #D8B4FE;
+  border-radius: var(--radius);
+  padding: 1.5rem 1.25rem;
+  margin-top: 3rem;
+  color: #334155;
+}
+
+html.dark .garden-footer,
+html.dark-mode .garden-footer,
+body.dark .garden-footer,
+body.dark-mode .garden-footer {
+  background: linear-gradient(180deg, #151122 0%, #112418 100%);
+  border-top: 2px solid #4A235A;
+  color: #CBD5E1;
+}
+
+.sprout-grow {
+  transform-origin: bottom center;
+  animation: sproutSwayGrow 5.5s ease-in-out infinite alternate;
+}
+
+.sprout-grow-delayed {
+  transform-origin: bottom center;
+  animation: sproutSwayGrow 6.8s ease-in-out 1.4s infinite alternate;
+}
+
+@keyframes sproutSwayGrow {
+  0% { transform: scaleY(0.88) rotate(-3deg); }
+  50% { transform: scaleY(1.03) rotate(2deg); }
+  100% { transform: scaleY(0.95) rotate(-1.5deg); }
+}
+
+/* 5. Vista Móvil de Asistencia Orgánica */
+.phone-shell {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #4A235A;
+  box-shadow: 0 20px 35px -10px rgba(74, 35, 90, 0.25);
+  border-radius: 28px;
+  background: var(--surface);
+}
+
+.phone-sun-glow {
+  position: absolute;
+  top: -30px;
+  right: -30px;
+  width: 130px;
+  height: 130px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(253,224,71,0.35) 0%, transparent 70%);
+  pointer-events: none;
+  animation: sunPulse 6s ease-in-out infinite alternate;
+}
+
+/* 6. Barra de Navegación por Subsistemas y Módulos */
+.op-nav-system {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 1rem 0 1.75rem;
+  padding: 0.5rem 0.75rem;
+  background: #281433;
+  border-radius: var(--radius);
+  border: 1px solid rgba(216, 180, 254, 0.2);
+  box-shadow: 0 4px 12px rgba(74, 35, 90, 0.15);
+}
+
+.nav-item {
+  position: relative;
+}
+
+.nav-item-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.85rem;
+  background: rgba(74, 35, 90, 0.6);
+  color: #f5eef8;
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(216, 180, 254, 0.25);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.nav-item-btn:hover, .nav-item-btn:focus-visible {
+  background: #633078;
+  color: #ffffff;
+  border-color: #fde047;
+  outline: none;
+}
+
+.nav-item-btn.active, .nav-item.active > .nav-item-btn {
+  background: #4A235A;
+  color: #ffffff;
+  border-color: #fde047;
+  box-shadow: 0 0 0 1px #fde047;
+}
+
+.nav-dropdown-content {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 230px;
+  background: #1e1126;
+  border: 1px solid rgba(216, 180, 254, 0.3);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  padding: 0.5rem;
+  z-index: 100;
+}
+
+.nav-item:hover .nav-dropdown-content,
+.nav-item:focus-within .nav-dropdown-content {
+  display: block;
+}
+
+.nav-dropdown-content a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  color: #e2e8f0;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nav-dropdown-content a:hover,
+.nav-dropdown-content a.active {
+  background: #4A235A;
+  color: #ffffff;
+}
+
+/* 7. Modo Oscuro de Alto Contraste Ginura */
+html.dark body, html.dark-mode body,
+body.dark, body.dark-mode {
+  background-color: #0D0B14 !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark main, html.dark-mode main,
+body.dark main, body.dark-mode main {
+  background: #171424 !important;
+  border-color: #32294A !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark .card, html.dark-mode .card,
+body.dark .card, body.dark-mode .card,
+html.dark .op-panel, html.dark-mode .op-panel,
+body.dark .op-panel, body.dark-mode .op-panel {
+  background: #171424 !important;
+  border-color: #32294A !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark table, html.dark-mode table,
+body.dark table, body.dark-mode table {
+  background: #171424 !important;
+  border-color: #32294A !important;
+}
+
+html.dark table td, html.dark-mode table td,
+body.dark table td, body.dark-mode table td {
+  color: #F1F5F9 !important;
+  border-color: #32294A !important;
+}
+
+html.dark table tr:nth-child(even), html.dark-mode table tr:nth-child(even),
+body.dark table tr:nth-child(even), body.dark-mode table tr:nth-child(even) {
+  background-color: #201B33 !important;
+}
+
+html.dark table tr:hover, html.dark-mode table tr:hover,
+body.dark table tr:hover, body.dark-mode table tr:hover {
+  background-color: #2A2145 !important;
+}
+
+html.dark input, html.dark select, html.dark textarea,
+html.dark-mode input, html.dark-mode select, html.dark-mode textarea,
+body.dark input, body.dark select, body.dark textarea,
+body.dark-mode input, body.dark-mode select, body.dark-mode textarea {
+  background-color: #110E1B !important;
+  color: #F8FAFC !important;
+  border-color: #4A3B6E !important;
+}
+
+html.dark input::placeholder, html.dark textarea::placeholder,
+html.dark-mode input::placeholder, html.dark-mode textarea::placeholder,
+body.dark input::placeholder, body.dark textarea::placeholder,
+body.dark-mode input::placeholder, body.dark-mode textarea::placeholder {
+  color: #94A3B8 !important;
+}
+
+html.dark .btn-secondary, html.dark-mode .btn-secondary,
+body.dark .btn-secondary, body.dark-mode .btn-secondary {
+  background: #201B33 !important;
+  color: #F1F5F9 !important;
+  border-color: #4A3B6E !important;
+}
+
+html.dark .btn-secondary:hover, html.dark-mode .btn-secondary:hover,
+body.dark .btn-secondary:hover, body.dark-mode .btn-secondary:hover {
+  background: #2C2447 !important;
+  border-color: #6D549E !important;
+  color: #FFFFFF !important;
+}
+
+html.dark .text-muted, html.dark-mode .text-muted,
+body.dark .text-muted, body.dark-mode .text-muted {
+  color: #CBD5E1 !important;
+}
+
+html.dark label, html.dark-mode label,
+body.dark label, body.dark-mode label {
+  color: #E2E8F0 !important;
+}
+

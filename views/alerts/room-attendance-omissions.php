@@ -30,12 +30,7 @@
                     </thead>
                     <tbody>
                     <?php foreach ($rows as $row): ?>
-                        <tr style="border-bottom: 1px solid #e2e8f0;">
-                            <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #0f172a; font-weight: 600;"><?= escape((string)$row['id_espacio_alerta']) ?></td>
-                            <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #334155;"><?= escape($row['fecha_alerta']) ?></td>
-                            <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #334155;"><?= escape($row['turno_alerta']) ?></td>
-                            <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #b91c1c;"><?= escape($row['mensaje']) ?></td>
-                        </tr>
+                        <tr><td><?= escape((string)$row['id_espacio_alerta']) ?></td><td><?= escape($row['fecha_alerta']) ?></td><td><?= escape($row['turno_alerta']) ?></td><td><?= escape($row['mensaje']) ?></td></tr>
                     <?php endforeach; ?>
                     </tbody>
                 </table>

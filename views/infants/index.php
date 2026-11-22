@@ -11,14 +11,14 @@ if ($hasLayout) {
 <h1>Padrón institucional de infantes</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
-<p><a href="<?= escape(BASE_PATH) ?>/infantes/lote">Gestión Múltiple de Infantes en Lote (solo Directora activa)</a></p>
-<?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
-<div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
-    <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-accent" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-child-reaching mr-1"></i> + Registrar Nuevo Infante</a>
-    <a href="<?= escape(BASE_PATH) ?>/infantes/espera" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-list-ol mr-1"></i> Lista de Espera FIFO</a>
-    <a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-user-group mr-1"></i> Tutores responsables</a>
+<div style="display: flex; gap: 0.6rem; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center;">
+    <?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-accent" style="margin: 0; padding: 0.45rem 1rem; font-size: 0.85rem; font-weight: 700; background-color: #4A235A; color: #ffffff;"><i class="fa-solid fa-child-reaching mr-1 text-amber-300"></i> + Registrar Nuevo Infante</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/espera" class="btn btn-secondary" style="margin: 0; padding: 0.45rem 0.95rem; font-size: 0.85rem; font-weight: 600;"><i class="fa-solid fa-list-ol mr-1 text-purple-600"></i> Lista de Espera FIFO</a>
+        <a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="margin: 0; padding: 0.45rem 0.95rem; font-size: 0.85rem; font-weight: 600;"><i class="fa-solid fa-user-group mr-1 text-emerald-600"></i> Tutores responsables</a>
+    <?php endif; ?>
+    <a href="<?= escape(BASE_PATH) ?>/infantes/lote" class="btn btn-secondary" style="margin: 0; padding: 0.45rem 0.95rem; font-size: 0.85rem; font-weight: 600;"><i class="fa-solid fa-layer-group mr-1 text-amber-500"></i> Gestión Múltiple en Lote</a>
 </div>
-<?php endif; ?>
 
     <?php if (($success ?? '') !== ''): ?>
         <p role="status" style="color: green; font-weight: bold;"><?= escape($success) ?></p>
@@ -126,14 +126,14 @@ if ($hasLayout) {
                         <td><?= escape($row['estado_expediente']) ?></td>
                         <td style="white-space: nowrap;">
                             <div style="display: inline-flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
-                                <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; text-decoration: none;"><i class="fa-solid fa-folder-open mr-1"></i> Legajo</a>
-                                <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; text-decoration: none;"><i class="fa-solid fa-notes-medical mr-1"></i> Médica</a>
+                                <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-folder-open mr-1 text-purple-600"></i> Legajo</a>
+                                <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-notes-medical mr-1 text-emerald-600"></i> Médica</a>
                                 <?php if ($canManageInfants ?? false): ?>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$row['id_infante'] ?>" class="btn btn-accent" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; background-color: #4A235A; color: #ffffff; text-decoration: none;"><i class="fa-solid fa-user-shield mr-1"></i> Custodia</a>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.45rem; font-size: 0.78rem; text-decoration: none;" title="Editar"><i class="fa-solid fa-pen-to-square"></i></a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$row['id_infante'] ?>" class="btn btn-accent" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; background-color: #4A235A; color: #ffffff; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-user-shield mr-1 text-amber-300"></i> Custodia</a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.5rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 6px;" title="Editar"><i class="fa-solid fa-pen-to-square"></i></a>
                                 <?php endif; ?>
                                 <?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.45rem; font-size: 0.78rem; text-decoration: none;" title="Matricular"><i class="fa-solid fa-graduation-cap"></i></a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.5rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 6px;" title="Matricular"><i class="fa-solid fa-graduation-cap text-amber-500"></i></a>
                                 <?php endif; ?>
                             </div>
                         </td>

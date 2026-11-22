@@ -29,10 +29,10 @@
                     </thead>
                     <tbody>
                     <?php foreach ($rows as $row): ?>
-                        <tr style="border-bottom: 1px solid #e2e8f0;">
-                            <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #0f172a; font-weight: 600;"><?= escape((string)$row['id_infante']) ?></td>
-                            <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #0f172a;"><?= escape($row['apellido'] . ', ' . $row['nombre']) ?></td>
-                            <td style="padding: 0.75rem 1rem; font-size: 0.9rem; color: #dc2626; font-weight: 600;"><?= escape($row['fecha_vencimiento']) ?></td>
+                        <tr>
+                            <td><?= escape((string)$row['id_infante']) ?></td>
+                            <td><?= escape($row['apellido'] . ', ' . $row['nombre']) ?></td>
+                            <td><?= escape($row['fecha_vencimiento']) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

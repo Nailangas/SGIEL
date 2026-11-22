@@ -63,9 +63,9 @@ if ($hasLayout) {
     <?php if ($contactUrl !== null): ?>
         <a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp" style="color: #25D366; font-weight: 600; text-decoration: none;"><i class="fa-brands fa-whatsapp mr-1"></i> <?= escape((string)$row[$key]) ?></a>
     <?php elseif ($key === 'asignaciones' && trim((string)$row[$key]) === ''): ?>
-        <span class="badge" style="background: #f1f5f9; color: #64748b; font-size: 0.75rem; padding: 0.2rem 0.45rem; border-radius: 4px; border: 1px solid #cbd5e1; font-weight: 600;"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Sin asignar</span>
+        <span class="badge" style="background: rgba(245, 238, 248, 0.9); color: #4A235A; font-size: 0.75rem; padding: 0.25rem 0.55rem; border-radius: 6px; border: 1.5px dashed #d8b4fe; font-weight: 700;"><i class="fa-solid fa-clock-rotate-left mr-1 text-amber-500"></i> Sin asignar</span>
     <?php elseif ($key === 'disponibilidad' && trim((string)$row[$key]) === ''): ?>
-        <span class="badge" style="background: #f8fafc; color: #94a3b8; font-size: 0.75rem; padding: 0.2rem 0.45rem; border-radius: 4px; border: 1px dashed #cbd5e1; font-weight: 600;"><i class="fa-regular fa-calendar-xmark mr-1"></i> No cargada</span>
+        <span class="badge" style="background: rgba(254, 242, 242, 0.9); color: #991b1b; font-size: 0.75rem; padding: 0.25rem 0.55rem; border-radius: 6px; border: 1.5px dashed #fca5a5; font-weight: 700;"><i class="fa-regular fa-calendar-xmark mr-1"></i> No cargada</span>
     <?php else: ?>
         <?= escape((string)$row[$key] . ($key === 'apellido' ? ', ' . $row['nombre'] : '')) ?>
     <?php endif; ?>
@@ -79,9 +79,9 @@ if ($hasLayout) {
     <?php endif; ?>
 </td>
 <td style="padding: 0.45rem 0.55rem; white-space: nowrap;">
-    <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; text-decoration: none;"><i class="fa-solid fa-id-card mr-1"></i> Ver ficha</a>
-    <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; margin-left: 0.25rem; text-decoration: none;"><i class="fa-solid fa-key mr-1"></i> Restablecer PIN (CU-45)</a>
-    <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-accent" style="padding: 0.22rem 0.5rem; font-size: 0.78rem; margin-left: 0.25rem; background-color: var(--accent); color: #ffffff; text-decoration: none;"><i class="fa-solid fa-user-shield mr-1"></i> Reset Cuenta Web (CU-56)</a>
+    <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-id-card mr-1 text-purple-600"></i> Ver ficha</a>
+    <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-key mr-1 text-amber-500"></i> Reset PIN (CU-45)</a>
+    <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-accent" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; background-color: #4A235A; color: #ffffff; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-user-shield mr-1 text-amber-300"></i> Reset Cuenta Web (CU-56)</a>
 </td>
 </tr><?php endforeach; ?>
 </tbody>

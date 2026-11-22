@@ -1,15 +1,60 @@
-<footer style="margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-    <?php if (isset($_SESSION['user_id'])): ?>
-    <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
-        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-        <button type="submit" class="btn-secondary" style="margin: 0; padding: 0.45rem 1rem;"><i class="fa-solid fa-arrow-right-from-bracket mr-1"></i> Cerrar sesión</button>
-    </form>
-    <?php else: ?>
-    <div></div>
-    <?php endif; ?>
-    <p style="margin: 0; font-size: 0.85rem; color: var(--text-muted);">
-        S.G.I.E.L. &bull; Versión 1.0 &bull; Fundación "Esperanza de Luz" (Posadas, Misiones)
-    </p>
+<!-- Pie de página con plantitas y brotes SVG animados: "Cuidar es Hacer Crecer" -->
+<footer class="garden-footer">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+        <!-- Grupo Izquierdo de Plantitas Creciendo SVG -->
+        <div style="display: flex; align-items: flex-end; gap: 0.65rem;">
+            <svg class="sprout-grow" style="width: 32px; height: 38px; color: #10B981;" viewBox="0 0 36 40" fill="none">
+                <path d="M18 38V18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M18 24C10 24 6 18 6 12C12 12 18 16 18 24Z" fill="#10B981"/>
+                <path d="M18 20C26 20 30 14 30 8C24 8 18 12 18 20Z" fill="#34D399"/>
+            </svg>
+            <svg class="sprout-grow-delayed" style="width: 26px; height: 32px; color: #4A235A;" viewBox="0 0 36 40" fill="none">
+                <path d="M18 38V20" stroke="#059669" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="18" cy="14" r="5" fill="#A855F7"/>
+                <circle cx="18" cy="14" r="2" fill="#FDE047"/>
+            </svg>
+        </div>
+
+        <!-- Centro: Mensaje Institucional de Desarrollo Infantil y Huerta -->
+        <div style="text-align: center; flex: 1; min-width: 260px;">
+            <span style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; font-weight: 800; color: #4A235A; background: rgba(255,255,255,0.85); padding: 0.4rem 1rem; border-radius: 999px; border: 1.5px solid #d8b4fe; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                <i class="fa-solid fa-sun" style="color: #f59e0b;"></i>
+                "Cada niño florece con amor, nutrición y cuidado" &bull; Huerta Educativa Rayito de Luz
+                <i class="fa-solid fa-seedling" style="color: #10b981;"></i>
+            </span>
+        </div>
+
+        <!-- Grupo Derecho de Plantitas Creciendo SVG -->
+        <div style="display: flex; align-items: flex-end; gap: 0.65rem;">
+            <svg class="sprout-grow-delayed" style="width: 30px; height: 36px; color: #059669;" viewBox="0 0 36 40" fill="none">
+                <path d="M18 38V16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M18 22C11 22 7 16 7 11C13 11 18 15 18 22Z" fill="#059669"/>
+                <path d="M18 17C25 17 29 11 29 6C23 6 18 10 18 17Z" fill="#10B981"/>
+            </svg>
+            <svg class="sprout-grow" style="width: 24px; height: 30px; color: #d97706;" viewBox="0 0 36 40" fill="none">
+                <path d="M18 38V21" stroke="#059669" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="18" cy="15" r="4.5" fill="#F59E0B"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Controles de Sesión y Pie Institucional -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; pt-3; border-top: 1px solid rgba(216, 180, 254, 0.4); font-size: 0.85rem;">
+        <?php if (isset($_SESSION['user_id'])): ?>
+        <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
+            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+            <button type="submit" class="btn-secondary" style="margin: 0; padding: 0.4rem 0.95rem; font-size: 0.82rem; font-weight: 700; border-radius: 8px;">
+                <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i> Cerrar sesión
+            </button>
+        </form>
+        <?php else: ?>
+        <div></div>
+        <?php endif; ?>
+
+        <p style="margin: 0; font-size: 0.82rem; font-weight: 600;">
+            S.G.I.E.L. &bull; Sistema de Gestión Integral &bull; Fundación "Esperanza de Luz" (Posadas, Misiones) &bull; Cumplimiento Ley N° 25.326
+        </p>
+    </div>
 </footer>
 </main>
 </body>

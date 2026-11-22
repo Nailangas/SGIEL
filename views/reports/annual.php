@@ -19,40 +19,40 @@ if ($hasLayout) {
     <?php endif; ?>
 
     <!-- Selector de Ejercicio -->
-    <div style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 5px solid #1E4D2B; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 1.25rem 1.75rem; margin-bottom: 1.75rem;">
+    <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow-sm); padding: 1.25rem 1.75rem; margin-bottom: 1.75rem;">
         <form method="get" action="<?= escape(BASE_PATH) ?>/memoria-anual" style="display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap;">
-            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: #334155;">Ejercicio / Año:
-                <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required style="padding: 0.55rem 0.75rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; width: 140px;">
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; color: var(--text);">Ejercicio / Año:
+                <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.95rem; width: 140px; background: var(--surface); color: var(--text);">
             </label>
-            <button type="submit" class="btn btn-secondary" style="background: #f1f5f9; color: #1E4D2B; border: 1.5px solid #cbd5e1; padding: 0.55rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
-                <i class="fa-solid fa-calendar-days"></i> Consultar Ejercicio
+            <button type="submit" class="btn btn-secondary" style="padding: 0.55rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                <i class="fa-solid fa-calendar-days text-purple-600"></i> Consultar Ejercicio
             </button>
         </form>
     </div>
 
     <!-- Indicadores KPI Horizontales -->
     <div style="margin-bottom: 2rem;">
-        <h2 style="color: #1E4D2B; font-size: 1.25rem; font-weight: 700; margin-top: 0; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-chart-line"></i> Métricas Cuantitativas del Período <?= (int)$year ?></h2>
+        <h2 style="color: #1E4D2B; font-size: 1.25rem; font-weight: 800; margin-top: 0; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-chart-line text-emerald-600"></i> Métricas Cuantitativas del Período <?= (int)$year ?></h2>
         <div class="metrics-bar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
-            <div class="metric-item" style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #1E4D2B; padding: 1.25rem; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
-                <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-children text-green-700"></i> NIÑOS ATENDIDOS</div>
-                <div class="metric-val" style="font-size: 1.85rem; font-weight: 800; color: #1E4D2B; margin-top: 0.5rem;"><?= (int)$metrics['infantes_matriculados'] ?></div>
-                <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem;">Matrículas del ciclo <?= (int)$year ?></div>
+            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; padding: 1.25rem; box-shadow: var(--shadow-sm);">
+                <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-children text-green-600"></i> NIÑOS ATENDIDOS</div>
+                <div class="metric-val" style="font-size: 1.85rem; font-weight: 900; color: #1E4D2B; margin-top: 0.5rem;"><?= (int)$metrics['infantes_matriculados'] ?></div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;">Matrículas del ciclo <?= (int)$year ?></div>
             </div>
-            <div class="metric-item" style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #4A235A; padding: 1.25rem; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
-                <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-clock text-purple-700"></i> HORAS VOLUNTARIADO</div>
-                <div class="metric-val" style="font-size: 1.85rem; font-weight: 800; color: #4A235A; margin-top: 0.5rem;"><?= number_format($metrics['horas_voluntarias'], 1) ?> hs</div>
-                <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem;">Jornadas computadas</div>
+            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid #4A235A; padding: 1.25rem; box-shadow: var(--shadow-sm);">
+                <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-clock text-purple-600"></i> HORAS VOLUNTARIADO</div>
+                <div class="metric-val" style="font-size: 1.85rem; font-weight: 900; color: #4A235A; margin-top: 0.5rem;"><?= number_format($metrics['horas_voluntarias'], 1) ?> hs</div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;">Jornadas computadas</div>
             </div>
-            <div class="metric-item" style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #1E4D2B; padding: 1.25rem; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
-                <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-utensils text-green-700"></i> RACIONES COMEDOR</div>
-                <div class="metric-val" style="font-size: 1.85rem; font-weight: 800; color: #1E4D2B; margin-top: 0.5rem;"><?= (int)$metrics['raciones_comedor'] ?></div>
-                <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem;">Almuerzos servidos</div>
+            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; padding: 1.25rem; box-shadow: var(--shadow-sm);">
+                <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-utensils text-green-600"></i> RACIONES COMEDOR</div>
+                <div class="metric-val" style="font-size: 1.85rem; font-weight: 900; color: #1E4D2B; margin-top: 0.5rem;"><?= (int)$metrics['raciones_comedor'] ?></div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;">Almuerzos servidos</div>
             </div>
-            <div class="metric-item" style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #d97706; padding: 1.25rem; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
-                <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-wheat-awn-circle-exclamation text-amber-600"></i> DIETAS ESPECIALES</div>
-                <div class="metric-val" style="font-size: 1.85rem; font-weight: 800; color: #d97706; margin-top: 0.5rem;"><?= (int)$metrics['raciones_especiales'] ?></div>
-                <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem;">Menús adaptados por alergias</div>
+            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid #d97706; padding: 1.25rem; box-shadow: var(--shadow-sm);">
+                <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 0.35rem;"><i class="fa-solid fa-wheat-awn-circle-exclamation text-amber-500"></i> DIETAS ESPECIALES</div>
+                <div class="metric-val" style="font-size: 1.85rem; font-weight: 900; color: #d97706; margin-top: 0.5rem;"><?= (int)$metrics['raciones_especiales'] ?></div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;">Menús adaptados por alergias</div>
             </div>
         </div>
     </div>
@@ -127,12 +127,12 @@ if ($hasLayout) {
                     <label style="display: block; font-weight: 700; color: #1E4D2B; margin-bottom: 0.5rem;">Texto de la Memoria (Edición y Corrección Manual de la Directora):
                         <textarea name="texto_final" class="report-textarea watermark-ia" style="width: 100%; min-height: 260px; font-family: monospace; font-size: 0.95rem; line-height: 1.5; padding: 0.85rem; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #ffffff;"><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></textarea>
                     </label>
-                    <label style="display: flex; align-items: flex-start; gap: 0.6rem; margin-top: 1rem; font-weight: 600; color: #4A235A; background: #faf5ff; border: 1.5px solid #d8b4fe; border-radius: 6px; padding: 0.85rem 1rem; cursor: pointer;">
-                        <input type="checkbox" name="declaracion_revision_humana" value="1" required style="margin-top: 0.2rem; cursor: pointer;">
+                    <label style="display: flex; align-items: flex-start; gap: 0.6rem; margin-top: 1rem; font-weight: 700; color: #4A235A; background: var(--surface-alt); border: 1.5px solid #d8b4fe; border-radius: 8px; padding: 0.95rem 1.15rem; cursor: pointer;">
+                        <input type="checkbox" id="chk-human-declaration" name="declaracion_revision_humana" value="1" required style="margin-top: 0.2rem; cursor: pointer;" onchange="var btn = document.getElementById('btn-approve-pdf'); if (btn) { btn.disabled = !this.checked; btn.style.opacity = this.checked ? '1' : '0.5'; btn.style.cursor = this.checked ? 'pointer' : 'not-allowed'; }">
                         <span>Declaro bajo juramento que revisé y validé humanamente el contenido de esta memoria antes de aprobar su exportación definitiva a PDF.</span>
                     </label>
-                    <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.75rem 1.6rem; font-weight: 700; font-size: 1rem; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1rem;">
-                        <i class="fa-solid fa-stamp mr-1"></i> Aprobar y Descargar PDF (CU-43)
+                    <button type="submit" id="btn-approve-pdf" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.75rem 1.6rem; font-weight: 700; font-size: 1rem; border: none; border-radius: 8px; cursor: not-allowed; display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1rem; opacity: 0.5;" disabled>
+                        <i class="fa-solid fa-stamp mr-1 text-amber-300"></i> Aprobar y Descargar PDF (CU-43)
                     </button>
                 </form>
 

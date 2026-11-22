@@ -90,15 +90,29 @@ require dirname(__DIR__) . '/layout/nav.php';
     <?php endif; ?>
 
     <?php if ($rosterSpace): ?>
-    <div style="background: var(--surface-alt); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
-        <h2 style="margin: 0 0 0.4rem; color: var(--accent);"><i class="fa-solid fa-clipboard-user mr-1"></i> Planilla de Asistencia: <?= escape($rosterSpace['nombre_espacio']) ?> (Turno <?= escape($rosterSpace['turno'] === 'Manana' ? 'Mañana' : $rosterSpace['turno']) ?>)</h2>
-        <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;"><strong>Fecha:</strong> <?= date('Y-m-d') ?>
-            <?php if ($custody): ?>
-                &bull; <strong>Cadena de Custodia:</strong> Asignación directiva Nº <?= (int)$custody['id_asignacion'] ?>
-            <?php else: ?>
-                &bull; Solo consulta: aún no hay custodia activa para esta salita y turno. Dirección debe asignar una custodia antes de guardar asistencia.
-            <?php endif; ?>
-        </p>
+    <div class="phone-shell" style="background: var(--surface); padding: 1.5rem; border-radius: 20px; margin-bottom: 1.75rem; border: 2.5px solid #4A235A; position: relative; overflow: hidden; box-shadow: 0 10px 30px -5px rgba(74,35,90,0.18);">
+        <!-- Resplandor solar en cabecera orgánica -->
+        <div class="phone-sun-glow"></div>
+        <div style="position: relative; z-index: 10;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; flex-wrap: wrap;">
+                <span class="badge" style="background: #eaf2eb; color: #1E4D2B; font-weight: 800; font-size: 0.78rem; border: 1px solid #c7e1ce; border-radius: 999px;">
+                    <i class="fa-solid fa-mobile-screen-button mr-1"></i> Asistencia Móvil UI-03
+                </span>
+                <span class="badge badge-purple" style="font-size: 0.78rem;">
+                    Turno <?= escape($rosterSpace['turno'] === 'Manana' ? 'Mañana' : $rosterSpace['turno']) ?>
+                </span>
+            </div>
+            <h2 style="margin: 0.25rem 0 0.4rem; color: #4A235A; font-weight: 800; font-size: 1.35rem;">
+                <i class="fa-solid fa-clipboard-user mr-1 text-emerald-600"></i> Planilla de Asistencia: <?= escape($rosterSpace['nombre_espacio']) ?>
+            </h2>
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;"><strong>Fecha:</strong> <?= date('Y-m-d') ?>
+                <?php if ($custody): ?>
+                    &bull; <strong>Cadena de Custodia:</strong> Asignación directiva Nº <?= (int)$custody['id_asignacion'] ?>
+                <?php else: ?>
+                    &bull; Solo consulta: aún no hay custodia activa para esta salita y turno. Dirección debe asignar una custodia antes de guardar asistencia.
+                <?php endif; ?>
+            </p>
+        </div>
     </div>
     <?php endif; ?>
 
@@ -130,12 +144,12 @@ require dirname(__DIR__) . '/layout/nav.php';
                             <td>
                                 <?php if (!empty($inf['alergias'])): ?>
                                     <?php foreach ($inf['alergias'] as $al): ?>
-                                        <span style="background: #ffcccc; color: #900; padding: 2px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold; display: inline-block; margin: 2px;">
-                                            ⚠ <?= escape($al['alergeno_prohibido']) ?>: Dieta <?= escape($al['dieta_sustituta']) ?>
+                                        <span class="badge badge-danger" style="background: #fee2e2; color: #991b1b; border: 1.5px solid #f87171; font-weight: 800; padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 0.35rem; margin: 2px;">
+                                            <i class="fa-solid fa-triangle-exclamation text-rose-600 animate-pulse"></i> <?= escape($al['alergeno_prohibido']) ?>: Dieta <?= escape($al['dieta_sustituta']) ?>
                                         </span>
                                     <?php endforeach; ?>
                                 <?php else: ?>
-                                    <span style="color: #666; font-size: 0.85em;">Sin restricciones</span>
+                                    <span style="color: var(--text-muted); font-size: 0.85em;">Sin restricciones</span>
                                 <?php endif; ?>
                             </td>
                             <td>
@@ -143,13 +157,14 @@ require dirname(__DIR__) . '/layout/nav.php';
                                     <?= escape($inf['estado_presentismo'] ?? 'Sin registrar') ?>
                                 <?php else: ?>
                                 <?php $actual = $inf['estado_presentismo'] ?? 'Presente'; ?>
-                                <label style="margin-right: 10px;">
-                                    <input type="radio" name="asistencia[<?= (int)$inf['id_matricula'] ?>]" value="Presente" <?= $actual === 'Presente' ? 'checked' : '' ?>> Presente
+                                <label style="margin-right: 12px; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; cursor: pointer;">
+                                    <input type="radio" name="asistencia[<?= (int)$inf['id_matricula'] ?>]" value="Presente" <?= $actual === 'Presente' ? 'checked' : '' ?>>
+                                    <i class="fa-solid fa-seedling" style="color: #10B981;"></i> Presente
                                 </label>
-                                <label style="margin-right: 10px;">
+                                <label style="margin-right: 12px; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; cursor: pointer;">
                                     <input type="radio" name="asistencia[<?= (int)$inf['id_matricula'] ?>]" value="Ausente" <?= $actual === 'Ausente' ? 'checked' : '' ?>> Ausente
                                 </label>
-                                <label>
+                                <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; cursor: pointer;">
                                     <input type="radio" name="asistencia[<?= (int)$inf['id_matricula'] ?>]" value="Justificado" <?= $actual === 'Justificado' ? 'checked' : '' ?>> Justificado
                                 </label>
                                 <?php endif; ?>
@@ -160,8 +175,8 @@ require dirname(__DIR__) . '/layout/nav.php';
             </table>
 
         <?php if ($custody): ?>
-            <button type="submit" class="btn btn-accent" style="padding: 12px 24px; font-size: 1.05rem; margin-top: 15px; background-color: #4A235A; color: #ffffff; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;">
-                <i class="fa-solid fa-check-double mr-1"></i> Guardar Asistencia y Sincronizar Comedor (CU-36)
+            <button type="submit" class="btn btn-accent" style="padding: 14px 28px; font-size: 1.05rem; margin-top: 18px; background-color: #4A235A; color: #ffffff; font-weight: 800; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 14px rgba(74,35,90,0.3); display: inline-flex; align-items: center; gap: 0.5rem;">
+                <i class="fa-solid fa-check-double text-amber-300"></i> Guardar Asistencia y Sincronizar Comedor (CU-36)
             </button>
         </form>
         <?php endif; ?>

@@ -36,28 +36,28 @@ if ($hasLayout) {
     <p id="audit-scroll-hint" style="margin: 0; font-size: 0.82rem; color: var(--text-muted);"><i class="fa-solid fa-arrows-left-right mr-1"></i> Desplace la tabla horizontalmente para consultar todas las columnas.</p>
 </div>
 
-<div class="op-table-scroll" tabindex="0" role="region" aria-label="Historial de auditoría desplazable" aria-describedby="audit-scroll-hint" style="border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow-x: auto; border: 1px solid var(--border);">
-<table style="width: 100%; min-width: 900px; margin: 0; border-collapse: collapse;">
+<div class="op-table-scroll" tabindex="0" role="region" aria-label="Historial de auditoría desplazable" aria-describedby="audit-scroll-hint" style="border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow-x: auto; border: 1.5px solid var(--border); background: var(--surface);">
+<table style="width: 100%; min-width: 980px; margin: 0; border-collapse: collapse;">
 <thead>
     <tr style="background: #1E4D2B; color: #ffffff;">
-        <th style="white-space: nowrap; width: 16%; padding: 0.75rem 0.85rem;">Fecha</th>
-        <th style="width: 12%; padding: 0.75rem 0.85rem;">Usuario</th>
-        <th style="width: 18%; padding: 0.75rem 0.85rem;">Acción</th>
-        <th style="width: 14%; padding: 0.75rem 0.85rem;">Tabla</th>
-        <th style="width: 8%; padding: 0.75rem 0.85rem;">Registro</th>
-        <th style="width: 20%; padding: 0.75rem 0.85rem;">Detalle</th>
-        <th style="white-space: nowrap; width: 12%; padding: 0.75rem 0.85rem;">IP</th>
+        <th style="white-space: nowrap; width: 17%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Fecha y Hora</th>
+        <th style="width: 13%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Usuario</th>
+        <th style="width: 18%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Acción</th>
+        <th style="width: 13%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Tabla</th>
+        <th style="width: 7%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Registro</th>
+        <th style="width: 20%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Detalle</th>
+        <th style="white-space: nowrap; width: 12%; min-width: 130px; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">IP Origen</th>
     </tr>
 </thead>
 <tbody>
-<?php foreach ($result['rows'] as $row): ?><tr data-audit-row style="border-bottom: 1px solid #e2e8f0;">
-    <td style="white-space: nowrap; font-size: 0.85rem; padding: 0.65rem 0.85rem; color: #334155;"><?= escape((string) ($row['fecha_hora'] ?? '—')) ?></td>
-    <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: #0f172a; font-weight: 600;"><?= escape((string) ($row['username'] ?? '—')) ?></td>
-    <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: #1E4D2B; font-weight: 600;"><?= escape((string) ($row['accion'] ?? '—')) ?></td>
-    <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: #475569;"><?= escape((string) ($row['tabla_afectada'] ?? '—')) ?></td>
-    <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: #64748b;"><?= escape((string) ($row['id_registro_afectado'] ?? '—')) ?></td>
-    <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: #334155; word-break: break-word;"><?= escape((string) ($row['detalle_cambio'] ?? '—')) ?></td>
-    <td style="white-space: nowrap; font-size: 0.85rem; padding: 0.65rem 0.85rem; color: #64748b; font-family: monospace;"><?= escape((string) ($row['ip_origen'] ?? '—')) ?></td>
+<?php foreach ($result['rows'] as $row): ?><tr data-audit-row style="border-bottom: 1px solid var(--border);">
+    <td style="white-space: nowrap; font-size: 0.85rem; padding: 0.65rem 0.85rem; color: var(--text); font-weight: 600;"><?= escape((string) ($row['fecha_hora'] ?? '—')) ?></td>
+    <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: var(--primary); font-weight: 700;"><?= escape((string) ($row['username'] ?? '—')) ?></td>
+    <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: #4A235A; font-weight: 700;"><?= escape((string) ($row['accion'] ?? '—')) ?></td>
+    <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: var(--text-muted); font-weight: 600;"><?= escape((string) ($row['tabla_afectada'] ?? '—')) ?></td>
+    <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: var(--text); font-weight: 600;"><?= escape((string) ($row['id_registro_afectado'] ?? '—')) ?></td>
+    <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: var(--text); word-break: break-word;"><?= escape((string) ($row['detalle_cambio'] ?? '—')) ?></td>
+    <td style="white-space: nowrap; min-width: 130px; font-size: 0.85rem; padding: 0.65rem 0.85rem; color: var(--text); font-family: monospace; font-weight: 600;"><?= escape((string) ($row['ip_origen'] ?? '—')) ?></td>
 </tr><?php endforeach; ?>
 </tbody></table>
 </div>
