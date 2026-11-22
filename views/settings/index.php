@@ -4,11 +4,11 @@ require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 ?>
 
-<div style="background: var(--surface-alt); padding: 1.15rem 1.35rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border); border-left: 5px solid #1E4D2B;">
+<div style="background: var(--surface-alt); padding: 1.15rem 1.35rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border); border-left: 5px solid var(--primary);">
     <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
-        <i class="fa-solid fa-sliders" style="color: #1E4D2B; font-size: 1.25rem; margin-top: 0.15rem;"></i>
+        <i class="fa-solid fa-sliders" style="color: var(--primary); font-size: 1.25rem; margin-top: 0.15rem;"></i>
         <div>
-            <h3 style="margin: 0 0 0.25rem; font-size: 1rem; color: #1E4D2B; font-weight: 700;">Reglas y Parámetros Operativos Institucionales (CU-04)</h3>
+            <h3 style="margin: 0 0 0.25rem; font-size: 1rem; color: var(--primary); font-weight: 700;">Reglas y Parámetros Operativos Institucionales (CU-04)</h3>
             <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;">
                 Los campos vacíos están <em>Sin configurar</em>. Los ajustes aplican a nuevos eventos y no tienen efecto retroactivo sobre registros inmutables.
             </p>
@@ -25,7 +25,7 @@ require dirname(__DIR__) . '/layout/nav.php';
 <?php endforeach; ?>
 </div>
 </div>
-<button type="submit" class="btn btn-accent" style="margin-top: 0.5rem; padding: 0.75rem 2rem; font-size: 1rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);">
+<button type="submit" class="btn btn-accent" style="margin-top: 0.5rem; padding: 0.75rem 2rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);">
     <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar parámetros
 </button>
 </form>

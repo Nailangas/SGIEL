@@ -56,24 +56,24 @@ if ($hasLayout) {
 </div>
 
 <style>
-    .med-section { background: var(--surface); padding: 22px; border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); margin-bottom: 25px; box-shadow: var(--shadow-sm); }
+    .med-section { background: var(--surface); padding: 22px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); margin-bottom: 25px; box-shadow: var(--shadow-sm); }
     .med-badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 0.9em; }
     .badge-red { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); }
     .badge-green { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success); }
 </style>
 
-    <h2 style="color: #1E4D2B; font-weight: 800; margin-bottom: 1.25rem;"><i class="fa-solid fa-notes-medical mr-1"></i> Infante: <?= escape($r['infante']['apellido'] . ', ' . $r['infante']['nombre']) ?> (DNI <?= escape($r['infante']['dni']) ?>)</h2>
+    <h2 style="color: var(--primary); font-weight: 800; margin-bottom: 1.25rem;"><i class="fa-solid fa-notes-medical mr-1"></i> Infante: <?= escape($r['infante']['apellido'] . ', ' . $r['infante']['nombre']) ?> (DNI <?= escape($r['infante']['dni']) ?>)</h2>
 
     <?php if ($error !== ''): ?>
-        <p role="alert" style="color: #c0392b; font-weight: 600; padding: 0.75rem 1rem; background: #fadbd8; border-left: 4px solid #e74c3c; border-radius: var(--radius);"><?= escape($error) ?></p>
+        <p role="alert" style="color: var(--danger-text); font-weight: 600; padding: 0.75rem 1rem; background: var(--danger-bg); border-left: 4px solid var(--danger); border-radius: var(--radius);"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p role="status" style="color: #145a32; font-weight: bold; padding: 0.75rem 1rem; background: #d4efdf; border-left: 4px solid #1E4D2B; border-radius: var(--radius);"><?= escape($success) ?></p>
+        <p role="status" style="color: var(--success-text); font-weight: bold; padding: 0.75rem 1rem; background: var(--success-bg); border-left: 4px solid var(--success); border-radius: var(--radius);"><?= escape($success) ?></p>
     <?php endif; ?>
 
     <!-- CU-31: Cabecera Ficha Médica Básica -->
     <div class="med-section">
-        <h3 style="color: #1E4D2B; margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">1. Datos Clínicos Basales (CU-31)</h3>
+        <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">1. Datos Clínicos Basales (CU-31)</h3>
         <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/basica" style="display: flex; flex-direction: column; gap: 0.85rem;">
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
             <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
@@ -111,11 +111,11 @@ if ($hasLayout) {
     <?php if ($r['ficha']): ?>
         <!-- CU-32: Carnet de Vacunación -->
         <div class="med-section">
-            <h3 style="color: #1E4D2B; margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">2. Carnet de Vacunación Digital (CU-32)</h3>
+            <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">2. Carnet de Vacunación Digital (CU-32)</h3>
             <?php if (!empty($r['vacunas'])): ?>
                 <ul style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.5rem;">
                     <?php foreach ($r['vacunas'] as $v): ?>
-                        <li style="padding: 0.5rem 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
+                        <li style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;">
                             <strong><?= escape($v['nombre_vacuna']) ?></strong> (<?= escape($v['dosis']) ?>):
                             <span class="med-badge <?= ($v['estado_vacunacion'] ?? $v['estado_dosis'] ?? '') === 'Aplicada' ? 'badge-green' : 'badge-red' ?>">
                                 <?= escape($v['estado_vacunacion'] ?? $v['estado_dosis'] ?? '') ?>
@@ -169,12 +169,12 @@ if ($hasLayout) {
 
         <!-- CU-33: Alergias Alimentarias -->
         <div class="med-section">
-            <h3 style="color: #1E4D2B; margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">3. Alergias e Intolerancias Alimentarias (CU-33)</h3>
-            <p style="font-size: 0.88rem; color: #475569;"><em>Sincronizado en tiempo real con las alertas de comedor (CU-36).</em></p>
+            <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">3. Alergias e Intolerancias Alimentarias (CU-33)</h3>
+            <p style="font-size: 0.88rem; color: var(--text-muted);"><em>Sincronizado en tiempo real con las alertas de comedor (CU-36).</em></p>
             <?php if (!empty($r['alergias'])): ?>
                 <ul style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.5rem;">
                     <?php foreach ($r['alergias'] as $al): ?>
-                        <li style="padding: 0.5rem 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
+                        <li style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;">
                             <strong>Alérgeno:</strong> <?= escape($al['alergeno_prohibido']) ?> |
                             <strong>Dieta sustituta:</strong> <?= escape($al['dieta_sustituta']) ?> |
                             <span class="med-badge badge-red">Severidad: <?= escape($al['nivel_gravedad']) ?></span>
@@ -207,16 +207,16 @@ if ($hasLayout) {
 
         <!-- CU-34: Apto Físico Anual -->
         <div class="med-section">
-            <h3 style="color: #1E4D2B; margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">4. Certificados de Apto Físico (CU-34)</h3>
+            <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">4. Certificados de Apto Físico (CU-34)</h3>
             <?php if (!empty($r['aptos'])): ?>
                 <ul style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.5rem;">
                     <?php foreach ($r['aptos'] as $ap): ?>
-                        <li style="padding: 0.5rem 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
+                        <li style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;">
                             <strong>Profesional:</strong> <?= escape($ap['profesional_firmante']) ?> (MP <?= escape($ap['matricula_profesional']) ?>) |
                             <strong>Emisión:</strong> <?= escape($ap['fecha_emision']) ?> |
                             <strong>Vencimiento:</strong> <?= escape($ap['fecha_vencimiento']) ?>
                             <?php if (!empty($ap['observaciones'])): ?>
-                                <br><em style="color: #64748b;">Observaciones:</em> <?= escape($ap['observaciones']) ?>
+                                <br><em style="color: var(--text-muted);">Observaciones:</em> <?= escape($ap['observaciones']) ?>
                             <?php endif; ?>
                         </li>
                     <?php endforeach; ?>
@@ -257,13 +257,13 @@ if ($hasLayout) {
 
         <!-- CU-35: Estudio de Cardiograma -->
         <div class="med-section">
-            <h3 style="color: #1E4D2B; margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">5. Estudio de Cardiograma (ECG Obligatorio — CU-35)</h3>
+            <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">5. Estudio de Cardiograma (ECG Obligatorio — CU-35)</h3>
             <?php if (!empty($r['cardio'])): ?>
                 <?php foreach ($r['cardio'] as $c): ?>
-                    <p style="padding: 0.5rem 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
+                    <p style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;">
                         Fecha: <?= escape($c['fecha_estudio'] ?? '') ?> | Cardiólogo/a: <?= escape($c['cardiologo_firmante'] ?? '') ?> (MP <?= escape($c['matricula_profesional'] ?? '') ?>) |
                         <strong>Resultado:</strong> <span class="med-badge <?= ($c['resultado_diagnostico'] ?? '') === 'Normal' ? 'badge-green' : 'badge-red' ?>"><?= escape($c['resultado_diagnostico'] ?? '') ?></span>
-                        <?= !empty($c['indicaciones_cuidado']) ? '<br><em style="color: #64748b;">Indicaciones:</em> ' . escape($c['indicaciones_cuidado']) : '' ?>
+                        <?= !empty($c['indicaciones_cuidado']) ? '<br><em style="color: var(--text-muted);">Indicaciones:</em> ' . escape($c['indicaciones_cuidado']) : '' ?>
                     </p>
                 <?php endforeach; ?>
             <?php else: ?>

@@ -22,8 +22,8 @@ if ($hasLayout) {
 </div>
 
 <style>
-    .dossier-box { background: var(--surface); padding: 22px; border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); margin-bottom: 20px; box-shadow: var(--shadow-sm); }
-    .dossier-title { border-bottom: 2px solid #1E4D2B; padding-bottom: 8px; color: #1E4D2B; font-size: 1.2rem; font-weight: 700; margin-top: 0; }
+    .dossier-box { background: var(--surface); padding: 22px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+    .dossier-title { border-bottom: 2px solid var(--primary); padding-bottom: 8px; color: var(--primary); font-size: 1.2rem; font-weight: 700; margin-top: 0; }
     .badge-active { background: var(--success-bg); color: var(--success-text); padding: 4px 8px; border-radius: 4px; font-weight: bold; border: 1px solid var(--success); }
 </style>
 

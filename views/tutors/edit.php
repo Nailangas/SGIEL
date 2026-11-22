@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Modificar tutor — SGIEL</title>
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
+    <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
 </head>
 <body>
-<main style="max-width: 580px; margin: 3rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
-    <h1>Modificar tutor responsable</h1>
+<main style="max-width: 580px; margin: 3rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
+    <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin-top: 0;">Modificar tutor responsable</h1>
     <nav style="margin-bottom: 1.5rem;"><a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Tutores</a></nav>
     <form method="post" action="<?= escape(BASE_PATH) ?>/tutores/editar">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
@@ -18,7 +19,7 @@
             <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);"><?= escape($label) ?> <input type="text" <?= $field === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" title="El DNI debe contener exactamente 8 dígitos."' : '' ?> name="<?= escape($field) ?>" maxlength="<?= $max ?>" value="<?= escape($row[$field]) ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);"></label>
         <?php endforeach; ?>
         </div>
-        <button class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">Guardar</button>
+        <button class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">Guardar</button>
     </form>
 </main>
 </body>

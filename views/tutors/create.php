@@ -15,18 +15,18 @@ if ($hasLayout) {
     <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary"><i class="fa-solid fa-arrow-left mr-1"></i> Padrón de Infantes</a>
 </div>
 
-<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
-    <h3 style="margin: 0 0 0.75rem; color: #1E4D2B; font-size: 1.05rem;"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar Tutores Registrados</h3>
+<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+    <h3 style="margin: 0 0 0.75rem; color: var(--primary); font-size: 1.05rem;"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar Tutores Registrados</h3>
     <form method="get" action="<?= escape(BASE_PATH) ?>/tutores/alta" style="display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap;">
         <label style="flex: 1; min-width: 200px; margin: 0;">Buscar por DNI <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." value="<?= escape($dni) ?>" placeholder="8 dígitos sin puntos" style="width: 100%; margin-top: 0.25rem;"></label>
-        <button type="submit" class="btn btn-primary" style="background-color: #1E4D2B; color: #fff; padding: 0.55rem 1.25rem;"><i class="fa-solid fa-search mr-1"></i> Buscar</button>
+        <button type="submit" class="btn btn-primary" style="background-color: var(--primary); color: #fff; padding: 0.55rem 1.25rem;"><i class="fa-solid fa-search mr-1"></i> Buscar</button>
         <?php if ($dni !== ''): ?><a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="padding: 0.55rem 1rem;">Limpiar</a><?php endif; ?>
     </form>
 </div>
 
 <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-        <h3 style="margin: 0; color: #1E4D2B; font-size: 1.05rem;"><i class="fa-solid fa-users mr-1"></i> Padrón de Tutores</h3>
+        <h3 style="margin: 0; color: var(--primary); font-size: 1.05rem;"><i class="fa-solid fa-users mr-1"></i> Padrón de Tutores</h3>
         <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">Total de tutores encontrados: <strong><?= count($tutors) ?></strong></p>
     </div>
     <div style="overflow-x: auto;">
@@ -39,7 +39,7 @@ if ($hasLayout) {
             <tr>
                 <td><strong><?= escape($tutor['dni']) ?></strong></td>
                 <td><?= escape($tutor['apellido'] . ', ' . $tutor['nombre']) ?></td>
-                <td><span class="badge" style="background: var(--primary-light); color: #1E4D2B; font-weight: 600;"><?= escape($tutor['parentesco']) ?></span></td>
+                <td><span class="badge" style="background: var(--primary-light); color: var(--primary); font-weight: 600;"><?= escape($tutor['parentesco']) ?></span></td>
                 <td><?= escape($tutor['telefono_whatsapp']) ?></td>
                 <td><?= escape($tutor['domicilio_barrio']) ?></td>
                 <td><a href="<?= escape(BASE_PATH) ?>/tutores/editar?id=<?= escape((string) $tutor['id_tutor']) ?>" class="btn btn-secondary" style="padding: 0.25rem 0.6rem; font-size: 0.82rem;"><i class="fa-solid fa-pen-to-square mr-1"></i> Modificar</a></td>
@@ -53,8 +53,8 @@ if ($hasLayout) {
     </div>
 </div>
 
-<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #4A235A; border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
-    <h2 style="color: #4A235A; margin: 0 0 1rem; font-size: 1.25rem;"><i class="fa-solid fa-user-plus mr-1"></i> Registrar tutor responsable</h2>
+<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--accent); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <h2 style="color: var(--accent); margin: 0 0 1rem; font-size: 1.25rem;"><i class="fa-solid fa-user-plus mr-1"></i> Registrar tutor responsable</h2>
     <form method="post" action="<?= escape(BASE_PATH) ?>/tutores/alta">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
@@ -65,7 +65,7 @@ if ($hasLayout) {
         <label>WhatsApp <input name="telefono_whatsapp" maxlength="25" placeholder="Ej: +5493764123456" required style="width: 100%; margin-top: 0.25rem;"></label>
         <label>Domicilio o barrio <input name="domicilio_barrio" maxlength="150" placeholder="Ej: Barrio A-4, Manzana 12" required style="width: 100%; margin-top: 0.25rem;"></label>
         </div>
-        <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.5rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;"><i class="fa-solid fa-save mr-1"></i> Registrar Tutor</button>
+        <button type="submit" class="btn btn-accent" style="background-color: var(--accent); color: #ffffff; padding: 0.65rem 1.5rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;"><i class="fa-solid fa-save mr-1"></i> Registrar Tutor</button>
     </form>
 </div>
 

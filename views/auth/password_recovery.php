@@ -7,28 +7,28 @@
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
 </head>
-<body><main style="max-width: 460px; margin: 6vh auto 2rem; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem;">
+<body><main style="max-width: 460px; margin: 6vh auto 2rem; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem;">
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-light);">
     <div style="display: inline-flex; align-items: center; gap: 0.6rem;">
-        <div style="width: 36px; height: 36px; border-radius: 50%; background: #4A235A; display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
             <i class="fa-solid fa-seedling" style="color: #6ee7b7; font-size: 1.1rem;"></i>
         </div>
         <div>
-            <div style="font-weight: 800; font-size: 0.92rem; color: #1E4D2B; letter-spacing: 0.02em;">S.G.I.E.L.</div>
+            <div style="font-weight: 800; font-size: 0.92rem; color: var(--primary); letter-spacing: 0.02em;">S.G.I.E.L.</div>
             <div style="font-size: 0.72rem; color: var(--text-muted);">Jardín Maternal Rayito de Luz</div>
         </div>
     </div>
     <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">🌙 Modo Oscuro</button>
 </div>
-<h1 style="color: #1E4D2B; font-size: 1.5rem; font-weight: 800; margin: 0 0 0.5rem;"><i class="fa-solid fa-envelope-open-text mr-1" style="color: #1E4D2B;"></i> Recuperar contraseña</h1>
+<h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.5rem;"><i class="fa-solid fa-envelope-open-text mr-1" style="color: var(--primary);"></i> Recuperar contraseña</h1>
 <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1.25rem;">Ingrese su DNI y el correo electrónico registrado para recibir el código de verificación seguro (validez de 15 minutos).</p>
 <form method="post" action="<?= escape(BASE_PATH) ?>/recuperar-contrasena">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-<label for="dni" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-id-card mr-1" style="color: #1E4D2B;"></i> DNI</label>
+<label for="dni" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-id-card mr-1" style="color: var(--primary);"></i> DNI</label>
 <input id="dni" name="dni" required autocomplete="off" placeholder="Ej: 38452910" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);">
-<label for="email" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-at mr-1" style="color: #1E4D2B;"></i> Correo electrónico registrado</label>
+<label for="email" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-at mr-1" style="color: var(--primary);"></i> Correo electrónico registrado</label>
 <input id="email" name="email" type="email" required autocomplete="email" placeholder="nombre@ejemplo.com" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-bottom: 1.25rem; background: var(--surface); color: var(--text);">
-<button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-paper-plane mr-1"></i> Solicitar Código</button>
+<button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-paper-plane mr-1"></i> Solicitar Código</button>
 </form>
-<p style="text-align: center; margin-top: 1.25rem; font-size: 0.88rem;"><a href="<?= escape(BASE_PATH) ?>/login" style="color: #4A235A; font-weight: 600; text-decoration: none;"><i class="fa-solid fa-arrow-left mr-1"></i> Iniciar sesión</a></p>
+<p style="text-align: center; margin-top: 1.25rem; font-size: 0.88rem;"><a href="<?= escape(BASE_PATH) ?>/login" style="color: var(--accent); font-weight: 600; text-decoration: none;"><i class="fa-solid fa-arrow-left mr-1"></i> Iniciar sesión</a></p>
 </main></body></html>

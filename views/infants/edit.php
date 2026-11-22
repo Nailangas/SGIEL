@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modificar infante — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
-<body><main style="max-width: 600px; margin: 3rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
-    <h1>Modificar datos de infante</h1>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modificar infante — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"><script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script></head>
+<body><main style="max-width: 600px; margin: 3rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
+    <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin-top: 0;">Modificar datos de infante</h1>
     <div style="margin-bottom: 1.5rem;"><a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Buscar infante</a></div>
     <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/editar">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
@@ -19,6 +19,6 @@
             <?php endforeach; ?>
         </select></label>
         </div>
-        <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">Guardar</button>
+        <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">Guardar</button>
     </form>
 </main></body></html>

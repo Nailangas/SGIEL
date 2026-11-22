@@ -15,7 +15,7 @@
   --accent-light: #f5eef8;
   --amber: #d35400;
   --amber-hover: #ba4a00;
-  --bg: #f8f9fa;
+  --bg: #F6F4F9;
   --surface: #ffffff;
   --surface-alt: #f1f5f2;
   --text: #1e293b;
@@ -38,23 +38,24 @@
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.1);
 }
 
-/* Variables para Modo Oscuro */
-html.dark, body.dark {
-  --primary: #2e7d43;
-  --primary-hover: #3b9b55;
-  --primary-light: #163420;
-  --accent: #8b5cf6;
-  --accent-hover: #a78bfa;
-  --accent-light: #2e1065;
-  --amber: #f97316;
-  --amber-hover: #ea580c;
-  --bg: #0b1319;
-  --surface: #131f29;
-  --surface-alt: #1a2a38;
+/* Variables para Modo Oscuro — Identidad Ginura Institucional Fotosíntesis */
+html.dark, body.dark,
+html.dark-mode, body.dark-mode {
+  --primary: #34d399;
+  --primary-hover: #10b981;
+  --primary-light: #064e3b;
+  --accent: #c084fc;
+  --accent-hover: #d8b4fe;
+  --accent-light: #3b1d54;
+  --amber: #fbbf24;
+  --amber-hover: #f59e0b;
+  --bg: #0D0B14;
+  --surface: #171424;
+  --surface-alt: #201B33;
   --text: #f1f5f9;
   --text-muted: #94a3b8;
-  --border: #243546;
-  --border-light: #182736;
+  --border: #32294A;
+  --border-light: #241D3B;
   --danger: #ef4444;
   --danger-bg: #3b1111;
   --danger-text: #fca5a5;
@@ -1007,4 +1008,173 @@ html.dark label, html.dark-mode label,
 body.dark label, body.dark-mode label {
   color: #E2E8F0 !important;
 }
+
+/* Reglas de Alto Contraste en Modo Oscuro para Vistas Secundarias y Paneles */
+html.dark .dossier-box, html.dark-mode .dossier-box,
+body.dark .dossier-box, body.dark-mode .dossier-box {
+  background: #171424 !important;
+  border-color: #32294A !important;
+  border-top-color: #34D399 !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark .dossier-title, html.dark-mode .dossier-title,
+body.dark .dossier-title, body.dark-mode .dossier-title {
+  color: #34D399 !important;
+  border-bottom-color: #32294A !important;
+}
+
+html.dark .k-diet-alert, html.dark-mode .k-diet-alert,
+body.dark .k-diet-alert, body.dark-mode .k-diet-alert {
+  background: #171424 !important;
+  color: #F1F5F9 !important;
+  border-color: #4A3B6E !important;
+  border-left-color: #C084FC !important;
+}
+
+html.dark .med-section, html.dark-mode .med-section,
+body.dark .med-section, body.dark-mode .med-section {
+  background: #171424 !important;
+  border-color: #32294A !important;
+  border-top-color: #34D399 !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark fieldset, html.dark-mode fieldset,
+body.dark fieldset, body.dark-mode fieldset {
+  background: #171424 !important;
+  border-color: #32294A !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark legend, html.dark-mode legend,
+body.dark legend, body.dark-mode legend {
+  color: #34D399 !important;
+}
+
+html.dark article, html.dark-mode article,
+body.dark article, body.dark-mode article {
+  background: #201B33 !important;
+  border-color: #32294A !important;
+  color: #F1F5F9 !important;
+}
+
+/* Sobrescrituras para selectores con colores institucionales en línea */
+html.dark [style*="color: #1E4D2B"], html.dark-mode [style*="color: #1E4D2B"],
+body.dark [style*="color: #1E4D2B"], body.dark-mode [style*="color: #1E4D2B"],
+html.dark [style*="color: #1e4d2b"], html.dark-mode [style*="color: #1e4d2b"],
+body.dark [style*="color: #1e4d2b"], body.dark-mode [style*="color: #1e4d2b"] {
+  color: #86EFAC !important;
+}
+
+html.dark [style*="color: #4A235A"], html.dark-mode [style*="color: #4A235A"],
+body.dark [style*="color: #4A235A"], body.dark-mode [style*="color: #4A235A"],
+html.dark [style*="color: #4a235a"], html.dark-mode [style*="color: #4a235a"],
+body.dark [style*="color: #4a235a"], body.dark-mode [style*="color: #4a235a"] {
+  color: #C084FC !important;
+}
+
+html.dark [style*="background: #ffffff"], html.dark-mode [style*="background: #ffffff"],
+body.dark [style*="background: #ffffff"], body.dark-mode [style*="background: #ffffff"],
+html.dark [style*="background-color: #ffffff"], html.dark-mode [style*="background-color: #ffffff"],
+body.dark [style*="background-color: #ffffff"], body.dark-mode [style*="background-color: #ffffff"],
+html.dark [style*="background: #fff"], html.dark-mode [style*="background: #fff"],
+body.dark [style*="background: #fff"], body.dark-mode [style*="background: #fff"] {
+  background: #171424 !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark [style*="background: #f8fafc"], html.dark-mode [style*="background: #f8fafc"],
+body.dark [style*="background: #f8fafc"], body.dark-mode [style*="background: #f8fafc"],
+html.dark [style*="background: #f1f5f9"], html.dark-mode [style*="background: #f1f5f9"],
+body.dark [style*="background: #f1f5f9"], body.dark-mode [style*="background: #f1f5f9"],
+html.dark [style*="background: #F8F9FA"], html.dark-mode [style*="background: #F8F9FA"],
+body.dark [style*="background: #F8F9FA"], body.dark-mode [style*="background: #F8F9FA"] {
+  background: #201B33 !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark [style*="color: #334155"], html.dark-mode [style*="color: #334155"],
+body.dark [style*="color: #334155"], body.dark-mode [style*="color: #334155"],
+html.dark [style*="color: #475569"], html.dark-mode [style*="color: #475569"],
+body.dark [style*="color: #475569"], body.dark-mode [style*="color: #475569"],
+html.dark [style*="color: #64748b"], html.dark-mode [style*="color: #64748b"],
+body.dark [style*="color: #64748b"], body.dark-mode [style*="color: #64748b"] {
+  color: #CBD5E1 !important;
+}
+
+html.dark [style*="border: 1px solid #e2e8f0"], html.dark-mode [style*="border: 1px solid #e2e8f0"],
+body.dark [style*="border: 1px solid #e2e8f0"], body.dark-mode [style*="border: 1px solid #e2e8f0"],
+html.dark [style*="border: 1.5px solid #cbd5e1"], html.dark-mode [style*="border: 1.5px solid #cbd5e1"],
+body.dark [style*="border: 1.5px solid #cbd5e1"], body.dark-mode [style*="border: 1.5px solid #cbd5e1"] {
+  border-color: #32294A !important;
+}
+
+html.dark [style*="background: #eaf2eb"], html.dark-mode [style*="background: #eaf2eb"],
+body.dark [style*="background: #eaf2eb"], body.dark-mode [style*="background: #eaf2eb"] {
+  background: #064E3B !important;
+  color: #86EFAC !important;
+}
+
+html.dark [style*="background: #f0fdf4"], html.dark-mode [style*="background: #f0fdf4"],
+body.dark [style*="background: #f0fdf4"], body.dark-mode [style*="background: #f0fdf4"] {
+  background: #064E3B !important;
+  color: #A7F3D0 !important;
+}
+
+html.dark [style*="background: #fadbd8"], html.dark-mode [style*="background: #fadbd8"],
+body.dark [style*="background: #fadbd8"], body.dark-mode [style*="background: #fadbd8"],
+html.dark [style*="background: #fee2e2"], html.dark-mode [style*="background: #fee2e2"],
+body.dark [style*="background: #fee2e2"], body.dark-mode [style*="background: #fee2e2"] {
+  background: #450A0A !important;
+  color: #FECACA !important;
+}
+
+/* Tablas responsivas sin desborde horizontal */
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+/* Receipt container y componentes impresos en modo oscuro */
+html.dark .receipt-container, html.dark-mode .receipt-container,
+body.dark .receipt-container, body.dark-mode .receipt-container {
+  background: #171424 !important;
+  color: #F1F5F9 !important;
+  border-color: #34D399 !important;
+}
+
+html.dark .receipt-header h1, html.dark-mode .receipt-header h1,
+body.dark .receipt-header h1, body.dark-mode .receipt-header h1 {
+  color: #34D399 !important;
+}
+
+html.dark .receipt-table th, html.dark-mode .receipt-table th,
+body.dark .receipt-table th, body.dark-mode .receipt-table th {
+  background: #064E3B !important;
+  color: #86EFAC !important;
+  border-color: #32294A !important;
+}
+
+html.dark .receipt-table td, html.dark-mode .receipt-table td,
+body.dark .receipt-table td, body.dark-mode .receipt-table td {
+  color: #F1F5F9 !important;
+  border-color: #32294A !important;
+}
+
+html.dark .signature-line, html.dark-mode .signature-line,
+body.dark .signature-line, body.dark-mode .signature-line {
+  border-color: #64748B !important;
+  color: #CBD5E1 !important;
+}
+
+html.dark pre, html.dark-mode pre,
+body.dark pre, body.dark-mode pre {
+  background: #201B33 !important;
+  color: #F1F5F9 !important;
+  border-color: #32294A !important;
+}
+
+
 

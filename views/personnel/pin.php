@@ -7,25 +7,25 @@
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
 </head>
-<body><main style="max-width: 520px; margin: 6vh auto 2rem; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem;">
+<body><main style="max-width: 520px; margin: 6vh auto 2rem; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem;">
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-light);">
     <div style="display: inline-flex; align-items: center; gap: 0.6rem;">
-        <div style="width: 36px; height: 36px; border-radius: 50%; background: #4A235A; display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
             <i class="fa-solid fa-seedling" style="color: #6ee7b7; font-size: 1.1rem;"></i>
         </div>
         <div>
-            <div style="font-weight: 800; font-size: 0.92rem; color: #1E4D2B; letter-spacing: 0.02em;">S.G.I.E.L.</div>
+            <div style="font-weight: 800; font-size: 0.92rem; color: var(--primary); letter-spacing: 0.02em;">S.G.I.E.L.</div>
             <div style="font-size: 0.72rem; color: var(--text-muted);">Credenciales de Fichaje (CU-45)</div>
         </div>
     </div>
     <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">🌙 Modo Oscuro</button>
 </div>
-<h1 style="color: #1E4D2B; font-size: 1.5rem; font-weight: 800; margin: 0 0 0.35rem;"><i class="fa-solid fa-key mr-1" style="color: #1E4D2B;"></i> Regenerar PIN de fichaje</h1>
+<h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.35rem;"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Regenerar PIN de fichaje</h1>
 <p><?= escape($row['apellido'] . ', ' . $row['nombre']) ?></p>
 <?php if ($pin !== null): ?>
-<div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: var(--radius); padding: 1.5rem; text-align: center; margin-bottom: 1.5rem;">
-    <p style="margin: 0 0 0.75rem; color: #15803d; font-weight: 600; font-size: 0.95rem;"><i class="fa-solid fa-circle-check mr-1"></i> PIN actualizado. Compartilo de forma segura; no volverá a mostrarse.</p>
-    <div style="margin: 1rem 0; font-family: monospace; font-size: 2.5rem; font-weight: 800; letter-spacing: 0.25em; color: #4A235A; background: #ffffff; padding: 0.5rem 1.5rem; border-radius: var(--radius); border: 2px dashed #4A235A; display: inline-block;">
+<div style="background: var(--surface-alt); border: 1.5px solid var(--primary); border-radius: var(--radius); padding: 1.5rem; text-align: center; margin-bottom: 1.5rem;">
+    <p style="margin: 0 0 0.75rem; color: var(--primary); font-weight: 600; font-size: 0.95rem;"><i class="fa-solid fa-circle-check mr-1"></i> PIN actualizado. Compartilo de forma segura; no volverá a mostrarse.</p>
+    <div style="margin: 1rem 0; font-family: monospace; font-size: 2.5rem; font-weight: 800; letter-spacing: 0.25em; color: var(--accent); background: var(--surface); padding: 0.5rem 1.5rem; border-radius: var(--radius); border: 2px dashed var(--accent); display: inline-block;">
         <output id="nuevo-pin"><?= escape($pin) ?></output>
     </div>
     <p style="margin: 0; font-size: 0.82rem; color: var(--text-muted);">El colaborador debe usar este PIN de 4 dígitos en la terminal quiosco.</p>
@@ -39,11 +39,11 @@
     <label style="display: flex; align-items: center; gap: 0.5rem; font-weight: 500; font-size: 0.92rem; margin-bottom: 0.6rem; cursor: pointer;"><input type="radio" name="modo" value="ingresar" required> Ingresar PIN manual</label>
     <label style="display: flex; align-items: center; gap: 0.5rem; font-weight: 500; font-size: 0.92rem; margin-bottom: 0; cursor: pointer;"><input type="radio" name="modo" value="generar" required> Generar PIN aleatorio</label>
 </div>
-<label style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-hashtag mr-1" style="color: #1E4D2B;"></i> Nuevo PIN (cuatro dígitos) <input name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="••••" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 1.1rem; font-family: monospace; letter-spacing: 0.15em; margin-top: 0.3rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);"></label>
+<label style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-hashtag mr-1" style="color: var(--primary);"></i> Nuevo PIN (cuatro dígitos) <input name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="••••" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 1.1rem; font-family: monospace; letter-spacing: 0.15em; margin-top: 0.3rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);"></label>
 <div style="background: var(--surface-alt); padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1.25rem; border: 1px solid var(--border);">
-    <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; font-weight: 600; color: #4A235A; margin: 0; cursor: pointer;"><input type="checkbox" name="confirmar" value="1" required> Confirmo la regeneración</label>
+    <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; font-weight: 600; color: var(--accent); margin: 0; cursor: pointer;"><input type="checkbox" name="confirmar" value="1" required> Confirmo la regeneración</label>
 </div>
-<button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-arrows-rotate mr-1"></i> Regenerar PIN de fichaje</button></form>
+<button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-arrows-rotate mr-1"></i> Regenerar PIN de fichaje</button></form>
 <?php endif; ?>
 <div style="text-align: center; margin-top: 1.25rem;">
     <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary" style="padding: 0.5rem 1.25rem; font-size: 0.88rem; font-weight: 600; text-decoration: none; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left mr-1"></i> Volver al personal</a>

@@ -11,22 +11,22 @@ if ($hasLayout) {
 <?php } ?>
 
 <div style="max-width: 680px; margin: 1.5rem auto;">
-    <div class="card" style="background: var(--surface); padding: 2rem; border: 1px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); box-shadow: var(--shadow);">
+    <div class="card" style="background: var(--surface); padding: 2rem; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); box-shadow: var(--shadow);">
         <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 2px solid var(--border-light); padding-bottom: 1.25rem;">
-            <div style="width: 48px; height: 48px; border-radius: 50%; background: #eaf2eb; color: #1E4D2B; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;">
+            <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;">
                 <i class="fa-solid fa-desktop"></i>
             </div>
             <div>
-                <h2 style="margin: 0; font-size: 1.35rem; color: #1E4D2B; font-weight: 700;">Modo Quiosco de Entrada / Salida</h2>
-                <p style="margin: 0.2rem 0 0; color: #64748b; font-size: 0.88rem;">Terminal fija para tablets o computadoras de recepción (A-4)</p>
+                <h2 style="margin: 0; font-size: 1.35rem; color: var(--primary); font-weight: 700;">Modo Quiosco de Entrada / Salida</h2>
+                <p style="margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.88rem;">Terminal fija para tablets o computadoras de recepción (A-4)</p>
             </div>
         </div>
 
-        <div style="background: #f8fafc; padding: 1.15rem 1.35rem; border-radius: var(--radius); margin-bottom: 1.75rem; border: 1px solid #e2e8f0;">
-            <p style="margin: 0 0 0.65rem; font-weight: 700; color: #4A235A; display: flex; align-items: center; gap: 0.4rem;">
+        <div style="background: var(--surface-alt); padding: 1.15rem 1.35rem; border-radius: var(--radius); margin-bottom: 1.75rem; border: 1px solid var(--border);">
+            <p style="margin: 0 0 0.65rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 0.4rem;">
                 <i class="fa-solid fa-shield-halved"></i> Protocolo de Seguridad Institucional:
             </p>
-            <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.88rem; color: #475569; line-height: 1.6;">
+            <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.88rem; color: var(--text); line-height: 1.6;">
                 <li>Habilitá este modo <strong>únicamente en un navegador de uso institucional</strong> dentro del Jardín Maternal.</li>
                 <li>El sistema generará un <strong>token criptográfico persistente</strong> válido por 30 días en este equipo.</li>
                 <li>Por seguridad, <strong>tu sesión de Directora se cerrará automáticamente</strong> y el navegador pasará al panel de fichaje rápido con DNI y PIN.</li>
@@ -41,7 +41,7 @@ if ($hasLayout) {
         </form>
 
         <div style="text-align: center; margin-top: 1.25rem;">
-            <a href="<?= escape(BASE_PATH) ?>/" style="color: #64748b; font-size: 0.88rem; text-decoration: none;">&larr; Cancelar y volver al panel</a>
+            <a href="<?= escape(BASE_PATH) ?>/" style="color: var(--text-muted); font-size: 0.88rem; text-decoration: none;">&larr; Cancelar y volver al panel</a>
         </div>
     </div>
 </div>

@@ -5,34 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Recibo Interno de Liquidación #<?= (int)$r['id_liquidacion'] ?> — SGIEL</title>
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
+    <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
     <style>
-        .receipt-container { max-width: 800px; margin: 20px auto; padding: 30px; border: 1px solid #1e4d2b; background: #fff; font-family: sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,0.08); border-radius: 4px; }
-        .receipt-header { text-align: center; border-bottom: 2px solid #1e4d2b; padding-bottom: 15px; margin-bottom: 20px; }
-        .receipt-header h1 { margin: 0; font-size: 1.6em; color: #1e4d2b; letter-spacing: -0.01em; }
-        .receipt-header p { margin: 4px 0; color: #555; }
-        .receipt-legal-note { font-size: 0.85em; color: #777; margin-top: 5px; font-style: italic; }
-        .receipt-meta { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .receipt-container { max-width: 800px; margin: 20px auto; padding: 30px; border: 1.5px solid var(--primary); background: var(--surface); color: var(--text); font-family: sans-serif; box-shadow: var(--shadow-sm); border-radius: 4px; }
+        .receipt-header { text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 15px; margin-bottom: 20px; }
+        .receipt-header h1 { margin: 0; font-size: 1.6em; color: var(--primary); letter-spacing: -0.01em; }
+        .receipt-header p { margin: 4px 0; color: var(--text-muted); }
+        .receipt-legal-note { font-size: 0.85em; color: var(--text-muted); margin-top: 5px; font-style: italic; }
+        .receipt-meta { display: flex; justify-content: space-between; margin-bottom: 20px; color: var(--text); }
         .receipt-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
         <?php if (!empty($isPdf)): ?>
         /* Keep Dompdf's table layout despite the global mobile table rule. */
         table.receipt-table { display: table; overflow: visible; white-space: normal; }
         <?php endif; ?>
-        .receipt-table th, .receipt-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        .receipt-table th { background: #eaf2eb; color: #1e4d2b; font-weight: bold; }
-        .receipt-total { text-align: right; font-size: 1.2em; font-weight: bold; margin-bottom: 40px; }
+        .receipt-table th, .receipt-table td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+        .receipt-table th { background: var(--primary-light); color: var(--primary); font-weight: bold; }
+        .receipt-total { text-align: right; font-size: 1.2em; font-weight: bold; margin-bottom: 40px; color: var(--text); }
         .receipt-signatures { display: flex; justify-content: space-between; margin-top: 60px; padding: 0 40px; }
-        .signature-line { border-top: 1px solid #333; width: 220px; text-align: center; padding-top: 8px; font-size: 0.9em; }
+        .signature-line { border-top: 1px solid var(--border); width: 220px; text-align: center; padding-top: 8px; font-size: 0.9em; color: var(--text); }
         @page { size: A4 portrait; margin: 15mm; }
         @media print {
-            body { background: #fff; margin: 0; }
+            body { background: #fff !important; color: #000 !important; margin: 0; }
             .no-print { display: none !important; }
-            .receipt-container { border: none; padding: 0; max-width: 100%; box-shadow: none; }
+            .receipt-container { background: #fff !important; color: #000 !important; border: none; padding: 0; max-width: 100%; box-shadow: none; }
+            .receipt-table th { background: #eaf2eb !important; color: #1e4d2b !important; }
+            .receipt-table td { color: #000 !important; border: 1px solid #ddd !important; }
+            .signature-line { border-top: 1px solid #333 !important; color: #000 !important; }
         }
     </style>
 </head>
 <body>
 <?php if (empty($isPdf)): ?>
 <div class="no-print" style="max-width: 800px; margin: 15px auto; text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
+    <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; margin: 0;">🌙 Modo Oscuro</button>
     <a href="<?= escape(BASE_PATH) ?>/liquidacion" class="btn btn-secondary" style="text-decoration: none;">&larr; Volver a liquidaciones</a>
     <a href="<?= escape(BASE_PATH) ?>/liquidacion/recibo?id=<?= (int)$r['id_liquidacion'] ?>&pdf=1" class="btn btn-pdf" style="padding: 8px 16px; text-decoration: none; font-size: 0.9rem;">📄 Descargar PDF Oficial (A4)</a>
     <button onclick="window.print()" class="btn btn-secondary" style="margin: 0; padding: 8px 16px; cursor: pointer;"><i class="fa-solid fa-print mr-1"></i> Imprimir</button>

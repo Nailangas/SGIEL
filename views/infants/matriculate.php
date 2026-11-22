@@ -7,19 +7,19 @@
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
 </head>
 <body>
-<main style="max-width: 580px; margin: 3rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
-    <h1 style="color: #1E4D2B; font-size: 1.4rem; font-weight: 800; margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-id-card" style="color: #1E4D2B;"></i> Matricular Infante en Salita (CU-24)</h1>
+<main style="max-width: 580px; margin: 3rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
+    <h1 style="color: var(--primary); font-size: 1.4rem; font-weight: 800; margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-id-card" style="color: var(--primary);"></i> Matricular Infante en Salita (CU-24)</h1>
     <nav style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
         <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-home mr-1"></i> Inicio</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-child mr-1"></i> Padrón de Infantes</a>
     </nav>
 
     <?php if ($error !== ''): ?>
-        <p role="alert" style="color: red; background: var(--danger-bg); color: var(--danger-text); padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1rem; border: 1px solid var(--danger);"><?= escape($error) ?></p>
+        <p role="alert" style="background: var(--danger-bg); color: var(--danger-text); padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1rem; border: 1px solid var(--danger);"><?= escape($error) ?></p>
     <?php endif; ?>
 
     <?php if ($infante): ?>
-        <h2 style="color: #4A235A; font-size: 1.15rem; margin: 0 0 1rem;">Infante: <?= escape($infante['apellido'] . ', ' . $infante['nombre']) ?> (DNI <?= escape($infante['dni']) ?>)</h2>
+        <h2 style="color: var(--accent); font-size: 1.15rem; margin: 0 0 1rem;">Infante: <?= escape($infante['apellido'] . ', ' . $infante['nombre']) ?> (DNI <?= escape($infante['dni']) ?>)</h2>
         <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/matricular">
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
             <input type="hidden" name="id_infante" value="<?= (int)$infante['id_infante'] ?>">

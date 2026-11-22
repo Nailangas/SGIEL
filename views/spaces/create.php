@@ -10,10 +10,10 @@ if ($hasLayout) {
 <body><main>
 <h1>Gestión de Salas y Espacios Formativos (CU-21)</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
-<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-        <h2 style="color: #1E4D2B; margin: 0; font-size: 1.25rem;"><i class="fa-solid fa-chalkboard-user mr-1"></i> Salas y Cupos</h2>
-        <span class="badge" style="background: var(--primary-light); color: #1E4D2B; font-weight: 700; font-size: 0.88rem;">Total de espacios: <?= count($spaces) ?></span>
+        <h2 style="color: var(--primary); margin: 0; font-size: 1.25rem;"><i class="fa-solid fa-chalkboard-user mr-1"></i> Salas y Cupos</h2>
+        <span class="badge" style="background: var(--primary-light); color: var(--primary); font-weight: 700; font-size: 0.88rem;">Total de espacios: <?= count($spaces) ?></span>
     </div>
     <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;">Dotación recomendada según matrículas vigentes y Niños por persona, redondeada hacia arriba. No asigna personal automáticamente. Sin matrículas: 0 personas.</p>
     <div style="overflow-x:auto"><table>
@@ -46,8 +46,8 @@ if ($hasLayout) {
     <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.75rem 0 0;"><em>Nombre, tipo y turno no se modifican al editar. Inactivar no elimina matrículas ni asignaciones.</em></p>
 </div>
 
-<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #4A235A; border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
-    <h2 style="color: #4A235A; margin: 0 0 1rem; font-size: 1.25rem;"><i class="fa-solid fa-chalkboard mr-1"></i> Registrar sala o taller</h2>
+<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--accent); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <h2 style="color: var(--accent); margin: 0 0 1rem; font-size: 1.25rem;"><i class="fa-solid fa-chalkboard mr-1"></i> Registrar sala o taller</h2>
     <form method="post" action="<?= escape(BASE_PATH) ?>/salas/alta">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
         <input type="hidden" name="accion" value="crear">
@@ -65,7 +65,7 @@ if ($hasLayout) {
         <label>Cupo máximo <input name="cupo" type="number" min="1" max="2147483647" step="1" placeholder="Ej: 15" required style="width: 100%; margin-top: 0.25rem;"></label>
         <label>Niños por persona <input name="ratio" type="number" min="1" max="2147483647" step="1" value="10" required style="width: 100%; margin-top: 0.25rem;"></label>
         </div>
-        <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.5rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;"><i class="fa-solid fa-plus mr-1"></i> Registrar Espacio</button>
+        <button type="submit" class="btn btn-accent" style="background-color: var(--accent); color: #ffffff; padding: 0.65rem 1.5rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;"><i class="fa-solid fa-plus mr-1"></i> Registrar Espacio</button>
     </form>
 </div>
 
