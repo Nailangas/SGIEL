@@ -4,8 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Recibo Interno de Liquidación #<?= (int)$r['id_liquidacion'] ?> — SGIEL</title>
+    <?php if (empty($isPdf)): ?>
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
+    <?php endif; ?>
     <style>
         .receipt-container { max-width: 800px; margin: 20px auto; padding: 30px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); background: var(--surface); color: var(--text); font-family: sans-serif; box-shadow: var(--shadow); border-radius: var(--radius-lg); }
         .receipt-header { text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 15px; margin-bottom: 20px; }
