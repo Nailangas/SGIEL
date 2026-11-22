@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Iniciar sesión — SGIEL</title>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
 </head>

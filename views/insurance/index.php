@@ -19,19 +19,19 @@ if ($hasLayout) {
     <?php endif; ?>
 
     <!-- Tarjeta Formulario de Alta de Alto Contraste -->
-    <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow-sm); padding: 1.5rem 2rem; margin-bottom: 2rem;">
+    <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow); padding: 1.5rem 2rem; margin-bottom: 2rem;">
         <h2 style="color: #1E4D2B; font-size: 1.25rem; font-weight: 800; margin-top: 0; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-file-circle-plus"></i> Registrar Nueva Póliza Oficial</h2>
         <form method="post" action="<?= escape(BASE_PATH) ?>/seguros/guardar" style="display: flex; flex-direction: column; gap: 1rem;">
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; color: var(--text);">Número de Póliza:
-                    <input type="text" name="numero_poliza" required maxlength="60" placeholder="Ej: POL-2026-EBY-01" style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
+                    <input type="text" name="numero_poliza" required maxlength="60" placeholder="Ej: POL-2026-EBY-01" style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
                 </label>
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; color: var(--text);">Compañía Aseguradora:
-                    <input type="text" name="compania_aseguradora" required maxlength="100" placeholder="Ej: Nación Seguros S.A." style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
+                    <input type="text" name="compania_aseguradora" required maxlength="100" placeholder="Ej: Nación Seguros S.A." style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
                 </label>
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; color: var(--text);">Tipo de Cobertura:
-                    <select name="tipo_cobertura" required style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
+                    <select name="tipo_cobertura" required style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
                         <?php foreach ($coverages as $cov): ?>
                             <option value="<?= escape($cov) ?>"><?= escape($cov) ?></option>
                         <?php endforeach; ?>
@@ -40,29 +40,30 @@ if ($hasLayout) {
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; color: var(--text);">Vigencia Desde:
-                    <input type="date" name="fecha_vigencia_desde" value="<?= date('Y-m-d') ?>" required style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
+                    <input type="date" name="fecha_vigencia_desde" value="<?= date('Y-m-d') ?>" required style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
                 </label>
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; color: var(--text);">Fecha Vencimiento:
-                    <input type="date" name="fecha_vencimiento" value="<?= date('Y-m-d', strtotime('+1 year')) ?>" required style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
+                    <input type="date" name="fecha_vencimiento" value="<?= date('Y-m-d', strtotime('+1 year')) ?>" required style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
                 </label>
             </div>
             <div style="margin-top: 0.5rem;">
-                <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.7rem 1.5rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: background 0.2s;"><i class="fa-solid fa-shield-halved text-amber-300"></i> Registrar Póliza Oficial</button>
+                <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.7rem 1.5rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s;"><i class="fa-solid fa-shield-halved text-amber-300"></i> Registrar Póliza Oficial</button>
             </div>
         </form>
     </div>
 
     <!-- Tarjeta Listado de Pólizas de Alto Contraste -->
-    <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow-sm); padding: 1.5rem 2rem;">
+    <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow); padding: 1.5rem 2rem;">
         <h2 style="color: #1E4D2B; font-size: 1.25rem; font-weight: 800; margin-top: 0; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-table-list"></i> Pólizas Registradas</h2>
         <?php if (empty($policies)): ?>
-            <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem; color: var(--text-muted); font-size: 0.95rem;">
+            <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; color: var(--text-muted); font-size: 0.95rem;">
                 <em>No hay pólizas de seguro registradas en el sistema.</em>
             </div>
         <?php else: ?>
             <div style="overflow-x: auto;">
-                <table style="width: 100%; border-collapse: collapse; margin: 0;">
+                <table style="width: 100%; border-collapse: collapse; margin: 0; border-radius: var(--radius-lg); overflow: hidden;">
                     <thead>
+                        <tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
                         <tr style="background: #1E4D2B; color: #ffffff;">
                             <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff;">Nº Póliza</th>
                             <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff;">Compañía</th>

@@ -16,10 +16,10 @@ if ($hasLayout) {
     <p style="margin: 0; font-size: 1rem;"><i class="fa-solid fa-circle-check mr-1" style="color: var(--primary);"></i> No hay cancelaciones pendientes de revisión.</p>
 </div>
 <?php else: ?>
-<div class="card" style="padding: 0; overflow-x: auto; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); margin-bottom: 1.5rem;">
+<div class="card" style="padding: 0; overflow-x: auto; background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 1.5rem;">
     <table style="width: 100%; border-collapse: collapse; margin: 0;">
         <thead>
-            <tr style="background: var(--primary); color: #ffffff;">
+            <tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
                 <th style="padding: 0.75rem 1rem; text-align: left;">Auxiliar</th>
                 <th style="padding: 0.75rem 1rem; text-align: left;">Fecha</th>
                 <th style="padding: 0.75rem 1rem; text-align: left;">Turno</th>

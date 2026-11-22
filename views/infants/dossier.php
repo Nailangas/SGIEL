@@ -22,9 +22,9 @@ if ($hasLayout) {
 </div>
 
 <style>
-    .dossier-box { background: var(--surface); padding: 22px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); margin-bottom: 20px; box-shadow: var(--shadow-sm); }
-    .dossier-title { border-bottom: 2px solid var(--primary); padding-bottom: 8px; color: var(--primary); font-size: 1.2rem; font-weight: 700; margin-top: 0; }
-    .badge-active { background: var(--success-bg); color: var(--success-text); padding: 4px 8px; border-radius: 4px; font-weight: bold; border: 1px solid var(--success); }
+    .dossier-box { background: var(--surface); padding: 22px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); margin-bottom: 20px; box-shadow: var(--shadow); }
+    .dossier-title { border-bottom: 2px solid var(--border); padding-bottom: 8px; color: var(--accent); font-size: 1.25rem; font-weight: 800; margin-top: 0; }
+    .badge-active { background: var(--success-bg); color: var(--success-text); padding: 4px 10px; border-radius: 9999px; font-weight: 800; border: 1px solid var(--success); font-size: 0.8rem; display: inline-flex; align-items: center; }
 </style>
 
     <?php if ($success !== ''): ?>

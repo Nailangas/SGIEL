@@ -22,6 +22,7 @@
 </div>
 <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.5rem;"><i class="fa-solid fa-envelope-open-text mr-1" style="color: var(--primary);"></i> Recuperar contraseña</h1>
 <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1.25rem;">Ingrese su DNI y el correo electrónico registrado para recibir el código de verificación seguro (validez de 15 minutos).</p>
+<?php if ($localNotice ?? false): ?><p role="note">Solo entorno local: consulte Mailpit/MailCatcher o los archivos privados de storage/mail_outbox/ desde el explorador local para leer el OTP cuando corresponda. Este aviso no confirma una cuenta ni una entrega.</p><?php endif; ?>
 <form method="post" action="<?= escape(BASE_PATH) ?>/recuperar-contrasena">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
 <label for="dni" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-id-card mr-1" style="color: var(--primary);"></i> DNI</label>

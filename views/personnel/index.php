@@ -12,15 +12,15 @@ if ($hasLayout) {
 <?php } ?>
 
 <?php if(!$detail): ?>
-<div class="card" style="margin-bottom: 1.5rem; background: var(--surface); padding: 1.25rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
-<h3 style="margin: 0 0 1rem; color: var(--primary); font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-filter"></i> Filtros de Búsqueda</h3>
+<div class="card" style="margin-bottom: 1.5rem; background: var(--surface); padding: 1.25rem 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow);">
+<h3 style="margin: 0 0 1rem; color: var(--primary); font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-filter"></i> Filtros de Búsqueda</h3>
 <form method="get" action="<?= escape(BASE_PATH) ?>/personal">
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
 <?php foreach(['dni'=>'DNI exacto','nombre'=>'Nombre o apellido'] as $key=>$label): ?>
-<label style="font-size: 0.9rem; font-weight: 600; color: var(--text);"><?= $label ?><input type="text" name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" <?= $key === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos."' : 'maxlength="100"' ?> placeholder="<?= $key === 'dni' ? '8 dígitos' : 'Nombre o apellido' ?>"></label>
+<label style="font-size: 0.9rem; font-weight: 700; color: var(--text);"><?= $label ?><input type="text" name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" <?= $key === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos."' : 'maxlength="100"' ?> placeholder="<?= $key === 'dni' ? '8 dígitos' : 'Nombre o apellido' ?>"></label>
 <?php endforeach; ?>
 <?php foreach(['rol'=>array_combine(PersonalVoluntario::ROLES,PersonalVoluntario::ROLES),'turno'=>['Manana'=>'Mañana','Tarde'=>'Tarde'],'estado'=>['1'=>'Activo','0'=>'Inactivo']] as $key=>$options): ?>
-<label style="font-size: 0.9rem; font-weight: 600; color: var(--text);"><?= escape(ucfirst($key)) ?><select name="<?= $key ?>"><?php if($key!=='estado'): ?><option value="">Todos</option><?php endif; ?><?php foreach($options as $value=>$label): ?><option value="<?= escape((string)$value) ?>" <?= $filters[$key]===(string)$value?'selected':'' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label>
+<label style="font-size: 0.9rem; font-weight: 700; color: var(--text);"><?= escape(ucfirst($key)) ?><select name="<?= $key ?>"><?php if($key!=='estado'): ?><option value="">Todos</option><?php endif; ?><?php foreach($options as $value=>$label): ?><option value="<?= escape((string)$value) ?>" <?= $filters[$key]===(string)$value?'selected':'' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label>
 <?php endforeach; ?>
 </div>
 <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
@@ -30,7 +30,7 @@ if ($hasLayout) {
 <a href="<?= escape(BASE_PATH . '/personal/exportar-pdf?' . http_build_query($filters)) ?>" class="btn btn-pdf" style="margin-right: 0.25rem;">📄 Descargar Reporte PDF (A4)</a>
 <a href="<?= escape(BASE_PATH . '/personal/exportar?' . http_build_query($filters)) ?>" class="text-muted" style="margin-left: 0.5rem; font-size: 0.85rem;"><i class="fa-solid fa-file-csv mr-1"></i> Exportar CSV</a>
 </div>
-<p style="margin-top: 0.75rem; margin-bottom: 0; font-size: 0.82rem; color: var(--text-muted);"><i class="fa-solid fa-circle-info mr-1"></i> El reporte oficial PDF se emite en formato A4 con membrete institucional de la Fundación y código de auditoría.</p>
+<p style="margin-top: 0.75rem; margin-bottom: 0; font-size: 0.82rem; color: var(--text-muted); font-weight: 500;"><i class="fa-solid fa-circle-info mr-1"></i> El reporte oficial PDF se emite en formato A4 con membrete institucional de la Fundación y código de auditoría.</p>
 </form>
 </div>
 <?php endif; ?>
@@ -39,49 +39,49 @@ if ($hasLayout) {
 <p role="status" class="alert alert-success"><i class="fa-solid fa-circle-check mr-1"></i> El colaborador ha sido dado de baja correctamente conservando su historial</p>
 <?php endif; ?>
 
-<p style="font-weight: 600; color: var(--primary); margin: 1rem 0 0.5rem;"><i class="fa-solid fa-users mr-1"></i> Total: <?= $result['total'] ?></p>
+<p style="font-weight: 800; color: var(--primary); margin: 1rem 0 0.5rem;"><i class="fa-solid fa-users mr-1"></i> Total: <?= $result['total'] ?></p>
 
-<div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+<div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow);">
 <table style="width: 100%; border-collapse: collapse; margin: 0;">
 <thead>
-<tr style="background-color: var(--primary); color: #ffffff;">
-<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">DNI</th>
-<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Apellido y nombre</th>
-<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Función</th>
-<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Teléfono</th>
-<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Sala/turno hoy</th>
-<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Disponibilidad semanal</th>
-<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Estado</th>
-<th style="padding: 0.55rem 0.65rem; text-align: left; font-size: 0.82rem;">Ficha y acciones</th>
+<tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
+<th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">DNI</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Apellido y nombre</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Función</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Teléfono</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Sala/turno hoy</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Disponibilidad semanal</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Estado</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Ficha y acciones</th>
 </tr>
 </thead>
 <tbody>
 <?php foreach($result['rows'] as $row): ?><tr data-personnel-row>
 <?php foreach (['dni','apellido','funcion_operativa','telefono_whatsapp','asignaciones','disponibilidad'] as $key): ?>
     <?php $contactUrl = $key === 'telefono_whatsapp' ? WhatsAppContact::url((string)$row[$key]) : null; ?>
-    <td style="padding: 0.5rem 0.65rem; font-size: 0.85rem;">
+    <td style="padding: 0.65rem 0.85rem; font-size: 0.85rem;">
     <?php if ($contactUrl !== null): ?>
-        <a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp" style="color: #25D366; font-weight: 600; text-decoration: none;"><i class="fa-brands fa-whatsapp mr-1"></i> <?= escape((string)$row[$key]) ?></a>
+        <a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp" style="color: #25D366; font-weight: 700; text-decoration: none;"><i class="fa-brands fa-whatsapp mr-1"></i> <?= escape((string)$row[$key]) ?></a>
     <?php elseif ($key === 'asignaciones' && trim((string)$row[$key]) === ''): ?>
-        <span class="badge" style="background: rgba(245, 238, 248, 0.9); color: #4A235A; font-size: 0.75rem; padding: 0.25rem 0.55rem; border-radius: 6px; border: 1.5px dashed #d8b4fe; font-weight: 700;"><i class="fa-solid fa-clock-rotate-left mr-1 text-amber-500"></i> Sin asignar</span>
+        <span class="badge" style="background: rgba(245, 238, 248, 0.9); color: #4A235A; font-size: 0.75rem; padding: 0.25rem 0.55rem; border-radius: 9999px; border: 1.5px dashed #d8b4fe; font-weight: 800;"><i class="fa-solid fa-clock-rotate-left mr-1 text-amber-500"></i> Sin asignar</span>
     <?php elseif ($key === 'disponibilidad' && trim((string)$row[$key]) === ''): ?>
-        <span class="badge" style="background: rgba(254, 242, 242, 0.9); color: #991b1b; font-size: 0.75rem; padding: 0.25rem 0.55rem; border-radius: 6px; border: 1.5px dashed #fca5a5; font-weight: 700;"><i class="fa-regular fa-calendar-xmark mr-1"></i> No cargada</span>
+        <span class="badge" style="background: rgba(254, 242, 242, 0.9); color: #991b1b; font-size: 0.75rem; padding: 0.25rem 0.55rem; border-radius: 9999px; border: 1.5px dashed #fca5a5; font-weight: 800;"><i class="fa-regular fa-calendar-xmark mr-1"></i> No cargada</span>
     <?php else: ?>
         <?= escape((string)$row[$key] . ($key === 'apellido' ? ', ' . $row['nombre'] : '')) ?>
     <?php endif; ?>
     </td>
 <?php endforeach; ?>
-<td style="padding: 0.5rem 0.65rem; font-size: 0.85rem;">
+<td style="padding: 0.65rem 0.85rem; font-size: 0.85rem;">
     <?php if ((int)$row['activo'] === 1): ?>
-        <span class="badge badge-success" style="font-size: 0.78rem; padding: 0.2rem 0.5rem;"><i class="fa-solid fa-circle-check mr-1"></i> Activo</span>
+        <span class="badge badge-success" style="font-size: 0.78rem; padding: 0.25rem 0.65rem; border-radius: 9999px;"><i class="fa-solid fa-circle-check mr-1"></i> Activo</span>
     <?php else: ?>
-        <span class="badge badge-danger" style="font-size: 0.78rem; padding: 0.2rem 0.5rem;"><i class="fa-solid fa-circle-xmark mr-1"></i> Inactivo</span>
+        <span class="badge badge-danger" style="font-size: 0.78rem; padding: 0.25rem 0.65rem; border-radius: 9999px;"><i class="fa-solid fa-circle-xmark mr-1"></i> Inactivo</span>
     <?php endif; ?>
 </td>
-<td style="padding: 0.45rem 0.55rem; white-space: nowrap;">
-    <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-id-card mr-1 text-purple-600"></i> Ver ficha</a>
-    <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-key mr-1 text-amber-500"></i> Reset PIN (CU-45)</a>
-    <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-accent" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; background-color: #4A235A; color: #ffffff; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-user-shield mr-1 text-amber-300"></i> Reset Cuenta Web (CU-56)</a>
+<td style="padding: 0.55rem 0.65rem; white-space: nowrap;">
+    <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.35rem 0.65rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-id-card mr-1 text-purple-600"></i> Ver ficha</a>
+    <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.35rem 0.65rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-key mr-1 text-amber-500"></i> Reset PIN (CU-45)</a>
+    <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-accent" style="padding: 0.35rem 0.65rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; background-color: #4A235A; color: #ffffff; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-user-shield mr-1 text-amber-300"></i> Reset Cuenta Web (CU-56)</a>
 </td>
 </tr><?php endforeach; ?>
 </tbody>

@@ -1,21 +1,22 @@
 /* Artboard mapping; existing tokens and theme remain authoritative. Standalone pages excluded. */
 .operational-shell main { min-width: 0; }
 .operational-shell header > div { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-.operational-shell .op-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 1.5rem; margin: 1.25rem 0; min-width: 0; }
-.operational-shell .op-hero { border-top: 4px solid var(--primary); }
-.operational-shell .op-panel h2, .operational-shell .op-panel h3 { margin-top: 0; }
-.operational-shell .op-eyebrow { font-weight: 600; color: var(--accent); margin: 0 0 .5rem; }
-.operational-shell .op-notice { background: var(--accent-light); color: var(--accent); padding: .75rem 1rem; border-radius: var(--radius); }
+.operational-shell .op-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 1.5rem; margin: 1.25rem 0; min-width: 0; transition: all 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+.operational-shell .op-panel:hover { border-color: #4A235A; }
+.operational-shell .op-hero { border-top: 5px solid var(--primary); }
+.operational-shell .op-panel h2, .operational-shell .op-panel h3 { margin-top: 0; font-weight: 800; }
+.operational-shell .op-eyebrow { font-weight: 800; color: var(--accent); margin: 0 0 .5rem; }
+.operational-shell .op-notice { background: var(--accent-light); color: var(--accent); padding: .75rem 1rem; border-radius: var(--radius); border: 1px solid var(--border); }
 .operational-shell .op-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 .operational-shell .op-grid > * { min-width: 0; }
 .operational-shell .op-grid > .op-panel { margin: 0; }
 .operational-shell .op-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .operational-shell .op-navigation a, .operational-shell button, .operational-shell .btn { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
 .operational-shell :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-.operational-shell .op-skip { position: absolute; top: -100px; left: 1rem; padding: .75rem; background: var(--surface); z-index: 1; }
+.operational-shell .op-skip { position: absolute; top: -100px; left: 1rem; padding: .75rem; background: var(--surface); z-index: 1; border-radius: var(--radius); }
 .operational-shell .op-skip:focus { top: 1rem; }
-.operational-shell .op-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
-.operational-shell .op-table-scroll table { display: table; min-width: 1400px; margin: 0; white-space: nowrap; }
+.operational-shell .op-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.operational-shell .op-table-scroll table { display: table; min-width: 1400px; margin: 0; white-space: nowrap; border-radius: 0; border: none; box-shadow: none; }
 @media (max-width: 700px) {
   .operational-shell .op-grid { grid-template-columns: minmax(0, 1fr); }
   .operational-shell .op-panel { padding: 1rem; }

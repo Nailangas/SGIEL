@@ -10,7 +10,7 @@ require dirname(__DIR__) . '/layout/nav.php';
 
 <?php if($error!==''): ?><p role="alert" class="alert alert-danger"><i class="fa-solid fa-triangle-exclamation mr-1"></i> <?= escape($error) ?></p><?php endif; ?>
 
-<div class="card" style="margin-bottom: 2rem; background: var(--surface); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+<div class="card" style="margin-bottom: 2rem; background: var(--surface); padding: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow);">
     <h3 style="margin-top: 0; margin-bottom: 1rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;">
         <i class="fa-solid fa-calendar-days"></i> Matriz de Disponibilidad Semanal
     </h3>
@@ -22,7 +22,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             <table style="width: 100%; border-collapse: collapse;">
                 <caption style="text-align: left; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-muted);">Disponibilidad semanal recurrente</caption>
                 <thead>
-                    <tr style="background: var(--primary); color: #ffffff;">
+                    <tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
                         <th style="padding: 0.75rem 1rem; text-align: left; width: 30%;">Día</th>
                         <th style="padding: 0.75rem 1rem; text-align: center; width: 35%;">Mañana</th>
                         <th style="padding: 0.75rem 1rem; text-align: center; width: 35%;">Tarde</th>
@@ -54,7 +54,7 @@ require dirname(__DIR__) . '/layout/nav.php';
     </form>
 </div>
 
-<div class="card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+<div class="card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow);">
     <h2 style="margin-top: 0; margin-bottom: 0.75rem; font-size: 1.2rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;">
         <i class="fa-solid fa-door-open"></i> Salas y turnos asignados
     </h2>

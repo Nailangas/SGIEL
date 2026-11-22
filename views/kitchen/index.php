@@ -58,52 +58,52 @@ if ($hasLayout) {
         </div>
     <?php endif; ?>
 
-    <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+    <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
         <form method="get" action="<?= escape(BASE_PATH) ?>/comedor" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem;">
-            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Fecha:
-                <input type="date" name="fecha" value="<?= escape($date) ?>" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
+            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; font-size: 0.88rem; color: var(--text);">Fecha:
+                <input type="date" name="fecha" value="<?= escape($date) ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text);">
             </label>
-            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Turno:
-                <select name="turno" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
+            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; font-size: 0.88rem; color: var(--text);">Turno:
+                <select name="turno" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text);">
                     <option value="Manana" <?= $shift === 'Manana' ? 'selected' : '' ?>>Mañana</option>
                     <option value="Tarde" <?= $shift === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
                 </select>
             </label>
-            <button type="submit" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff; padding: 0.55rem 1.25rem; border: none; border-radius: var(--radius); font-weight: 700; cursor: pointer;"><i class="fa-solid fa-magnifying-glass mr-1"></i> Consultar Raciones</button>
+            <button type="submit" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff; padding: 0.65rem 1.35rem; border: none; border-radius: 12px; font-weight: 700; cursor: pointer;"><i class="fa-solid fa-magnifying-glass mr-1"></i> Consultar Raciones</button>
         </form>
 
         <form method="post" action="<?= escape(BASE_PATH) ?>/comedor/emitir" style="margin: 0;">
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
             <input type="hidden" name="fecha" value="<?= escape($date) ?>">
             <input type="hidden" name="turno" value="<?= escape($shift) ?>">
-            <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.5rem; border: none; border-radius: var(--radius); font-weight: 700; cursor: pointer;"><i class="fa-solid fa-utensils mr-1"></i> Emitir Orden de Comedor</button>
+            <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.5rem; border: none; border-radius: 12px; font-weight: 700; cursor: pointer;"><i class="fa-solid fa-utensils mr-1"></i> Emitir Orden de Comedor</button>
         </form>
     </div>
 
-    <div style="background: var(--surface-alt); border-left: 4px solid #1E4D2B; padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1.5rem; font-size: 0.88rem; color: var(--text-muted);">
+    <div style="background: var(--surface-alt); border: 1px solid var(--border); border-left: 5px solid #1E4D2B; padding: 0.85rem 1.25rem; border-radius: var(--radius-lg); margin-bottom: 1.5rem; font-size: 0.88rem; color: var(--text-muted); box-shadow: var(--shadow);">
         <p style="margin: 0;"><em><i class="fa-solid fa-shield-halved mr-1" style="color: #1E4D2B;"></i> En cumplimiento de la Ley N° 25.326 de Protección de Datos Personales, el personal de cocina visualiza únicamente las restricciones alimentarias y la dieta sustituta, sin acceso al historial clínico del menor.</em></p>
     </div>
 
     <div class="k-metrics">
         <div class="k-card card-green">
-            <div>TOTAL INFANTES PRESENTES</div>
+            <div style="font-weight: 700; font-size: 0.82rem; letter-spacing: 0.05em; text-transform: uppercase;">TOTAL INFANTES PRESENTES</div>
             <div class="k-num"><?= (int)$orden['total_presentes'] ?></div>
-            <div>asistencias relevadas</div>
+            <div style="font-size: 0.8rem; opacity: 0.9;">asistencias relevadas</div>
         </div>
         <div class="k-card card-blue">
-            <div>MENÚS ESTÁNDAR / COMUNES</div>
+            <div style="font-weight: 700; font-size: 0.82rem; letter-spacing: 0.05em; text-transform: uppercase;">MENÚS ESTÁNDAR / COMUNES</div>
             <div class="k-num"><?= (int)$orden['raciones_estandar'] ?></div>
-            <div>raciones generales</div>
+            <div style="font-size: 0.8rem; opacity: 0.9;">raciones generales</div>
         </div>
         <div class="k-card card-orange">
-            <div>MENÚS ESPECIALES</div>
+            <div style="font-weight: 700; font-size: 0.82rem; letter-spacing: 0.05em; text-transform: uppercase;">MENÚS ESPECIALES</div>
             <div class="k-num"><?= (int)$orden['raciones_especiales'] ?></div>
-            <div>dietas sustitutas requeridas</div>
+            <div style="font-size: 0.8rem; opacity: 0.9;">dietas sustitutas requeridas</div>
         </div>
     </div>
 
-    <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid #4A235A; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
-        <h2>Restricciones alimentarias y dietas indicadas</h2>
+    <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-top: 5px solid #4A235A; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
+        <h2 style="font-weight: 800; font-size: 1.35rem; margin-top: 0; color: #4A235A;"><i class="fa-solid fa-triangle-exclamation mr-1 text-amber-500"></i> Restricciones alimentarias y dietas indicadas</h2>
 
     <?php if (empty($orden['alertas_dieta'])): ?>
         <p style="color: var(--text-muted); margin: 0;"><em>No se registran infantes con requerimientos dietarios especiales entre los presentes del turno.</em></p>

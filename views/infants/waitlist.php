@@ -15,7 +15,7 @@ require dirname(__DIR__) . '/layout/nav.php';
         <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <div style="background: var(--surface-alt); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
+    <div style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius-lg); margin-bottom: 1.5rem; border: 1.5px solid var(--border); border-top: 4px solid var(--accent); box-shadow: var(--shadow);">
     <h2 style="margin: 0 0 0.5rem;"><i class="fa-solid fa-user-plus mr-1"></i> Inscribir nuevo aspirante en cola de espera</h2>
     <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;"><em>Requisito de negocio (CU-22): Sólo se permite encolar en salitas cuyo cupo disponible se encuentre completamente agotado (0 vacantes).</em></p>
 

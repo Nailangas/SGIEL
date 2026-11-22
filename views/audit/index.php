@@ -10,43 +10,43 @@ if ($hasLayout) {
 <body><main><h1>Historial de auditoría</h1><nav><a href="<?= escape(BASE_PATH) ?>/">Inicio</a></nav>
 <?php } ?>
 
-<div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 1.5rem; margin-bottom: 1.5rem;">
-    <h3 style="margin: 0 0 1rem; font-size: 1.1rem; color: #1E4D2B; font-weight: 700; display: flex; align-items: center; gap: 0.5rem;">
+<div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 1.5rem; margin-bottom: 1.5rem;">
+    <h3 style="margin: 0 0 1rem; font-size: 1.15rem; color: #1E4D2B; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
         <i class="fa-solid fa-filter" style="color: #1E4D2B;"></i> Criterios de Búsqueda y Filtrado
     </h3>
     <form method="get" action="<?= escape(BASE_PATH) ?>/auditoria">
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
     <?php foreach (['usuario' => 'Usuario exacto', 'accion' => 'Acción exacta', 'desde' => 'Desde', 'hasta' => 'Hasta'] as $key => $label): ?>
-    <label style="font-weight: 600; font-size: 0.88rem; color: var(--text); display: flex; flex-direction: column; gap: 0.35rem;"><?= escape($label) ?> <input type="<?= in_array($key, ['desde', 'hasta'], true) ? 'date' : 'text' ?>" name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" maxlength="100" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.9rem; background: var(--surface); color: var(--text);"></label>
+    <label style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; flex-direction: column; gap: 0.35rem;"><?= escape($label) ?> <input type="<?= in_array($key, ['desde', 'hasta'], true) ? 'date' : 'text' ?>" name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" maxlength="100" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.9rem; background: var(--surface); color: var(--text);"></label>
     <?php endforeach; ?>
     </div>
     <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 1.25rem;">
-    <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.4rem; font-weight: 700; border-radius: var(--radius);"><i class="fa-solid fa-filter mr-1"></i> Filtrar</button>
-    <a href="<?= escape(BASE_PATH) ?>/auditoria" class="btn btn-secondary" style="padding: 0.65rem 1.25rem; font-weight: 600; border-radius: var(--radius); text-decoration: none;">Limpiar filtros</a>
+    <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.4rem; font-weight: 700; border-radius: 12px;"><i class="fa-solid fa-filter mr-1"></i> Filtrar</button>
+    <a href="<?= escape(BASE_PATH) ?>/auditoria" class="btn btn-secondary" style="padding: 0.65rem 1.25rem; font-weight: 700; border-radius: 12px; text-decoration: none;">Limpiar filtros</a>
     </div>
     </form>
 </div>
 
 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
-    <div style="display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.92rem; color: var(--text);">
-        <span class="badge" style="background: #eaf2eb; color: #1E4D2B; font-weight: 800; padding: 0.35rem 0.75rem; border: 1px solid #c7e1ce; border-radius: 999px;">
+    <div style="display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.92rem; color: var(--text);">
+        <span class="badge" style="background: #eaf2eb; color: #1E4D2B; font-weight: 800; padding: 0.35rem 0.75rem; border: 1px solid #c7e1ce; border-radius: 9999px;">
             Total: <?= $result['total'] ?> · Página <?= $page ?>
         </span>
     </div>
-    <p id="audit-scroll-hint" style="margin: 0; font-size: 0.82rem; color: var(--text-muted);"><i class="fa-solid fa-arrows-left-right mr-1"></i> Desplace la tabla horizontalmente para consultar todas las columnas.</p>
+    <p id="audit-scroll-hint" style="margin: 0; font-size: 0.82rem; color: var(--text-muted); font-weight: 500;"><i class="fa-solid fa-arrows-left-right mr-1"></i> Desplace la tabla horizontalmente para consultar todas las columnas.</p>
 </div>
 
-<div class="op-table-scroll" tabindex="0" role="region" aria-label="Historial de auditoría desplazable" aria-describedby="audit-scroll-hint" style="border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow-x: auto; border: 1.5px solid var(--border); background: var(--surface);">
+<div class="op-table-scroll" tabindex="0" role="region" aria-label="Historial de auditoría desplazable" aria-describedby="audit-scroll-hint" style="border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow-x: auto; border: 1px solid var(--border); background: var(--surface);">
 <table style="width: 100%; min-width: 980px; margin: 0; border-collapse: collapse;">
 <thead>
-    <tr style="background: #1E4D2B; color: #ffffff;">
-        <th style="white-space: nowrap; width: 17%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Fecha y Hora</th>
-        <th style="width: 13%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Usuario</th>
-        <th style="width: 18%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Acción</th>
-        <th style="width: 13%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Tabla</th>
-        <th style="width: 7%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Registro</th>
-        <th style="width: 20%; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">Detalle</th>
-        <th style="white-space: nowrap; width: 12%; min-width: 130px; padding: 0.75rem 0.85rem; font-weight: 700; color: #ffffff;">IP Origen</th>
+    <tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
+        <th style="white-space: nowrap; width: 17%; padding: 0.85rem 0.95rem; font-weight: 700; color: #ffffff;">Fecha y Hora</th>
+        <th style="width: 13%; padding: 0.85rem 0.95rem; font-weight: 700; color: #ffffff;">Usuario</th>
+        <th style="width: 18%; padding: 0.85rem 0.95rem; font-weight: 700; color: #ffffff;">Acción</th>
+        <th style="width: 13%; padding: 0.85rem 0.95rem; font-weight: 700; color: #ffffff;">Tabla</th>
+        <th style="width: 7%; padding: 0.85rem 0.95rem; font-weight: 700; color: #ffffff;">Registro</th>
+        <th style="width: 20%; padding: 0.85rem 0.95rem; font-weight: 700; color: #ffffff;">Detalle</th>
+        <th style="white-space: nowrap; width: 12%; min-width: 130px; padding: 0.85rem 0.95rem; font-weight: 700; color: #ffffff;">IP Origen</th>
     </tr>
 </thead>
 <tbody>

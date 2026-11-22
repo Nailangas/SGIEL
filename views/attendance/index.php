@@ -42,20 +42,20 @@ require dirname(__DIR__) . '/layout/nav.php';
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
             <?php foreach ($spacesOverview as $sp): ?>
                 <?php $isSelected = ($selectedSpaceId ?? null) === (int)$sp['id_espacio']; ?>
-                <div style="background: var(--surface); border: 2px solid <?= $isSelected ? 'var(--primary)' : 'var(--border)' ?>; border-radius: var(--radius); padding: 1.25rem; box-shadow: <?= $isSelected ? 'var(--shadow)' : 'var(--shadow-sm)' ?>; display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="background: var(--surface); border: 2px solid <?= $isSelected ? 'var(--primary)' : 'var(--border)' ?>; border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; box-shadow: <?= $isSelected ? 'var(--shadow-lg)' : 'var(--shadow)' ?>; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s ease;">
                     <div>
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
-                            <span class="badge" style="background: var(--primary-light); color: var(--primary); font-weight: 700;">
+                            <span class="badge" style="background: var(--primary-light); color: var(--primary); font-weight: 800; border-radius: 9999px; border: 1px solid #c7e1ce;">
                                 Turno <?= escape($sp['turno'] === 'Manana' ? 'Mañana' : $sp['turno']) ?>
                             </span>
                             <?php if ($sp['asignacion']): ?>
-                                <span class="badge badge-success"><i class="fa-solid fa-check mr-1"></i> Custodia Activa</span>
+                                <span class="badge badge-success" style="border-radius: 9999px;"><i class="fa-solid fa-check mr-1"></i> Custodia Activa</span>
                             <?php else: ?>
-                                <span class="badge-alert animate-pulse"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Descubierta</span>
+                                <span class="badge-alert animate-pulse" style="border-radius: 9999px;"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Descubierta</span>
                             <?php endif; ?>
                         </div>
 
-                        <h3 style="margin: 0.35rem 0 0.5rem; font-size: 1.15rem; color: var(--primary);"><?= escape($sp['nombre_espacio']) ?></h3>
+                        <h3 style="margin: 0.35rem 0 0.5rem; font-size: 1.2rem; font-weight: 800; color: var(--primary);"><?= escape($sp['nombre_espacio']) ?></h3>
 
                         <p style="margin: 0 0 0.4rem; font-size: 0.85rem; color: var(--text);">
                             <strong>Auxiliar a cargo:</strong>
@@ -66,7 +66,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                             <?php endif; ?>
                         </p>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.75rem 0; font-size: 0.82rem; background: var(--surface-alt); padding: 0.5rem 0.75rem; border-radius: var(--radius-sm);">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.75rem 0; font-size: 0.82rem; background: var(--surface-alt); padding: 0.6rem 0.85rem; border-radius: 10px; border: 1px solid var(--border);">
                             <div>Matrícula: <strong><?= $sp['total_matriculados'] ?></strong></div>
                             <div>Presentes: <strong style="color: var(--success);"><?= $sp['presentes'] ?></strong></div>
                             <div>Ausentes: <strong style="color: var(--danger);"><?= $sp['ausentes'] ?></strong></div>
@@ -79,7 +79,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                     </div>
 
                     <div style="margin-top: 0.75rem;">
-                        <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= (int)$sp['id_espacio'] ?>&amp;turno=<?= escape($sp['turno']) ?>" class="btn <?= $isSelected ? 'btn-accent' : 'btn-secondary' ?>" style="width: 100%; text-decoration: none; padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                        <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= (int)$sp['id_espacio'] ?>&amp;turno=<?= escape($sp['turno']) ?>" class="btn <?= $isSelected ? 'btn-accent' : 'btn-secondary' ?>" style="width: 100%; text-decoration: none; padding: 0.55rem 0.85rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px;">
                             <?= $isSelected ? '✓ Sala en Vista de Lista' : '📋 Tomar / Ver Asistencia' ?>
                         </a>
                     </div>

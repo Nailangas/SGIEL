@@ -22,6 +22,7 @@
 </div>
 <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.5rem;"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Restablecer contraseña</h1>
 <?php if ($notice !== ''): ?><p role="status"><?= escape($notice) ?></p><?php endif; ?>
+<?php if ($localNotice ?? false): ?><p role="note">Solo entorno local: si corresponde un envío, consulte Mailpit/MailCatcher; si SMTP no está disponible, lea el código OTP en los archivos privados de storage/mail_outbox/ desde el explorador local, no desde el navegador. Este aviso no confirma una cuenta ni una entrega.</p><?php endif; ?>
 <?php if ($error !== ''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
 <form method="post" action="<?= escape(BASE_PATH) ?>/restablecer-contrasena">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">

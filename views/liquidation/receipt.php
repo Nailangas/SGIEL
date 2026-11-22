@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
     <style>
-        .receipt-container { max-width: 800px; margin: 20px auto; padding: 30px; border: 1.5px solid var(--primary); background: var(--surface); color: var(--text); font-family: sans-serif; box-shadow: var(--shadow-sm); border-radius: 4px; }
+        .receipt-container { max-width: 800px; margin: 20px auto; padding: 30px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); background: var(--surface); color: var(--text); font-family: sans-serif; box-shadow: var(--shadow); border-radius: var(--radius-lg); }
         .receipt-header { text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 15px; margin-bottom: 20px; }
         .receipt-header h1 { margin: 0; font-size: 1.6em; color: var(--primary); letter-spacing: -0.01em; }
         .receipt-header p { margin: 4px 0; color: var(--text-muted); }
