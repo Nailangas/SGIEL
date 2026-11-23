@@ -29,12 +29,34 @@ $allowedStatic = [
     '/public/operational-overview.css' => 'text/css; charset=UTF-8',
     '/public/theme.js' => 'application/javascript; charset=UTF-8',
     '/public/kiosk-ui.js' => 'application/javascript; charset=UTF-8',
+    '/public/sgiel-ui.js' => 'application/javascript; charset=UTF-8',
     '/prototipo' => 'text/html; charset=UTF-8',
 ];
-if (isset($allowedStatic[$path]) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+$isAllowedAsset = isset($allowedStatic[$path]);
+$assetMime = $allowedStatic[$path] ?? null;
+if (!$isAllowedAsset && str_starts_with($path, '/public/assets/') && !str_contains($path, '..')) {
+    $targetFile = __DIR__ . $path;
+    if (is_file($targetFile)) {
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $assetMimes = [
+            'css' => 'text/css; charset=UTF-8',
+            'js' => 'application/javascript; charset=UTF-8',
+            'woff2' => 'font/woff2',
+            'woff' => 'font/woff',
+            'ttf' => 'font/ttf',
+            'svg' => 'image/svg+xml',
+            'png' => 'image/png',
+            'jpg' => 'image/jpeg',
+            'ico' => 'image/x-icon',
+        ];
+        $assetMime = $assetMimes[$ext] ?? 'application/octet-stream';
+        $isAllowedAsset = true;
+    }
+}
+if ($isAllowedAsset && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
     $file = $path === '/prototipo' ? __DIR__ . '/public/prototipo.html' : __DIR__ . $path;
     if (is_file($file)) {
-        header('Content-Type: ' . $allowedStatic[$path]);
+        header('Content-Type: ' . $assetMime);
         readfile($file);
         exit;
     }

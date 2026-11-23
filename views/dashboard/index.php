@@ -21,8 +21,10 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
     .home-modules .home-card .card-metric-label { color: rgba(255,255,255,0.85); font-weight: 500; }
     .home-modules .home-card .card-metric-val { font-weight: 800; color: #ffffff; }
     .home-modules .home-card__actions { display: flex; flex-direction: column; gap: 0.75rem; margin-top: auto; }
-    .home-modules .home-card__button { display: block; padding: 0.8rem 1rem; border: 2px solid #fff; border-radius: 0.8rem; background: #fff; color: #172033; font-weight: 700; line-height: 1.4; text-align: center; text-decoration: none; overflow-wrap: anywhere; transition: all 0.15s ease; }
+    .home-modules .home-card__button { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 1rem; border: 2px solid #fff; border-radius: 0.8rem; background: #fff; color: #172033; font-weight: 700; line-height: 1.4; text-align: left; text-decoration: none; overflow-wrap: anywhere; transition: all 0.15s ease; }
     .home-modules .home-card__button:hover { background: #f1f5f9; color: #172033; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+    .home-modules .home-card__button:hover i { transform: translateX(3px); }
+    .home-modules .home-card__button i { font-size: 0.82rem; opacity: 0.85; transition: transform 0.15s ease; }
     .home-modules .home-card__button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
     @media (min-width: 768px) { .home-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (min-width: 1024px) { .home-modules { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -57,8 +59,8 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
                 </div>
             </div>
             <div class="home-card__actions">
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/infantes">Buscar Infante / Tutor</a>
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/personal">Buscar Personal</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/infantes"><span>Buscar Infante / Tutor</span> <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/personal"><span>Buscar Personal</span> <i class="fa-solid fa-arrow-right"></i></a>
             </div>
         </article>
         <?php endif; ?>
@@ -80,8 +82,8 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
                 </div>
             </div>
             <div class="home-card__actions">
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/comedor">Tablero Comedor (CU-36)</a>
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/asistencia">Asistencia Diaria</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/comedor"><span>Tablero Comedor (CU-36)</span> <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/asistencia"><span>Asistencia Diaria</span> <i class="fa-solid fa-arrow-right"></i></a>
             </div>
         </article>
 
@@ -103,8 +105,8 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
                 </div>
             </div>
             <div class="home-card__actions">
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/fichaje">Terminal Fichaje</a>
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/liquidacion">Liquidación y Recibos</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/fichaje"><span>Terminal Fichaje</span> <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/liquidacion"><span>Liquidación y Recibos</span> <i class="fa-solid fa-arrow-right"></i></a>
             </div>
         </article>
 
@@ -125,9 +127,9 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
                 </div>
             </div>
             <div class="home-card__actions">
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/infantes">Expedientes Médicos</a>
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/seguros">Seguros EBY</a>
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/memoria-anual">Memoria Anual IA</a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/infantes"><span>Expedientes Médicos</span> <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/seguros"><span>Seguros EBY</span> <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/memoria-anual"><span>Memoria Anual IA</span> <i class="fa-solid fa-arrow-right"></i></a>
             </div>
         </article>
         <?php endif; ?>
