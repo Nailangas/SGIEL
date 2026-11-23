@@ -24,7 +24,7 @@
     <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">🌙 Modo Oscuro</button>
 </div>
 <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.5rem;"><i class="fa-solid fa-envelope-open-text mr-1" style="color: var(--primary);"></i> Recuperar contraseña</h1>
-<p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1.25rem;">Ingrese su DNI y el correo electrónico registrado para recibir el código de verificación seguro (validez de 15 minutos).</p>
+<p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1.25rem;">Ingrese su DNI para solicitar el código de seis dígitos al correo registrado (validez de 15 minutos). El correo es opcional; si lo completa, debe coincidir con el registrado.</p>
 
 <?php if ($localNotice ?? false): ?>
 <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.85rem; margin-bottom: 1rem; font-size: 0.82rem; color: var(--text-muted);">

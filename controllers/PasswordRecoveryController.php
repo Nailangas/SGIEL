@@ -19,13 +19,16 @@ final class PasswordRecoveryController
             // Never pass raw exceptions (including PDO/provider messages) to the global logger.
             try {
                 $service = ($this->service)();
-                $error = $reset
-                    ? $service->consume($identity, $field('code'), $field('password'), $field('confirmation'))
-                    : $service->request($identity['dni'], $identity['email'], $_SERVER['REMOTE_ADDR'] ?? '');
+                if ($reset) {
+                    $error = $service->consume($identity, $field('code'), $field('password'), $field('confirmation'));
+                } else {
+                    $masked = $service->requestWithConfirmation($identity['dni'], $identity['email'], $_SERVER['REMOTE_ADDR'] ?? '');
+                    if ($masked !== null) $notice = 'Se envió un código al correo '.$masked;
+                }
             } catch (Throwable) {
                 $error = $reset ? self::INVALID : self::NOTICE;
             }
-            if (!$reset) { $reset = true; $notice = self::NOTICE; $error = ''; }
+            if (!$reset) { $reset = true; if ($notice === '') $notice = self::NOTICE; $error = ''; }
             elseif ($error === '') {
                 $_SESSION['password_recovery_complete'] = true;
                 redirectTo('/login');

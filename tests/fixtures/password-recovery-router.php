@@ -27,7 +27,12 @@ $passwordRecoveryFactory = static function () use ($db): PasswordRecoveryControl
         public function isHTML(bool $html): void {}
         public function send(): bool { if ($this->local || is_file($this->dir.'/fail')) throw new RuntimeException('PRIVATE provider'); file_put_contents($this->dir.'/mail', $this->Body); return true; }
     }, $local ? $dir.(is_file($dir.'/fail') ? '/fail/mail_outbox' : '/mail_outbox') : null);
-    return passwordRecoveryController($db, $mail, static fn(): int => (int)file_get_contents($dir.'/clock'));
+    return new PasswordRecoveryController(static fn(): PasswordRecovery => new PasswordRecovery($db,
+        static fn(): int => (int)file_get_contents($dir.'/clock'),
+        static function(string $recipient, string $code) use ($mail, $db, $dir): void {
+            $mail->send($recipient, 'Recuperar contraseña — SGIEL', "Código de verificación (15 minutos):\n".$code);
+            if (is_file($dir.'/cas')) $db->exec('UPDATE password_recovery_state SET revision = revision + 1');
+        }), static fn(): bool => $mail->localEnabled());
 };
 $_SERVER['SCRIPT_NAME'] = str_starts_with($_SERVER['REQUEST_URI'], '/campus/') ? '/campus/index.php' : '/index.php';
 require $root.'/index.php';

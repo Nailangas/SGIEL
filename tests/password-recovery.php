@@ -184,6 +184,46 @@ try {
  $db->exec('UPDATE personal_voluntario SET id_usuario=2 WHERE id_voluntario=2');
  $db->prepare('UPDATE usuario SET password_hash=? WHERE id_usuario=1')->execute([$old]); $before=snapshot($db);
  check($s->consume(['dni'=>'00000001'],$code,'optional-password','optional-password')===INVALID && snapshot($db)===$before,'DNI-only consume revalidates password snapshot');
+ // S70: public sanitized confirmation API, independent synthetic identities and clock.
+ $confirmationDb=connection(':memory:');
+ $confirmationDb->exec(file_get_contents(__DIR__.'/fixtures/password-recovery-schema.sql'));
+ $confirmationDb->prepare('INSERT INTO usuario VALUES (1,1,?,?,?,1,1,NULL,NULL)')->execute(['confirmation','fulanito@example.test',$old]);
+ $confirmationDb->exec("INSERT INTO personal_voluntario VALUES (1,1,'00000001',1,'Directora')");
+ $confirmationTime=1000; $deliveries=[]; $deliveryFailure=false; $casLoss=false;
+ $confirm=new PasswordRecovery($confirmationDb,function()use(&$confirmationTime):int{return $confirmationTime;},
+  function(string $recipient,string $otp)use(&$deliveries,&$deliveryFailure,&$casLoss,$confirmationDb):void {
+   $deliveries[]=[$recipient,$otp];
+   if($deliveryFailure) throw new RuntimeException('PRIVATE delivery');
+   if($casLoss) $confirmationDb->exec('UPDATE password_recovery_state SET revision=revision+1');
+  },fn()=>123456);
+ $result=$confirm->requestWithConfirmation('00000001',ip:'confirmation');
+ check($result==='fu***@example.test' && $deliveries[0]===['fulanito@example.test','123456'],'confirmed DNI-only result contains only deterministic mask and sends registered recipient');
+ check(!str_contains(json_encode($result),'fulanito@example.test') && !str_contains(json_encode($result),'123456'),'sanitized result has neither email nor OTP');
+ check($confirmationDb->query('SELECT token_recuperacion FROM usuario')->fetchColumn()===hash('sha256','123456'),'confirmation follows committed activation');
+ foreach (['f@example.test'=>'f***@example.test','fu@example.test'=>'fu***@example.test','"quoted"@example.test'=>'"q***@example.test'] as $address=>$mask) {
+  $confirmationTime+=1000; $confirmationDb->prepare('UPDATE usuario SET email=?')->execute([$address]);
+  check($confirm->requestWithConfirmation('00000001',ip:'short')===$mask && end($deliveries)[0]===$address,'short and quoted local parts mask without edge crashes');
+ }
+ $confirmationDb->exec("UPDATE usuario SET email='fulanito@example.test'");
+ foreach (['unknown','inactive-user','inactive-person','mismatch','failure','cas','quota'] as $case) {
+  $confirmationTime+=1000; $dni=$case==='unknown'?'99999999':'00000001'; $email=$case==='mismatch'?'wrong@example.test':'';
+  if($case==='inactive-user') $confirmationDb->exec('UPDATE usuario SET activo=0');
+  if($case==='inactive-person') $confirmationDb->exec('UPDATE personal_voluntario SET activo=0');
+  $deliveryFailure=$case==='failure'; $casLoss=$case==='cas';
+  if($case==='quota') for($i=0;$i<3;$i++) $confirm->request('00000001',ip:'quota');
+  $before=snapshot($confirmationDb); $count=count($deliveries);
+  check($confirm->requestWithConfirmation($dni,$email,'rejection')===null,'non-confirmed result contains no mask: '.$case);
+  $after=snapshot($confirmationDb);
+  check($after['usuario']===$before['usuario'] && $after['log_auditoria']===$before['log_auditoria'],'non-confirmed preserves credentials active token and audit: '.$case);
+  if(in_array($case,['unknown','inactive-user','inactive-person','mismatch','quota'],true)) {
+   check(count($deliveries)===$count && $after['password_recovery_state']===$before['password_recovery_state'],'identity and quota rejection never sends or changes activation state: '.$case);
+  }
+  check(count($after['password_recovery_request'])===count($before['password_recovery_request'])+($case==='quota'?0:1),'admission accounting preserved: '.$case);
+  $confirmationDb->exec('UPDATE usuario SET activo=1'); $confirmationDb->exec('UPDATE personal_voluntario SET activo=1');
+ }
+ $confirmationDb->beginTransaction(); $before=snapshot($confirmationDb);
+ check($confirm->requestWithConfirmation('00000001')===null && snapshot($confirmationDb)===$before,'transaction refusal returns no confirmation or effects');
+ $confirmationDb->rollBack(); $confirmationDb=null; $confirm=null;
  echo "PASS $checks checks\n";
 } finally {
  $consume=null; $s=null; $other=null; $make=null; $send=null; $hook=null; $db=null; $q=null;

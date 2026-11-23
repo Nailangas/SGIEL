@@ -89,10 +89,20 @@ final class PasswordRecovery
         return $date && $date->format('Y-m-d H:i:s') === $value ? $date->getTimestamp() : false;
     }
 
-    /** Uniform notice for every outcome. Sliding-window admitted requests include invalid identities. */
+    /** Compatibility API: historical callers retain the exact uniform notice. */
     public function request(#[SensitiveParameter] string $dni, #[SensitiveParameter] string $email = '', string $ip = ''): string
     {
-        if ($this->db->inTransaction()) return self::NOTICE;
+        $this->requestWithConfirmation($dni, $email, $ip);
+        return self::NOTICE;
+    }
+
+    /** null = unconfirmed; otherwise ONLY an already-masked registered address.
+     * A successful transport return plus committed activation is required; not inbox receipt.
+     * Sliding-window admitted requests include invalid identities. No raw email/OTP escapes.
+     */
+    public function requestWithConfirmation(#[SensitiveParameter] string $dni, #[SensitiveParameter] string $email = '', string $ip = ''): ?string
+    {
+        if ($this->db->inTransaction()) return null;
         try {
             $normalized = $this->dni($dni);
             // Never key quotas on supplied email: changing it cannot evade the account limit.
@@ -106,9 +116,9 @@ final class PasswordRecovery
             // Separate counts are essential: neither the sum nor their intersection is the quota.
             $accountCount = $this->query('SELECT COUNT(*) FROM password_recovery_request WHERE requested_at > ? AND account_key = ?', [$now - 900, $accountKey])->fetchColumn();
             $ipCount = $this->query('SELECT COUNT(*) FROM password_recovery_request WHERE requested_at > ? AND ip_key = ?', [$now - 900, $ipKey])->fetchColumn();
-            if ((int)$accountCount >= 3 || (int)$ipCount >= 3) { $this->db->commit(); return self::NOTICE; }
+            if ((int)$accountCount >= 3 || (int)$ipCount >= 3) { $this->db->commit(); return null; }
             $this->query('INSERT INTO password_recovery_request(account_key, ip_key, requested_at) VALUES (?,?,?)', [$accountKey, $ipKey, $now]);
-            if (!$user) { $this->db->commit(); return self::NOTICE; }
+            if (!$user) { $this->db->commit(); return null; }
             $id = (int)$user['id_usuario'];
             $this->query('INSERT INTO password_recovery_state(id_usuario) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM password_recovery_state WHERE id_usuario = ?)', [$id,$id]);
             $this->query('UPDATE password_recovery_state SET revision = revision + 1 WHERE id_usuario = ?', [$id]);
@@ -120,20 +130,28 @@ final class PasswordRecovery
             $number = ($this->generate)();
             if (!is_int($number) || $number < 0 || $number > 999999) throw new LogicException('Invalid recovery generator.');
             $code = sprintf('%06d', $number);
+            // Match the transport's ASCII email validation before slicing: no UTF-8 split,
+            // missing separator or invalid address can reach a public confirmation.
+            if (filter_var($user['email'], FILTER_VALIDATE_EMAIL) === false) throw new LogicException('Invalid recovery recipient.');
+            $separator = strrpos($user['email'], '@');
+            $masked = substr($user['email'], 0, min(2, $separator)).'***'.substr($user['email'], $separator);
             ($this->send)($user['email'], $code);
             $this->begin();
+            $activated = false;
             $current = $this->account($normalized, $email);
             $state = $this->query('SELECT revision FROM password_recovery_state WHERE id_usuario = ?', [$id])->fetchColumn();
             if ($current && (int)$current['id_usuario'] === $id && $current['email'] === $user['email'] && (int)$state === $revision
                 && hash_equals($user['password_hash'], $current['password_hash']) && ($this->clock)() < $now + 900) {
                 $this->query('UPDATE usuario SET token_recuperacion = ?, expiracion_token = ? WHERE id_usuario = ?', [hash('sha256',$code), gmdate('Y-m-d H:i:s',$now+900), $id]);
                 $this->query('UPDATE password_recovery_state SET password_snapshot = ?, attempts = 0 WHERE id_usuario = ? AND revision = ?', [$user['password_hash'],$id,$revision]);
+                $activated = true;
             }
             $this->db->commit();
+            if ($activated) return $masked;
         } catch (Throwable) {
             $this->rollback(); // Includes sanitized transport failures; never log provider errors.
         }
-        return self::NOTICE;
+        return null;
     }
 
     /** identity = ['dni'=>string,'email'?:string]; empty result means success, never login. */

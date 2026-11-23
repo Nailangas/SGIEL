@@ -41,7 +41,8 @@ try {
  // Uniformity ignores only escaped echoes of caller-supplied identity, never eligibility.
  $publicResponse=static fn(string $html):string => preg_replace('/(<input id="(?:dni|email)"[^>]*?value=")[^"]*(")/','$1INPUT$2',$html);
  $identity=['dni'=>'00000001','email'=>'1@example.test']; $request=['csrf'=>$token]+$identity;
- [$s,$uniform]=$http('/recuperar-contrasena','POST',$request); check($s===200 && str_contains($uniform,'Si los datos coinciden con una cuenta activa, recibirá un código en su correo') && str_contains($uniform,'Actualizar Contraseña'),'uniform valid');
+ [$s,$success]=$http('/recuperar-contrasena','POST',$request); check($s===200 && str_contains($success,'Se envió un código al correo 1***@example.test') && str_contains($success,'Actualizar Contraseña'),'confirmed delivery with one-character local mask');
+ $uniform=str_replace('Se envió un código al correo 1***@example.test','Si los datos coinciden con una cuenta activa, recibirá un código en su correo',$success);
  check(str_contains($uniform,'name="dni" value="00000001"') && str_contains($uniform,'value="1@example.test"'),'submitted identity retained without JavaScript');
  preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$readMail(),$m); $code=$m[0];
  check(!str_contains($uniform,$code),'no code rendered');
@@ -53,7 +54,7 @@ try {
  [$s,$b]=$http('/recuperar-contrasena','POST',$request); check($s===200 && $b===$uniform,'uniform failed mail');
  check($db->query('SELECT token_recuperacion,expiracion_token,password_hash FROM usuario WHERE id_usuario=1')->fetch(PDO::FETCH_ASSOC)===$activeBefore && glob($dir.'/mail_outbox/*.eml')===$filesBefore,'failed file delivery never publishes candidate or changes credentials');
  unlink($dir.'/fail');
- [$s,$b]=$http('/recuperar-contrasena','POST',$request); check($b===$uniform,'uniform resend');
+ [$s,$b]=$http('/recuperar-contrasena','POST',$request); check($s===200 && $b===$success,'confirmed resend');
  preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$readMail(),$m); $code=$m[0];
  $http('/recuperar-contrasena','POST',$request);
  [$s,$b]=$http('/recuperar-contrasena','POST',$request); check($b===$uniform,'uniform throttled');
@@ -92,7 +93,7 @@ try {
  file_put_contents($dir.'/clock','10000');
  foreach ([[],['email'=>'']] as $optional) {
   [$s,$b]=$http('/recuperar-contrasena','POST',['csrf'=>$token,'dni'=>'00000001']+$optional);
-  check($s===200 && $publicResponse($b)===$publicResponse($uniform) && !str_contains($b,'1@example.test'),'DNI-only request uniform without registered email disclosure');
+  check($s===200 && $publicResponse($b)===$publicResponse($success) && !str_contains($b,'1@example.test') && str_contains($b,'1***@example.test'),'DNI-only request confirms only masked registered email');
   preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$readMail(),$m); $optionalCode=$m[0];
   preg_match('/<input id="code"[^>]*>/',$b,$codeInput); preg_match('/<input id="email"[^>]*>/',$b,$emailInput);
   check(str_contains($codeInput[0],'inputmode="numeric"') && str_contains($codeInput[0],'pattern="[0-9]{6}"') && str_contains($codeInput[0],'maxlength="6"') && !str_contains($emailInput[0],'required'),'six digit reset markup optional email');
@@ -105,6 +106,35 @@ try {
   check(!str_contains(file_get_contents($dir.'/stderr'),$optionalCode),'optional OTP absent from logs');
   file_put_contents($dir.'/clock','11000');
  }
+ // S70: DNI-only rendering and exact generic failures, including delivery/activation separation.
+ $db->exec("UPDATE usuario SET email='fulanito@example.test' WHERE id_usuario=1");
+ file_put_contents($dir.'/clock','20000');
+ [$s,$b,$headers]=$http('/recuperar-contrasena','POST',['csrf'=>$token,'dni'=>'00000001']);
+ check($s===200 && str_contains($b,'Se envió un código al correo fu***@example.test') && !str_contains($b,'fulanito@example.test'),'DNI-only registered address mask at most two local characters');
+ preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$readMail(),$m); $confirmedCode=$m[0];
+ check(!str_contains($b,$confirmedCode) && !str_contains(implode('\n',$headers),'fu***@example.test'),'OTP absent and mask not in URL or headers');
+ foreach (['unknown','inactive','mismatch','quota','failure','cas'] as $case) {
+  file_put_contents($dir.'/clock',(string)(21000+array_search($case,['unknown','inactive','mismatch','quota','failure','cas'],true)*1000));
+  $data=['csrf'=>$token,'dni'=>$case==='unknown'?'99999999':'00000001'];
+  if($case==='inactive') $db->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
+  if($case==='mismatch') $data['email']='wrong@elsewhere.test';
+  if($case==='quota') for($i=0;$i<3;$i++) $http('/recuperar-contrasena','POST',$data);
+  if($case==='failure') file_put_contents($dir.'/fail','1');
+  if($case==='cas') file_put_contents($dir.'/cas','1');
+  $before=$db->query('SELECT * FROM usuario ORDER BY id_usuario')->fetchAll(PDO::FETCH_ASSOC);
+  $requestCount=(int)$db->query('SELECT COUNT(*) FROM password_recovery_request')->fetchColumn();
+  $files=glob($dir.'/mail_outbox/*.eml');
+  [$s,$b]=$http('/recuperar-contrasena','POST',$data);
+  check($s===200 && $publicResponse($b)===$publicResponse($uniform) && !str_contains($b,'***@') && !str_contains($b,'fulanito@example.test') && !str_contains($b,'example.test'),'exact generic non-confirmed body without registered domain: '.$case);
+  check($db->query('SELECT * FROM usuario ORDER BY id_usuario')->fetchAll(PDO::FETCH_ASSOC)===$before,'non-confirmed HTTP preserves credentials and active token: '.$case);
+  check((int)$db->query('SELECT COUNT(*) FROM password_recovery_request')->fetchColumn()===$requestCount+($case==='quota'?0:1),'HTTP rejection quota accounting: '.$case);
+  check(count(glob($dir.'/mail_outbox/*.eml'))===count($files)+($case==='cas'?1:0),'only delivered CAS loser writes a private message: '.$case);
+  if($case==='failure') unlink($dir.'/fail');
+  if($case==='cas') unlink($dir.'/cas');
+  $db->exec('UPDATE usuario SET activo=1 WHERE id_usuario=1');
+ }
+ foreach(glob($dir.'/sess_*') as $session) check(!str_contains(file_get_contents($session),'***@') && !str_contains(file_get_contents($session),'fulanito@example.test'),'mask and resolved full email absent from session');
+ check(!str_contains(file_get_contents($dir.'/stderr'),'***@') && !str_contains(file_get_contents($dir.'/stderr'),'fulanito@example.test') && !str_contains(file_get_contents($dir.'/stderr'),$confirmedCode),'mask resolved email and OTP absent from logs');
  // Optional caller-prepared previous/current slices; never obtain history inside delivered tests.
  $slices=getenv('RECOVERY_DIFFERENTIAL_DIR');
  if ($slices) {
