@@ -283,6 +283,57 @@ Esta sección actualiza únicamente las brechas indicadas de las filas BM existe
 
 **BM-035 — cierre estructural acotado posterior a la consolidación:** RED observado con `node docs/diagramas/validar.mjs` exit1 y cinco errores:41 FK frente a40 esperadas, omisión de `fk_alerta_jornada` y de UNIQUE `alerta_sistema(id_jornada)` en Mermaid y Draw.io. Se sincronizaron las fuentes/exportación editables DER, manifiesto, README y expectativa del validador con el esquema vigente, sin modificar SQL; la comprobación UK de Draw.io exige ahora la marca en la columna correspondiente. GREEN: mismo comando exit0,0 errores,56 CU, paridad de actores general+M1–M6,9 XML Draw.io,32 tablas,41 FK,22 UNIQUE y1 PK compuesta. BM-035 Completado exclusivamente para este objetivo estructural; no se ejecutaron render, Word ni validadores externos, ni se acredita instalación/aceptación integral. Los resultados históricos32/40/21 permanecen históricos. El catálogo56 y estados33/20/3 se preservan.
 
+### Certificación final aislada posterior a BM-035
+
+**Resultado autoritativo comunicado por el padre: 35/35 suites PASS, exit global 0 y 2213 checks contados.** Se verificó la suma de los 34 conteos numéricos de la tabla; PHPStan es la suite restante y reporta `[OK] No errors`, sin conteo de aserciones. `database_contract` aporta4 (`OK: 4 configuration checks`) y `migration_guards`33 (`PASS 33 native guard/map cases`). BM-035 aporta **una** línea PASS de suite: sus magnitudes estructurales no se suman como checks adicionales. Esta certificación corresponde al **alcance probado del candidato**, no a todos los módulos entregados ni a aceptación institucional. Es evidencia de una ejecución fresca recibida; esta edición documental no reejecutó las suites.
+
+Tabla compacta para el informe de facultad: todos los resultados son PASS. Las entradas PHP de `tests/` se ejecutan con `php`; las `.cjs`, con `node`. La tabla identifica comandos/entradas o cobertura, sin inventar una invocación global del runner.
+
+| Suite | Comando / entrada o cobertura certificada | Checks |
+|---|---|---:|
+| phone | `php tests/phone.php` — contrato telefónico | 8 |
+| phpstan | PHPStan — análisis estático, `[OK] No errors` | N/A |
+| database_contract | `php tests/database-contract.php` — configuración | 4 |
+| ddl_sqlite | DDL y restricciones en SQLite aislado | 29 |
+| migration_guards | Guardas nativas y mapa de migraciones | 33 |
+| bm035 | `node docs/diagramas/validar.mjs` — estructura documental | 1 |
+| seed_disposable | `php tests/seed-disposable.php` — semilla descartable | 184 |
+| http_security | Seguridad HTTP en loopback | 239 |
+| access_module | `tests/access-module-acceptance.php` — acceso y auditoría | 135 |
+| password_recovery | `tests/password-recovery.php` — recuperación de cuenta | 145 |
+| password_recovery_http | `tests/password-recovery-http.php` — recuperación HTTP | 155 |
+| m4_jornadas | `tests/module4-jornadas-contract.php` — contrato de jornadas | 54 |
+| m4_mysql | `php tests/module4-mysql-acceptance.php --owned-mysql` — MySQL propio | 102 |
+| m5_receipt | `tests/liquidation-receipt-contract.php` — recibo | 27 |
+| m5_mysql | `tests/liquidation-module-acceptance.php` — liquidación nativa aislada | 158 |
+| infant_archival | `tests/infant-archival.php` — archivo individual | 4 |
+| infant_archival_http | `tests/infant-archival-http.php` — archivo HTTP | 42 |
+| infant_batch | `tests/infant-batch.php` — operaciones en lote | 63 |
+| infant_dossier | `tests/infant-dossier-clinical.php` — legajo clínico | 47 |
+| infant_edit | `tests/infant-edit-dossier-contract.php` — edición y rollback | 60 |
+| cron_mvp | `tests/cron-mvp-acceptance.php` — automatizaciones aisladas | 38 |
+| annual_save | `tests/annual-report-save-draft.php` — guardado de borrador | 55 |
+| annual_discard_diff | `tests/annual-report-discard-differential.php` — descarte diferencial | 63 |
+| annual_human_review | `tests/annual-report-human-review.php` — revisión humana | 1 |
+| priority3 | `tests/priority3-integrated-acceptance.php` — integración acotada | 85 |
+| pdf_receipt | `tests/pdf01-receipt.php` — PDF de recibo sintético | 10 |
+| pdf_audit | `tests/audit-pdf.php` — PDF de auditoría sintético | 75 |
+| pdf_annual | `tests/annual-report-pdf.php` — PDF anual sintético | 44 |
+| ui01_markup | `tests/ui01-markup.php` — marcado UI-01 | 46 |
+| ui02_markup | `tests/ui02-markup.php` — marcado UI-02 | 83 |
+| operational_markup | `tests/operational-overview.php` — presentación operativa | 79 |
+| personnel_browser | `tests/personnel-browser-acceptance.cjs` — navegador de personal | 23 |
+| ui01_browser | `tests/ui01-interaction.cjs` — interacción UI-01 | 21 |
+| ui02_browser | `tests/ui02-interaction.cjs` — interacción UI-02 | 20 |
+| operational_browser | `tests/operational-overview.cjs` — shell e interacción operativa | 80 |
+| **Total** | **35 suites PASS; 34 con conteo numérico; exit global 0** | **2213** |
+
+El PASS de BM-035 resume56 CU, paridad de actores general+M1–M6,9 XML Draw.io,32 tablas,41 FK,22 UNIQUE y1 PK compuesta; certifica estructura, no render visual. Para que la certificación final fuera veraz se necesitaron correcciones frescas **solo en pruebas**: fixture infantil con DNI válido para alcanzar realmente el fallo de auditoría y comprobar su rollback; selector semántico de fecha/formulario en UI-02; selector del shell global operativo y ruta de captura temporal fuera del repositorio. **No se modificó código de producción para esta certificación.** El PASS final no se presenta como primer intento limpio ni borra los fallos previos.
+
+**Entorno y límites:** SQLite aislado; MySQL privado descartable en las suites nativas de servidor propio; HTTP y navegador por loopback; comprobaciones PDF sintéticas. No se usó la base configurada/viva, no hubo smoke productivo de Apache, scheduler del SO, despliegue institucional ni mutación de cuentas vivas. No acredita aceptación visual o de impresión más allá de lo que comprueban las suites, ni impresión física. Los antecedentes visuales acotados conservan su atribución y alcance, sin ampliarlos por este verde.
+
+Se preservan el cierre estructural BM-035 y el backlog consolidado: **40 BM,19 Completado/14 Parcial/7 Pendiente;56 CU,33/20/3**. Ningún estado adicional BM/CU cambia; BM-030 sigue Pendiente y los límites operativos de BM-032/033 continúan vigentes. Un resultado aislado verde no equivale a aceptación institucional.
+
 ### BM-032 — carga Ghibli: dependencia y STOP operativo
 
 La solicitud de semilla idempotente y escenarios de asistencia/comedor, regularización/liquidación, fichaje y pólizas se conserva **sin credenciales ni datos del prompt**. Exige hashes al crear cuentas del lote, conservación de Directora activa y cuentas ajenas por lectura previa/posterior autorizada, sin cambiar identidad/contraseña/rol/permisos; nunca adoptar ni sobrescribir colisiones. Reutilizar inserter existente con orden/referencias/propiedad/auditoría; control `seed_run`/`seed_owned`, conteos e idempotencia. Aptos, disponibilidad, alertas y eventos derivados requieren acreditación, no inferir completitud de la narrativa.
