@@ -47,7 +47,7 @@ function contractFixture(PDO $db): void {
     CREATE TABLE tutor_responsable(id_tutor INTEGER PRIMARY KEY AUTOINCREMENT,dni TEXT UNIQUE,nombre TEXT,apellido TEXT,parentesco TEXT,telefono_whatsapp TEXT,domicilio_barrio TEXT);
     INSERT INTO tutor_responsable VALUES(1,'111','Ana <script>','Familia','Madre','contacto sintético','Barrio <A>'),(2,'222','Eva','Otra','Tía','','Barrio B');
     CREATE TABLE infante(id_infante INTEGER PRIMARY KEY AUTOINCREMENT,dni TEXT UNIQUE,nombre TEXT,apellido TEXT,fecha_nacimiento TEXT,escuela_contra_turno TEXT,id_tutor INTEGER,estado_expediente TEXT);
-    INSERT INTO infante VALUES(1,'456','Nina','Familia','2020-02-29','Escuela A',1,'Activo'),(2,'777','Hermana','Familia','2021-01-01',NULL,1,'Activo'),(3,'888','Sin','Matrícula','2022-01-01',NULL,2,'Aspirante');
+    INSERT INTO infante VALUES(1,'00000456','Nina','Familia','2020-02-29','Escuela A',1,'Activo'),(2,'00000777','Hermana','Familia','2021-01-01',NULL,1,'Activo'),(3,'00000888','Sin','Matrícula','2022-01-01',NULL,2,'Aspirante');
     CREATE TABLE espacio_formativo(id_espacio INTEGER PRIMARY KEY,nombre_espacio TEXT,cupo_maximo INTEGER,cupo_disponible INTEGER);
     INSERT INTO espacio_formativo VALUES(1,'Sala <A>',5,3);
     CREATE TABLE matricula(id_matricula INTEGER PRIMARY KEY AUTOINCREMENT,id_infante INTEGER,id_espacio INTEGER,ciclo_lectivo INTEGER,fecha_alta TEXT,estado_matricula TEXT);
@@ -105,13 +105,14 @@ function contractRun(bool $controlledFailure = false): void {
         };
         $unchanged = static function(string $path, ?array $post, int $actor, array $expected, string $label) use ($request,$state): void {
             $before = $state(); $response = $request($path,$post,$actor);
-            contractCheck($response === $expected && $state() === $before,$label . ' exact response/full rows/audit/sequences unchanged');
+            $after = $state();
+            contractCheck($response === $expected && $after === $before,$label . ' exact response/full rows/audit/sequences unchanged');
         };
-        $valid = ['csrf'=>'fixture-csrf','id'=>'1','dni'=>'456','nombre'=>'Nueva <b>','apellido'=>'Familia','fecha_nacimiento'=>'2020-02-29','escuela_contra_turno'=>'Escuela A','id_tutor'=>'2'];
+        $valid = ['csrf'=>'fixture-csrf','id'=>'1','dni'=>'00000456','nombre'=>'Nueva <b>','apellido'=>'Familia','fecha_nacimiento'=>'2020-02-29','escuela_contra_turno'=>'Escuela A','id_tutor'=>'2'];
         $before = $state(); [$code,$html,$location] = $request('/infantes/editar?id=1');
         contractCheck($code === 200 && $location === '' && str_contains($html,'value="Nina"') && str_contains($html,'value="fixture-csrf"') && str_contains($html,'value="1" selected') && str_contains($html,'Ana &lt;script&gt;') && !str_contains($html,'Ana <script>') && $state() === $before,'real edit view prefill tutor identity CSRF escape read-only');
         $bad = [
-            ['dni','777'],['dni','x'],['dni',str_repeat('1',16)],['nombre',''],['nombre',str_repeat('N',81)],['nombre',"A\x01B"],['nombre',['x']],
+            ['dni','00000777'],['dni','x'],['dni',str_repeat('1',16)],['nombre',''],['nombre',str_repeat('N',81)],['nombre',"A\x01B"],['nombre',['x']],
             ['apellido',str_repeat('A',81)],['escuela_contra_turno',str_repeat('E',101)],['fecha_nacimiento','2021-02-29'],['fecha_nacimiento','2999-01-01'],['id_tutor','999'],['id_tutor','0']
         ];
         foreach ($bad as $i=>[$field,$value]) $unchanged('/infantes/editar',array_replace($valid,[$field=>$value]),1,[422,'Datos inválidos o DNI ya registrado. Revisá los campos.',''],'invalid case ' . $i);

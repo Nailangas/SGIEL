@@ -22,7 +22,7 @@ function check(ok, label) { assert.ok(ok, label); checks++; console.log(`PASS ${
     const external = [], errors = [];
     await context.route(/^https?:/, route => { external.push(route.request().url()); return route.abort(); });
     const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
-    const screenshots = path.join(root, 'docs/evidencias/operational-overview-screenshots');
+    const screenshots = path.join(tmp, 'screenshots');
     fs.mkdirSync(screenshots, { recursive: true });
     async function render(role, view) {
       const result = spawnSync('php', ['-d', 'display_errors=stderr', '-d', 'log_errors=0', '-d', 'error_reporting=-1', 'tests/fixtures/operational-overview.php', role, view], { cwd: root, encoding: 'utf8', timeout: 5000 });
@@ -55,7 +55,7 @@ function check(ok, label) { assert.ok(ok, label); checks++; console.log(`PASS ${
         await render('SuperAdmin', view);
         check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${view} shared shell preserved`);
         check(await page.locator('body > main#main-content').count() === 1, `${width} ${view} one shared main`);
-        check(await page.locator('main#main-content > header').count() === 1 && await page.locator('main#main-content > footer').count() === 1, `${width} ${view} one shared header and footer`);
+        check(await page.locator('header').count() === 1 && await page.locator('footer').count() === 1, `${width} ${view} one shared header and footer`);
       }
     }
     check(errors.length === 0, 'no page script errors');
