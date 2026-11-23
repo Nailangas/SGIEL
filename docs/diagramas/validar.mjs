@@ -79,7 +79,7 @@ assert(sourceActors.includes('Directora:CU55') && sourceActors.includes('Auxilia
 const m2Actors = sourceActorEdges('docs/diagramas/src/M2-personal-custodia.puml');
 assert(m2Actors.includes('Personal:CU13') && m2Actors.includes('Personal:CU14') && !m2Actors.includes('Auxiliar:CU13') && !m2Actors.includes('Auxiliar:CU14'), 'M2 CU13/CU14 deben corresponder solo a Personal Voluntario');
 
-// Bounded extractor: database/schema.sql is the declared cumulative 001–026 result.
+// Bounded extractor: database/schema.sql is the declared cumulative 001–027 result.
 const schema = read('database/schema.sql');
 const tableBlocks = [...schema.matchAll(/CREATE TABLE\s+`([^`]+)`\s*\(([\s\S]*?)\) ENGINE=/g)].map(m => ({ name: m[1], body: m[2] }));
 const tables = tableBlocks.map(t => t.name);
@@ -95,7 +95,7 @@ const compositePks = tableBlocks.flatMap(table => {
 const fks = [...schema.matchAll(/CONSTRAINT\s+`([^`]+)`\s+FOREIGN KEY\s*\(([^)]+)\)\s+REFERENCES\s+`([^`]+)`\s*\(([^)]+)\)/g)]
   .map(m => ({ name: m[1], child: schema.slice(0, m.index).match(/CREATE TABLE\s+`([^`]+)`\s*\([^]*$/)?.[1], parent: m[3] }));
 assert(tables.length === 32 && new Set(tables).size === 32, `DDL: esperadas 32 tablas, obtenidas ${tables.length}/${new Set(tables).size}`);
-assert(fks.length === 40 && new Set(fks.map(x => x.name)).size === 40, `DDL: esperadas 40 FK nombradas, obtenidas ${fks.length}`);
+assert(fks.length === 41 && new Set(fks.map(x => x.name)).size === 41, `DDL: esperadas 41 FK nombradas, obtenidas ${fks.length}`);
 const mermaid = read('docs/diagramas/src/der-ddl-declarado.mmd');
 const derXml = read('docs/diagramas/drawio/der-ddl-declarado.drawio');
 for (const table of tables) {
@@ -113,7 +113,7 @@ for (const unique of uniques) {
     const columnLine = entity.split('\n').find(line => new RegExp(`\\s${unique.columns[0]}(?:\\s|$)`).test(line)) || '';
     assert(/\bUK\b/.test(columnLine), `Mermaid DER omite ${unique.table}.${tuple}`);
     const box = derXml.match(new RegExp(`<mxCell id="table-${unique.table}"[\\s\\S]*?</mxCell>`))?.[0] || '';
-    assert(box.includes(`${unique.columns[0]} [`) && box.includes('UK'), `Draw.io DER omite ${unique.table}.${tuple}`);
+    assert(new RegExp(`${unique.columns[0]} \\[[^\\]]*\\bUK\\b[^\\]]*\\]`).test(box), `Draw.io DER omite ${unique.table}.${tuple}`);
   } else {
     assert(mermaid.includes(`"${tuple}"`), `Mermaid DER omite tupla ${unique.table}.${tuple}`);
     assert(derXml.includes(tuple), `Draw.io DER omite tupla ${unique.table}.${tuple}`);

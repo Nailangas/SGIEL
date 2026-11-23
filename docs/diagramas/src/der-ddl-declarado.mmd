@@ -1,8 +1,9 @@
 %% SGIEL v1.0 — DDL DECLARADO, NO ESTADO VIVO
 %%{init: {"themeVariables": {"primaryColor": "#E7F1EA", "primaryBorderColor": "#1E4D2B", "lineColor": "#4A235A", "tertiaryColor": "#EEE6F1"}}}%%
-%% Fuente exacta: database/schema.sql, resultado acumulado declarado de migraciones 001–026.
-%% 32 tablas físicas y 40 restricciones FK nombradas; no acredita aplicación en una base viva.
+%% Fuente exacta: database/schema.sql, resultado acumulado declarado de migraciones 001–027.
+%% 32 tablas físicas y 41 restricciones FK nombradas; no acredita aplicación en una base viva.
 erDiagram
+  JORNADA o|--o| ALERTA_SISTEMA : "fk_alerta_jornada"
   FICHA_MEDICA ||--o{ ALERGIA_INFANTE : "fk_alergia_ficha"
   FICHA_MEDICA ||--o{ APTO_FISICO : "fk_apto_ficha"
   AUXILIAR_SALA ||--o{ ASIGNACION_SALA_TURNO : "fk_asig_auxiliar"
@@ -81,6 +82,7 @@ erDiagram
     int id_espacio_alerta
     date fecha_alerta
     enum(_Manana_Tarde_) turno_alerta
+    int id_jornada FK,UK
     varchar(80) alerta_omision_pendiente UK
     int apto_pendiente UK
   }
@@ -196,7 +198,7 @@ erDiagram
     time hora_entrada
     time hora_salida
     decimal(5_2) horas_trabajadas
-    enum(_Abierta_Cerrada_Inconclusa_Regularizada_) estado_jornada
+    enum(_Abierta_Cerrada_Inconclusa_Regularizada_Anulada_) estado_jornada
     varchar(255) justificacion_directora
   }
   LIQUIDACION {

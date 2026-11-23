@@ -44,11 +44,14 @@ function render(state, date, shift) {
     await filter.locator('[name=fecha]').fill('2026-02-09'); await filter.locator('[name=turno]').selectOption('Tarde');
     await Promise.all([page.waitForNavigation(), filter.getByRole('button', { name: 'Ver tablero', exact: true }).click()]);
     check(JSON.stringify(requests.at(-1)) === JSON.stringify({ method: 'GET', query: [['fecha','2026-02-09'],['turno','Tarde']] }), 'filter exact GET query');
-    check(await page.locator('.assignment-context').innerText().then(t => t.includes('2026-02-09') && t.includes('Turno Tarde')), 'response context follows GET');
+    const responseContext = page.locator('.assignment-context');
+    check(await responseContext.locator('time').getAttribute('datetime') === '2026-02-09'
+      && await responseContext.locator('time').getAttribute('data-iso') === '2026-02-09'
+      && await responseContext.innerText().then(t => t.includes('Turno Tarde')), 'response context follows GET');
     await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: 'Actualizar tablero', exact: true }).click()]);
     check(JSON.stringify(requests.at(-1)) === JSON.stringify({ method: 'GET', query: [['fecha','2026-02-09'],['turno','Tarde']] }), 'refresh preserves exact response context');
     check(await page.getByRole('alert').innerText().then(t => t.includes('2') && t.includes('Requiere Suplente')), 'uncovered summary from server rows');
-    const form = page.locator('form[method=post]').first();
+    const form = page.locator('.assignments-ui form[method=post]').first();
     check(await form.locator('option').allTextContents().then(t => t.length === 3 && t[1].includes('(Disponible)') && t[2].includes('(No disponible)')), 'availability options unchanged, none filtered or disabled');
     for (const forced of [false, true]) {
       if (forced) await page.goto('http://127.0.0.1/sgiel/asignaciones?fecha=2026-02-09&turno=Tarde');
