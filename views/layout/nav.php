@@ -33,10 +33,10 @@ if ($vistaSimulada === 'Auxiliar') {
 }
 ?>
 <nav class="op-navigation op-nav-system" aria-label="Navegación principal">
-    <!-- 0. Inicio -->
+    <!-- 0. Inicio (Únicamente ícono de casita dorada) -->
     <div class="nav-item<?= $currentPath === '/' ? ' active' : '' ?>">
-        <a href="<?= escape(BASE_PATH) ?>/" class="nav-item-btn<?= $currentPath === '/' ? ' active' : '' ?>"<?= $is('/') ?>>
-            <i class="fa-solid fa-house" style="color: #FDE047;"></i> 0. Inicio
+        <a href="<?= escape(BASE_PATH) ?>/" class="nav-item-btn nav-item-btn--home<?= $currentPath === '/' ? ' active' : '' ?>"<?= $is('/') ?> title="Inicio" aria-label="Inicio">
+            <i class="fa-solid fa-house" style="color: #FDE047; font-size: 1.05rem;"></i>
         </a>
     </div>
 
@@ -44,7 +44,7 @@ if ($vistaSimulada === 'Auxiliar') {
         <!-- 1. Seguridad (M1) -->
         <?php $secRoutes = ['/configuracion', '/auditoria', '/cambiar-contrasena']; ?>
         <div class="nav-item<?= $isActiveGroup($secRoutes) ? ' active' : '' ?>">
-            <button type="button" class="nav-item-btn<?= $isActiveGroup($secRoutes) ? ' active' : '' ?>">
+            <button type="button" class="nav-item-btn<?= $isActiveGroup($secRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
                 <i class="fa-solid fa-lock text-purple-300"></i> 1. Seguridad (M1) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
             </button>
             <div class="nav-dropdown-content">
@@ -57,7 +57,7 @@ if ($vistaSimulada === 'Auxiliar') {
         <!-- 2. Personal y Fichaje (M2–M5) -->
         <?php $persRoutes = ['/personal', '/asignaciones', '/terminal', '/fichaje', '/liquidacion', '/jornadas']; ?>
         <div class="nav-item<?= $isActiveGroup($persRoutes) ? ' active' : '' ?>">
-            <button type="button" class="nav-item-btn<?= $isActiveGroup($persRoutes) ? ' active' : '' ?>">
+            <button type="button" class="nav-item-btn<?= $isActiveGroup($persRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
                 <i class="fa-solid fa-users-gear text-purple-300"></i> 2. Personal y Fichaje (M2–M5) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
             </button>
             <div class="nav-dropdown-content">
@@ -73,7 +73,7 @@ if ($vistaSimulada === 'Auxiliar') {
         <!-- 3. Infantes y Asistencia (M6–M7) -->
         <?php $infRoutes = ['/infantes', '/salas', '/asistencia', '/tutores']; ?>
         <div class="nav-item<?= $isActiveGroup($infRoutes) ? ' active' : '' ?>">
-            <button type="button" class="nav-item-btn<?= $isActiveGroup($infRoutes) ? ' active' : '' ?>">
+            <button type="button" class="nav-item-btn<?= $isActiveGroup($infRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
                 <i class="fa-solid fa-children text-purple-300"></i> 3. Infantes y Asistencia (M6–M7) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
             </button>
             <div class="nav-dropdown-content">
@@ -89,7 +89,7 @@ if ($vistaSimulada === 'Auxiliar') {
         <!-- 4. Salud y Comedor (M8–M9) -->
         <?php $medRoutes = ['/comedor', '/infantes/medica']; ?>
         <div class="nav-item<?= $isActiveGroup($medRoutes) ? ' active' : '' ?>">
-            <button type="button" class="nav-item-btn<?= $isActiveGroup($medRoutes) ? ' active' : '' ?>">
+            <button type="button" class="nav-item-btn<?= $isActiveGroup($medRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
                 <i class="fa-solid fa-heart-pulse text-purple-300"></i> 4. Salud y Comedor (M8–M9) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
             </button>
             <div class="nav-dropdown-content">
@@ -108,7 +108,7 @@ if ($vistaSimulada === 'Auxiliar') {
         <!-- 6. Alertas e IA Local (M11–M12) -->
         <?php $aiRoutes = ['/alertas', '/memoria-anual']; ?>
         <div class="nav-item<?= $isActiveGroup($aiRoutes) ? ' active' : '' ?>">
-            <button type="button" class="nav-item-btn<?= $isActiveGroup($aiRoutes) ? ' active' : '' ?>">
+            <button type="button" class="nav-item-btn<?= $isActiveGroup($aiRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
                 <i class="fa-solid fa-brain text-purple-300"></i> 6. Alertas e IA Local (M11–M12) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
             </button>
             <div class="nav-dropdown-content">

@@ -421,12 +421,99 @@
     }
 
     // =========================================================================
-    // 6. INICIALIZACIÓN GLOBAL AL CARGAR EL DOM
+    // 6. BARRA DE NAVEGACIÓN Y MENÚS DESPLEGABLES GLASSMORPHISM
+    // =========================================================================
+    function initNavDropdowns() {
+        var navItems = document.querySelectorAll('.op-nav-system .nav-item');
+        if (!navItems.length) return;
+
+        function closeAllDropdowns() {
+            navItems.forEach(function(item) {
+                item.classList.remove('is-open');
+                item.classList.add('is-closed');
+                var btn = item.querySelector('.nav-item-btn[aria-haspopup="true"], button.nav-item-btn');
+                if (btn) {
+                    btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
+        navItems.forEach(function(item) {
+            var dropdown = item.querySelector('.nav-dropdown-content');
+            var btn = item.querySelector('button.nav-item-btn');
+
+            if (!dropdown || !btn) return;
+
+            // Asegurar accesibilidad
+            btn.setAttribute('aria-haspopup', 'true');
+            if (!btn.hasAttribute('aria-expanded')) {
+                btn.setAttribute('aria-expanded', 'false');
+            }
+
+            // Click para alternar apertura/cierre
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                var isOpen = item.classList.contains('is-open');
+                closeAllDropdowns();
+
+                if (!isOpen) {
+                    item.classList.remove('is-closed');
+                    item.classList.add('is-open');
+                    btn.setAttribute('aria-expanded', 'true');
+                }
+            });
+
+            // Al salir el cursor del ítem, limpiar el estado is-closed para permitir hover posterior
+            item.addEventListener('mouseleave', function() {
+                item.classList.remove('is-closed');
+                item.classList.remove('is-open');
+                btn.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        // Cerrar al hacer clic fuera
+        document.addEventListener('click', function(e) {
+            var isInsideNav = false;
+            navItems.forEach(function(item) {
+                if (item.contains(e.target)) {
+                    isInsideNav = true;
+                }
+            });
+            if (!isInsideNav) {
+                closeAllDropdowns();
+            }
+        });
+
+        // Cerrar con la tecla Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' || e.key === 'Esc') {
+                var anyOpen = false;
+                navItems.forEach(function(item) {
+                    if (item.classList.contains('is-open') || item.matches(':hover') || item.matches(':focus-within')) {
+                        anyOpen = true;
+                    }
+                });
+                if (anyOpen) {
+                    closeAllDropdowns();
+                    var activeEl = document.activeElement;
+                    if (activeEl && activeEl.closest('.op-nav-system')) {
+                        activeEl.blur();
+                    }
+                }
+            }
+        });
+    }
+
+    // =========================================================================
+    // 7. INICIALIZACIÓN GLOBAL AL CARGAR EL DOM
     // =========================================================================
     document.addEventListener('DOMContentLoaded', function() {
         initEyeToggles();
         initCombos();
         initFooterQuotes();
+        initNavDropdowns();
     });
 
     // Exponer API global
@@ -434,6 +521,7 @@
         initEyeToggles: initEyeToggles,
         initCombos: initCombos,
         initFooterQuotes: initFooterQuotes,
+        initNavDropdowns: initNavDropdowns,
         showToast: window.showToast
     };
 })();
