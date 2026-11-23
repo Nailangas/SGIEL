@@ -25,7 +25,7 @@
 </div>
 <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.5rem;"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Restablecer contraseña</h1>
 
-<?php if ($notice !== ''): ?><p role="status"><?= escape($notice) ?></p><?php endif; ?>
+<?php if ($notice !== ''): ?><p role="status" aria-live="polite" style="font-weight: 700; font-size: 1rem; color: var(--text); background: var(--surface-alt); border: 2px solid var(--primary); border-radius: 8px; padding: 1rem; margin: 1rem 0;"><?= escape($notice) ?></p><?php endif; ?>
 <?php if ($localNotice ?? false): ?>
 <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.85rem; margin-bottom: 1rem; font-size: 0.82rem; color: var(--text-muted);">
     <p role="note" style="margin: 0;">Solo entorno local: si corresponde un envío, consulte Mailpit/MailCatcher; si SMTP no está disponible, lea el código OTP en los archivos privados de storage/mail_outbox/ desde el explorador local, no desde el navegador. Este aviso no confirma una cuenta ni una entrega.</p>
@@ -41,14 +41,10 @@
     <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--primary); margin-bottom: 0.4rem; letter-spacing: 0.04em;">
         <i class="fa-solid fa-user-check mr-1"></i> Paso 1: Datos de la Cuenta
     </div>
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+    <div style="display: grid; grid-template-columns: 1fr; gap: 0.75rem;">
         <div>
             <label for="dni" style="font-weight: 600; color: var(--text); font-size: 0.82rem; margin-bottom: 0.2rem;">DNI</label>
             <input id="dni" name="dni" value="<?= escape($identity['dni']) ?>" required inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="DNI de exactamente 8 dígitos, incluidos ceros iniciales" autocomplete="off" placeholder="Ej: 38452910" style="width: 100%; padding: 0.5rem 0.65rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.88rem; margin: 0; background: var(--surface); color: var(--text);">
-        </div>
-        <div>
-            <label for="email" style="font-weight: 600; color: var(--text); font-size: 0.82rem; margin-bottom: 0.2rem;">Correo electrónico (opcional)</label>
-            <input id="email" name="email" type="email" value="<?= escape($identity['email']) ?>" autocomplete="email" placeholder="nombre@ejemplo.com" style="width: 100%; padding: 0.5rem 0.65rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.88rem; margin: 0; background: var(--surface); color: var(--text);">
         </div>
     </div>
 </div>
@@ -87,20 +83,6 @@
 <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-circle-check mr-1"></i> Actualizar Contraseña</button>
 </form>
 
-<script type="text/javascript">
-document.addEventListener('DOMContentLoaded', function() {
-    var dni = document.getElementById('dni');
-    var email = document.getElementById('email');
-    if (dni && !dni.value) {
-        var sDni = sessionStorage.getItem('sgiel_recovery_dni');
-        if (sDni) dni.value = sDni;
-    }
-    if (email && !email.value) {
-        var sEmail = sessionStorage.getItem('sgiel_recovery_email');
-        if (sEmail) email.value = sEmail;
-    }
-});
-</script>
 <div style="display: flex; justify-content: space-between; margin-top: 1.25rem; font-size: 0.88rem;">
 <p style="margin: 0;"><a href="<?= escape(BASE_PATH) ?>/recuperar-contrasena" style="color: var(--text-muted); text-decoration: none;"><i class="fa-solid fa-envelope mr-1"></i> Solicitar Código</a></p>
 <p style="margin: 0;"><a href="<?= escape(BASE_PATH) ?>/login" style="color: var(--accent); font-weight: 600; text-decoration: none;"><i class="fa-solid fa-arrow-left mr-1"></i> Iniciar sesión</a></p>

@@ -19,7 +19,7 @@ final class MailSpy {
     public const ENCRYPTION_STARTTLS = 'tls';
     public array $calls = [];
     public mixed $Host, $Port, $SMTPAuth, $SMTPAutoTLS, $Username, $Password, $SMTPSecure,
-        $Timeout, $SMTPDebug, $CharSet, $Subject, $Body;
+        $Timeout, $SMTPDebug, $CharSet, $Subject, $Body, $AltBody;
     private ?object $smtp = null;
     public function getSMTPInstance(): object { return $this->smtp ??= (object) ['Timelimit'=>300]; }
     public bool $result = true;
@@ -107,6 +107,22 @@ foreach (['factory', 'throw', 'false'] as $mode) {
     rejected(fn() => (new MailTransport($config, $badFactory))->send('to@example.test', 'Subject', 'body OTP-123456'),
         RuntimeException::class, 'Mail delivery failed.', "sanitized $mode error without exception chain");
 }
+// Recovery template uses the same guarded transport, with no identity or active content.
+$recoverySpy = new MailSpy();
+$recovery = new MailTransport($config, static fn() => $recoverySpy);
+try {
+    $recovery->sendRecoveryCode('to@example.test', '012345');
+    check(in_array(['html',true],$recoverySpy->calls,true) && substr_count($recoverySpy->Body,'012345')===1
+        && substr_count($recoverySpy->AltBody,'012345')===1 && str_contains($recoverySpy->Body,'font-size: 36px')
+        && str_contains($recoverySpy->AltBody,'15 minutos') && str_contains($recoverySpy->Body,'15 minutos')
+        && !preg_match('/<script|<button|<a\b|https?:|onclick|DNI/i',$recoverySpy->Body),'large selectable code once per part, 15 minutes, no JS links or identity');
+    foreach (['12345','1234567','<x>123',"123456\n"] as $badCode) {
+        $before=$recoverySpy->calls;
+        rejected(fn() => $recovery->sendRecoveryCode('to@example.test',$badCode),InvalidArgumentException::class,'Invalid recovery code.','invalid OTP template input rejected silently');
+        check($recoverySpy->calls===$before,'invalid code does not reach adapter');
+    }
+    rejected(fn() => $recovery->sendRecoveryCode("to@example.test\r\nBcc:x",'012345'),InvalidArgumentException::class,'Invalid mail message.','HTML path preserves recipient injection guard');
+} catch (Error) { check(false,'public recovery message API exists'); }
 // Local delivery uses the same public send path, with a disposable private outbox.
 $dir = sys_get_temp_dir().'/sgiel-mail-'.bin2hex(random_bytes(6));
 mkdir($dir, 0700);
@@ -128,6 +144,19 @@ try {
     check(DIRECTORY_SEPARATOR==='\\' || ((fileperms($files[0]) & 0777)===0600 && (fileperms(dirname($files[0])) & 0777)===0700), 'private POSIX permissions');
     (new MailTransport($local, null, $dir.'/mail_outbox'))->send('to@example.test','Recovery','Missing adapter OTP');
     check(count(glob($dir.'/mail_outbox/*.eml'))===2,'missing SMTP dependency falls back through send');
+    try {
+        $beforeMultipart=glob($dir.'/mail_outbox/*.eml');
+        $transport->sendRecoveryCode('to@example.test','012345');
+        $multipart=array_values(array_diff(glob($dir.'/mail_outbox/*.eml'),$beforeMultipart));
+        $mime=file_get_contents($multipart[0]);
+        preg_match('/boundary="([^"]+)"/',$mime,$boundaryMatch);
+        $parts=explode('--'.$boundaryMatch[1],$mime); $decoded=[];
+        foreach(array_slice($parts,1,2) as $part) $decoded[]=quoted_printable_decode(explode("\r\n\r\n",$part,2)[1]);
+        check(str_contains($mime,'MIME-Version: 1.0') && str_contains($mime,'multipart/alternative')
+            && str_contains($mime,'Content-Type: text/plain; charset=UTF-8') && str_contains($mime,'Content-Type: text/html; charset=UTF-8')
+            && count($decoded)===2 && substr_count($decoded[0],'012345')===1 && substr_count($decoded[1],'012345')===1
+            && !preg_match('/<script|<button|https?:/i',implode('',$decoded)),'local fallback preserves safe multipart text and HTML');
+    } catch (Error) { check(false,'recovery multipart fallback API exists'); }
     file_put_contents($dir.'/blocked','not a directory');
     rejected(fn() => (new MailTransport($local, static fn() => $spy, $dir.'/blocked/mail_outbox'))->send('to@example.test','Recovery','OTP-123456'),
         RuntimeException::class,'Mail delivery failed.','file write failure remains sanitized delivery failure');

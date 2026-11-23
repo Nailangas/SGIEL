@@ -84,7 +84,7 @@ function passwordRecoveryController(?PDO $db = null, ?MailTransport $mail = null
     return new PasswordRecoveryController(static function () use ($db, $transport, $clock): PasswordRecovery {
         $mail = $transport();
         return new PasswordRecovery($db ?? Database::getConexion(), $clock,
-            static fn(string $recipient, string $code) => $mail->send($recipient, 'Recuperar contraseña — SGIEL', "Código de verificación (15 minutos):\n" . $code));
+            static fn(string $recipient, string $code) => $mail->sendRecoveryCode($recipient, $code));
     }, static function () use ($transport): bool {
         try { return $transport()->localEnabled(); } catch (Throwable) { return false; }
     });

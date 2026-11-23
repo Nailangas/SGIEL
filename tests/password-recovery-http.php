@@ -27,12 +27,20 @@ try {
   check(in_array('Cache-Control: no-store',$headers,true),'no-store '.$path);
   return [(int)$m[1],$body,$headers];
  };
- $readMail=static function()use($dir,$db):string { foreach(glob($dir.'/mail_outbox/*.eml') ?: [] as $file) { $text=file_get_contents($file); if(preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$text,$m) && $db->query('SELECT token_recuperacion FROM usuario WHERE id_usuario=1')->fetchColumn()===hash('sha256',$m[0])) return $text; } throw new RuntimeException('No active fallback message'); };
+ $plainMail=static function(string $text):string {
+  if(!preg_match('/boundary="([^"]+)"/',$text,$boundary)) return explode("\n\n",$text,2)[1] ?? '';
+  $parts=explode('--'.$boundary[1],$text);
+  return quoted_printable_decode(explode("\r\n\r\n",$parts[1],2)[1] ?? '');
+ };
+ $readMail=static function()use($dir,$db,$plainMail):string { foreach(glob($dir.'/mail_outbox/*.eml') ?: [] as $file) { $text=$plainMail(file_get_contents($file)); if(preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$text,$m) && $db->query('SELECT token_recuperacion FROM usuario WHERE id_usuario=1')->fetchColumn()===hash('sha256',$m[0])) return $text; } throw new RuntimeException('No active fallback message'); };
  $csrf=function(string $path)use($http):string { [$status,$body]=$http($path); check($status===200,'form '.$path); preg_match('/name="csrf" value="([^"]+)"/',$body,$m); return $m[1]??''; };
  $token=$csrf('/recuperar-contrasena'); check(strlen($token)===64,'csrf token');
  [$s,$form]=$http('/recuperar-contrasena');
- preg_match('/<input id="email"[^>]*>/',$form,$emailInput);
- check(!str_contains($emailInput[0],'required'),'request email optional');
+ check(!preg_match('/<(?:input|label)\b[^>]*(?:name="email"|id="email"|for="email")/i',$form) && !str_contains($form,'sessionStorage') && !str_contains($form,'Correo electrónico'),'request visibly asks only DNI without browser persistence');
+ foreach(['/restablecer-contrasena','/recuperar-contrasena/restablecer'] as $resetPath) {
+  [$s,$resetForm]=$http($resetPath);
+  check($s===200 && !preg_match('/<(?:input|label)\b[^>]*(?:name="email"|id="email"|for="email")/i',$resetForm) && !str_contains($resetForm,'sessionStorage'),'reset has no email field or browser persistence');
+ }
  foreach(['/recuperar-contrasena','/restablecer-contrasena','/recuperar-contrasena/restablecer'] as $path) {
   [$s,$b,$h]=$http($path,'PUT'); check($s===405 && $b==='Método no permitido.' && in_array('Allow: GET, POST',$h,true),'method');
   [$s,$b]=$http($path,'POST'); check($s===403 && $b==='Solicitud inválida.','csrf rejection');
@@ -43,7 +51,10 @@ try {
  $identity=['dni'=>'00000001','email'=>'1@example.test']; $request=['csrf'=>$token]+$identity;
  [$s,$success]=$http('/recuperar-contrasena','POST',$request); check($s===200 && str_contains($success,'Se envió un código al correo 1***@example.test') && str_contains($success,'Actualizar Contraseña'),'confirmed delivery with one-character local mask');
  $uniform=str_replace('Se envió un código al correo 1***@example.test','Si los datos coinciden con una cuenta activa, recibirá un código en su correo',$success);
- check(str_contains($uniform,'name="dni" value="00000001"') && str_contains($uniform,'value="1@example.test"'),'submitted identity retained without JavaScript');
+ check(str_contains($uniform,'name="dni" value="00000001"') && !str_contains($uniform,'1@example.test'),'DNI retained escaped without JavaScript or explicit API email echoed');
+ $dom=new DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">'.$success); $xpath=new DOMXPath($dom);
+ $status=$xpath->query('//*[@role="status"]');
+ check($status->length===1 && trim($status->item(0)->textContent)==='Se envió un código al correo 1***@example.test' && str_contains($status->item(0)->getAttribute('style'),'font-weight: 700'),'confirmed mask actually rendered prominently in reset status');
  preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$readMail(),$m); $code=$m[0];
  check(!str_contains($uniform,$code),'no code rendered');
  check(str_contains($uniform,'storage/mail_outbox/') && str_contains($uniform,'Solo entorno local'),'constant local operator notice');
@@ -75,7 +86,7 @@ try {
  [$s,$b]=$http('/campus/restablecer-contrasena'); check($s===200 && str_contains($b,'action="/campus/restablecer-contrasena"'),'subdir reset');
  [$s,$b]=$http('/campus/recuperar-contrasena/restablecer'); check($s===200 && str_contains($b,'action="/campus/restablecer-contrasena"'),'subdir reset alias preserves existing form');
  foreach(glob($dir.'/mail_outbox/*.eml') as $message) {
-  preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',file_get_contents($message),$otp);
+  preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$plainMail(file_get_contents($message)),$otp);
   check(!str_contains($uniform,$otp[0]) && !str_contains(file_get_contents($dir.'/stderr'),$otp[0]),'every delivered OTP absent from response and logs');
  }
  [$s,$b]=$http('/storage/mail_outbox/example.eml'); check($s===404 && !str_contains($b,$code),'outbox unavailable through front controller');
@@ -95,8 +106,8 @@ try {
   [$s,$b]=$http('/recuperar-contrasena','POST',['csrf'=>$token,'dni'=>'00000001']+$optional);
   check($s===200 && $publicResponse($b)===$publicResponse($success) && !str_contains($b,'1@example.test') && str_contains($b,'1***@example.test'),'DNI-only request confirms only masked registered email');
   preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$readMail(),$m); $optionalCode=$m[0];
-  preg_match('/<input id="code"[^>]*>/',$b,$codeInput); preg_match('/<input id="email"[^>]*>/',$b,$emailInput);
-  check(str_contains($codeInput[0],'inputmode="numeric"') && str_contains($codeInput[0],'pattern="[0-9]{6}"') && str_contains($codeInput[0],'maxlength="6"') && !str_contains($emailInput[0],'required'),'six digit reset markup optional email');
+  preg_match('/<input id="code"[^>]*>/',$b,$codeInput);
+  check(str_contains($codeInput[0],'inputmode="numeric"') && str_contains($codeInput[0],'pattern="[0-9]{6}"') && str_contains($codeInput[0],'maxlength="6"') && !str_contains($b,'name="email"'),'six digit reset markup DNI-only');
   $before=$db->query('SELECT * FROM usuario ORDER BY id_usuario')->fetchAll(PDO::FETCH_ASSOC);
   [$s,$b]=$http('/restablecer-contrasena','POST',['csrf'=>$token,'dni'=>'00000002','code'=>$optionalCode,'password'=>'abcdefgh','confirmation'=>'abcdefgh']);
   check($s===422 && $db->query('SELECT * FROM usuario ORDER BY id_usuario')->fetchAll(PDO::FETCH_ASSOC)===$before,'DNI-only cannot reset another linked account');

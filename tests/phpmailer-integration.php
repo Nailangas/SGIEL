@@ -79,6 +79,19 @@ try {
             && str_contains($headers, $address) && !str_contains($mime, 'synthetic-password'),
             "real subject encoding and credential exclusion #$i");
     }
+    try {
+        $transport->sendRecoveryCode('to@example.test','012345');
+        $recovery=end($created); $mime=$recovery->getSentMIMEMessage();
+        preg_match('/boundary="([^"]+)"/',$mime,$boundaryMatch); $parts=explode('--'.$boundaryMatch[1],$mime); $decoded=[];
+        foreach(array_slice($parts,1,2) as $part) {
+            [$headers,$payload]=explode("\r\n\r\n",$part,2);
+            $decoded[]=str_contains($headers,'base64') ? base64_decode($payload) : quoted_printable_decode($payload);
+        }
+        integrationCheck(str_contains($mime,'multipart/alternative;') && str_contains($mime,'text/plain; charset=UTF-8')
+            && str_contains($mime,'text/html; charset=UTF-8') && count($decoded)===2
+            && substr_count($decoded[0],'012345')===1 && substr_count($decoded[1],'012345')===1
+            && !preg_match('/<script|<button|<a\b|https?:|onclick|DNI/i',implode('',$decoded)),'real multipart OTP MIME safe and code once per part');
+    } catch (Error) { integrationCheck(false,'real recovery multipart API exists'); }
     foreach (['throw', 'false', 'empty-body'] as $mode) {
         $bad = new OfflineMimeMailer(true);
         $bad->failureMode = $mode;

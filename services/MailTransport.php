@@ -9,8 +9,23 @@ final class MailTransport
     {
     }
 
-    /** Send one plain-text message; all failures are silent, sanitized exceptions. */
-    public function send(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $subject, #[SensitiveParameter] string $body): void
+    /** Fixed, selectable OTP template. No account information, links or client-side scripts. */
+    public function sendRecoveryCode(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $code): void
+    {
+        if (preg_match('/\A[0-9]{6}\z/', $code) !== 1) {
+            throw new InvalidArgumentException('Invalid recovery code.');
+        }
+        $this->send($recipient, 'Recuperar contraseña — SGIEL',
+            "Código de verificación:\n".$code."\nCopie los seis dígitos en la pantalla de restablecimiento. Válido por 15 minutos. Si no lo solicitó, ignore este mensaje.",
+            '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Recuperar contraseña</title></head><body>'
+            .'<h1>Recuperar contraseña — SGIEL</h1><p>Código de verificación:</p>'
+            .'<p style="font-size: 36px; font-family: monospace; font-weight: bold; letter-spacing: 0.15em; user-select: text;">'.$code.'</p>'
+            .'<p>Seleccione y copie los seis dígitos en la pantalla de restablecimiento. Válido por 15 minutos.</p>'
+            .'<p>Si no lo solicitó, ignore este mensaje.</p></body></html>');
+    }
+
+    /** Plain-text callers are unchanged; optional trusted HTML adds a plain-text alternative. */
+    public function send(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $subject, #[SensitiveParameter] string $body, #[SensitiveParameter] ?string $html = null): void
     {
         if (($this->config['enabled'] ?? false) !== true) {
             throw new RuntimeException('Mail transport is disabled.');
@@ -45,16 +60,17 @@ final class MailTransport
                 || !$mail->addAddress($recipient)) {
                 throw new RuntimeException();
             }
-            $mail->isHTML(false);
+            $mail->isHTML($html !== null);
             $mail->Subject = $subject;
-            $mail->Body = $body;
+            $mail->Body = $html ?? $body;
+            if ($html !== null) $mail->AltBody = $body;
             if (!$mail->send()) {
                 throw new RuntimeException();
             }
         } catch (Throwable) {
             // Never retain upstream messages, ErrorInfo or an exception chain containing secrets.
             if ($local) {
-                try { $this->writeOutbox($recipient, $subject, $body); return; } catch (Throwable) {}
+                try { $this->writeOutbox($recipient, $subject, $body, $html); return; } catch (Throwable) {}
             }
             throw new RuntimeException('Mail delivery failed.');
         }
@@ -96,7 +112,7 @@ final class MailTransport
             && preg_match('/^(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::[0-9]{1,5})?$/Di', $_SERVER['HTTP_HOST'] ?? '') === 1;
     }
 
-    private function writeOutbox(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $subject, #[SensitiveParameter] string $body): void
+    private function writeOutbox(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $subject, #[SensitiveParameter] string $body, #[SensitiveParameter] ?string $html): void
     {
         $dir = $this->outbox ?? dirname(__DIR__).'/storage/mail_outbox';
         // Overrides are only for isolated tests; never route messages into another project store.
@@ -108,6 +124,16 @@ final class MailTransport
         $file = @fopen($name.'.tmp', 'x+b');
         if ($file === false) throw new RuntimeException();
         $content = "To: $recipient\nSubject: $subject\n\n$body";
+        if ($html !== null) {
+            $boundary = 'sgiel_'.bin2hex(random_bytes(24));
+            $content = "To: $recipient\r\nSubject: =?UTF-8?B?".base64_encode($subject)."?=\r\n"
+                ."MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$boundary\"\r\n\r\n";
+            foreach (['text/plain'=>$body, 'text/html'=>$html] as $type=>$part) {
+                $content .= "--$boundary\r\nContent-Type: $type; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"
+                    .quoted_printable_encode(str_replace(["\r\n", "\r"], "\n", $part))."\r\n";
+            }
+            $content .= "--$boundary--\r\n";
+        }
         try {
             if (DIRECTORY_SEPARATOR !== '\\' && !@chmod($name.'.tmp',0600)) throw new RuntimeException();
             if (@fwrite($file,$content) !== strlen($content) || !@fflush($file)) throw new RuntimeException();

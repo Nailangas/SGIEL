@@ -17,7 +17,7 @@ $passwordRecoveryFactory = static function () use ($db): PasswordRecoveryControl
         : ['enabled'=>true,'host'=>'smtp.example.test','port'=>587,'encryption'=>'starttls','username'=>'sender@example.test','password'=>'synthetic','from_address'=>'sender@example.test','from_name'=>'Test'];
     $mail = new MailTransport($config, static fn() => new class($dir, $local) {
         public const ENCRYPTION_STARTTLS = 'tls';
-        public $Host, $Port, $SMTPAuth, $SMTPAutoTLS, $Username, $Password, $SMTPSecure, $Timeout, $SMTPDebug, $CharSet, $Subject, $Body;
+        public $Host, $Port, $SMTPAuth, $SMTPAutoTLS, $Username, $Password, $SMTPSecure, $Timeout, $SMTPDebug, $CharSet, $Subject, $Body, $AltBody;
         private object $smtp;
         public function __construct(private string $dir, private bool $local) { $this->smtp = (object)['Timelimit'=>0]; }
         public function isSMTP(): void {}
@@ -30,7 +30,7 @@ $passwordRecoveryFactory = static function () use ($db): PasswordRecoveryControl
     return new PasswordRecoveryController(static fn(): PasswordRecovery => new PasswordRecovery($db,
         static fn(): int => (int)file_get_contents($dir.'/clock'),
         static function(string $recipient, string $code) use ($mail, $db, $dir): void {
-            $mail->send($recipient, 'Recuperar contraseña — SGIEL', "Código de verificación (15 minutos):\n".$code);
+            $mail->sendRecoveryCode($recipient, $code);
             if (is_file($dir.'/cas')) $db->exec('UPDATE password_recovery_state SET revision = revision + 1');
         }), static fn(): bool => $mail->localEnabled());
 };
