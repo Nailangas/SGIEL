@@ -51,7 +51,7 @@
         <span style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--accent); letter-spacing: 0.04em;">
             <i class="fa-solid fa-shield-halved mr-1"></i> Paso 2: Código de Verificación
         </span>
-        <button type="button" id="btn-paste-otp" onclick="navigator.clipboard?.readText().then(t => { if (t) document.getElementById('code').value = t.trim(); })" style="padding: 0.2rem 0.55rem; font-size: 0.72rem; margin: 0; background: var(--surface); color: var(--accent); border: 1px solid var(--border); border-radius: 6px;">
+        <button type="button" id="btn-paste-otp" onclick="navigator.clipboard?.readText().then(function(t) { if (t) document.getElementById('code').value = t.trim(); })" style="padding: 0.2rem 0.55rem; font-size: 0.72rem; margin: 0; background: var(--surface); color: var(--accent); border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer; font-weight: 600;">
             <i class="fa-solid fa-paste mr-1"></i> Pegar código
         </button>
     </div>
@@ -66,22 +66,22 @@
     </div>
     <label for="password" style="font-weight: 600; color: var(--text); font-size: 0.82rem; margin-bottom: 0.2rem;">Nueva contraseña</label>
     <div style="position: relative; margin-bottom: 0.35rem;">
-        <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="Nueva contraseña segura" style="width: 100%; padding: 0.6rem 2.2rem 0.6rem 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.92rem; margin: 0; background: var(--surface); color: var(--text);">
-        <button type="button" onclick="var p = document.getElementById('password'); p.type = p.type === 'password' ? 'text' : 'password';" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; margin: 0; padding: 4px; color: var(--text-muted); cursor: pointer;" title="Mostrar / Ocultar contraseña">👁️</button>
+        <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="Nueva contraseña segura" style="width: 100%; padding: 0.6rem 2.4rem 0.6rem 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.92rem; margin: 0; background: var(--surface); color: var(--text);">
+        <button type="button" onclick="var p = document.getElementById('password'); p.type = p.type === 'password' ? 'text' : 'password';" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; margin: 0; padding: 4px; color: var(--text-muted); cursor: pointer;" title="Mostrar / Ocultar contraseña" aria-label="Mostrar u ocultar contraseña">👁️</button>
     </div>
     <small style="display: block; color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.75rem;">Mínimo 8 caracteres</small>
 
     <label for="confirmation" style="font-weight: 600; color: var(--text); font-size: 0.82rem; margin-bottom: 0.2rem;">Confirmar nueva contraseña</label>
     <div style="position: relative;">
-        <input id="confirmation" name="confirmation" type="password" required autocomplete="new-password" placeholder="Repita la nueva contraseña" style="width: 100%; padding: 0.6rem 2.2rem 0.6rem 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.92rem; margin: 0; background: var(--surface); color: var(--text);">
-        <button type="button" onclick="var p = document.getElementById('confirmation'); p.type = p.type === 'password' ? 'text' : 'password';" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; margin: 0; padding: 4px; color: var(--text-muted); cursor: pointer;" title="Mostrar / Ocultar contraseña">👁️</button>
+        <input id="confirmation" name="confirmation" type="password" required autocomplete="new-password" placeholder="Repita la nueva contraseña" style="width: 100%; padding: 0.6rem 2.4rem 0.6rem 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.92rem; margin: 0; background: var(--surface); color: var(--text);">
+        <button type="button" onclick="var p = document.getElementById('confirmation'); p.type = p.type === 'password' ? 'text' : 'password';" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; margin: 0; padding: 4px; color: var(--text-muted); cursor: pointer;" title="Mostrar / Ocultar contraseña" aria-label="Mostrar u ocultar confirmación de contraseña">👁️</button>
     </div>
 </div>
 
 <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-circle-check mr-1"></i> Actualizar Contraseña</button>
 </form>
 
-<script>
+<script type="text/javascript">
 document.addEventListener('DOMContentLoaded', function() {
     var dni = document.getElementById('dni');
     var email = document.getElementById('email');

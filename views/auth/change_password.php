@@ -25,14 +25,31 @@
 <?php if ($error !== ''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
 <form method="post" action="<?= escape(BASE_PATH) ?>/cambiar-contrasena">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-<label style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-lock-open mr-1" style="color: var(--primary);"></i> <?= ($forced ?? true) ? 'Contraseña temporal' : 'Contraseña actual' ?> <input type="password" name="actual" autocomplete="current-password" required placeholder="••••••••" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-top: 0.3rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);"></label>
-<label style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Nueva contraseña (máximo 72 bytes) <input type="password" name="nueva" autocomplete="new-password" required placeholder="Mínimo 8 caracteres" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-top: 0.3rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);"></label>
-<label style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-check-double mr-1" style="color: var(--primary);"></i> Confirmar nueva contraseña <input type="password" name="confirmar" autocomplete="new-password" required placeholder="Repita la nueva contraseña" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-top: 0.3rem; margin-bottom: 1.25rem; background: var(--surface); color: var(--text);"></label>
+
+<label for="actual" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-lock-open mr-1" style="color: var(--primary);"></i> <?= ($forced ?? true) ? 'Contraseña temporal' : 'Contraseña actual' ?></label>
+<div style="position: relative; margin-bottom: 1rem;">
+    <input type="password" id="actual" name="actual" autocomplete="current-password" required placeholder="••••••••" style="width: 100%; padding: 0.65rem 2.4rem 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin: 0; background: var(--surface); color: var(--text);">
+    <button type="button" onclick="var p = document.getElementById('actual'); p.type = p.type === 'password' ? 'text' : 'password';" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; margin: 0; padding: 4px; color: var(--text-muted); cursor: pointer;" title="Mostrar / Ocultar contraseña" aria-label="Mostrar u ocultar contraseña actual">👁️</button>
+</div>
+
+<label for="nueva" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Nueva contraseña (máximo 72 bytes)</label>
+<div style="position: relative; margin-bottom: 0.35rem;">
+    <input type="password" id="nueva" name="nueva" autocomplete="new-password" required placeholder="Mínimo 8 caracteres" style="width: 100%; padding: 0.65rem 2.4rem 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin: 0; background: var(--surface); color: var(--text);">
+    <button type="button" onclick="var p = document.getElementById('nueva'); p.type = p.type === 'password' ? 'text' : 'password';" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; margin: 0; padding: 4px; color: var(--text-muted); cursor: pointer;" title="Mostrar / Ocultar contraseña" aria-label="Mostrar u ocultar nueva contraseña">👁️</button>
+</div>
+<small style="display: block; color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1rem;">Mínimo 8 caracteres</small>
+
+<label for="confirmar" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-check-double mr-1" style="color: var(--primary);"></i> Confirmar nueva contraseña</label>
+<div style="position: relative; margin-bottom: 1.25rem;">
+    <input type="password" id="confirmar" name="confirmar" autocomplete="new-password" required placeholder="Repita la nueva contraseña" style="width: 100%; padding: 0.65rem 2.4rem 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin: 0; background: var(--surface); color: var(--text);">
+    <button type="button" onclick="var p = document.getElementById('confirmar'); p.type = p.type === 'password' ? 'text' : 'password';" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; margin: 0; padding: 4px; color: var(--text-muted); cursor: pointer;" title="Mostrar / Ocultar contraseña" aria-label="Mostrar u ocultar confirmación de contraseña">👁️</button>
+</div>
+
 <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-rotate mr-1"></i> Cambiar</button>
 </form>
 <?php if (!($forced ?? true)): ?>
 <div style="text-align: center; margin-top: 0.75rem;">
-    <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-secondary" style="width: 100%; padding: 0.65rem; font-size: 0.92rem; font-weight: 600; text-decoration: none; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left mr-1"></i> Cancelar / Volver al Inicio</a>
+    <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-secondary" style="width: 100%; padding: 0.65rem; font-size: 0.92rem; font-weight: 600; text-decoration: none; border-radius: var(--radius); display: block;"><i class="fa-solid fa-arrow-left mr-1"></i> Cancelar / Volver al Inicio</a>
 </div>
 <?php endif; ?>
 <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin-top: 0.75rem;">

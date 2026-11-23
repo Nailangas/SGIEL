@@ -31,7 +31,7 @@
 <input id="email" name="email" type="email" required autocomplete="email" placeholder="nombre@ejemplo.com" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-bottom: 1.25rem; background: var(--surface); color: var(--text);">
 <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-paper-plane mr-1"></i> Solicitar Código</button>
 </form>
-<script>
+<script type="text/javascript">
 document.addEventListener('DOMContentLoaded', function() {
     var dni = document.getElementById('dni');
     var email = document.getElementById('email');

@@ -37,6 +37,24 @@
         <span style="font-family: monospace; font-size: 1.15rem; font-weight: 800; color: #4A235A; letter-spacing: 0.05em; word-break: break-all;"><strong><?= escape($temporary) ?></strong></span>
     </div>
 
+    <div style="margin-bottom: 1rem;">
+        <button type="button" id="btn-copy-cred" class="btn btn-secondary" style="padding: 0.5rem 1.1rem; font-size: 0.88rem; font-weight: 700; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;" onclick="
+            var el = document.querySelector('strong');
+            if (el && navigator.clipboard) {
+                navigator.clipboard.writeText(el.textContent.trim()).then(function() {
+                    var b = document.getElementById('btn-copy-cred');
+                    var old = b.innerHTML;
+                    b.innerHTML = '<i class=\"fa-solid fa-check mr-1\"></i> ¡Copiada!';
+                    b.style.background = '#dcfce7';
+                    b.style.color = '#14532d';
+                    setTimeout(function() { b.innerHTML = old; b.style.background = ''; b.style.color = ''; }, 2500);
+                });
+            }
+        ">
+            <i class="fa-regular fa-copy mr-1"></i> Copiar contraseña
+        </button>
+    </div>
+
     <p style="margin: 0; font-size: 0.84rem; color: var(--text-muted);"><i class="fa-solid fa-lock mr-1" style="color: var(--accent);"></i> Entregala por un medio seguro. La cuenta deberá cambiarla obligatoriamente al ingresar.</p>
 </div>
 
