@@ -9,7 +9,19 @@
 3. Separar lo esperado de lo observado. Si falta evidencia, no sustituirla por el nombre del archivo, su código o un resultado de otra revisión.
 4. Consultar los límites antes de decidir. Un PASS sintético no cierra un módulo ni acredita producción.
 
-**Corte de verificación 2026-11-21:** Las pruebas del repositorio se ejecutan en entornos aislados y descartables (SQLite en memoria, fixtures temporales propios eliminados tras la ejecución, sin conexión a base productiva ni lectura de credenciales privadas). Los veredictos registrados (`PASS`, `FAIL`, `NOT RUN`, `BLOCKED`) reflejan observaciones empíricas reales en dichos entornos; una comprobación acotada no equivale a despliegue productivo ni a aceptación institucional definitiva.
+**Frontera normativa:** esta metodología define cómo se debe diseñar y valorar una comprobación; los resultados ejecutados pertenecen a evidencias. Se deben utilizar entornos aislados y descartables, sin base productiva ni credenciales privadas, y demostrar teardown propio. Este documento no afirma que todo runner cumpla esas condiciones ni que se haya ejecutado en el corte actual.
+
+## Suites solicitadas por S68 / T36
+
+Se deben informar individualmente estas cinco invocaciones, sin sustituirlas por suites de nombre parecido:
+
+- `php tests/http.php`
+- `php tests/password-recovery.php`
+- `php tests/password-recovery-http.php`
+- `php tests/mail-transport-contract.php`
+- `php tests/priority3-integrated-acceptance.php`
+
+Su alcance y la evidencia T35 se localizan en el [inventario](inventario.md). En la consolidación pasiva T36d son **NOT RUN**: no se ejecutan suites. Los PASS anteriores mantienen su revisión y entorno; no constituyen resultado T36e. Un comando solicitado no es por sí mismo autorización para ejecutarlo sobre la instalación real.
 
 ## 1. Qué se cuenta
 
@@ -52,12 +64,12 @@ Escribir **«no disponible»** cuando se desconozcan fecha, comando, versión, s
 
 | Veredicto | Cuándo corresponde | Ejemplo de lectura |
 | --- | --- | --- |
-| PASS | El observado coincide con el esperado en el alcance probado | 55 comprobaciones de borrador de memoria anual o 80 de regularización ejecutadas en aislamiento |
-| FAIL | La prueba llegó a ejecutarse y no cumplió su esperado | Defecto reproducible en código o fixture que debe registrarse y corregirse |
+| PASS | Se ejecutaron las comprobaciones declaradas y el observado coincide con el esperado en ese alcance | Registrar código de salida, stdout/stderr, efectos y límites; no equivale a aceptación global |
+| FAIL | Una comprobación ejecutada no cumplió su esperado | Registrar esperado y observado; distinguir defecto de producto, fixture o harness, sin ocultar el primer fallo |
 | NOT RUN | No se ejecutó en la sesión o corte documentado | Scripts reservados para otras etapas o fuera de la superficie ejecutada |
 | BLOCKED | Una condición ambiental o de dependencia impidió la comprobación | Restricción de sockets TCP loopback en sandbox, colisión DLL o falta de Apache/DB viva: 0 probes de producto |
 
-Un fallo del harness o del entorno (por ejemplo, bloqueo de puertos TCP o colisión de DLL externa) debe distinguirse de un defecto del producto. Cuando una prueba queda BLOCKED por condiciones del sandbox, se registra como bloqueo ambiental sin imputar falsamente un fallo de la lógica de negocio ni inventar un PASS no ejecutado. Toda corrección de código debe reutilizar la lógica existente respetando las invariantes institucionales (como la preservación de `InfantRegistry.php`).
+Un fallo del harness o del entorno (por ejemplo, bloqueo de puertos TCP o colisión de DLL externa) debe distinguirse de un defecto del producto. Cuando una prueba queda BLOCKED por condiciones del sandbox, se registra como bloqueo ambiental sin imputar falsamente un fallo de la lógica de negocio ni inventar un PASS no ejecutado. Las incidencias y correcciones deben documentarse en evidencia, no convertirse en requisitos ni alterar el esperado para obtener PASS.
 
 ## 4. Flujo para una ejecución futura autorizada
 

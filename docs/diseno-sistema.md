@@ -2,7 +2,7 @@
 
 SGIEL es una aplicación web de PHP que organiza información institucional de personal, infantes, salas y cuidados. El navegador muestra formularios; PHP comprueba permisos y reglas; MySQL guarda los registros relacionados. Este documento explica el **código disponible**, no certifica que todos sus módulos estén desplegados o terminados.
 
-**Alcance documental:** D3, vinculada a S3 del [plan de documentación](../odd/tasks/daily-closure-documentation.md). Contraste estático de fuentes públicas del repositorio; sin abrir datos privados, conectar a la base ni ejecutar el producto o sus pruebas. Revisión independiente de legibilidad y disposición final: pendientes del padre.
+**Artefacto de diseño UP:** debe leerse junto al [mapa canónico](documentacion-proyecto.md) y los [requisitos de los 6 subsistemas, 12 módulos y 56 CU](relevamiento-requisitos.md). Las decisiones de estructura no certifican despliegue; ejecución, diagnóstico e historia corresponden a evidencias.
 
 ## Lectura rápida
 
@@ -72,11 +72,18 @@ Fuentes: [mapeo de Usuario](../models/Usuario.php), [autenticación](../controll
 - **PIN existente en código:** credencial de cuatro dígitos para fichaje. La regeneración administrativa está en GET/POST `/personal/pin`; el [modelo](../models/PersonnelPinReset.php) guarda un hash con `password_hash`, junto con auditoría en una transacción. No guarda el PIN en el texto de auditoría.
 - **Terminal de fichaje:** `/fichaje` no exige sesión web en el registro de rutas, pero eso no significa terminal libre de controles. [KioskTerminal](../models/KioskTerminal.php) valida una cookie propia frente a un hash almacenado, vencimiento y revocación; requiere HTTPS salvo excepciones locales delimitadas. La habilitación pasa por `/terminal` y controles del módulo.
 - **Restablecimiento administrativo de cuenta web:** existen `/personal/restablecer-cuenta` y `/cambiar-contrasena`. La [evidencia de esa unidad](evidencias/restablecimiento-cuenta-web.md) y el plan vigente mantienen pendiente la aceptación independiente de seguridad de M1. No se presenta aquí como aprobado.
-- **Recuperación por correo/OTP (CU03):** el código actual incorpora solicitud y canje mediante `/recuperar-contrasena` y `/restablecer-contrasena`, `PasswordRecovery`, `MailTransport` y la migración 026. Existe evidencia atribuida offline de dominio, HTTP, MySQL aislado y MIME; no se inspeccionaron configuración privada ni credenciales y no se acreditaron SMTP/TLS, recepción, aplicación de 026 a la base viva ni despliegue. Ni el PIN ni el restablecimiento administrativo sustituyen este flujo.
+- **Recuperación por correo/OTP (CU03):** solicitud en `/recuperar-contrasena`, canje en `/recuperar-contrasena/restablecer` y alias `/restablecer-contrasena`. `PasswordRecovery` debe conservar respuesta uniforme y `MailTransport` separar SMTP local `127.0.0.1:1025` con fallback privado de SMTP real autenticado por STARTTLS en puerto 587. El modo local solo se debe habilitar en loopback explícito; el modo real no debe escribir OTP en outbox ante fallo. Ni el PIN ni CU56 sustituyen este flujo. T35 registra prueba local atribuida; no acredita SMTP institucional.
+- **Cambio de contraseña:** GET `/cambiar-contrasena` debe mostrar la vista tanto para cambio voluntario como obligatorio. CU56 debe generar exactamente ocho dígitos temporales y forzar el cambio; ambos recorridos deben conservar verificación de clave actual, CSRF y renovación de la sesión.
 
 ## 4. Datos principales y relaciones comprobables
 
-Una **clave primaria** identifica un registro. Una **clave foránea** enlaza ese registro con otro y permite a MySQL impedir referencias inexistentes. El [DER versionado](diagramas/src/der-ddl-declarado.mmd) y su [Draw.io editable](diagramas/drawio/der-ddl-declarado.drawio) exponen las 32 tablas físicas y 40 FK nombradas del esquema declarado acumulado hasta 026; no son una inspección de datos vivos. La tabla narrativa siguiente sigue siendo un resumen de lectura, no una certificación de tercera forma normal.
+Una **clave primaria** identifica un registro. Una **clave foránea** enlaza ese registro con otro y permite a MySQL impedir referencias inexistentes. El [DDL canónico](../database/schema.sql), sus migraciones y el [DER versionado](diagramas/src/der-ddl-declarado.mmd) ([Draw.io editable](diagramas/drawio/der-ddl-declarado.drawio)) describen estructura preparada, no datos vivos. No se debe usar el número de tablas o FK como prueba de normalización o despliegue.
+
+### Criterios de tercera forma normal (3FN / 3NF)
+
+Las tablas deben mantener atributos atómicos, claves identificables y atributos no clave dependientes de la clave completa, sin dependencias transitivas evitables. Cuenta, persona, tutor, infante, matrícula y ficha médica deben permanecer separadas; vacunas, alergias y estudios deben ser filas relacionadas, no listas incrustadas ni repetición de filiación. Las relaciones uno-a-muchos y sus FK deben preservar identidad e integridad.
+
+Los snapshots históricos (tarifa congelada, pertenencia de jornadas, versiones de póliza y custodia) deben conservar el valor del hecho capturado. No deben actualizarse desde el estado actual ni interpretarse como duplicación accidental que pueda eliminarse para «normalizar». Los agregados congelados legados no autorizan reconstruir detalle desconocido. La tabla siguiente resume responsabilidades; una revisión formal de dependencias y restricciones debe usar el DDL concreto.
 
 | Conjunto | Entidades clave | Relación y finalidad |
 | --- | --- | --- |
@@ -96,10 +103,10 @@ Ejemplo de lectura: **tutor → infante → matrícula → asistencia** permite 
 
 El SQL incorpora `asistencia_evento`, `poliza_seguro_version`, `asignacion_custodia_version` y `liquidacion_jornada`. Guardan procedencia, versiones o pertenencia exacta de jornadas con snapshots (copias de valores en ese momento). Se incorporan además las migraciones 023–027: descarte de memoria (023, CU54), alerta de apto vencido (024, CU50), alerta de omisión de asistencia (025, CU51), recuperación web de cuenta (026, CU03) y trazabilidad de alertas por jornada con estado Anulada (027, CU15). Los bloques preparados incluyen restricciones y triggers contra cambios; su presencia en código **no prueba aplicación a la base real institucional**, ni reconstruye automáticamente la historia anterior sin un respaldo y verificación específica.
 
-El esquema respeta principios estructurales y de dominio estrictos:
-- **MySQL en 3FN:** 32 tablas físicas con claves foráneas e integridad referencial, transacciones ACID para operaciones críticas y triggers de inmutabilidad (`trg_impedir_delete_infante` según Ley N.º 26.529, `trg_inmutabilidad_log_auditoria` según Ley N.º 25.326 y `trg_validar_y_congelar_liquidacion`).
+El diseño debe preservar las [reglas esenciales del dominio](relevamiento-requisitos.md#reglas-esenciales-del-dominio-institucional) y las RN de la [línea base histórica](project-specification.md):
+- **MySQL en 3FN:** las operaciones críticas deben conservar integridad referencial, atomicidad y restricciones de inmutabilidad declaradas. Un trigger o una transacción no constituyen por sí solos certificación legal ni prueba de operación instalada.
 - **Cadena de custodia ex-ante:** Toda asignación (CU12) y evento de asistencia (CU30) registra previamente la persona activa a cargo antes de asumir el cuidado físico del menor, garantizando procedencia inmutable.
-- **Privacidad y secreto profesional (Ley N.º 25.326):** Los perfiles pedagógicos y de cocina tienen acceso limitado a restricciones dietarias y alergias activas, sin exponer diagnósticos ni el expediente clínico completo reservado a la Directora.
+- **Privacidad y secreto profesional:** la proyección del legajo CU28 debe distinguir Directora completa, Auxiliar preventivo y otros perfiles admitidos sin nueva clínica. Cocina solo debe recibir información alimentaria pertinente. No se debe extrapolar esta proyección a una garantía de RBAC clínico global; los límites de otras rutas se registran en su evidencia.
 - **Alertas no punitivas:** Las notificaciones automáticas por omisión de asistencia (CU51) o aptos vencidos (CU50) operan como recordatorios preventivos y no alteran unilateralmente la asistencia ni aplican sanciones.
 - **Validación humana (*Human-in-the-loop*):** La redacción de memorias institucionales mediante IA local (Ollama) produce borradores preliminares basados en agregados anónimos, requiriendo revisión, edición y declaración humana obligatoria por la Directora (CU44/CU53), con opción de descarte justificado (CU54).
 
@@ -157,7 +164,7 @@ La [evidencia de despliegue](evidencias/despliegue-base-datos.md) contiene histo
 
 | Tema | Qué se puede afirmar | Qué no queda acreditado |
 | --- | --- | --- |
-| Docker, JWT y recuperación OTP | Docker y JWT permanecen como propuesta; la autenticación contrastada usa sesiones PHP. CU03/OTP está implementado y verificado offline con transporte deshabilitado por defecto. | Despliegue Docker, sesión persistente JWT, SMTP/TLS, recepción de correo, configuración privada o recuperación operativa en la instalación. |
+| Docker, JWT y recuperación OTP | Docker/JWT no sustituyen sesiones PHP. CU03 admite correo local explícito y SMTP real configurado; sin habilitación, falla cerrado. | Despliegue Docker/JWT o entrega institucional SMTP/TLS. La evidencia local T35 no acredita otras instalaciones. |
 | Sin conexión externa | MySQL y la URL de Ollama son locales en el diseño observado; hay bibliotecas locales. | Funcionamiento totalmente offline: existen CDN y enlaces externos. |
 | IA | El modelo consulta métricas agregadas y pide un borrador a Ollama local; dispone de texto alternativo ante fallo de transporte y aprobación humana en código. | Cola asíncrona efectiva, disponibilidad de Ollama, calidad institucional del texto o tiempos garantizados. |
 | Protección de datos | Hay roles, hashes de credenciales, CSRF, escape HTML y controles SQL concretos. | Cifrado general de datos clínicos en reposo, auditoría exhaustiva o cumplimiento legal integral. |
@@ -165,12 +172,6 @@ La [evidencia de despliegue](evidencias/despliegue-base-datos.md) contiene histo
 | Concurrencia | Hay transacciones y comparaciones de versión; existen pruebas históricas acotadas para algunos componentes. | Concurrencia MySQL/CAS e integración de M1 acreditadas; aceptación de todo el sistema. |
 | Cierre funcional | Este documento ayuda a revisar el diseño disponible. | Cierre de M1 o activación/cierre de los módulos posteriores del orden T1–T12. |
 
-**Advertencia sobre fuentes antiguas:** el README contiene párrafos de etapas distintas, incluso una afirmación antigua de que no hay PIN ni módulos de negocio. El código actual sí tiene rutas y clases para ellos. Para describir construcción se priorizaron archivos concretos; para estado de aceptación se conserva el plan vigente y el maestro. No se corrigieron esas fuentes ajenas dentro de D3.
+## 8. Control del diseño y continuidad
 
-## 8. Qué se verificó y qué sigue
-
-**Verificación de esta entrega:** contraste de los archivos enlazados para las afirmaciones técnicas, revisión estática de métodos/rutas y comprobación de existencia de destinos relativos. No se visitaron servicios externos, no se abrieron credenciales, datos o capturas, ni se ejecutaron pruebas de producto.
-
-**Pendiente de D6:** lectura independiente que pueda explicar el recorrido navegador → permisos → datos y distinguir PIN de OTP sin ayuda; revisión del diagrama en un visor Mermaid; disposición final del padre. La existencia de un enlace no demuestra vigencia de todos los estados narrados en su destino.
-
-Siguiente paso documental: volver al [índice](documentacion-proyecto.md) y al [plan D1–D6](../odd/tasks/daily-closure-documentation.md). Cualquier despliegue o comprobación funcional requiere una unidad autorizada distinta.
+El diseño debe mantener trazabilidad requisito → CU/BM → componente → tabla/restricción → prueba. Las diferencias entre propuesta histórica, código y esquema instalado deben registrarse sin renumerar los 43 CU históricos ni modificar estados del catálogo actual. Para verificar, consultar la [metodología](testing/metodologia.md) y las [evidencias](evidencias/README.md); para navegar, volver al [mapa canónico](documentacion-proyecto.md).

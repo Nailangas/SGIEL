@@ -1,6 +1,6 @@
 # Inventario de archivos de prueba de SGIEL
 
-**Corte 2026-11-21: 150 archivos físicos enumerados en `tests/`, no 150 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia y resultados reales (`PASS`, `BLOCKED`, `NOT RUN`). Un enlace histórico o un PASS acotado en entorno descartable no equivale a despliegue productivo ni a aceptación institucional integral.
+Este índice permite localizar suites y apoyos, no contar cobertura a partir de archivos. Los resultados se deben clasificar como **PASS, FAIL, NOT RUN o BLOCKED** según la [metodología](metodologia.md). El [mapa canónico](../documentacion-proyecto.md) separa aceptación de evidencia histórica. El catálogo detallado preservado debajo no es una enumeración generada ni exhaustiva del árbol actual.
 
 ## Ruta rápida
 
@@ -10,16 +10,21 @@
 
 ## Alcance, conteo y procedencia
 
-El corte 2026-11-21 se contrastó por enumeración recursiva física de nombres y metadatos: **150 archivos físicos** (133 PHP, 8 CJS y 9 SQL). El recuento confirma 122 archivos en la raíz de `tests/`, 27 en `tests/fixtures/` y 1 en `tests/config/`.
+No se publica un total absoluto de archivos o suites: el árbol evoluciona y un total vigente requiere enumeración generada de una revisión identificada. Los helpers, routers, workers y fixtures no deben contarse como suites autónomas. El propósito de un archivo no garantiza ejecución ni dependencias disponibles.
 
-| Superficie | PHP | CJS | SQL | Total |
-| --- | ---: | ---: | ---: | ---: |
-| Raíz `tests/` | 111 | 8 | 3 | 122 |
-| `tests/fixtures/` (incluido, no adicional) | 21 | 0 | 6 | 27 |
-| `tests/config/` (incluido, no adicional) | 1 | 0 | 0 | 1 |
-| Total recursivo | 133 | 8 | 9 | **150** |
+### Matriz prioritaria S68 / T36: cinco suites exactas
 
-Clasificación excluyente del catálogo: **106 scripts de prueba**, **8 diagnósticos**, **27 helpers/routers/workers/config** y **9 fixtures SQL**. Los scripts de referencias Ghibli y migraciones nativas contienen aserciones y suites autónomas con salida propia. El propósito describe la intención identificada en fuente/referencias; no garantiza ejecución sin dependencias de red o de base de datos viva.
+Todos los resultados siguientes son **atribuidos al seguimiento T35**, no ejecutados durante T36d. T36e debe registrar su propia observación, revisión, entorno y salida; por ahora el resultado nuevo es **NOT RUN** en las cinco filas.
+
+| Comando solicitado | Alcance orientador, no cobertura integral | Evidencia anterior T35 | T36d |
+| --- | --- | --- | --- |
+| `php tests/http.php` | Regresión HTTP transversal | PASS239, exit0, final del padre | NOT RUN |
+| `php tests/password-recovery.php` | Dominio CU03, identidad, cuotas, canje y efectos | PASS53, exit0, padre e independiente | NOT RUN |
+| `php tests/password-recovery-http.php` | Contrato HTTP CU03, respuestas uniformes y rutas | PASS HTTP78, exit0, padre e independiente | NOT RUN |
+| `php tests/mail-transport-contract.php` | Transporte mediante espía offline, modo local y fallback; no entrega SMTP real | CHECKS46 FAILURES0, exit0, independiente | NOT RUN |
+| `php tests/priority3-integrated-acceptance.php` | Integración de prioridades de cuidados, alertas y memoria | PASS85 / 227 requests, exit0, final del padre | NOT RUN |
+
+Fuente exacta de esos conteos: [Evidencia vigente T35](../../odd/tasks/functional-completion.md#evidencia-vigente-t35--cu-03-local-y-auditoría-integral-s67). El crecimiento del código y las aserciones de T36 no debe sustituirse por estos números históricos. T35 también informa `php tests/access-module-acceptance.php` CHECKS135/FAILURES0, `php tests/module4-mysql-acceptance.php --owned-mysql` PASS102 y `php tests/liquidation-module-acceptance.php` CHECKS158/FAILURES0, todos exit0: son la auditoría anterior de siete suites, no tres comandos adicionales de S68. La prueba viva local por Mailpit se registra aparte; no acredita SMTP institucional ni cierre de los 56 CU.
 
 **Convenciones:** P = script de prueba; D = diagnóstico (puede incluir aserciones); H = helper/router/worker; F = fixture SQL. G1–G12 remiten a las agrupaciones de abajo; X indica infraestructura transversal. En la columna evidencia, «—» significa **sin informe de ejecución identificado en esta lectura: NOT RUN**, no ausencia demostrada de toda evidencia histórica. La fuente del archivo siempre está enlazada. Cuando no existe una asociación CU/BM explícita en estas tablas o en la evidencia, se mantiene **sin trazabilidad identificada a nivel de caso**; la agrupación temática no inventa ese vínculo.
 
@@ -29,7 +34,7 @@ Esta tabla es un mapa de lectura del [plan secuencial](../../odd/tasks/modules-s
 
 | Grupo | Función y requisitos de referencia | Archivos orientadores | Límite principal |
 | --- | --- | --- | --- |
-| G1 | Acceso, administración, auditoría: CU01–05/45/56; BM-001–005 | account-*, password-reset, settings | CU03 offline53/41/73, CU04 nativo25, acceso135 y actor43 independientes; SMTP/despliegue pendientes,006 viva desconocida |
+| G1 | Acceso, administración, auditoría: CU01–05/45/56; BM-001–005 | account-*, password-reset, settings | CU03 offline53/41/73, CU04 nativo25, acceso135 y actor43 independientes; SMTP institucional/despliegue global pendientes; evidencia local posterior en T35 |
 | G2 | Personal: BM-006/007 | personnel-* | Concurrencia e integración no inferidas del fixture |
 | G3 | Disponibilidad, ausencias, asignaciones: BM-008–010 | availability, absence-*, assignment-*, infant-custody* | Deep Link requiere contrato/decisión; historia aislada no cierra integración |
 | G4 | Fichaje/jornadas: CU13–15; BM-011/034 | kiosk-*, jornada-*, ui01-* | Terminal, reapertura e integración tienen brechas propias |
@@ -43,7 +48,7 @@ Esta tabla es un mapa de lectura del [plan secuencial](../../odd/tasks/modules-s
 | G12 | Alertas, memoria, IA/PDF: BM-023–029 | cron-*, repeated-absence, annual-report-*, ai-* | Scheduler, decisiones IA y semántica de alertas separados |
 | X | Integración/esquema/operación: BM-030–033/035 | database-*, mysql-*, seed-*, http, apache, browser | No hay cobertura global deducible del número de archivos |
 
-## Catálogo completo de `tests/`
+## Catálogo de referencia de `tests/`
 
 Las rutas se muestran relativas a `tests/`. Para todos los renglones: comando realmente ejecutado aquí, fecha de ejecución, entorno de ejecución, salida y código de salida de producto = **no disponible / NOT RUN**. La observación nueva es exclusivamente documental. Los datos conocidos de ejecuciones anteriores están en las fuentes enlazadas y el resumen posterior; no se reconstruyen comandos ni fechas ausentes. Los casos, entradas y aserciones detallados se consultan en el script público, no se presentan como casos ejecutados nuevos.
 
@@ -194,7 +199,7 @@ Incorporaciones físicas M1 del corte2026-11-17 (incluidas, no adicionales al to
 
 `seed-manifest-diagnostic.php` se clasifica P porque su modo principal es una suite de aserciones de regresión; su nombre no lo convierte automáticamente en diagnóstico exploratorio. Las referencias Ghibli se clasifican P tras leer su modo principal de aserciones; sus subprocesos `--probe` son parte de esos runners, no archivos ni suites adicionales.
 
-### `tests/fixtures/`:19 archivos incluidos en el total
+### Apoyos en `tests/fixtures/`
 
 | Ruta (fuente) | Tipo | Grupo | Propósito / evidencia |
 | --- | --- | --- | --- |
@@ -256,16 +261,16 @@ Se buscaron nombres de test en `controllers/`, `models/`, `services/` y `lib/`, 
 | [database/preflight/vaccine_pending_alert.sql](../../database/preflight/vaccine_pending_alert.sql) | Diagnóstico SQL de alertas; NOT RUN aquí; [contexto](../evidencias/despliegue-base-datos.md) |
 | [database/preflight/mysql_deployment_validation.php](../../database/preflight/mysql_deployment_validation.php) | Herramienta operativa de validación/despliegue, no lanzar para catalogar; [historia](../evidencias/despliegue-base-datos.md) |
 | `tools/up-diagrams/check.mjs` | Referencia histórica en el maestro; directorio `tools/` ausente en este corte. No enlace resoluble ni ejecución nueva; no se inventa archivo |
-| `odd/candidates/*/tests/` | Copias históricas de candidatos identificadas por nombres; excluidas del total110 y no reejecutadas. No reemplazan la suite de raíz |
+| `odd/candidates/*/tests/` | Copias históricas de candidatos identificadas por nombres; excluidas de este índice y no reejecutadas. No reemplazan la suite de raíz |
 | `.git/`, dependencias, almacenamiento, capturas y datasets | Excluidos de inspección de contenido; no son fuentes autorizadas para completar resultados |
 
 No se abrieron fixtures SQL de datos para inferir identidades ni se consultó configuración privada. La descripción de esos archivos se basa en su función como apoyo y referencias públicas de consumidores. No se revisaron los bytes de imágenes/PDFs ni logs privados.
 
 ## Comprobación documental y pendientes
 
-La comprobación de entrega compara por metadatos el conjunto recursivo de archivos de `tests/` con los enlaces del catálogo, sin ejecutar PHP/CJS/SQL. También comprueba existencia de destinos de enlaces relativos en estos dos Markdown. No demuestra corrección del contenido de cada test, validez de anclas o aceptación humana.
+La comprobación documental valida destinos de enlaces relativos sin ejecutar PHP/CJS/SQL. No demuestra catálogo exhaustivo, corrección de tests, validez de anclas ni aceptación humana. Para una enumeración física vigente se debe generar el listado desde una revisión identificada, separando archivos de suites.
 
-- [x] Catálogo con una entrada por archivo; fixtures y workers visibles, no sumados como tests autónomos.
+- [x] Fixtures y workers visibles, no sumados como tests autónomos.
 - [x] Enlaces a fuentes y a evidencias conocidas; ausencia de evidencia explícita.
 - [x] Diferenciación de histórico, autor/padre e independiente pendiente.
 - [ ] Completar fichas de casos a partir de futuras ejecuciones expresamente autorizadas; comandos, fechas y versiones ausentes no se reconstruyen.

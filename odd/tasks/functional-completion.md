@@ -260,19 +260,49 @@ T34 | S66 | DNI exactamente ocho dígitos ASCII en entradas existentes, ceros in
 
 T35 | S67 | Ruta: CU-03 local, auditoría integral de seis subsistemas, correcciones confirmadas y reporte final | Estado: completed_scoped_current_objective — implementación local, auditoría final7/7 PASS y probes HTTP reales preservados; end-to-end autorizado con cuenta ficticia descartable `sofia.hatter`, cinco resultados PASS saneados detallados debajo, fuente Mailpit. Cuenta `naila.lesiw` intacta, sin tocar. Diferencial baseline autenticado significativo y revisión nativa no disponibles: limitaciones de prueba no bloqueantes para el objetivo actual del usuario, sin aprobación inferida ni cierre MVP; históricos y resguardos intactos | Commit: ninguno comunicado.
 
-T36 | S68 | Ruta: continuidad acotada por subunidades, reutilizando implementación y contratos existentes | Estado: pending — todo el trabajo funcional, inventario/limpieza, consolidación y verificación siguientes está pendiente; esta edición solo registra el pedido | Commit: ninguno.
+T36 | S68 | Ruta: continuidad acotada por subunidades, reutilizando implementación y contratos existentes | Estado: completed_scoped_current_objective — T36a–T36e done solo en el alcance local/configurado y documental acreditado debajo; limpieza de siete residuos verificada por el padre, suites finales paternas e independiente enfocado PASS. SMTP institucional efectivo/TLS/entrega del proveedor y DB/despliegue productivos no verificados, no bloqueantes del contrato local/configurado; assess nativo no disponible, sin aprobación inferida ni cierre MVP | Commit: ninguno comunicado.
 
-### Plan pendiente T36 — SMTP, personal, limpieza y documentación (S68)
+### Cierre acotado T36 — SMTP, personal, limpieza y documentación (S68)
+
+Evidencia saneada comunicada por el padre y el verificador independiente; NO ejecutada nuevamente por este escritor documental. La preparación pending de S68/L121 se conserva como historia, superada únicamente por los resultados y estados acotados siguientes.
 
 | Subunidad | Alcance y criterio de continuidad | Estado |
 | --- | --- | --- |
-| T36a | CU-03: contrastar `services/MailTransport.php`, `controllers/PasswordRecoveryController.php`, `models/PasswordRecovery.php`; SMTP real configurado y Mailpit `127.0.0.1:1025`, inicio/búsqueda por DNI, solicitud/validación/restablecimiento y ruta de cambio de contraseña a su vista, sin redirección errónea al dashboard. Reutilizar flujo existente y preservar respuestas uniformes, contratos y secretos fuera de código/logs. | pending |
-| T36b | `models/PersonnelWebAccountReset.php` y controladores asociados: contraseña temporal exactamente 8 dígitos (`eight_digits`); filtros/sugerencias y paginación/límite por página donde corresponda, preservando reglas, permisos y tests existentes. | pending |
-| T36c | Inventariar primero residuos en `C:\laragon\www` y `C:\laragon\www\SGIEL`; clasificar propiedad, referencias y protección antes de proponer eliminación. `failure.out`, `failure.err`, huérfanos y html/png sueltos son candidatos a contrastar, no basura confirmada. Eliminación segura solo tras delimitación/autorización efectiva del padre, nunca por nombre ni sobre resguardos de S68; ante duda, conservar y consultar. | pending |
-| T36d | Consolidar `docs/`, documentación técnica y manual de usuario: 6 subsistemas, 12 módulos, 56 CU, tablas 3FN, reglas de negocio y pruebas contrastados con el estado real; lenguaje normativo UP, depuración separada y referencias de tests preservadas. No convertir cifras solicitadas en aceptación ya demostrada. | pending |
-| T36e | Tras unidades verificadas, suites finales exactas de S68, teardown de temporales propios demostrado y reporte de cambios, PASS/FAIL, códigos de salida, evidencia y pendientes. Separar SMTP local/real, fixture/integración y documentación de prueba efectiva; no inferir cierre global. | pending |
+| T36a | CU-03 por DNI exacto, sin trim; solicitud/validación/restablecimiento y cambio voluntario + forzado. MailTransport52, recuperación modelo77/HTTP92, self-reset142 y password-reset31 PASS. Soporte SMTP real solo por contrato offline/configurado; no envío institucional real acreditado. | done_scoped_local_config_contract |
+| T36b | Contraseña temporal exactamente ocho dígitos, conservando ceros iniciales y divulgación única en cuerpo; filtros, sugerencias de página actual y paginación configurada. Actor43, paginación49 y acceso135 PASS. | done_scoped |
+| T36c | Exactamente siete residuos de propiedad demostrada eliminados por el padre y ausencia verificada por él; lista y atribución debajo. Ambiguos y todos los resguardos S68 conservados, sin publicar contenidos. | done_scoped_seven_proven_residues |
+| T36d | Ocho documentos consolidados: 6 subsistemas, 12 módulos, 56 CU actuales, 3FN, reglas y pruebas; frontera histórica43/actual56 explícita. 441 enlaces relativos/0 faltantes y 27 controles estructurales/0 fallos; readback independiente MET. | done_scoped_documentation |
+| T36e | Cinco suites finales S68 del padre exit0 y verificación enfocada independiente PASS, con procedencias y límites separados debajo; sin cierre global inferido. | done_scoped_verification |
 
-Todos los resguardos de S68, incluida la cuenta `naila.lesiw`, son obligatorios e intactos; no se leen ni alteran en esta preparación. Entrega sin push/PR, **ask-on-risk**; pronóstico **>400 authored changed lines** por amplitud documental, con delimitación y previsión por subunidad antes de implementar. T35, sus pruebas e historia permanecen sin cambios: no reabrir ni presentar sus PASS como resultados nuevos de T36. Todo T36 pending; solo documentación de seguimiento ahora, sin tests, implementación, borrados, SMTP/HTTP/DB ni Git mutante.
+**T36c — siete rutas exactas, eliminación y ausencia verificadas por el padre:**
+
+1. `C:\laragon\www\SGIEL\failure.out`
+2. `C:\laragon\www\SGIEL\failure.err`
+3. `C:\laragon\www\179a91a2b766.html`
+4. `C:\laragon\www\b86afc5decaa.html`
+5. `C:\laragon\www\gemini_1.html`
+6. `C:\laragon\www\gemini_2.html`
+7. `C:\laragon\www\gemini_preview.png`
+
+El veredicto independiente G de limpieza fue **unverified** porque ese verificador no realizó la eliminación; no se convierte en PASS independiente. La eliminación y comprobación de ausencia anteriores son evidencia del **padre** y sustentan únicamente este cierre acotado. No se exponen contenidos. Se conservan los ambiguos `.sgiel-verify.*`, `SGIEL-review-s45` y `%SystemDrive%`; ningún nombre ambiguo se considera basura por inferencia.
+
+Todos los resguardos S68 permanecen intactos: `NUL`, `database/datos_prueba_ghibli_sgiel.txt`, `gemini-code-1794806499080.txt`, `odd/scratch/`, `pidiendograficos.txt`, `promp de descanso.txt`, `storage/backups/`, `.env`, `config/local.php`, `config/mail.local.php`, `C:\laragon\www\NAILA\`, `C:\laragon\www\diagramas_sgiel_exportar.txt` y cuenta `naila.lesiw`. Este escritor no los lee ni altera.
+
+**T36d — consolidación documental:** ocho documentos: `README.md`, `docs/CONTINUAR-AQUI.md`, `docs/diseno-sistema.md`, `docs/documentacion-proyecto.md`, `docs/manual-usuario.md`, `docs/relevamiento-requisitos.md`, `docs/testing/inventario.md` y `docs/testing/metodologia.md`. Evidencia comunicada: 441 enlaces relativos, 0 faltantes; 27 controles estructurales, 0 fallos; readback independiente **MET**. Se distingue el inventario histórico de 43 CU del vigente de 56 CU; no se reescribe la historia como aceptación actual ni se convierte documentación en prueba de producción.
+
+**T36e — ejecución final del padre, todos exit0:**
+
+| Comando | Resultado final comunicado por el padre |
+| --- | --- |
+| `php tests/http.php` | PASS239 |
+| `php tests/password-recovery.php` | PASS77 |
+| `php tests/password-recovery-http.php` | PASS HTTP92 |
+| `php tests/mail-transport-contract.php` | PASS52 |
+| `php tests/priority3-integrated-acceptance.php` | PASS85 / 227 requests |
+
+Verificación enfocada **independiente**, separada del run final paterno: mail52, recuperación modelo77/HTTP92, self-reset142, actor43, password-reset31, paginación49 y acceso135, todos PASS; 16 lints PASS. No se aportan aquí invocaciones individuales de esos lints ni se atribuyen a este escritor. Estos resultados de T36 no sustituyen ni reutilizan como nuevos los conteos históricos T35.
+
+**Límites del cierre S68:** SMTP institucional real (envío, negociación TLS y entrega del proveedor) y DB/despliegue productivos permanecen **no verificados**, no bloqueantes del contrato local/configurado. El soporte SMTP real está acreditado solo offline/por configuración, no como entrega institucional efectiva. Assess nativo siguió no disponible porque el inventario nativo rechazó un directorio odd untracked preexistente; no hubo aprobación de revisión acreditada ni se infiere aprobación u opt-out. T36 completed_scoped_current_objective, subunidades done únicamente en sus alcances declarados; no cierre MVP, CU global ni despliegue inferidos. T35 y todos los presupuestos/históricos se preservan. Entrega sin push/PR, **ask-on-risk**, revisión y Git terminal del padre. Esta actualización es documentación pasiva: sin RED aplicable, sin fuentes/tests/configuración, ejecución de tests, borrados, SMTP/HTTP/DB, commits ni push.
 
 ### Evidencia vigente T35 — CU-03 local y auditoría integral (S67)
 
@@ -984,6 +1014,8 @@ Aceptación pendiente: primera carga exacta sobre schema COMPLETO fresco, segund
 Secuencia: trabajador prepara únicamente fuentes y modo estructural seguro sin servidor/conexión, con RED/GREEN/PRESERVE aplicable y preservación memoria/default dry-run; entrega al padre. Comandos exactos por delimitar por el padre tras inspección, no inventados aquí. Primera ejecución nativa propia SOLO posteriormente por el padre en BACKGROUND supervisado después de estructura e inspección; trabajador no inicia servidor ni intenta nativo foreground/retry tras timeout. Independiente posterior de fuentes/estructura/log completo del candidato solo lectura, sin segundo servidor ni repetir nativo; independiente histórico fallido no se autorerrepite. Padre conserva revisión, comunicación, maestro y Git terminal. BM-032/BM-030 y aceptación integrada pendientes. Esta preparación solo readback/diff check, sin fuentes, servidor, tests funcionales, Git write ni lecturas privadas.
 
 ## Log
+
+L122. Cierre documental S68/T36 con evidencia comunicada, no reejecutada aquí: T36 completed_scoped_current_objective y T36a–T36e done solo en sus alcances declarados. T36a transporte52/recuperación77/HTTP92/self-reset142/password-reset31 PASS, DNI exacto sin trim, cambio voluntario + forzado; SMTP real solo contrato offline/configurado. T36b actor43/paginación49/acceso135 PASS, ocho dígitos con ceros iniciales, divulgación única en cuerpo, filtros/sugerencias de página actual/paginación configurada. T36c padre eliminó exactamente siete residuos demostrados y verificó ausencia, rutas completas en el cierre vigente; independiente G unverified porque no realizó eliminación, no PASS independiente. Ambiguos `.sgiel-verify.*`, `SGIEL-review-s45`, `%SystemDrive%` y todos los resguardos S68/cuenta protegida conservados, sin exponer contenidos. T36d ocho documentos, 441 enlaces relativos/0 faltantes, 27 controles estructurales/0 fallos y readback independiente MET; histórico43/actual56 separados. T36e run final paterno de las cinco suites S68 exit0: http239, recuperación77/HTTP92, mail52, priority3 85/227 requests; independiente enfocado mail52/recuperación77/HTTP92/self-reset142/actor43/password-reset31/paginación49/acceso135 y16 lints PASS. Assess nativo no disponible por rechazo de directorio odd untracked preexistente, sin aprobación inferida. Envío institucional SMTP/TLS/entrega del proveedor y DB/despliegue productivos no verificados, no bloqueantes del contrato local/configurado. L121 y toda historia previa preservadas, sin reset de presupuestos ni cierre MVP. Solo tracking documental/readback/diff check; sin fuentes/tests/config, pruebas, borrados, commits ni push por este escritor.
 
 L121. Preparación exclusivamente documental S68/T36; nueva solicitud humana íntegra, literal:
 

@@ -6,7 +6,7 @@ Proyecto académico en evolución: la existencia de un módulo en el código no 
 
 ## Subsistemas y Módulos Operativos (56 Casos de Uso)
 
-El sistema implementa 56 casos de uso organizados en 6 subsistemas y 12 módulos operativos bajo arquitectura MVC en PHP nativo (^8.2) y persistencia relacional MySQL en Tercera Forma Normal (3FN):
+El catálogo vigente comprende 56 casos de uso organizados en 6 subsistemas y 12 módulos operativos bajo arquitectura MVC en PHP nativo (^8.2) y diseño relacional MySQL en Tercera Forma Normal (3FN / 3NF). La tabla describe alcance, no certifica implementación, despliegue ni aceptación de todos los CU; los estados pertenecen al [backlog maestro](docs/backlog-maestro.md). La [especificación de 43 CU](docs/project-specification.md) conserva la línea base histórica sin renumeración:
 
 | Subsistema | Módulos | Alcance funcional y casos de uso |
 | --- | --- | --- |
@@ -23,14 +23,14 @@ El sistema implementa 56 casos de uso organizados en 6 subsistemas y 12 módulos
 - **Privacidad y secreto profesional (Ley N.º 25.326 y Ley N.º 26.529):** El personal de sala y cocina sólo visualiza restricciones alimentarias y alertas indispensables para su tarea operativa; los diagnósticos y el legajo clínico completo permanecen estrictamente reservados a la Dirección.
 - **Alertas preventivas no punitivas:** Los avisos automáticos por inasistencias reiteradas (CU39), omisión de asistencia (CU51) y aptos vencidos (CU50) orientan el acompañamiento social y la prevención operativa; no constituyen sanciones ni generan asistencias automáticas.
 - **Supervisión humana obligatoria (*Human-in-the-loop*):** La redacción de la memoria anual mediante IA (Ollama) produce borradores preliminares basados en métricas anónimas. Requiere revisión, edición y declaración humana obligatoria por la Directora para ser aprobada oficialmente (CU44/CU53), admitiéndose el descarte justificado (CU54).
-- **Diferidos formalmente delimitados:** Segundo factor/OTP en terminal física; transporte SMTP/TLS en producción para CU03 (verificado offline en contrato y MIME con PHPMailer); deep links JWT persistentes (CU10); procesamiento en cola asíncrona para IA en CU42 (actualmente síncrona con fallback); y scheduler externo a nivel de sistema operativo para `bin/cron.php`.
+- **Diferidos formalmente delimitados:** Segundo factor/OTP en terminal física; aceptación de entrega SMTP/TLS institucional para CU03 (el transporte está soportado y T35 registra entrega local por Mailpit, no prueba institucional); deep links JWT persistentes (CU10); procesamiento en cola asíncrona para IA en CU42 (actualmente síncrona con fallback); y scheduler externo a nivel de sistema operativo para `bin/cron.php`.
 
 Los permisos combinan perfiles web, estado del personal y condiciones propias de cada operación. `SuperAdmin` y `Personal Pedagogico` son los perfiles principales; no todas las acciones están habilitadas para ambos. Las rutas declaradas pueden consultarse en [`config/routes.php`](config/routes.php) y los procedimientos en el [manual de usuario](docs/manual-usuario.md).
 
 ## Tecnologías
 
 - **Servidor:** PHP 8.2 o superior compatible con Composer, arquitectura MVC nativa y PDO MySQL.
-- **Persistencia:** MySQL en Tercera Forma Normal (3FN) con 32 tablas físicas, 40 claves foráneas declaradas, transacciones ACID y triggers inmutables (`database/schema.sql` y migraciones 001–027).
+- **Persistencia:** diseño MySQL en Tercera Forma Normal (3FN) con claves foráneas, transacciones y triggers de inmutabilidad. `database/schema.sql` y las migraciones declaran estructura preparada; no acreditan aplicación en una base viva. Ver [criterios de datos y snapshots históricos](docs/diseno-sistema.md).
 - **Interfaz:** plantillas PHP con escape estricto, CSS y JavaScript estructurado (tema claro Ginura).
 - **Bibliotecas:** Dompdf para PDF A4, League CSV, libphonenumber y PHPMailer.
 - **Herramientas de desarrollo:** PHPStan y pruebas de navegador con Playwright/Node.js; Node.js no es una dependencia del servidor de la aplicación.
@@ -119,7 +119,8 @@ Antes de ejecutar otras pruebas, consultar el [inventario](docs/testing/inventar
 | [Requisitos](docs/relevamiento-requisitos.md) | Necesidades, alcance, 6 subsistemas, 12 módulos y reglas del dominio. |
 | [Diseño del sistema](docs/diseno-sistema.md) | Arquitectura MVC, esquema MySQL en 3FN y diagramas. |
 | [Manual de usuario](docs/manual-usuario.md) | Guía práctica de uso por roles y procedimientos. |
-| [Inventario y metodología de pruebas](docs/testing/inventario.md) | Catálogo de 150 archivos de prueba y criterios de verificación. |
+| [Inventario](docs/testing/inventario.md) y [metodología de pruebas](docs/testing/metodologia.md) | Suites exactas S68, catálogo de referencia y criterios PASS / FAIL / NOT RUN / BLOCKED, separados de evidencia histórica. |
+| [Continuar aquí](docs/CONTINUAR-AQUI.md) | Navegación breve al maestro, artefactos canónicos y evidencia T35/T36. |
 | [Registro de implementación](docs/implementation-ledger.md) | Entregas y diferencias respecto de la base documental. |
 | [Evidencias técnicas](docs/evidencias/README.md) | Verificaciones y restricciones por entrega. |
 

@@ -62,15 +62,15 @@ Por ejemplo, habilitar terminal, restablecer cuentas, gestionar tutores, editar 
 2. Escribí tu **Usuario** y **Contraseña** personales.
 3. Presioná **Ingresar** una vez.
 
-**Resultado esperado:** aparece Inicio o el cambio obligatorio de contraseña. **Si falla:** `Credenciales inválidas.` no confirma si el usuario existe. Revisá lo escrito sin compartir la clave; si sigue fallando, pedí ayuda. **¿Olvidaste tu contraseña? (CU-03)** abre el flujo descrito en la sección 17 cuando la instalación tenga correo y esquema preparados; esta documentación no acredita que SMTP ni el despliegue estén operativos.
+**Resultado esperado:** aparece Inicio o el cambio obligatorio de contraseña. **Si falla:** `Credenciales inválidas.` no confirma si el usuario existe. Revisá lo escrito sin compartir la clave; si sigue fallando, pedí ayuda. **¿Olvidaste tu contraseña? (CU-03)** abre el flujo de la sección 17. La instalación debe tener esquema y transporte preparados; el correo local y el institucional se consultan por canales distintos.
 
-### 3.2 Quiero cambiar la contraseña temporal obligatoria
+### 3.2 Quiero cambiar mi contraseña: voluntaria u obligatoria
 
-1. En **Cambiar contraseña obligatoriamente**, completá **Contraseña temporal**.
-2. Escribí una **Nueva contraseña** distinta de la temporal y repetila en **Confirmar nueva contraseña**.
-3. Presioná **Cambiar**. El máximo es 72 bytes: letras con acentos y otros símbolos pueden ocupar más de un byte.
+1. **Cambio voluntario:** con tu sesión abierta, ingresá a `/cambiar-contrasena`. Debe aparecer **Cambiar contraseña institucional**; completá **Contraseña actual**. **Cambio obligatorio:** después de ingresar con una clave temporal, aparece **Cambiar contraseña obligatoriamente**; completá **Contraseña temporal** conservando sus ocho dígitos.
+2. Escribí una **Nueva contraseña** no vacía y distinta de la actual y repetila en **Confirmar nueva contraseña**.
+3. Presioná **Cambiar**. El máximo es 72 bytes: letras con acentos y otros símbolos pueden ocupar más de un byte. El mínimo de ocho del flujo de recuperación CU03 no debe confundirse con la validación de este formulario autenticado.
 
-**Resultado esperado:** se abre Inicio. No se puede omitir este cambio para seguir usando el sitio. **Si falla:** `Contraseña inválida o confirmación incorrecta.`; revisá coincidencia, longitud y contraseña temporal. **Salir** permite cerrar la sesión sin completar el cambio.
+**Resultado esperado:** se abre Inicio y la nueva clave rige para los próximos accesos. El cambio obligatorio no se puede omitir; **Salir** cierra la sesión sin completarlo. En el voluntario, **Cancelar / Volver al Inicio** permite salir sin cambiar. **Si falla:** `Contraseña inválida o confirmación incorrecta.`; revisá coincidencia, longitud y clave actual sin compartirlas.
 
 ### 3.3 Quiero cerrar sesión
 
@@ -100,7 +100,7 @@ Por ejemplo, habilitar terminal, restablecer cuentas, gestionar tutores, editar 
 
 **Resultado esperado:** el nuevo PIN se muestra una sola vez. Entregalo en privado; no lo captures ni lo anotes en incidencias. **Si falla:** revisá modalidad, cuatro dígitos y estado activo con la Directora. No solicites el PIN anterior para verificarlo.
 
-**Separación importante:** CU03 ofrece recuperación por correo y OTP solo cuando el responsable desplegó el esquema y configuró el transporte privado. Esa preparación operativa no fue verificada en esta entrega. La rotación anual automática no está disponible. El restablecimiento administrativo y el PIN siguen siendo procedimientos distintos; ninguno equivale a CU03.
+**Separación importante:** CU03 recupera acceso con DNI, correo y OTP; CU56 emite una clave temporal de ocho dígitos; CU45 regenera el PIN de cuatro dígitos. Deben utilizarse como procedimientos distintos. La rotación anual automática no está disponible.
 
 ## 5. Personal: buscar, registrar y corregir
 
@@ -416,15 +416,11 @@ Se conserva el registro, sus textos almacenados y metadatos de aprobación; las 
 - No están disponibles el fichaje sin conexión con sincronización automática, autocompletado de aspirante del diseño, retiro con hora exacta, contador de presencia física ni selector de Desayuno/Almuerzo/Merienda. El total de asistencias no es un contador en vivo de personas presentes en el edificio.
 - No se incluyen capturas nuevas ni capturas privadas en este manual. La [evidencia de presentación operativa](evidencias/operational-overview.md) describe capturas sintéticas disponibles y sus límites; no son registros productivos ni instrucciones para reutilizar identidades.
 
-## 15. Alcance de esta guía y próxima revisión
+## 15. Alcance de esta guía
 
-Esta guía cubre la tarea documental D5 vinculada a S3 del [plan documental](../odd/tasks/daily-closure-documentation.md). Describe pantallas y controles encontrados en las fuentes; **no certifica disponibilidad en producción, pruebas de usuario ni cierre de módulos**. Hay flujos que dependen de permisos, estructura de datos y preparación técnica aún no acreditados en la instalación. Si una pantalla documentada falla, debe revisarla soporte; este manual no autoriza intervenir la base de datos.
+El manual describe tareas y resultados esperados del catálogo actual de **6 subsistemas, 12 módulos y 56 CU**. No certifica disponibilidad en toda instalación, aceptación institucional ni cierre global. La [documentación canónica](documentacion-proyecto.md) distingue requisitos, diseño, [estados CU/BM](backlog-maestro.md) y [evidencias](evidencias/README.md).
 
-El contraste documental priorizó las [rutas actuales](../config/routes.php), [navegación](../views/layout/nav.php), [Inicio](../views/dashboard/index.php), vistas de cada tarea y controladores/modelos de autorización. El [README](../README.md) contiene también descripciones históricas: no deben interpretarse sus párrafos antiguos como prueba de disponibilidad actual ni como reemplazo de los controles encontrados.
-
-**Límites observados:** la pantalla de terminal dice 30 días, pero el modelo toma la duración configurada. El manual advierte esa diferencia sin modificar la aplicación. CU03 y las acciones CU53/CU54 se documentan desde las rutas y fuentes actuales, sin afirmar que SMTP, migraciones 023–026, scheduler o despliegue estén operativos. No se ejecutaron accesos, fichajes, altas, descargas ni cambios de datos para redactar esta guía.
-
-**Próximo paso pendiente:** una lectura independiente debe comprobar que una persona de cada recorrido encuentra su tarea, reconoce el resultado esperado y sabe detenerse ante errores. La revisión y disposición documental corresponden al responsable de la entrega; este texto no las da por aprobadas.
+Cada tarea debe realizarse con permisos, esquema y servicios preparados por el responsable. Si una pantalla falla, solicitá soporte sin intervenir la base ni practicar con datos reales. Los resultados de pruebas, incidentes e historia se consultan en evidencias, no se interpretan como instrucciones de uso.
 
 ## 16. Dirección: consultar alertas de asistencia incompleta (CU51)
 
@@ -432,14 +428,22 @@ Al finalizar el horario configurado de cada turno, Dirección puede abrir `/aler
 
 ## 17. Recuperar mi contraseña por correo (CU-03)
 
-Esta sección actualiza las referencias históricas a recuperación deshabilitada de las secciones 3, 4 y 15, sin modificar sus textos. No acredita despliegue ni envío real en la instalación.
+**Precondición:** usá la dirección institucional y tu correo registrado. No se ofrece una búsqueda pública que revele cuentas por DNI; iniciar con DNI requiere también el correo y conserva la respuesta uniforme.
 
-1. En **Iniciar sesión**, elegí **Olvidé mi contraseña**. Completá DNI y correo registrado; presioná **Solicitar Código**.
-2. Siempre aparece el mismo aviso: **Si los datos coinciden con una cuenta activa, recibirá un código en su correo**, y el mismo formulario. No confirma existencia de cuenta ni entrega de correo. Volvé a completar DNI y correo en ese formulario.
+1. En **Iniciar sesión**, elegí **Olvidé mi contraseña** o abrí `/recuperar-contrasena` conservando el prefijo de la instalación (por ejemplo `/SGIEL`). Completá DNI de ocho dígitos sin puntos, incluidos ceros iniciales, y correo registrado; presioná **Solicitar Código**.
+2. Siempre aparece el mismo aviso: **Si los datos coinciden con una cuenta activa, recibirá un código en su correo**. No confirma existencia de cuenta ni entrega. El formulario conserva DNI y correo enviados: revisalos, no hace falta empezar desde cero. Si abrís el canje directamente en `/recuperar-contrasena/restablecer` (alias `/restablecer-contrasena`), completá los campos si están vacíos.
 3. Copiá el código recibido, escribí la nueva contraseña y su confirmación; presioná **Actualizar Contraseña**. El código vale 15 minutos y se usa una sola vez. No compartas códigos ni contraseñas.
 4. **Las contraseñas no coinciden** o **Mínimo 8 caracteres** permiten corregir sin consumir el código. Ante **El código ingresado es inválido o ha expirado**, podés elegir **Solicitar Código**. Cinco intentos de código incorrecto lo invalidan.
 5. Al completar el cambio volvés a **Iniciar sesión**: no se inicia sesión automáticamente. Las sesiones vinculadas al hash anterior dejan de ser válidas. Este procedimiento no modifica el PIN ni sustituye el restablecimiento administrativo.
 
-Se admiten tres solicitudes por cuenta y por IP cada 15 minutos. El límite y los fallos de entrega no generan un aviso distinto. Un nuevo código reemplaza al anterior solo tras entrega exitosa. Si no recibís correo, esperá y consultá a soporte sin enviar secretos.
+Se admiten tres solicitudes por cuenta y por IP cada 15 minutos. El límite y los fallos de entrega no generan un aviso distinto. Una solicitud posterior puede dejar sin efecto el código anterior; usá el más reciente recibido. Si no recibís correo, esperá y consultá a soporte sin enviar secretos.
 
-**Preparación técnica:** recuperación usa `MailTransport`; por defecto el envío está deshabilitado. Solo el runtime carga el array privado `config/mail.local.php`, si existe, según `config/mail.example.php`; la plantilla pública no se carga ni hay overrides de entorno. La operación requiere el esquema de recuperación preparado por el responsable del despliegue. Esta guía no autoriza migraciones ni configurar SMTP real.
+### Dónde recibir el código
+
+| Entorno preparado por el responsable | Pasos de la persona usuaria |
+| --- | --- |
+| Local Laragon, Mailpit/MailCatcher en `127.0.0.1:1025` | Consultá la bandeja local autorizada (Mailpit suele estar en `http://127.0.0.1:8025`) y copiá el código completo. No es la contraseña temporal de ocho dígitos. |
+| Local, SMTP no disponible | El transporte intenta guardar el mensaje en `storage/mail_outbox/`. Solo el operador autorizado debe abrir el archivo privado desde el explorador/editor local, nunca mediante URL, y facilitar el código por un canal seguro. No publiques mensajes ni capturas. |
+| SMTP institucional real configurado | Revisá tu bandeja y correo no deseado. La aplicación utiliza SMTP autenticado STARTTLS en puerto 587; no debés ingresar credenciales del proveedor en el formulario de recuperación. Ante fallo no hay fallback local de producción. |
+
+El aviso local debe ser constante y no confirmar cuenta, mensaje ni entrega. Si no hay mensaje o el código no funciona, no revises archivos ajenos ni cambies configuración: pedí ayuda. El responsable debe preparar el esquema y el transporte privado según la [guía de correo](email-integration.md); este manual no autoriza migraciones ni garantiza entrega institucional.
