@@ -24,7 +24,7 @@
         <div style="text-align: center; flex: 1; min-width: 280px;">
             <span style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; font-weight: 800; color: #4A235A; background: rgba(255,255,255,0.9); padding: 0.45rem 1.15rem; border-radius: 999px; border: 1.5px solid #d8b4fe; box-shadow: 0 2px 6px rgba(74,35,90,0.08);">
                 <i class="fa-solid fa-sun" style="color: #f59e0b;"></i>
-                &ldquo;Sembrar en la huerta y acompañar en la sala es lo mismo: dar luz, agua limpia y tiempo para crecer&rdquo;
+                <span id="daily-botanical-quote">&ldquo;Sembrar en la huerta y acompañar en la sala es lo mismo: dar luz, agua limpia y tiempo para crecer&rdquo;</span>
                 <i class="fa-solid fa-seedling" style="color: #10b981;"></i>
             </span>
         </div>
@@ -49,18 +49,7 @@
     </div>
 
     <!-- Controles de Sesión y Pie Institucional -->
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding-top: 0.75rem; border-top: 1px solid rgba(216, 180, 254, 0.4); font-size: 0.85rem;">
-        <?php if (isset($_SESSION['user_id'])): ?>
-        <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
-            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-            <button type="submit" class="btn-secondary" style="margin: 0; padding: 0.4rem 0.95rem; font-size: 0.82rem; font-weight: 700; border-radius: 8px;">
-                <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i> Cerrar sesión
-            </button>
-        </form>
-        <?php else: ?>
-        <div></div>
-        <?php endif; ?>
-
+    <div style="display: flex; justify-content: center; align-items: center; text-align: center; padding-top: 0.75rem; border-top: 1px solid rgba(216, 180, 254, 0.4); font-size: 0.85rem;">
         <p style="margin: 0; font-size: 0.82rem; font-weight: 600;">
             S.G.I.E.L. &bull; Sistema de Gestión Integral &bull; Fundación "Esperanza de Luz" — Jardín Maternal "Rayito de Luz" y Huerta Educativa &bull; Posadas, Misiones &bull; Resguardo Institucional y Protección de Datos Personales (Ley N.º 25.326)
         </p>

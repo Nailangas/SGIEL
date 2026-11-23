@@ -175,6 +175,80 @@ if ($hasLayout) {
         </div>
     <?php endif; ?>
 
+    <!-- Secretaría Inteligente S.G.I.E.L. (Módulos en Planificación / TO-DO) -->
+    <div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; margin-top: 2rem; margin-bottom: 2rem;">
+        <div style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff; padding: 0.85rem 1.35rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.6rem;">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-300" style="font-size: 1.15rem;"></i>
+                <div>
+                    <h3 style="margin: 0; font-size: 1.05rem; color: #ffffff; font-weight: 800;">Secretaría Inteligente S.G.I.E.L. (Módulos en Planificación / TO-DO)</h3>
+                    <p style="margin: 0.1rem 0 0; font-size: 0.78rem; color: rgba(245,238,248,0.85);">Ecosistema IA institucional en desarrollo para futuras versiones ampliadas</p>
+                </div>
+            </div>
+            <span class="badge" style="background: rgba(253,224,71,0.25); color: #fde047; border: 1px solid rgba(253,224,71,0.4); font-size: 0.74rem; font-weight: 800; border-radius: 9999px; padding: 0.25rem 0.65rem;">
+                <i class="fa-solid fa-compass mr-1"></i> Hoja de Ruta
+            </span>
+        </div>
+        <div style="padding: 1.35rem;">
+            <p style="font-size: 0.86rem; color: var(--text-muted); margin-top: 0; margin-bottom: 1.15rem; line-height: 1.5;">
+                Las siguientes herramientas de asistencia analítica y secretaría automática forman parte de la planificación institucional para optimizar el acompañamiento pedagógico, nutricional y social:
+            </p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+                <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
+                            <strong style="color: var(--primary); font-size: 0.88rem;"><i class="fa-solid fa-chart-pie mr-1 text-emerald-600"></i> Balance Social Integral</strong>
+                            <span class="badge" style="font-size: 0.7rem; background: #eaf2eb; color: #1E4D2B;">Planificado</span>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Consolidación de métricas de impacto comunitario y desarrollo psicomotriz por sala.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="showToast('Módulo en planificación (TO-DO): Balance Social Integral programado para la próxima fase.', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
+                        <i class="fa-solid fa-flask mr-1 text-purple-600"></i> Simular Generación
+                    </button>
+                </div>
+
+                <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
+                            <strong style="color: var(--accent); font-size: 0.88rem;"><i class="fa-solid fa-bowl-rice mr-1 text-amber-600"></i> Proyección Nutricional</strong>
+                            <span class="badge" style="font-size: 0.7rem; background: #f3e8ff; color: #4A235A;">Planificado</span>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Estimación predictiva de insumos de cocina y raciones adaptadas por estacionalidad.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="showToast('Módulo en planificación (TO-DO): Proyección Nutricional y Alergias en diseño colaborativo con cocina.', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
+                        <i class="fa-solid fa-calculator mr-1 text-amber-600"></i> Simular Estimación
+                    </button>
+                </div>
+
+                <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
+                            <strong style="color: #0284c7; font-size: 0.88rem;"><i class="fa-solid fa-file-waveform mr-1 text-sky-600"></i> Matriz de Vulnerabilidad</strong>
+                            <span class="badge" style="font-size: 0.7rem; background: #e0f2fe; color: #0284c7;">Planificado</span>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Tablero anonimizado de alerta temprana de factores de riesgo social en el Barrio A-4.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="showToast('Módulo en planificación (TO-DO): Matriz Multidimensional de Vulnerabilidad bajo resguardo Ley 25.326.', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
+                        <i class="fa-solid fa-chart-line mr-1 text-sky-600"></i> Explorar Matriz
+                    </button>
+                </div>
+
+                <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
+                            <strong style="color: #b45309; font-size: 0.88rem;"><i class="fa-solid fa-syringe mr-1 text-amber-700"></i> Auditoría Vacunal</strong>
+                            <span class="badge" style="font-size: 0.7rem; background: #fef3c7; color: #b45309;">Planificado</span>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Recordatorios preventivos de calendario oficial de vacunación pediátrica a tutores.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="showToast('Módulo en planificación (TO-DO): Auditoría Preventiva de Esquemas de Vacunación en desarrollo.', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
+                        <i class="fa-solid fa-bell mr-1 text-amber-700"></i> Probar Alertas
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>
 <?php else: ?>

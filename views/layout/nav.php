@@ -72,7 +72,7 @@ $isPedagogico = $u && in_array($u['role'] ?? '', ['Personal Pedagogico', 'Auxili
                 <a href="<?= escape(BASE_PATH) ?>/infantes/lote"<?= $is('/infantes/lote') ?>><i class="fa-solid fa-layer-group mr-1"></i> Gestión Múltiple en Lote</a>
                 <a href="<?= escape(BASE_PATH) ?>/tutores/alta"<?= $is('/tutores') ?>><i class="fa-solid fa-user-group mr-1"></i> Tutores Responsables</a>
                 <a href="<?= escape(BASE_PATH) ?>/salas"<?= $is('/salas') ?>><i class="fa-solid fa-chalkboard mr-1"></i> Salas y Cupos</a>
-                <a href="<?= escape(BASE_PATH) ?>/infantes/espera"<?= $is('/infantes/espera') ?>><i class="fa-solid fa-list-ol mr-1"></i> Lista de Espera FIFO</a>
+                <a href="<?= escape(BASE_PATH) ?>/salas#espera"<?= $is('/salas') ?>><i class="fa-solid fa-list-ol mr-1"></i> Lista de Espera FIFO</a>
                 <a href="<?= escape(BASE_PATH) ?>/asistencia"<?= $is('/asistencia') ?>><i class="fa-solid fa-clipboard-user mr-1"></i> Asistencia Móvil UI-03</a>
             </div>
         </div>

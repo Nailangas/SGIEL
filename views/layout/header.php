@@ -14,6 +14,7 @@ $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión 
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/operational-overview.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
     <?php if (($pageHeading ?? '') !== 'Tablero de Asignación de Salas y Custodia (CU-12)'): ?>
+    <script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js" defer></script>
     <script src="<?= escape(BASE_PATH) ?>/public/assets/vendor/tsparticles/tsparticles.slim.bundle.min.js" defer></script>
     <script src="<?= escape(BASE_PATH) ?>/public/assets/vendor/tailwind/tailwind.min.js"></script>
     <?php endif; ?>
@@ -72,16 +73,27 @@ $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión 
                 <a href="<?= escape(BASE_PATH) ?>/" class="btn-secondary no-print" title="Ir a la pantalla de Inicio" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; margin: 0;">
                     <i class="fa-solid fa-house"></i> Inicio
                 </a>
+                <a href="<?= escape(BASE_PATH) ?>/terminal" class="btn-secondary no-print" title="Habilitar Terminal Única de Fichaje" style="background: rgba(30, 77, 43, 0.85); color: #ffffff; border: 1.5px solid rgba(52, 211, 153, 0.5); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; margin: 0;">
+                    <i class="fa-solid fa-desktop text-amber-300"></i> Terminal
+                </a>
                 <!-- Interruptor Modo Claro / Modo Oscuro funcional persistido -->
                 <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" title="Alternar entre modo claro y modo oscuro" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700; margin: 0;">
                     <i id="theme-icon" class="fa-solid fa-moon"></i> <span id="theme-label">Modo Oscuro</span>
                 </button>
             </div>
             <?php if ($u): ?>
-            <div style="text-align: right; background: rgba(30, 15, 38, 0.8); padding: 0.45rem 0.85rem; border-radius: 10px; border: 1px solid rgba(216, 180, 254, 0.25); color: #ffffff;">
-                <p style="margin: 0; font-size: 0.74rem; color: rgba(245,238,248,0.75);">Usuario en sesión:</p>
-                <p style="margin: 0.1rem 0; font-weight: 700; color: #fde047; font-size: 0.9rem;"><?= escape($u['username'] ?? $u['role'] ?? 'Usuario') ?></p>
-                <span class="badge" style="background: rgba(107, 33, 168, 0.85); color: #fde047; font-size: 0.72rem; border: 1px solid rgba(253,224,71,0.3);"><i class="fa-solid fa-user-shield mr-1"></i><?= escape($u['nombre_rol'] ?? $u['role'] ?? 'Usuario') ?></span>
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <div style="text-align: right; background: rgba(30, 15, 38, 0.8); padding: 0.35rem 0.75rem; border-radius: 10px; border: 1px solid rgba(216, 180, 254, 0.25); color: #ffffff;">
+                    <span style="font-size: 0.74rem; color: rgba(245,238,248,0.75);">Usuario en sesión:</span>
+                    <strong style="color: #fde047; font-size: 0.88rem; margin: 0 0.35rem;"><?= escape($u['username'] ?? $u['role'] ?? 'Usuario') ?></strong>
+                    <span class="badge" style="background: rgba(107, 33, 168, 0.85); color: #fde047; font-size: 0.72rem; border: 1px solid rgba(253,224,71,0.3);"><i class="fa-solid fa-user-shield mr-1"></i><?= escape($u['nombre_rol'] ?? $u['role'] ?? 'Usuario') ?></span>
+                </div>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <button type="submit" class="btn-secondary no-print" title="Cerrar sesión de forma segura" style="background: rgba(185, 28, 28, 0.85); color: #ffffff; border: 1px solid rgba(248, 113, 113, 0.5); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0;">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i> Salir
+                    </button>
+                </form>
             </div>
             <?php endif; ?>
         </div>
