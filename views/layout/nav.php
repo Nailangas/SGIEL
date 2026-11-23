@@ -32,11 +32,11 @@ if ($vistaSimulada === 'Auxiliar') {
     $isPedagogico = $u && in_array($u['role'] ?? '', ['Personal Pedagogico', 'Auxiliar de Sala'], true);
 }
 ?>
-<nav class="op-navigation op-nav-system" aria-label="Navegación principal">
-    <!-- 0. Inicio (Únicamente ícono de casita dorada) -->
+<nav class="op-navigation op-nav-system w-full flex flex-nowrap items-center justify-between" aria-label="Navegación principal">
+    <!-- 0. Inicio (Solo Ícono) -->
     <div class="nav-item<?= $currentPath === '/' ? ' active' : '' ?>">
         <a href="<?= escape(BASE_PATH) ?>/" class="nav-item-btn nav-item-btn--home<?= $currentPath === '/' ? ' active' : '' ?>"<?= $is('/') ?> title="Inicio" aria-label="Inicio">
-            <i class="fa-solid fa-house" style="color: #FDE047; font-size: 1.05rem;"></i>
+            <i class="fa-solid fa-house text-[#FDE047] drop-shadow-[0_0_6px_rgba(253,224,71,0.6)]" style="color: #FDE047; font-size: 1.05rem; filter: drop-shadow(0 0 6px rgba(253,224,71,0.6));"></i>
         </a>
     </div>
 
@@ -70,11 +70,11 @@ if ($vistaSimulada === 'Auxiliar') {
             </div>
         </div>
 
-        <!-- 3. Infantes y Asistencia (M6–M7) -->
+        <!-- 3. Infantes y Sala (M6–M7) -->
         <?php $infRoutes = ['/infantes', '/salas', '/asistencia', '/tutores']; ?>
         <div class="nav-item<?= $isActiveGroup($infRoutes) ? ' active' : '' ?>">
             <button type="button" class="nav-item-btn<?= $isActiveGroup($infRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
-                <i class="fa-solid fa-children text-purple-300"></i> 3. Infantes y Asistencia (M6–M7) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
+                <i class="fa-solid fa-children text-purple-300"></i> 3. Infantes y Sala (M6–M7) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
             </button>
             <div class="nav-dropdown-content">
                 <a href="<?= escape(BASE_PATH) ?>/infantes"<?= $is('/infantes') ?>><i class="fa-solid fa-child-reaching mr-1"></i> Nómina de Infantes (CU-18)</a>
@@ -105,11 +105,11 @@ if ($vistaSimulada === 'Auxiliar') {
             </a>
         </div>
 
-        <!-- 6. Alertas e IA Local (M11–M12) -->
+        <!-- 6. Alertas e IA (M11–M12) -->
         <?php $aiRoutes = ['/alertas', '/memoria-anual']; ?>
         <div class="nav-item<?= $isActiveGroup($aiRoutes) ? ' active' : '' ?>">
             <button type="button" class="nav-item-btn<?= $isActiveGroup($aiRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
-                <i class="fa-solid fa-brain text-purple-300"></i> 6. Alertas e IA Local (M11–M12) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
+                <i class="fa-solid fa-brain text-purple-300"></i> 6. Alertas e IA (M11–M12) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
             </button>
             <div class="nav-dropdown-content">
                 <a href="<?= escape(BASE_PATH) ?>/alertas/aptos-vencidos"<?= $is('/alertas/aptos-vencidos') ?>><i class="fa-solid fa-bell mr-1"></i> Aptos Médicos Vencidos</a>

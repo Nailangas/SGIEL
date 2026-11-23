@@ -962,46 +962,64 @@ body.dark-mode .garden-footer {
 
 /* 6. Barra de Navegación por Subsistemas y Módulos (Glassmorphism & Fotosíntesis) */
 .op-nav-system {
-  display: flex;
+  display: flex !important;
   flex-wrap: nowrap !important;
-  overflow-x: auto !important;
-  -webkit-overflow-scrolling: touch;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 1rem 0 1.75rem;
-  padding: 0.5rem 0.75rem;
-  background: rgba(36, 18, 46, 0.82);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-radius: var(--radius);
-  border: 1px solid rgba(216, 180, 254, 0.22);
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 8px 24px rgba(26, 11, 36, 0.25), 0 0 1px rgba(255, 255, 255, 0.12) inset;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(253, 224, 71, 0.4) transparent;
-  width: 100%;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.35rem !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 0 1.5rem 0 !important;
+  padding: 0.5rem 0.85rem !important;
+  border: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important; /* Jamás recortar submenús flotantes */
+  position: relative !important;
+  z-index: 50 !important;
+
+  /* Modo Claro por defecto */
+  background: linear-gradient(90deg, rgba(236, 253, 245, 0.78) 0%, rgba(245, 238, 248, 0.82) 50%, rgba(255, 255, 255, 0.78) 100%) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-bottom: 1px solid rgba(74, 35, 90, 0.18) !important;
+  box-shadow: 0 4px 16px rgba(74, 35, 90, 0.06) !important;
+  color: #1E1B2E !important;
+}
+
+/* Modo Oscuro de Alto Contraste para la Barra */
+body.dark .op-nav-system,
+body.dark-mode .op-nav-system,
+html.dark .op-nav-system,
+html.dark-mode .op-nav-system {
+  background: linear-gradient(90deg, rgba(30, 77, 43, 0.45) 0%, rgba(74, 35, 90, 0.55) 50%, rgba(23, 20, 36, 0.72) 100%) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-bottom: 1px solid rgba(253, 224, 71, 0.28) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35) !important;
+  color: #ffffff !important;
 }
 
 .op-nav-system .nav-item {
   position: relative;
-  flex-shrink: 0;
+  flex: 0 1 auto;
   white-space: nowrap;
 }
 
+/* Botones de navegación */
 .nav-item-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.5rem 0.85rem;
-  background: rgba(74, 35, 90, 0.55);
+  gap: 0.38rem;
+  padding: 0.45rem clamp(0.45rem, 0.65vw, 0.8rem);
+  color: #1E1B2E;
+  background: rgba(255, 255, 255, 0.65);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #f5eef8;
   text-decoration: none;
-  font-size: 0.82rem;
+  font-size: clamp(0.74rem, 0.82vw, 0.84rem);
   font-weight: 700;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(216, 180, 254, 0.24);
+  border-radius: 8px;
+  border: 1px solid rgba(74, 35, 90, 0.15);
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
@@ -1010,26 +1028,71 @@ body.dark-mode .garden-footer {
 
 .nav-item-btn:hover,
 .nav-item-btn:focus-visible {
-  background: rgba(99, 48, 120, 0.85);
-  color: #ffffff;
-  border-color: #fde047;
-  box-shadow: 0 4px 14px rgba(74, 35, 90, 0.35);
+  background: rgba(74, 35, 90, 0.12);
+  color: #4A235A;
+  border-color: #633078;
+  box-shadow: 0 2px 8px rgba(74, 35, 90, 0.15);
   outline: none;
 }
 
 .nav-item-btn.active,
 .nav-item.active > .nav-item-btn {
-  background: linear-gradient(135deg, rgba(30, 77, 43, 0.92) 0%, rgba(74, 35, 90, 0.95) 100%);
+  background: linear-gradient(135deg, rgba(30, 77, 43, 0.9) 0%, rgba(74, 35, 90, 0.92) 100%);
+  color: #ffffff !important;
+  border-color: #fde047;
+  box-shadow: 0 0 0 1px #fde047, 0 3px 10px rgba(30, 77, 43, 0.25);
+}
+
+.nav-item-btn.active i,
+.nav-item.active > .nav-item-btn i {
+  color: #fde047 !important;
+}
+
+/* Modo oscuro para botones */
+body.dark .nav-item-btn,
+body.dark-mode .nav-item-btn,
+html.dark .nav-item-btn,
+html.dark-mode .nav-item-btn {
+  background: rgba(74, 35, 90, 0.45);
+  color: #f5eef8;
+  border-color: rgba(216, 180, 254, 0.22);
+}
+
+body.dark .nav-item-btn:hover,
+body.dark .nav-item-btn:focus-visible,
+body.dark-mode .nav-item-btn:hover,
+body.dark-mode .nav-item-btn:focus-visible,
+html.dark .nav-item-btn:hover,
+html.dark .nav-item-btn:focus-visible,
+html.dark-mode .nav-item-btn:hover,
+html.dark-mode .nav-item-btn:focus-visible {
+  background: rgba(99, 48, 120, 0.85);
   color: #ffffff;
+  border-color: #fde047;
+  box-shadow: 0 4px 14px rgba(74, 35, 90, 0.35);
+}
+
+body.dark .nav-item-btn.active,
+body.dark .nav-item.active > .nav-item-btn,
+body.dark-mode .nav-item-btn.active,
+body.dark-mode .nav-item.active > .nav-item-btn,
+html.dark .nav-item-btn.active,
+html.dark .nav-item.active > .nav-item-btn,
+html.dark-mode .nav-item-btn.active,
+html.dark-mode .nav-item.active > .nav-item-btn {
+  background: linear-gradient(135deg, rgba(30, 77, 43, 0.92) 0%, rgba(74, 35, 90, 0.95) 100%);
+  color: #ffffff !important;
   border-color: #fde047;
   box-shadow: 0 0 0 1px #fde047, 0 4px 12px rgba(30, 77, 43, 0.35);
 }
 
+/* Botón 0. Inicio */
 .nav-item-btn--home {
-  padding: 0.5rem 0.85rem;
+  padding: 0.45rem 0.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 2.4rem;
 }
 
 .nav-item-btn--home i {
@@ -1039,11 +1102,13 @@ body.dark-mode .garden-footer {
 .nav-item-btn--home:hover i,
 .nav-item-btn--home:focus-visible i {
   transform: scale(1.22);
-  filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.85));
+  filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.9)) !important;
 }
 
+/* Chevron animado */
 .nav-item-btn .fa-chevron-down {
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  font-size: 0.65rem;
 }
 
 .nav-item.is-open > .nav-item-btn .fa-chevron-down,
@@ -1051,26 +1116,35 @@ body.dark-mode .garden-footer {
   transform: rotate(180deg);
 }
 
-/* Glassmorphism Dropdowns */
+/* Paneles Desplegables Flotantes Glassmorphism */
 .nav-dropdown-content {
   display: none;
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
   min-width: 245px;
-  background: rgba(28, 15, 38, 0.94);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid rgba(216, 180, 254, 0.28);
-  border-top: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 12px;
-  box-shadow: 0 18px 40px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 8px 18px -4px rgba(74, 35, 90, 0.35);
   padding: 0.5rem;
-  z-index: 100;
+  z-index: 60 !important;
   opacity: 0;
   transform: translateY(-8px) scale(0.97);
   pointer-events: none;
   transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Modo Claro */
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(74, 35, 90, 0.16);
+  border-top: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 16px 36px -6px rgba(74, 35, 90, 0.18), 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* Alinear a la derecha los últimos dropdowns para que no se salgan del borde derecho */
+.op-nav-system .nav-item:last-child .nav-dropdown-content,
+.op-nav-system .nav-item:nth-last-child(2) .nav-dropdown-content {
+  left: auto;
+  right: 0;
 }
 
 .nav-item.is-open > .nav-dropdown-content,
@@ -1087,7 +1161,7 @@ body.dark-mode .garden-footer {
   align-items: center;
   gap: 0.55rem;
   padding: 0.55rem 0.85rem;
-  color: #e2e8f0;
+  color: #1E1B2E;
   text-decoration: none;
   font-size: 0.81rem;
   font-weight: 600;
@@ -1098,39 +1172,60 @@ body.dark-mode .garden-footer {
 
 .nav-dropdown-content a:hover,
 .nav-dropdown-content a:focus-visible {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: rgba(74, 35, 90, 0.08);
+  color: #4A235A;
   transform: translateX(4px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 8px rgba(74, 35, 90, 0.08);
   outline: none;
 }
 
 .nav-dropdown-content a.active {
-  background: linear-gradient(90deg, rgba(30, 77, 43, 0.88) 0%, rgba(74, 35, 90, 0.95) 100%);
-  color: #ffffff;
-  border-left: 3px solid #fde047;
-  box-shadow: 0 2px 10px rgba(30, 77, 43, 0.3);
+  background: linear-gradient(90deg, rgba(30, 77, 43, 0.12) 0%, rgba(74, 35, 90, 0.15) 100%);
+  color: #4A235A;
+  border-left: 3px solid #1E4D2B;
+  box-shadow: 0 2px 8px rgba(30, 77, 43, 0.1);
+  font-weight: 700;
 }
 
-/* Modo oscuro para Glassmorphism nav */
-body.dark .op-nav-system,
-body.dark-mode .op-nav-system,
-html.dark .op-nav-system,
-html.dark-mode .op-nav-system {
-  background: rgba(18, 12, 26, 0.88);
-  border-color: rgba(192, 132, 252, 0.2);
-  border-top-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-}
-
+/* Modo oscuro para desplegables */
 body.dark .nav-dropdown-content,
 body.dark-mode .nav-dropdown-content,
 html.dark .nav-dropdown-content,
 html.dark-mode .nav-dropdown-content {
-  background: rgba(15, 10, 22, 0.95);
+  background: rgba(22, 14, 32, 0.95);
   border-color: rgba(192, 132, 252, 0.24);
-  border-top-color: rgba(255, 255, 255, 0.18);
-  box-shadow: 0 20px 45px -8px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  border-top-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 20px 45px -8px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+body.dark .nav-dropdown-content a,
+body.dark-mode .nav-dropdown-content a,
+html.dark .nav-dropdown-content a,
+html.dark-mode .nav-dropdown-content a {
+  color: #e2e8f0;
+}
+
+body.dark .nav-dropdown-content a:hover,
+body.dark .nav-dropdown-content a:focus-visible,
+body.dark-mode .nav-dropdown-content a:hover,
+body.dark-mode .nav-dropdown-content a:focus-visible,
+html.dark .nav-dropdown-content a:hover,
+html.dark .nav-dropdown-content a:focus-visible,
+html.dark-mode .nav-dropdown-content a:hover,
+html.dark-mode .nav-dropdown-content a:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+body.dark .nav-dropdown-content a.active,
+body.dark-mode .nav-dropdown-content a.active,
+html.dark .nav-dropdown-content a.active,
+html.dark-mode .nav-dropdown-content a.active {
+  background: linear-gradient(90deg, rgba(30, 77, 43, 0.88) 0%, rgba(74, 35, 90, 0.95) 100%);
+  color: #ffffff;
+  border-left: 3px solid #fde047;
+  box-shadow: 0 2px 10px rgba(30, 77, 43, 0.3);
 }
 
 /* 7. Modo Oscuro de Alto Contraste Ginura */
