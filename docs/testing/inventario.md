@@ -2,6 +2,10 @@
 
 Este índice permite localizar suites y apoyos, no contar cobertura a partir de archivos. Los resultados se deben clasificar como **PASS, FAIL, NOT RUN o BLOCKED** según la [metodología](metodologia.md). El [mapa canónico](../documentacion-proyecto.md) separa aceptación de evidencia histórica. El catálogo detallado preservado debajo no es una enumeración generada ni exhaustiva del árbol actual.
 
+## Auditoría filtrada S69 / T37b–c
+
+`php tests/audit-pdf.php` prueba HTTP mediante dispatcher, autorización y PdfService reales sobre SQLite sintética temporal: allowlist/default/rechazos de `per_page`, filas y enlaces, filtros, PDF completo A4, escape, caché, vacío y límite de 1000; comprueba ausencia de cambios en filas y secuencias. No acredita DB real, concurrencia MySQL ni aceptación visual. `php tests/pagination-parameters.php` conserva consumidores configurados; auditoría usa 20 cuando el valor global no pertenece a su allowlist. `tests/access-module-acceptance.php` requiere la factory nativa exclusiva del padre; `tests/http.php` queda para la regresión transversal paterna.
+
 ## Ruta rápida
 
 1. Elegir la agrupación funcional en la tabla siguiente.

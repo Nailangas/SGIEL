@@ -24,7 +24,7 @@ foreach ([20,5,25,100] as $size) {
     checkPage($settings->save($v,(int)$settings->current()['version'],1), 'save '.$size);
     foreach (['audit'=>fn($page)=>$audit->history($af,$page), 'personnel'=>fn($page)=>$personnel->search($pf,$page), 'infants'=>fn($page)=>$infants->search([], $page)] as $name=>$search) {
         $first=$search(1); $second=$search(2); $third=$search(3);
-        checkPage($first['total']===55 && $first['limit']===$size && count($first['rows'])===min(55,$size) && count($second['rows'])===min($size,max(0,55-$size)) && count($third['rows'])===min($size,max(0,55-2*$size)), "$name size $size");
+        checkPage($first['total']===55 && $first['limit']===($effective=$name==='audit' && $size===5?20:$size) && count($first['rows'])===min(55,$effective) && count($second['rows'])===min($effective,max(0,55-$effective)) && count($third['rows'])===min($effective,max(0,55-2*$effective)), "$name size $size");
         $key=match($name) {'audit'=>'id_log','personnel'=>'id_voluntario','infants'=>'id_infante'};
         checkPage(!array_intersect(array_column($first['rows'],$key),array_column($second['rows'],$key)), "$name distinct pages $size");
     }

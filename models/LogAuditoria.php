@@ -5,15 +5,22 @@ final class LogAuditoria
 {
     public function __construct(private PDO $db) {}
 
+    public const PAGE_SIZES = [10, 20, 25, 50, 100];
+    public const EXPORT_CAP = 1000;
+
+    public function defaultPageSize(): int
+    {
+        try {
+            $size = (int)(new ParametroSistema($this->db))->current()['paginacion_filas'];
+            return in_array($size, self::PAGE_SIZES, true) ? $size : 20;
+        } catch (Throwable) {
+            return 20;
+        }
+    }
+
     public function history(array $filters, int $page, ?int $limit = null): array
     {
-        if ($limit === null) {
-            try {
-                $limit = (int)(new ParametroSistema($this->db))->current()['paginacion_filas'];
-            } catch (Throwable) {
-                $limit = 20;
-            }
-        }
+        $limit ??= $this->defaultPageSize();
         $where = []; $params = [];
         foreach (['usuario' => 'u.username', 'accion' => 'l.accion'] as $key => $column) {
             if ($filters[$key] !== '') { $where[] = "$column = :$key"; $params[$key] = $filters[$key]; }

@@ -168,6 +168,7 @@ try {
         'settings' => (new SettingsController(new ParametroSistema($db)))->show(),
         'saveSettings' => (new SettingsController(new ParametroSistema($db)))->save($user),
         'audit' => (new AuditController(new LogAuditoria($db)))->index($user),
+        'auditPdf' => (new AuditController(new LogAuditoria($db)))->exportPdf($user),
         'admin' => (new DashboardController())->show($user, true),
     };
 } catch (Throwable $error) {

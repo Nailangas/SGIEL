@@ -119,7 +119,7 @@ try {
             $today = (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('Y-m-d');
             for ($i=0;$i<7;$i++) (new LogAuditoria($db))->record(1,'Fixture pagination');
             $before=accessState($db); $csrfDirector='';
-            foreach ([1=>5,2=>2] as $page=>$count) {
+            foreach ([1=>7,2=>0] as $page=>$count) {
                 $r=accessHttp($port,$director,'/auditoria?'.http_build_query(['usuario'=>'director','accion'=>'Fixture pagination','desde'=>$today,'hasta'=>$today,'pagina'=>$page]));
                 $document=new DOMDocument();
                 $document->loadHTML($r['body'], LIBXML_NOERROR | LIBXML_NOWARNING);

@@ -67,5 +67,6 @@ return [
     '/asignaciones/asignar' => ['POST' => ['assignmentSave', ['SuperAdmin']]],
     '/configuracion' => ['GET' => ['settings', ['SuperAdmin']], 'POST' => ['saveSettings', ['SuperAdmin']]],
     '/auditoria' => ['GET' => ['audit', ['SuperAdmin']]],
+    '/auditoria/pdf' => ['GET' => ['auditPdf', ['SuperAdmin']]],
     '/admin' => ['GET' => ['admin', ['SuperAdmin']]],
 ];

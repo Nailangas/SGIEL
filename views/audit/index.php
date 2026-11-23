@@ -14,52 +14,53 @@ if ($hasLayout) {
     <h3 style="margin: 0 0 1rem; font-size: 1.15rem; color: #1E4D2B; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
         <i class="fa-solid fa-filter" style="color: #1E4D2B;"></i> Criterios de Búsqueda y Filtrado
     </h3>
-    <form method="get" action="<?= escape(BASE_PATH) ?>/auditoria">
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+    <form id="audit-filters" method="get" action="<?= escape(BASE_PATH) ?>/auditoria">
+    <div style="display: flex; flex-wrap: wrap; gap: 0.85rem; align-items: flex-end;">
     <?php foreach (['usuario' => 'Usuario exacto', 'accion' => 'Acción exacta', 'desde' => 'Desde', 'hasta' => 'Hasta'] as $key => $label): ?>
-    <label style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; flex-direction: column; gap: 0.35rem;">
+    <label style="flex: 1; min-width: 170px; font-weight: 700; font-size: 0.85rem; color: var(--text); display: flex; flex-direction: column; gap: 0.35rem; margin: 0;">
         <?= escape($label) ?> 
-        <input type="<?= in_array($key, ['desde', 'hasta'], true) ? 'date' : 'text' ?>" name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" maxlength="100" <?= $key === 'usuario' ? 'list="audit-users-list" placeholder="Seleccione o escriba..."' : ($key === 'accion' ? 'list="audit-actions-list" placeholder="Seleccione o escriba..."' : '') ?> style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.9rem; background: var(--surface); color: var(--text);">
+        <input type="<?= in_array($key, ['desde', 'hasta'], true) ? 'date' : 'text' ?>" name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" maxlength="100" <?= $key === 'usuario' ? 'class="sgiel-combo" list="audit-users-list" placeholder="Usuario..."' : ($key === 'accion' ? 'class="sgiel-combo" list="audit-actions-list" placeholder="Acción..."' : '') ?> style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.9rem; background: var(--surface); color: var(--text); margin: 0;">
     </label>
     <?php endforeach; ?>
+    <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+        <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.55rem 1.25rem; font-weight: 700; border-radius: 10px; margin: 0;"><i class="fa-solid fa-filter mr-1"></i> Filtrar</button>
+        <a href="<?= escape(BASE_PATH . '/auditoria?per_page=' . $result['limit']) ?>" class="btn btn-secondary" style="padding: 0.55rem 1rem; font-weight: 700; border-radius: 10px; text-decoration: none; margin: 0;">Limpiar</a>
+        <a class="btn btn-secondary" href="<?= escape(BASE_PATH . '/auditoria/pdf?' . http_build_query($filters)) ?>" style="padding: 0.55rem 1rem; font-weight: 700; border-radius: 10px; margin: 0;"><i class="fa-solid fa-file-pdf mr-1 text-red-600"></i> Exportar PDF</a>
+    </div>
     </div>
     
     <datalist id="audit-users-list">
+        <option value="admin">
+        <option value="auxiliar">
+        <option value="cocina">
         <option value="director">
         <option value="directora">
-        <option value="auxiliar">
         <option value="pedagogico">
-        <option value="cocina">
-        <option value="admin">
     </datalist>
     <datalist id="audit-actions-list">
-        <option value="Inicio de Sesion">
-        <option value="Cierre de Sesion">
-        <option value="Asignacion de Sala">
-        <option value="Fichaje Kiosco">
-        <option value="Regularizacion Jornada">
-        <option value="Emision Liquidacion">
-        <option value="Matriculacion Infante">
-        <option value="Baja Matricula">
-        <option value="Registro Asistencia">
-        <option value="Comanda Comedor">
         <option value="Actualizacion Medica">
-        <option value="Aplicacion Vacuna">
-        <option value="Estudio Cardiologico">
-        <option value="Memoria Anual IA Generada">
-        <option value="Memoria Anual IA Aprobada">
-        <option value="Restablecer cuenta web">
-        <option value="Regenerar PIN">
-        <option value="Modificar Tutor">
-        <option value="Modificar Infante">
         <option value="Alta Personal">
+        <option value="Aplicacion Vacuna">
+        <option value="Asignacion de Sala">
+        <option value="Baja Matricula">
         <option value="Baja Personal">
+        <option value="Cierre de Sesion">
+        <option value="Comanda Comedor">
+        <option value="Emision Liquidacion">
+        <option value="Estudio Cardiologico">
+        <option value="Fichaje Kiosco">
+        <option value="Inicio de Sesion">
+        <option value="Matriculacion Infante">
+        <option value="Memoria Anual IA Aprobada">
+        <option value="Memoria Anual IA Generada">
+        <option value="Modificar Infante">
         <option value="Modificar Personal">
+        <option value="Modificar Tutor">
+        <option value="Regenerar PIN">
+        <option value="Registro Asistencia">
+        <option value="Regularizacion Jornada">
+        <option value="Restablecer cuenta web">
     </datalist>
-    <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 1.25rem;">
-    <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.4rem; font-weight: 700; border-radius: 12px;"><i class="fa-solid fa-filter mr-1"></i> Filtrar</button>
-    <a href="<?= escape(BASE_PATH) ?>/auditoria" class="btn btn-secondary" style="padding: 0.65rem 1.25rem; font-weight: 700; border-radius: 12px; text-decoration: none;">Limpiar filtros</a>
-    </div>
     </form>
 </div>
 
@@ -70,12 +71,13 @@ if ($hasLayout) {
         </span>
         <label style="margin: 0; font-size: 0.82rem; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 0.35rem;">
             <i class="fa-solid fa-list-ol text-purple-600"></i> Filas por página:
-            <select id="audit-page-size" onchange="applyAuditPageSize(this.value)" style="width: auto; padding: 0.25rem 0.5rem; margin: 0; font-size: 0.82rem; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text);">
-                <option value="10">10</option>
-                <option value="20" selected>20</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
+            <select id="audit-page-size" name="per_page" form="audit-filters" style="width: auto; padding: 0.25rem 0.5rem; margin: 0; font-size: 0.82rem; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text);">
+                <?php
+                    $pageSizes = class_exists('LogAuditoria') ? LogAuditoria::PAGE_SIZES : [10, 20, 25, 50, 100];
+                    foreach ($pageSizes as $size):
+                ?>
+                <option value="<?= $size ?>" <?= $result['limit'] === $size ? 'selected' : '' ?>><?= $size ?></option>
+                <?php endforeach; ?>
             </select>
         </label>
         <a href="<?= escape(BASE_PATH) ?>/configuracion" title="Modificar valor global del sistema" style="font-size: 0.78rem; color: var(--accent); font-weight: 600; text-decoration: none;"><i class="fa-solid fa-sliders mr-1"></i> Configuración</a>
@@ -120,14 +122,6 @@ if ($hasLayout) {
 <?php endforeach; ?></nav>
 
 <script type="text/javascript">
-function applyAuditPageSize(size) {
-    var num = parseInt(size, 10);
-    if (!num || num < 1) return;
-    var rows = document.querySelectorAll('tbody tr');
-    rows.forEach(function(row, index) {
-        row.style.display = index < num ? '' : 'none';
-    });
-}
 document.addEventListener('DOMContentLoaded', function() {
     var usersList = document.getElementById('audit-users-list');
     var actionsList = document.getElementById('audit-actions-list');
