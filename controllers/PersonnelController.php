@@ -30,7 +30,15 @@ final class PersonnelController
         $parsed = $this->filters();
         if ($parsed === null) { $this->invalid(); return; }
         [$filters, $page] = $parsed;
-        renderView('personnel/index', ['filters'=>$filters,'page'=>$page,'result'=>$this->personnel->search($filters,$page),'detail'=>false]);
+        $perPage = null;
+        if (isset($_GET['per_page']) && is_string($_GET['per_page']) && $_GET['per_page'] !== '') {
+            if (!in_array($_GET['per_page'], ['10', '20', '25', '50', '100'], true)) {
+                $this->invalid();
+                return;
+            }
+            $perPage = (int)$_GET['per_page'];
+        }
+        renderView('personnel/index', ['filters'=>$filters,'page'=>$page,'per_page'=>$perPage,'result'=>$this->personnel->search($filters,$page,$perPage),'detail'=>false]);
     }
 
     public function export(): void

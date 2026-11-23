@@ -56,8 +56,15 @@ if ($hasLayout) {
 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0 0.5rem;">
     <p style="font-weight: 800; color: var(--primary); margin: 0;"><i class="fa-solid fa-users mr-1"></i> Total: <?= $result['total'] ?></p>
     <?php if (!$detail): ?>
-    <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
-        <span style="font-weight: 600;">Filas por página: <?= (int)$result['limit'] ?></span>
+    <div style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; color: var(--text-muted); flex-wrap: wrap;">
+        <label for="personnel-page-size" style="margin: 0; font-size: 0.84rem; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 0.35rem;">
+            <i class="fa-solid fa-list-ol text-purple-600"></i> Filas por página:
+            <select id="personnel-page-size" name="per_page" onchange="var f = document.querySelector('form[action$=\'/personal\']'); if(f){ var i = f.querySelector('input[name=per_page]') || document.createElement('input'); i.type='hidden'; i.name='per_page'; i.value=this.value; f.appendChild(i); f.submit(); } else { window.location.href = '<?= escape(BASE_PATH) ?>/personal?per_page=' + this.value; }" style="width: auto; padding: 0.25rem 0.5rem; margin: 0; font-size: 0.82rem; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text);">
+                <?php foreach ([10, 20, 25, 50, 100] as $size): ?>
+                <option value="<?= $size ?>" <?= $result['limit'] === $size ? 'selected' : '' ?>><?= $size ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
         <span style="font-size: 0.8rem;">(Predeterminado en <a href="<?= escape(BASE_PATH) ?>/configuracion" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Configuración</a>)</span>
     </div>
     <?php endif; ?>
@@ -146,7 +153,8 @@ if ($hasLayout) {
 <?php if(!$detail): ?>
 <nav aria-label="Paginación" style="display: flex; gap: 0.5rem; justify-content: center; margin-top: 1.5rem;">
 <?php foreach(['Anterior'=>$page-1,'Siguiente'=>$page+1] as $label=>$target): if($target<1||$target>ceil($result['total']/$result['limit']))continue; ?>
-<a href="<?= escape(BASE_PATH.'/personal?'.http_build_query(array_merge($filters,['pagina'=>$target]))) ?>" class="btn btn-secondary"><?= $label ?></a>
+<?php $paginationQuery = array_merge($filters, ['pagina'=>$target], (isset($per_page) && $per_page) ? ['per_page'=>$per_page] : []); ?>
+<a href="<?= escape(BASE_PATH.'/personal?'.http_build_query($paginationQuery)) ?>" class="btn btn-secondary"><?= $label ?></a>
 <?php endforeach; ?>
 </nav>
 <?php endif; ?>

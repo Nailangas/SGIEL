@@ -1736,6 +1736,81 @@ body.dark .sgiel-eye-toggle:hover {
   transform: translateY(-1px);
 }
 
+/* 11. Tooltips Explicativos Interactivos (.sgiel-tooltip-wrapper) */
+.sgiel-tooltip-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: help;
+  vertical-align: middle;
+}
+
+.sgiel-tooltip-trigger {
+  color: var(--accent);
+  margin-left: 0.35rem;
+  font-size: 0.85rem;
+  opacity: 0.85;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.sgiel-tooltip-wrapper:hover .sgiel-tooltip-trigger {
+  transform: scale(1.2);
+  opacity: 1;
+}
+
+.sgiel-tooltip-content {
+  visibility: hidden;
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: #171424;
+  color: #F5EEF8;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4;
+  width: 270px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(216, 180, 254, 0.35);
+  z-index: 100;
+  pointer-events: none;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.2s ease;
+}
+
+.sgiel-tooltip-content::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -6px;
+  border-width: 6px;
+  border-style: solid;
+  border-color: #171424 transparent transparent transparent;
+}
+
+.sgiel-tooltip-wrapper:hover .sgiel-tooltip-content {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+html.dark .sgiel-tooltip-content,
+body.dark .sgiel-tooltip-content {
+  background: #0D0B14;
+  color: #F5EEF8;
+  border-color: rgba(192, 132, 252, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+html.dark .sgiel-tooltip-content::after,
+body.dark .sgiel-tooltip-content::after {
+  border-color: #0D0B14 transparent transparent transparent;
+}
+
+
 
 
 

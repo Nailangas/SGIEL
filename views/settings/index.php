@@ -33,48 +33,81 @@ require dirname(__DIR__) . '/layout/nav.php';
         </div>
         <div style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
             <div>
-                <label for="ia_modelo" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;" title="Nombre del modelo ejecutado localmente en Ollama (http://localhost:11434). Recomendados: llama3, mistral, gemma:2b.">
+                <?php
+                $currentModel = (string) ($settings['ia_modelo'] ?? 'llama3');
+                $knownModels = [
+                    'llama3' => 'Meta Llama 3 (8B) — Recomendado (Equilibrado)',
+                    'llama3.2:3b' => 'Meta Llama 3.2 (3B) — Rápido y liviano (Hardware modesto)',
+                    'mistral' => 'Mistral (7B) — Alta precisión sintáctica',
+                    'gemma2' => 'Google Gemma 2 — Inferencia ágil y bajo consumo',
+                ];
+                ?>
+                <label for="ia_modelo" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-microchip text-purple-600 mr-1"></i> Modelo local de IA (predeterminado: llama3)
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
+                        <span class="sgiel-tooltip-content">Motor LLM ejecutado de forma 100% local en Ollama sin conexión externa (Ley 25.326). Se sugiere <strong>llama3</strong> para redacción asistida óptima o <strong>llama3.2:3b</strong> si el servidor cuenta con pocos recursos de memoria RAM.</span>
+                    </span>
                 </label>
-                <input id="ia_modelo" type="text" name="ia_modelo" list="ia_modelos_list" value="<?= escape((string) ($settings['ia_modelo'] ?? '')) ?>" required maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}" placeholder="llama3" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
-                <datalist id="ia_modelos_list">
-                    <option value="llama3">Meta Llama 3 (8B) - Recomendado</option>
-                    <option value="llama3.2">Meta Llama 3.2 (3B) - Rápido</option>
-                    <option value="mistral">Mistral (7B) - Alta Precisión</option>
-                    <option value="gemma:2b">Google Gemma (2B) - Ultra Liviano</option>
-                    <option value="qwen2.5:3b">Qwen 2.5 (3B) - Eficiente</option>
-                    <option value="phi3">Microsoft Phi-3 (3.8B)</option>
-                </datalist>
+                <select id="ia_modelo" name="ia_modelo" required style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                    <?php if ($currentModel !== '' && !array_key_exists($currentModel, $knownModels)): ?>
+                        <option value="<?= escape($currentModel) ?>" selected><?= escape($currentModel) ?> (Personalizado)</option>
+                    <?php endif; ?>
+                    <?php foreach ($knownModels as $mVal => $mLabel): ?>
+                        <option value="<?= escape($mVal) ?>" <?= $currentModel === $mVal ? 'selected' : '' ?>><?= escape($mLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Inferencia offline sin envío a servidores externos (Ley N° 25.326).</small>
             </div>
 
             <div>
-                <label for="ia_timeout_segundos" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;" title="Tiempo límite en segundos antes de abortar la inferencia si Ollama está sobrecargado.">
+                <?php
+                $currentTimeout = (int) ($settings['ia_timeout_segundos'] ?? 45);
+                $knownTimeouts = [
+                    15 => '15s — Hardware Rápido (GPU dedicada)',
+                    30 => '30s — Rendimiento Estándar',
+                    45 => '45s — Predeterminado (Recomendado)',
+                    60 => '60s — CPU sin GPU (Tolerancia extendida)',
+                ];
+                ?>
+                <label for="ia_timeout_segundos" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-hourglass-half text-purple-600 mr-1"></i> Tiempo máximo IA en segundos (predeterminado: 45)
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
+                        <span class="sgiel-tooltip-content">Tiempo límite de espera en segundos antes de abortar la consulta asistida a Ollama si el equipo está ocupado. Evita que la interfaz se congele. Opción sugerida: <strong>45s</strong>.</span>
+                    </span>
                 </label>
-                <input id="ia_timeout_segundos" type="number" name="ia_timeout_segundos" list="ia_timeout_list" value="<?= escape((string) ($settings['ia_timeout_segundos'] ?? '')) ?>" required min="1" max="300" step="1" placeholder="45" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
-                <datalist id="ia_timeout_list">
-                    <option value="15">15 segundos (Hardware Rápido)</option>
-                    <option value="30">30 segundos (Estándar)</option>
-                    <option value="45">45 segundos (Predeterminado)</option>
-                    <option value="60">60 segundos (CPU sin GPU)</option>
-                    <option value="120">120 segundos (Máxima Tolerancia)</option>
-                </datalist>
+                <select id="ia_timeout_segundos" name="ia_timeout_segundos" required style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                    <?php if ($currentTimeout > 0 && !array_key_exists($currentTimeout, $knownTimeouts)): ?>
+                        <option value="<?= $currentTimeout ?>" selected><?= $currentTimeout ?>s (Personalizado)</option>
+                    <?php endif; ?>
+                    <?php foreach ($knownTimeouts as $tVal => $tLabel): ?>
+                        <option value="<?= $tVal ?>" <?= $currentTimeout === $tVal ? 'selected' : '' ?>><?= escape($tLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Evita el bloqueo de la interfaz web durante la redacción asistida.</small>
             </div>
 
             <div>
-                <label for="paginacion_filas" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;" title="Cantidad de filas desplegadas por página en tablas y padrones.">
-                    <i class="fa-solid fa-list-ol text-purple-600 mr-1"></i> Filas por página (5–100)
+                <?php
+                $currentPaginacion = (int) ($settings['paginacion_filas'] ?? 20);
+                $knownPagination = [10, 20, 25, 50, 100];
+                ?>
+                <label for="paginacion_filas" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
+                    <i class="fa-solid fa-list-ol text-purple-600 mr-1"></i> Filas por página (10–100)
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
+                        <span class="sgiel-tooltip-content">Cantidad de registros desplegados por defecto en las tablas de auditoría inmutable y padrón de colaboradores. Opción sugerida: <strong>20 filas</strong>.</span>
+                    </span>
                 </label>
-                <input id="paginacion_filas" type="number" name="paginacion_filas" list="paginacion_list" value="<?= escape((string) ($settings['paginacion_filas'] ?? '')) ?>" required min="5" max="100" step="1" placeholder="20" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
-                <datalist id="paginacion_list">
-                    <option value="10">10 filas</option>
-                    <option value="20">20 filas (Predeterminado)</option>
-                    <option value="25">25 filas</option>
-                    <option value="50">50 filas</option>
-                    <option value="100">100 filas</option>
-                </datalist>
+                <select id="paginacion_filas" name="paginacion_filas" required style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                    <?php if ($currentPaginacion > 0 && !in_array($currentPaginacion, $knownPagination, true)): ?>
+                        <option value="<?= $currentPaginacion ?>" selected><?= $currentPaginacion ?> filas (Personalizado)</option>
+                    <?php endif; ?>
+                    <?php foreach ($knownPagination as $pVal): ?>
+                        <option value="<?= $pVal ?>" <?= $currentPaginacion === $pVal ? 'selected' : '' ?>><?= $pVal ?> filas<?= $pVal === 20 ? ' (Predeterminado)' : '' ?></option>
+                    <?php endforeach; ?>
+                </select>
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Aplica a las vistas de auditoría y padrón de colaboradores.</small>
             </div>
         </div>
@@ -90,32 +123,48 @@ require dirname(__DIR__) . '/layout/nav.php';
         </div>
         <div style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
             <div>
-                <label for="vacante_horas" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;" title="Plazo para confirmar vacante antes de avanzar en la lista de espera FIFO.">
+                <label for="vacante_horas" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-clock-rotate-left text-green-700 mr-1"></i> Confirmación de vacantes (horas)
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
+                        <span class="sgiel-tooltip-content">Plazo en horas otorgado a los tutores para confirmar la vacante antes de avanzar en la lista de espera FIFO. Predeterminado: <strong>72 horas</strong>.</span>
+                    </span>
                 </label>
                 <input id="vacante_horas" type="number" name="vacante_horas" value="<?= escape((string) ($settings['vacante_horas'] ?? '')) ?>" required min="1" max="9999" step="1" placeholder="72" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Tiempo máximo otorgado a tutores para aceptar o rechazar la vacante.</small>
             </div>
 
             <div>
-                <label for="alerta_seguro_dias" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;" title="Días previos al vencimiento para notificar a la Directora.">
+                <label for="alerta_seguro_dias" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-shield-halved text-green-700 mr-1"></i> Anticipación alerta seguro (días)
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
+                        <span class="sgiel-tooltip-content">Días de anticipación previa con que el sistema emite alerta a la Directora antes del vencimiento de la póliza de la EBY. Predeterminado: <strong>30 días</strong>.</span>
+                    </span>
                 </label>
                 <input id="alerta_seguro_dias" type="number" name="alerta_seguro_dias" value="<?= escape((string) ($settings['alerta_seguro_dias'] ?? '')) ?>" required min="1" max="365" step="1" placeholder="30" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Anticipación preventiva para la renovación de póliza colectiva EBY.</small>
             </div>
 
             <div>
-                <label for="kiosco_token_dias" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;" title="Días que permanece autorizada una terminal física de fichaje.">
+                <label for="kiosco_token_dias" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-desktop text-green-700 mr-1"></i> Duración habilitación de terminal (días)
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
+                        <span class="sgiel-tooltip-content">Cantidad de días que permanece autorizada una terminal física de fichaje sin pedir reautenticación criptográfica. Predeterminado: <strong>30 días</strong>.</span>
+                    </span>
                 </label>
                 <input id="kiosco_token_dias" type="number" name="kiosco_token_dias" value="<?= escape((string) ($settings['kiosco_token_dias'] ?? '')) ?>" required min="1" max="365" step="1" placeholder="30" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Vigencia del token criptográfico seguro en la terminal de fichaje.</small>
             </div>
 
             <div>
-                <label for="disponibilidad_horas" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;" title="Horas de anticipación requeridas al personal voluntario para modificar su disponibilidad semanal.">
+                <label for="disponibilidad_horas" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-calendar-check text-green-700 mr-1"></i> Anticipación de disponibilidad (horas, 1–9999)
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
+                        <span class="sgiel-tooltip-content">Horas de anticipación requeridas al personal voluntario para modificar su disponibilidad semanal, asegurando cobertura de salas. Predeterminado: <strong>24 horas</strong>.</span>
+                    </span>
                 </label>
                 <input id="disponibilidad_horas" type="number" name="disponibilidad_horas" value="<?= escape((string) ($settings['disponibilidad_horas'] ?? '')) ?>" required min="1" max="9999" step="1" placeholder="24" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Plazo preventivo para reorganizar la cobertura de salas y suplencias.</small>
@@ -133,8 +182,12 @@ require dirname(__DIR__) . '/layout/nav.php';
         </div>
         <div style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
             <div>
-                <label for="comedor_corte_turno_hora" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;" title="Horario de corte para separar la comanda de almuerzo del turno tarde.">
+                <label for="comedor_corte_turno_hora" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-bell-concierge text-amber-600 mr-1"></i> Comedor: inicio del turno tarde
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
+                        <span class="sgiel-tooltip-content">Horario de corte para separar las comandas de almuerzo de las meriendas del turno tarde. Predeterminado: <strong>13:00 hs</strong>.</span>
+                    </span>
                 </label>
                 <input id="comedor_corte_turno_hora" type="time" name="comedor_corte_turno_hora" value="<?= escape((string) ($settings['comedor_corte_turno_hora'] ?? '')) ?>" required style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Límite para la confirmación de raciones de almuerzo y merienda.</small>
@@ -169,16 +222,24 @@ require dirname(__DIR__) . '/layout/nav.php';
             </div>
 
             <div>
-                <label for="faltas_limite" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;" title="Inasistencias consecutivas sin justificar que emiten alerta no punitiva a Dirección.">
+                <label for="faltas_limite" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i> Inasistencias consecutivas para alerta
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
+                        <span class="sgiel-tooltip-content">Cantidad de inasistencias consecutivas sin justificar que activan la alerta no punitiva a Dirección para seguimiento pedagógico y social en el barrio. Predeterminado: <strong>3</strong>.</span>
+                    </span>
                 </label>
                 <input id="faltas_limite" type="text" name="faltas_limite" value="<?= escape((string) ($settings['faltas_limite'] ?? '')) ?>" placeholder="3" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Dispara el seguimiento pedagógico y social sin penalizar al niño.</small>
             </div>
 
             <div>
-                <label for="tarifa_hora" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;" title="Compensación horaria de apoyo al voluntariado para cálculo no fiscal.">
-                    <i class="fa-solid fa-coins text-amber-600 mr-1"></i> Tarifa horaria general
+                <label for="tarifa_hora" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
+                    <i class="fa-solid fa-coins text-amber-600 mr-1"></i> Tarifa horaria general ($)
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
+                        <span class="sgiel-tooltip-content">Valor base por hora de referencia para liquidación no fiscal de apoyo al voluntariado. Congela el valor vigente al emitir la orden. Predeterminado: <strong>$1500.00</strong>.</span>
+                    </span>
                 </label>
                 <input id="tarifa_hora" type="text" name="tarifa_hora" value="<?= escape((string) ($settings['tarifa_hora'] ?? '')) ?>" placeholder="1500.00" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Base de cálculo de la liquidación semanal del personal voluntario.</small>

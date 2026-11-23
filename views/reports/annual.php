@@ -194,55 +194,73 @@ if ($hasLayout) {
                 Las siguientes herramientas de asistencia analítica y secretaría automática forman parte de la planificación institucional para optimizar el acompañamiento pedagógico, nutricional y social:
             </p>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+                <!-- 1. Plantillas Oficiales (Convenios / Notas EBY) -->
                 <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
-                            <strong style="color: var(--primary); font-size: 0.88rem;"><i class="fa-solid fa-chart-pie mr-1 text-emerald-600"></i> Balance Social Integral</strong>
+                            <strong style="color: var(--primary); font-size: 0.88rem;"><i class="fa-solid fa-file-contract mr-1 text-emerald-600"></i> Plantillas Oficiales</strong>
                             <span class="badge" style="font-size: 0.7rem; background: #eaf2eb; color: #1E4D2B;">Planificado</span>
                         </div>
-                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Consolidación de métricas de impacto comunitario y desarrollo psicomotriz por sala.</p>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Convenios formales, notas de elevación EBY y actas acuerdo institucionales estandarizadas.</p>
                     </div>
-                    <button type="button" class="btn btn-secondary" onclick="showToast('Módulo en planificación (TO-DO): Balance Social Integral programado para la próxima fase.', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
-                        <i class="fa-solid fa-flask mr-1 text-purple-600"></i> Simular Generación
+                    <button type="button" class="btn btn-secondary" onclick="showToast('Función planificada para próxima iteración: Plantillas Oficiales (Convenios / Notas EBY)', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
+                        <i class="fa-solid fa-file-lines mr-1 text-emerald-600"></i> Plantillas Oficiales (Convenios / Notas EBY)
                     </button>
                 </div>
 
+                <!-- 2. Informes Semanales y Mensuales IA -->
                 <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
-                            <strong style="color: var(--accent); font-size: 0.88rem;"><i class="fa-solid fa-bowl-rice mr-1 text-amber-600"></i> Proyección Nutricional</strong>
+                            <strong style="color: var(--accent); font-size: 0.88rem;"><i class="fa-solid fa-calendar-check mr-1 text-purple-600"></i> Informes Periódicos IA</strong>
                             <span class="badge" style="font-size: 0.7rem; background: #f3e8ff; color: #4A235A;">Planificado</span>
                         </div>
-                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Estimación predictiva de insumos de cocina y raciones adaptadas por estacionalidad.</p>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Generación sintética con Ollama de evolución de salas, raciones servidas e hitos de la huerta.</p>
                     </div>
-                    <button type="button" class="btn btn-secondary" onclick="showToast('Módulo en planificación (TO-DO): Proyección Nutricional y Alergias en diseño colaborativo con cocina.', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
-                        <i class="fa-solid fa-calculator mr-1 text-amber-600"></i> Simular Estimación
+                    <button type="button" class="btn btn-secondary" onclick="showToast('Función planificada para próxima iteración: Informes Semanales y Mensuales IA', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
+                        <i class="fa-solid fa-robot mr-1 text-purple-600"></i> Informes Semanales y Mensuales IA
                     </button>
                 </div>
 
+                <!-- 3. Subir Fotografías de Actividades -->
                 <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
-                            <strong style="color: #0284c7; font-size: 0.88rem;"><i class="fa-solid fa-file-waveform mr-1 text-sky-600"></i> Matriz de Vulnerabilidad</strong>
+                            <strong style="color: #0284c7; font-size: 0.88rem;"><i class="fa-solid fa-camera mr-1 text-sky-600"></i> Álbum de Actividades</strong>
                             <span class="badge" style="font-size: 0.7rem; background: #e0f2fe; color: #0284c7;">Planificado</span>
                         </div>
-                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Tablero anonimizado de alerta temprana de factores de riesgo social en el Barrio A-4.</p>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Resguardo multimedia seguro de talleres de huerta, EFI y festejos comunitarios (Ley 25.326).</p>
                     </div>
-                    <button type="button" class="btn btn-secondary" onclick="showToast('Módulo en planificación (TO-DO): Matriz Multidimensional de Vulnerabilidad bajo resguardo Ley 25.326.', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
-                        <i class="fa-solid fa-chart-line mr-1 text-sky-600"></i> Explorar Matriz
+                    <button type="button" class="btn btn-secondary" onclick="showToast('Función planificada para próxima iteración: Subir Fotografías de Actividades', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1 text-sky-600"></i> Subir Fotografías de Actividades
                     </button>
                 </div>
 
+                <!-- 4. Cargar Tickets y Boletas de Compra -->
                 <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
-                            <strong style="color: #b45309; font-size: 0.88rem;"><i class="fa-solid fa-syringe mr-1 text-amber-700"></i> Auditoría Vacunal</strong>
+                            <strong style="color: #b45309; font-size: 0.88rem;"><i class="fa-solid fa-receipt mr-1 text-amber-700"></i> Rendición de Compras</strong>
                             <span class="badge" style="font-size: 0.7rem; background: #fef3c7; color: #b45309;">Planificado</span>
                         </div>
-                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Recordatorios preventivos de calendario oficial de vacunación pediátrica a tutores.</p>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Digitalización y balance de comprobantes de insumos frescos, semillas e insumos de comedor.</p>
                     </div>
-                    <button type="button" class="btn btn-secondary" onclick="showToast('Módulo en planificación (TO-DO): Auditoría Preventiva de Esquemas de Vacunación en desarrollo.', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
-                        <i class="fa-solid fa-bell mr-1 text-amber-700"></i> Probar Alertas
+                    <button type="button" class="btn btn-secondary" onclick="showToast('Función planificada para próxima iteración: Cargar Tickets y Boletas de Compra', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
+                        <i class="fa-solid fa-receipt mr-1 text-amber-700"></i> Cargar Tickets y Boletas de Compra
+                    </button>
+                </div>
+
+                <!-- 5. Consultar Métricas de BD con Ollama -->
+                <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
+                            <strong style="color: #1E4D2B; font-size: 0.88rem;"><i class="fa-solid fa-chart-line mr-1 text-emerald-700"></i> Analítica NL con Ollama</strong>
+                            <span class="badge" style="font-size: 0.7rem; background: #eaf2eb; color: #1E4D2B;">Planificado</span>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin: 0 0 0.85rem;">Consultas en lenguaje natural sobre series temporales de asistencia, raciones y horas de voluntariado.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="showToast('Función planificada para próxima iteración: Consultar Métricas de BD con Ollama', 'info')" style="width: 100%; padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; margin: 0;">
+                        <i class="fa-solid fa-brain mr-1 text-purple-600"></i> Consultar Métricas de BD con Ollama
                     </button>
                 </div>
             </div>
