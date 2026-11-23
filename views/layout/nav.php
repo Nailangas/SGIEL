@@ -20,8 +20,17 @@ $isActiveGroup = function(array $routes) use ($currentPath): bool {
     return false;
 };
 
-$isAdmin = $u && in_array($u['role'] ?? '', ['SuperAdmin', 'Directora'], true);
-$isPedagogico = $u && in_array($u['role'] ?? '', ['Personal Pedagogico', 'Auxiliar de Sala'], true);
+$vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_simulada'] ?? null) : null;
+if ($vistaSimulada === 'Auxiliar') {
+    $isAdmin = false;
+    $isPedagogico = true;
+} elseif ($vistaSimulada === 'Directora') {
+    $isAdmin = true;
+    $isPedagogico = false;
+} else {
+    $isAdmin = $u && in_array($u['role'] ?? '', ['SuperAdmin', 'Directora'], true);
+    $isPedagogico = $u && in_array($u['role'] ?? '', ['Personal Pedagogico', 'Auxiliar de Sala'], true);
+}
 ?>
 <nav class="op-navigation op-nav-system" aria-label="Navegación principal">
     <!-- 0. Inicio -->

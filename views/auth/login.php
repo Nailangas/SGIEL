@@ -26,10 +26,18 @@
     <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">🌙 Modo Oscuro</button>
 </div>
 
-<!-- Resumen Institucional de Servicios Comunitarios -->
-<div style="background: var(--surface-alt); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; padding: 0.65rem 0.85rem; margin-bottom: 1.25rem; font-size: 0.78rem; line-height: 1.45; color: var(--text-muted);">
-    <strong style="color: var(--accent); display: block; margin-bottom: 0.15rem;"><i class="fa-solid fa-heart-pulse mr-1"></i> Primera Infancia &bull; 45 días a 3 años</strong>
-    Salas de Lactantes, Deambuladores y 2 años &bull; Huerta Educativa Comunitaria &bull; Posadas, Misiones
+<!-- Resumen Institucional de Servicios Comunitarios y Convenio -->
+<div style="background: var(--surface-alt); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; padding: 0.75rem 0.95rem; margin-bottom: 1.25rem; font-size: 0.78rem; line-height: 1.45; color: var(--text-muted);">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem;">
+        <strong style="color: var(--primary); font-size: 0.82rem;"><i class="fa-solid fa-hand-holding-heart mr-1" style="color: var(--accent);"></i> Fundación "Esperanza de Luz"</strong>
+        <span style="font-size: 0.7rem; font-weight: 700; color: var(--accent); background: var(--surface); padding: 0.15rem 0.45rem; border-radius: 999px; border: 1px solid var(--border);">Barrio A-4 &bull; Posadas</span>
+    </div>
+    <div style="font-weight: 600; color: var(--text); margin-bottom: 0.35rem;">
+        <i class="fa-solid fa-seedling mr-1" style="color: #10b981;"></i> Jardín Maternal "Rayito de Luz" &bull; Primera Infancia (45 días a 3 años) y Huerta Educativa
+    </div>
+    <div style="font-size: 0.73rem; color: var(--text-muted); border-top: 1px dashed var(--border); padding-top: 0.35rem;">
+        <strong>Servicios y Actividades del Convenio:</strong> Alimentación saludable (desayuno, refuerzos y almuerzo), talleres de cocina, huerta y música, clases de Educación Física Infantil (EFI), festejos, paseos recreativos y actividades comunitarias / talleres informativos.
+    </div>
 </div>
 
 <h1 style="color: var(--primary); font-size: 1.45rem; font-weight: 800; margin: 0 0 0.25rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-lock" style="color: var(--primary); font-size: 1.2rem;"></i> Iniciar sesión</h1>
@@ -46,6 +54,9 @@
 <label for="password" style="font-weight: 600; color: var(--text); font-size: 0.88rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Contraseña</label>
 <div style="position: relative; margin-bottom: 1.25rem;">
     <input id="password" type="password" name="password" maxlength="4096" autocomplete="current-password" required placeholder="••••••••" style="width: 100%; padding: 0.65rem 2.4rem 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin: 0; background: var(--surface); color: var(--text);">
+    <button type="button" class="sgiel-eye-toggle" onclick="togglePasswordVisibility('password', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña" tabindex="-1">
+        <i class="fa-solid fa-eye"></i>
+    </button>
 </div>
 
 <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-arrow-right-to-bracket mr-1"></i> Ingresar</button>

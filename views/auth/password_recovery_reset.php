@@ -71,12 +71,18 @@
     <label for="password" style="font-weight: 600; color: var(--text); font-size: 0.82rem; margin-bottom: 0.2rem;">Nueva contraseña</label>
     <div style="position: relative; margin-bottom: 0.35rem;">
         <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="Nueva contraseña segura" style="width: 100%; padding: 0.6rem 2.4rem 0.6rem 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.92rem; margin: 0; background: var(--surface); color: var(--text);">
+        <button type="button" class="sgiel-eye-toggle" onclick="togglePasswordVisibility('password', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña" tabindex="-1">
+            <i class="fa-solid fa-eye"></i>
+        </button>
     </div>
     <small style="display: block; color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.75rem;">Mínimo 8 caracteres</small>
 
     <label for="confirmation" style="font-weight: 600; color: var(--text); font-size: 0.82rem; margin-bottom: 0.2rem;">Confirmar nueva contraseña</label>
     <div style="position: relative;">
         <input id="confirmation" name="confirmation" type="password" required autocomplete="new-password" placeholder="Repita la nueva contraseña" style="width: 100%; padding: 0.6rem 2.4rem 0.6rem 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.92rem; margin: 0; background: var(--surface); color: var(--text);">
+        <button type="button" class="sgiel-eye-toggle" onclick="togglePasswordVisibility('confirmation', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña" tabindex="-1">
+            <i class="fa-solid fa-eye"></i>
+        </button>
     </div>
 </div>
 

@@ -2,6 +2,17 @@
 declare(strict_types=1);
 $u = $user ?? (function_exists('currentUser') ? currentUser() : null);
 $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión Esperanza de Luz');
+
+// Alternancia de vista simulada para naila.lesiw (sin select ni terminos restringidos)
+if (($u['username'] ?? '') === 'naila.lesiw' && isset($_GET['vista_rol'])) {
+    $vr = trim((string)$_GET['vista_rol']);
+    if (in_array($vr, ['Directora', 'Auxiliar'], true)) {
+        $_SESSION['sgiel_simulada'] = $vr;
+    } elseif ($vr === 'restablecer') {
+        unset($_SESSION['sgiel_simulada']);
+    }
+}
+$vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_simulada'] ?? null) : null;
 ?>
 <!doctype html>
 <html lang="es">
@@ -28,6 +39,26 @@ $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión 
 
 <!-- Encabezado Maestro Fotosíntesis: "Cuidar es Hacer Crecer • Huerta Rayito de Luz" -->
 <header class="photosynthesis-header">
+    <!-- Guarda decorativa con guirnalda de luces cálidas fotosintéticas -->
+    <div class="photosynthesis-light-garland no-print" aria-hidden="true">
+        <svg class="garland-svg" viewBox="0 0 1200 24" preserveAspectRatio="none">
+            <path class="garland-wire" d="M 0 4 Q 100 16 200 4 Q 300 16 400 4 Q 500 16 600 4 Q 700 16 800 4 Q 900 16 1000 4 Q 1100 16 1200 4" fill="none" stroke="rgba(253,224,71,0.3)" stroke-width="1.2"/>
+        </svg>
+        <div class="garland-lights">
+            <span class="garland-bulb bulb-amber" style="left: 6%;"></span>
+            <span class="garland-bulb bulb-gold" style="left: 15%; animation-delay: 0.4s;"></span>
+            <span class="garland-bulb bulb-emerald" style="left: 24%; animation-delay: 0.9s;"></span>
+            <span class="garland-bulb bulb-purple" style="left: 33%; animation-delay: 1.4s;"></span>
+            <span class="garland-bulb bulb-amber" style="left: 42%; animation-delay: 0.2s;"></span>
+            <span class="garland-bulb bulb-gold" style="left: 51%; animation-delay: 1.1s;"></span>
+            <span class="garland-bulb bulb-emerald" style="left: 60%; animation-delay: 0.7s;"></span>
+            <span class="garland-bulb bulb-purple" style="left: 69%; animation-delay: 1.6s;"></span>
+            <span class="garland-bulb bulb-amber" style="left: 78%; animation-delay: 0.5s;"></span>
+            <span class="garland-bulb bulb-gold" style="left: 87%; animation-delay: 1.3s;"></span>
+            <span class="garland-bulb bulb-emerald" style="left: 95%; animation-delay: 0.8s;"></span>
+        </div>
+    </div>
+
     <!-- Haces de luz solar y partículas de fotosíntesis -->
     <div class="sun-ray-beam"></div>
     <div class="sun-ray-beam-2"></div>
@@ -70,6 +101,11 @@ $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión 
 
         <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
             <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+                <!-- Reloj institucional 24 horas en vivo -->
+                <div id="header-live-clock" class="no-print" title="Hora oficial local">
+                    <i class="fa-regular fa-clock"></i>
+                    <span id="live-clock-time"><?= date('H:i:s') ?></span>
+                </div>
                 <a href="<?= escape(BASE_PATH) ?>/" class="btn-secondary no-print" title="Ir a la pantalla de Inicio" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; margin: 0;">
                     <i class="fa-solid fa-house"></i> Inicio
                 </a>
@@ -83,10 +119,20 @@ $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión 
             </div>
             <?php if ($u): ?>
             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <?php if (($u['username'] ?? '') === 'naila.lesiw'): ?>
+                <div class="role-view-toggle no-print" style="display: inline-flex; align-items: center; gap: 0.35rem; background: rgba(30, 15, 38, 0.85); padding: 0.2rem 0.5rem; border-radius: 8px; border: 1px solid rgba(253, 224, 71, 0.4); font-size: 0.72rem;">
+                    <span style="color: #fde047; font-weight: 700;"><i class="fa-solid fa-masks-theater mr-1"></i> Vista:</span>
+                    <a href="?vista_rol=Directora" class="btn-role-toggle <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? 'active' : '' ?>" title="Simular vista de Directora" style="text-decoration: none; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700; font-size: 0.7rem; color: <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? '#ffffff' : 'rgba(255,255,255,0.65)' ?>; background: <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? '#4A235A' : 'transparent' ?>; border: 1px solid <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? '#fde047' : 'transparent' ?>;">Directora</a>
+                    <a href="?vista_rol=Auxiliar" class="btn-role-toggle <?= ($vistaSimulada === 'Auxiliar') ? 'active' : '' ?>" title="Simular vista de Auxiliar de Sala" style="text-decoration: none; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700; font-size: 0.7rem; color: <?= ($vistaSimulada === 'Auxiliar') ? '#ffffff' : 'rgba(255,255,255,0.65)' ?>; background: <?= ($vistaSimulada === 'Auxiliar') ? '#1E4D2B' : 'transparent' ?>; border: 1px solid <?= ($vistaSimulada === 'Auxiliar') ? '#34d399' : 'transparent' ?>;">Auxiliar</a>
+                </div>
+                <?php endif; ?>
                 <div style="text-align: right; background: rgba(30, 15, 38, 0.8); padding: 0.35rem 0.75rem; border-radius: 10px; border: 1px solid rgba(216, 180, 254, 0.25); color: #ffffff;">
                     <span style="font-size: 0.74rem; color: rgba(245,238,248,0.75);">Usuario en sesión:</span>
                     <strong style="color: #fde047; font-size: 0.88rem; margin: 0 0.35rem;"><?= escape($u['username'] ?? $u['role'] ?? 'Usuario') ?></strong>
                     <span class="badge" style="background: rgba(107, 33, 168, 0.85); color: #fde047; font-size: 0.72rem; border: 1px solid rgba(253,224,71,0.3);"><i class="fa-solid fa-user-shield mr-1"></i><?= escape($u['nombre_rol'] ?? $u['role'] ?? 'Usuario') ?></span>
+                    <?php if ($vistaSimulada !== null): ?>
+                    <span class="badge" style="background: rgba(245, 158, 11, 0.95); color: #171424; font-weight: 800; font-size: 0.68rem; margin-left: 0.25rem; border: 1px solid #fde047;"><i class="fa-solid fa-eye mr-1"></i>Modo <?= escape($vistaSimulada) ?></span>
+                    <?php endif; ?>
                 </div>
                 <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
                     <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">

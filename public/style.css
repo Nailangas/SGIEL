@@ -1559,6 +1559,130 @@ body.dark .sgiel-eye-toggle:hover {
   background-image: radial-gradient(circle at 50% 50%, rgba(74, 35, 90, 0.03) 0%, transparent 70%);
 }
 
+/* 8. Guarda Decorativa con Luces Cálidas Fotosintéticas */
+.photosynthesis-light-garland {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.photosynthesis-light-garland .garland-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 18px;
+}
+
+.photosynthesis-light-garland .garland-lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.garland-bulb {
+  position: absolute;
+  top: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  animation: warmLightGlow 2.8s ease-in-out infinite alternate;
+}
+
+.garland-bulb::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 2px;
+  width: 4px;
+  height: 3px;
+  background: rgba(74, 35, 90, 0.9);
+  border-radius: 2px 2px 0 0;
+}
+
+.bulb-amber {
+  background: #fde047;
+  box-shadow: 0 0 8px 3px rgba(253, 224, 71, 0.75), 0 0 16px 5px rgba(253, 224, 71, 0.35);
+}
+
+.bulb-gold {
+  background: #fbbf24;
+  box-shadow: 0 0 8px 3px rgba(251, 191, 36, 0.75), 0 0 16px 5px rgba(251, 191, 36, 0.35);
+}
+
+.bulb-emerald {
+  background: #34d399;
+  box-shadow: 0 0 8px 3px rgba(52, 211, 153, 0.7), 0 0 16px 5px rgba(52, 211, 153, 0.3);
+}
+
+.bulb-purple {
+  background: #c084fc;
+  box-shadow: 0 0 8px 3px rgba(192, 132, 252, 0.7), 0 0 16px 5px rgba(192, 132, 252, 0.3);
+}
+
+@keyframes warmLightGlow {
+  0% {
+    opacity: 0.45;
+    transform: translateX(-50%) scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translateX(-50%) scale(1.15);
+  }
+  100% {
+    opacity: 0.6;
+    transform: translateX(-50%) scale(0.95);
+  }
+}
+
+/* 9. Reloj Institucional 24 Horas */
+#header-live-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: rgba(30, 15, 38, 0.82);
+  color: #fde047;
+  border: 1.5px solid rgba(253, 224, 71, 0.4);
+  padding: 0.32rem 0.7rem;
+  border-radius: var(--radius);
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.05em;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+#header-live-clock:hover {
+  border-color: #fde047;
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.45);
+}
+
+#header-live-clock i {
+  color: #fde047;
+  font-size: 0.85rem;
+}
+
+/* 10. Alternador de Vista Simulada de Rol */
+.role-view-toggle .btn-role-toggle {
+  transition: all 0.2s ease;
+}
+
+.role-view-toggle .btn-role-toggle:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+
 
 
 

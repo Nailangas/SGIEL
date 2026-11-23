@@ -115,6 +115,42 @@
         initPhotosynthesisParticles();
     }
 
+    // Alternancia de visibilidad de contraseña (ojito accesible)
+    window.togglePasswordVisibility = function(inputId, btn) {
+        var input = document.getElementById(inputId);
+        if (!input) return;
+        var isPassword = (input.type === 'password');
+        input.type = isPassword ? 'text' : 'password';
+
+        if (btn) {
+            var icon = btn.querySelector('i');
+            if (icon) {
+                if (isPassword) {
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                } else {
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                }
+            }
+            var label = isPassword ? 'Ocultar contraseña' : 'Mostrar contraseña';
+            btn.setAttribute('aria-label', label);
+            btn.setAttribute('title', label);
+        }
+    };
+
+    // Reloj institucional 24hs en vivo
+    function updateLiveClock() {
+        var el = document.getElementById('live-clock-time');
+        if (!el) return;
+        var d = new Date();
+        var h = String(d.getHours()).padStart(2, '0');
+        var m = String(d.getMinutes()).padStart(2, '0');
+        var s = String(d.getSeconds()).padStart(2, '0');
+        el.textContent = h + ':' + m + ':' + s;
+    }
+    window.updateLiveClock = updateLiveClock;
+
     // Aplicar de inmediato para evitar destellos
     var current = getPreferredTheme();
     if (current === 'dark') {
@@ -124,6 +160,8 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         applyTheme(getPreferredTheme());
+        updateLiveClock();
+        setInterval(updateLiveClock, 1000);
     });
 
     window.toggleTheme = function() {
