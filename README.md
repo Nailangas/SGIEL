@@ -85,7 +85,7 @@ Con Laragon/Apache y el proyecto montado como subdirectorio, la entrada habitual
 
 ### 4. Recuperación de contraseña local (CU-03)
 
-Abrir `/SGIEL/recuperar-contrasena` (o sin `/SGIEL` en un host raíz). La configuración local explícita y sin secretos usa Mailpit/MailCatcher en `127.0.0.1:1025`; si falla, `MailTransport` guarda el mensaje en `storage/mail_outbox/`. Leer el OTP solo desde el explorador/editor local y enviarlo por el formulario de `/SGIEL/recuperar-contrasena/restablecer`; el alias anterior `/restablecer-contrasena` continúa disponible. El aviso es constante y no confirma cuenta ni entrega. Nunca publicar el outbox ni desplegar la configuración local. Ver [configuración y límites](docs/email-integration.md#cu-03-local-en-laragon-t35).
+Abrir `/SGIEL/recuperar-contrasena` (o sin `/SGIEL` en un host raíz). Solicitar con DNI de ocho dígitos; el correo es opcional y, si se completa, debe coincidir exactamente. El OTP es de seis dígitos (conservar ceros iniciales), dura 15 minutos, es de un solo uso y permite hasta cinco intentos inválidos; solo se guarda su hash SHA-256. El restablecimiento también admite DNI sin correo. La configuración local explícita y sin secretos usa Mailpit/MailCatcher en `127.0.0.1:1025`; si falla, `MailTransport` guarda el mensaje en `storage/mail_outbox/`. Leer el OTP solo desde el explorador/editor local y enviarlo por el formulario de `/SGIEL/recuperar-contrasena/restablecer`; el alias anterior `/restablecer-contrasena` continúa disponible. El aviso es constante y no confirma cuenta ni entrega. Nunca publicar el outbox ni desplegar la configuración local. Ver [configuración y límites](docs/email-integration.md#cu-03-local-en-laragon-t35).
 
 ## Verificación y desarrollo
 

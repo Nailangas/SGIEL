@@ -41,7 +41,7 @@ try {
  $s=$make($db); $identity=['dni'=>'00000001','email'=>'one@example.test'];
  $consume=fn(string $code,string $password='replacement-password',?string $confirm=null)=>$s->consume($identity,$code,$password,$confirm??$password);
  check($s->request('00000001','one@example.test','ip-a')===NOTICE,'exact uniform request'); $first=$sent[0][1];
- check(strlen($first)===64 && ctype_xdigit($first),'256 bit code');
+ check(preg_match('/\A[0-9]{6}\z/',$first)===1,'six ASCII digit code');
  $rows=snapshot($db); check($rows['usuario'][0]['token_recuperacion']===hash('sha256',$first) && !str_contains(json_encode($rows),$first),'only verifier stored');
  check(count($rows['password_recovery_request'])===1 && $rows['password_recovery_state'][0]['revision']===1 && !$rows['log_auditoria'],'request effects');
  $before=snapshot($db); check($consume($first,'short')==='Mínimo 8 caracteres' && snapshot($db)===$before,'short password no effects');
@@ -130,6 +130,60 @@ try {
  check($s->request('00000000','2@example.test','zero-dni')===NOTICE && count($sent)===$count+1,'all-zero DNI eligible without integer conversion');
  $code=end($sent)[1];
  check($s->consume(['dni'=>'00000000','email'=>'2@example.test'],$code,'zero-password','zero-password')==='','all-zero DNI reset succeeds');
+ // Deterministic seam exercises endpoints without probabilistic assertions.
+ $time+=1000;
+ foreach ([0, 7, 999999] as $number) {
+  $s=new PasswordRecovery($db,fn()=>$time,$send,fn()=>$number);
+  $before=snapshot($db); $count=count($sent);
+  check($s->request('00000001',ip:'optional-'.$time)===NOTICE && count($sent)===$count+1 && end($sent)[0]==='one@example.test','DNI-only resolves registered recipient');
+  $code=end($sent)[1]; $after=snapshot($db);
+  check($code===sprintf('%06d',$number) && $after['usuario'][0]['token_recuperacion']===hash('sha256',$code),'deterministic six digits including leading zeros and upper boundary');
+  check($s->consume(['dni'=>'00000001'],$code,'optional-password','optional-password')==='' && password_verify('optional-password',snapshot($db)['usuario'][0]['password_hash']),'DNI-only consume continuity');
+  $time+=1000;
+ }
+ $s=$make($db); $count=count($sent);
+ foreach ([['99999999',''],['00000001','wrong@example.test'],['00000001',' one@example.test']] as [$dni,$email]) {
+  $before=snapshot($db);
+  check($s->request($dni,$email,'optional-reject-'.$time)===NOTICE && count($sent)===$count,'optional unknown and explicit mismatch uniform without send');
+  $after=snapshot($db);
+  check($after['usuario']===$before['usuario'] && $after['password_recovery_state']===$before['password_recovery_state'] && $after['log_auditoria']===$before['log_auditoria'] && count($after['password_recovery_request'])===count($before['password_recovery_request'])+1,'rejected identity only consumes request quota');
+  $time+=1000;
+ }
+ foreach (['usuario','personal_voluntario'] as $table) {
+  $db->exec('UPDATE '.$table.' SET activo=0 WHERE id_usuario=1'); $before=snapshot($db);
+  check($s->request('00000001','','optional-inactive-'.$time)===NOTICE && count($sent)===$count,'DNI-only inactive identity no delivery');
+  $after=snapshot($db); check($after['usuario']===$before['usuario'] && $after['password_recovery_state']===$before['password_recovery_state'] && $after['log_auditoria']===$before['log_auditoria'],'inactive optional leaves credentials state audit unchanged');
+  $db->exec('UPDATE '.$table.' SET activo=1 WHERE id_usuario=1'); $time+=1000;
+ }
+ $s->request('00000001','','optional-shape'); $code=end($sent)[1];
+ foreach (['12345','1234567','１２３４５６',"123456\n",' 123456'] as $badCode) {
+  $before=snapshot($db); check($s->consume(['dni'=>'00000001'],$badCode,'optional-password','optional-password')===INVALID,'malformed OTP rejected');
+  $after=snapshot($db); check($after['password_recovery_state'][0]['attempts']===$before['password_recovery_state'][0]['attempts']+1 && $after['log_auditoria']===$before['log_auditoria'] && $after['password_recovery_request']===$before['password_recovery_request'],'malformed OTP counts toward five attempts');
+ }
+ $time+=1000; $before=snapshot($db);
+ $hook=function()use($db):void { $db->exec('UPDATE personal_voluntario SET id_usuario=NULL WHERE id_voluntario=2'); $db->exec('UPDATE personal_voluntario SET id_usuario=2 WHERE id_voluntario=1'); };
+ $s->request('00000001','','optional-relink'); $after=snapshot($db);
+ check($after['usuario']===$before['usuario'] && $after['log_auditoria']===$before['log_auditoria'],'delivery relink cannot activate another account');
+ $db->exec('UPDATE personal_voluntario SET id_usuario=1 WHERE id_voluntario=1');
+ $db->exec('UPDATE personal_voluntario SET id_usuario=2 WHERE id_voluntario=2');
+ $time+=1000; $before=snapshot($db);
+ $hook=function()use($db):void { $db->exec("UPDATE usuario SET email='changed@example.test' WHERE id_usuario=1"); };
+ $s->request('00000001','','optional-email-change'); $after=snapshot($db);
+ check($after['usuario'][0]['token_recuperacion']===$before['usuario'][0]['token_recuperacion'] && $after['usuario'][0]['password_hash']===$before['usuario'][0]['password_hash'] && $after['log_auditoria']===$before['log_auditoria'],'changed recipient during delivery cannot activate');
+ $db->exec("UPDATE usuario SET email='one@example.test' WHERE id_usuario=1");
+ $time+=1000; $s->request('00000001','','optional-revalidate'); $code=end($sent)[1];
+ foreach (['usuario','personal_voluntario'] as $table) {
+  $db->exec('UPDATE '.$table.' SET activo=0 WHERE id_usuario=1'); $before=snapshot($db);
+  check($s->consume(['dni'=>'00000001'],$code,'optional-password','optional-password')===INVALID && snapshot($db)===$before,'DNI-only consume revalidates active identity without effects');
+  $db->exec('UPDATE '.$table.' SET activo=1 WHERE id_usuario=1');
+ }
+ $db->exec('UPDATE personal_voluntario SET id_usuario=NULL WHERE id_voluntario=2');
+ $db->exec('UPDATE personal_voluntario SET id_usuario=2 WHERE id_voluntario=1'); $before=snapshot($db);
+ check($s->consume(['dni'=>'00000001'],$code,'optional-password','optional-password')===INVALID && snapshot($db)===$before,'relinked DNI cannot consume original account code on other account');
+ $db->exec('UPDATE personal_voluntario SET id_usuario=1 WHERE id_voluntario=1');
+ $db->exec('UPDATE personal_voluntario SET id_usuario=2 WHERE id_voluntario=2');
+ $db->prepare('UPDATE usuario SET password_hash=? WHERE id_usuario=1')->execute([$old]); $before=snapshot($db);
+ check($s->consume(['dni'=>'00000001'],$code,'optional-password','optional-password')===INVALID && snapshot($db)===$before,'DNI-only consume revalidates password snapshot');
  echo "PASS $checks checks\n";
 } finally {
  $consume=null; $s=null; $other=null; $make=null; $send=null; $hook=null; $db=null; $q=null;

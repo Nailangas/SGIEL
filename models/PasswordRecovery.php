@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /** SQLite/MySQL domain persistence; production migration and MailTransport wiring remain separate.
  * send(recipient, code): void must throw on failure, like MailTransport::send.
- * Only that supplied callback receives the raw 256-bit code; no body/exception is returned.
+ * Only that supplied callback receives the raw six-digit code; no body/exception is returned.
  * clock(): int returns Unix seconds. Production defaults to time(), tests inject a fake.
  */
 final class PasswordRecovery
@@ -13,8 +13,10 @@ final class PasswordRecovery
     private Closure $clock;
     private Closure $send;
     private bool $mysql;
+    private Closure $generate;
 
-    public function __construct(private PDO $db, ?callable $clock, callable $send)
+    /** generate(): int is a deterministic test seam; production uses unbiased random_int. */
+    public function __construct(private PDO $db, ?callable $clock, callable $send, ?callable $generate = null)
     {
         $driver = $db->getAttribute(PDO::ATTR_DRIVER_NAME);
         $this->mysql = $driver === 'mysql';
@@ -23,6 +25,7 @@ final class PasswordRecovery
         }
         $this->clock = $clock === null ? static fn(): int => time() : Closure::fromCallable($clock);
         $this->send = Closure::fromCallable($send);
+        $this->generate = $generate === null ? static fn(): int => random_int(0, 999999) : Closure::fromCallable($generate);
     }
 
     private function query(string $sql, array $params = []): PDOStatement
@@ -65,7 +68,7 @@ final class PasswordRecovery
         }
         // Reuse login's canonical role mapping, including its existing aliases.
         $user = (new Usuario($this->db))->byId((int)$id);
-        return $user && (int)$user['activo'] === 1 && $user['role'] !== null && $user['email'] === $email ? $user : null;
+        return $user && (int)$user['activo'] === 1 && $user['role'] !== null && ($email === '' || $user['email'] === $email) ? $user : null;
     }
 
     private function quota(string $scope, string $key): void
@@ -87,7 +90,7 @@ final class PasswordRecovery
     }
 
     /** Uniform notice for every outcome. Sliding-window admitted requests include invalid identities. */
-    public function request(#[SensitiveParameter] string $dni, #[SensitiveParameter] string $email, string $ip): string
+    public function request(#[SensitiveParameter] string $dni, #[SensitiveParameter] string $email = '', string $ip = ''): string
     {
         if ($this->db->inTransaction()) return self::NOTICE;
         try {
@@ -114,12 +117,14 @@ final class PasswordRecovery
 
             // Staged in memory only. SMTP cannot be atomic with a database commit: delivery
             // may succeed but activation lose its CAS. Never promise distributed atomicity.
-            $code = bin2hex(random_bytes(32));
+            $number = ($this->generate)();
+            if (!is_int($number) || $number < 0 || $number > 999999) throw new LogicException('Invalid recovery generator.');
+            $code = sprintf('%06d', $number);
             ($this->send)($user['email'], $code);
             $this->begin();
             $current = $this->account($normalized, $email);
             $state = $this->query('SELECT revision FROM password_recovery_state WHERE id_usuario = ?', [$id])->fetchColumn();
-            if ($current && (int)$current['id_usuario'] === $id && (int)$state === $revision
+            if ($current && (int)$current['id_usuario'] === $id && $current['email'] === $user['email'] && (int)$state === $revision
                 && hash_equals($user['password_hash'], $current['password_hash']) && ($this->clock)() < $now + 900) {
                 $this->query('UPDATE usuario SET token_recuperacion = ?, expiracion_token = ? WHERE id_usuario = ?', [hash('sha256',$code), gmdate('Y-m-d H:i:s',$now+900), $id]);
                 $this->query('UPDATE password_recovery_state SET password_snapshot = ?, attempts = 0 WHERE id_usuario = ? AND revision = ?', [$user['password_hash'],$id,$revision]);
@@ -131,7 +136,7 @@ final class PasswordRecovery
         return self::NOTICE;
     }
 
-    /** identity = ['dni'=>string,'email'=>string]; empty result means success, never login. */
+    /** identity = ['dni'=>string,'email'?:string]; empty result means success, never login. */
     public function consume(#[SensitiveParameter] array $identity, #[SensitiveParameter] string $code,
         #[SensitiveParameter] string $password, #[SensitiveParameter] string $confirmation): string
     {
@@ -149,7 +154,7 @@ final class PasswordRecovery
                 || (int)$state['attempts'] >= 5 || !hash_equals($user['password_hash'], $state['password_snapshot'] ?? '')) {
                 $this->db->commit(); return self::INVALID;
             }
-            if (!hash_equals($user['token_recuperacion'], hash('sha256',$code))) {
+            if (preg_match('/\A[0-9]{6}\z/', $code) !== 1 || !hash_equals($user['token_recuperacion'], hash('sha256',$code))) {
                 $this->query('UPDATE password_recovery_state SET attempts = attempts + 1 WHERE id_usuario = ?', [$id]);
                 if ((int)$state['attempts'] === 4) $this->query('UPDATE usuario SET token_recuperacion = NULL, expiracion_token = NULL WHERE id_usuario = ?', [$id]);
                 $this->db->commit(); return self::INVALID;

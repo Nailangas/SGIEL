@@ -100,7 +100,7 @@ Por ejemplo, habilitar terminal, restablecer cuentas, gestionar tutores, editar 
 
 **Resultado esperado:** el nuevo PIN se muestra una sola vez. Entregalo en privado; no lo captures ni lo anotes en incidencias. **Si falla:** revisá modalidad, cuatro dígitos y estado activo con la Directora. No solicites el PIN anterior para verificarlo.
 
-**Separación importante:** CU03 recupera acceso con DNI, correo y OTP; CU56 emite una clave temporal de ocho dígitos; CU45 regenera el PIN de cuatro dígitos. Deben utilizarse como procedimientos distintos. La rotación anual automática no está disponible.
+**Separación importante:** CU03 recupera acceso con DNI, correo opcional y OTP de seis dígitos; CU56 emite una clave temporal de ocho dígitos; CU45 regenera el PIN de cuatro dígitos. Deben utilizarse como procedimientos distintos. La rotación anual automática no está disponible.
 
 ## 5. Personal: buscar, registrar y corregir
 
@@ -390,7 +390,8 @@ Se conserva el registro, sus textos almacenados y metadatos de aprobación; las 
 
 1. Con acceso de Dirección, abrí **Auditoría**.
 2. Indicá **Usuario exacto**, **Acción exacta** o fechas **Desde / Hasta**; presioná **Filtrar**.
-3. Leé fecha, usuario, acción y detalle. Usá **Anterior / Siguiente** o **Limpiar filtros** según corresponda.
+3. Elegí **Filas por página** (10, 20, 25, 50 o 100) y presioná **Filtrar**. Sin selección explícita se usa la configuración si coincide con esas opciones; en otro caso, 20. **Anterior / Siguiente** conserva filtros y tamaño; **Limpiar filtros** conserva solo el tamaño.
+4. **Exportar PDF** descarga todo el conjunto filtrado, no solo la página, ordenado por fecha e identificador más recientes primero. Límite seguro: 1000 registros; si se supera, se rechaza sin truncar y debés acotar los filtros. El PDF A4 vertical es confidencial, de solo lectura y exclusivo del perfil SuperAdmin; protegé la descarga.
 
 **Resultado esperado:** historial de eventos registrados. Es de consulta: no hay edición ni borrado. **Si no hay filas:** revisá escritura exacta y fechas; no concluyas que el hecho no ocurrió. Si faltan datos, escalá con la fecha y operación mínima necesarias, sin copiar información sensible de toda la tabla.
 
@@ -428,11 +429,11 @@ Al finalizar el horario configurado de cada turno, Dirección puede abrir `/aler
 
 ## 17. Recuperar mi contraseña por correo (CU-03)
 
-**Precondición:** usá la dirección institucional y tu correo registrado. No se ofrece una búsqueda pública que revele cuentas por DNI; iniciar con DNI requiere también el correo y conserva la respuesta uniforme.
+**Precondición:** usá la dirección institucional y tu DNI vinculado a una cuenta activa con correo registrado. No se ofrece una búsqueda pública que revele cuentas o correos: podés iniciar y restablecer solo con DNI. El correo es opcional; si lo completás, debe coincidir exactamente con el registrado.
 
-1. En **Iniciar sesión**, elegí **Olvidé mi contraseña** o abrí `/recuperar-contrasena` conservando el prefijo de la instalación (por ejemplo `/SGIEL`). Completá DNI de ocho dígitos sin puntos, incluidos ceros iniciales, y correo registrado; presioná **Solicitar Código**.
+1. En **Iniciar sesión**, elegí **Olvidé mi contraseña** o abrí `/recuperar-contrasena` conservando el prefijo de la instalación (por ejemplo `/SGIEL`). Completá DNI de ocho dígitos sin puntos, incluidos ceros iniciales, y, opcionalmente, correo registrado; presioná **Solicitar Código**.
 2. Siempre aparece el mismo aviso: **Si los datos coinciden con una cuenta activa, recibirá un código en su correo**. No confirma existencia de cuenta ni entrega. El formulario conserva DNI y correo enviados: revisalos, no hace falta empezar desde cero. Si abrís el canje directamente en `/recuperar-contrasena/restablecer` (alias `/restablecer-contrasena`), completá los campos si están vacíos.
-3. Copiá el código recibido, escribí la nueva contraseña y su confirmación; presioná **Actualizar Contraseña**. El código vale 15 minutos y se usa una sola vez. No compartas códigos ni contraseñas.
+3. Copiá los seis dígitos del código recibido, incluidos ceros iniciales; si solicitaste solo con DNI podés dejar el correo vacío también al restablecer. Escribí la nueva contraseña y su confirmación; presioná **Actualizar Contraseña**. El código vale 15 minutos y se usa una sola vez. No compartas códigos ni contraseñas.
 4. **Las contraseñas no coinciden** o **Mínimo 8 caracteres** permiten corregir sin consumir el código. Ante **El código ingresado es inválido o ha expirado**, podés elegir **Solicitar Código**. Cinco intentos de código incorrecto lo invalidan.
 5. Al completar el cambio volvés a **Iniciar sesión**: no se inicia sesión automáticamente. Las sesiones vinculadas al hash anterior dejan de ser válidas. Este procedimiento no modifica el PIN ni sustituye el restablecimiento administrativo.
 
