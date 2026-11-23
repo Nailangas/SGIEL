@@ -36,7 +36,7 @@ if ($vistaSimulada === 'Auxiliar') {
     <!-- 0. Inicio -->
     <div class="nav-item<?= $currentPath === '/' ? ' active' : '' ?>">
         <a href="<?= escape(BASE_PATH) ?>/" class="nav-item-btn<?= $currentPath === '/' ? ' active' : '' ?>"<?= $is('/') ?>>
-            <i class="fa-solid fa-house text-amber-300"></i> 0. Inicio
+            <i class="fa-solid fa-house" style="color: #FDE047;"></i> 0. Inicio
         </a>
     </div>
 

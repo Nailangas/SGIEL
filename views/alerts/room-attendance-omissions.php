@@ -32,10 +32,7 @@
                     <tbody>
                     <?php foreach ($rows as $row): ?>
                         <tr>
-                            <td style="white-space: nowrap;"><?= escape((string)$row['id_espacio_alerta']) ?></td>
-                            <td style="white-space: nowrap;" data-iso="<?= escape($row['fecha_alerta']) ?>" title="<?= escape($row['fecha_alerta']) ?>"><i class="fa-regular fa-calendar-days mr-1 text-purple-500"></i> <?= escape(format_date_ar($row['fecha_alerta'])) ?></td>
-                            <td style="white-space: nowrap;"><?= escape($row['turno_alerta']) ?></td>
-                            <td><?= escape($row['mensaje']) ?></td>
+                            <td><?= escape((string)$row['id_espacio_alerta']) ?></td><td><?= escape($row['fecha_alerta']) ?></td><td><?= escape($row['turno_alerta']) ?></td><td><?= escape($row['mensaje']) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

@@ -54,7 +54,6 @@ $vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_
 <div id="tsparticles-bg"></div>
 
 <a class="op-skip" href="#main-content">Ir al contenido</a>
-<main id="main-content" style="position: relative; z-index: 10;">
 
 <!-- Encabezado Maestro Fotosíntesis: "Cuidar es Hacer Crecer • Huerta Rayito de Luz" -->
 <header class="photosynthesis-header">
@@ -94,73 +93,77 @@ $vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_
         <path d="M12 50C12 32 22 18 42 14c5-1 9 2 8 7-4 20-20 30-38 29z"/>
     </svg>
 
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; position: relative; z-index: 10;">
-        <div style="display: flex; align-items: flex-start; gap: 0.85rem;">
-            <!-- Isotipo Sol + Brote -->
-            <div style="position: relative; width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, rgba(253,224,71,0.35), rgba(168,85,247,0.3), rgba(16,185,129,0.3)); border: 1.5px solid rgba(253,224,71,0.6); display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: inset 0 2px 4px rgba(255,255,255,0.2);">
-                <i class="fa-solid fa-sun" style="color: #fde047; font-size: 1.65rem;"></i>
-                <i class="fa-solid fa-seedling" style="color: #34d399; font-size: 0.8rem; position: absolute; bottom: -3px; right: -3px; background: #4A235A; padding: 3px; border-radius: 50%; border: 1.5px solid rgba(253,224,71,0.6);"></i>
-            </div>
-            <div>
-                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
-                    <span style="font-weight: 900; font-size: 1.25rem; letter-spacing: -0.02em; color: #ffffff;">S.G.I.E.L.</span>
-                    <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(42, 21, 54, 0.8); border: 1px solid rgba(253,224,71,0.4); padding: 0.2rem 0.65rem; border-radius: 999px; color: #fde047; display: inline-flex; align-items: center; gap: 0.35rem;">
-                        <i class="fa-solid fa-sprout"></i> Cuidar es Hacer Crecer &bull; Huerta Rayito de Luz
-                    </span>
-                    <span class="badge-online">
-                        <span class="status-dot online"></span> Red LAN Activa
-                    </span>
+    <div style="max-width: 1440px; margin: 0 auto; width: 100%; position: relative; z-index: 10;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; position: relative; z-index: 10;">
+            <div style="display: flex; align-items: flex-start; gap: 0.85rem;">
+                <!-- Isotipo Sol + Brote -->
+                <div style="position: relative; width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, rgba(253,224,71,0.35), rgba(168,85,247,0.3), rgba(16,185,129,0.3)); border: 1.5px solid rgba(253,224,71,0.6); display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: inset 0 2px 4px rgba(255,255,255,0.2);">
+                    <i class="fa-solid fa-sun" style="color: #fde047; font-size: 1.65rem;"></i>
+                    <i class="fa-solid fa-seedling" style="color: #34d399; font-size: 0.8rem; position: absolute; bottom: -3px; right: -3px; background: #4A235A; padding: 3px; border-radius: 50%; border: 1.5px solid rgba(253,224,71,0.6);"></i>
                 </div>
-                <h1 style="margin: 0; font-size: 1.55rem; color: #ffffff; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.3);"><?= escape($pageHeading ?? $pageTitle) ?></h1>
-                <p style="margin: 0.25rem 0 0; color: rgba(245,238,248,0.9); font-size: 0.84rem;">
-                    Fundación "Esperanza de Luz" &bull; Jardín Maternal "Rayito de Luz" y Huerta Educativa &bull; Barrio A-4, Posadas, Misiones
-                </p>
+                <div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
+                        <span style="font-weight: 900; font-size: 1.25rem; letter-spacing: -0.02em; color: #ffffff;">S.G.I.E.L.</span>
+                        <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(42, 21, 54, 0.8); border: 1px solid rgba(253,224,71,0.4); padding: 0.2rem 0.65rem; border-radius: 999px; color: #fde047; display: inline-flex; align-items: center; gap: 0.35rem;">
+                            <i class="fa-solid fa-sprout"></i> Cuidar es Hacer Crecer &bull; Huerta Rayito de Luz
+                        </span>
+                        <span class="badge-online">
+                            <span class="status-dot online"></span> Red LAN Activa
+                        </span>
+                    </div>
+                    <h1 style="margin: 0; font-size: 1.55rem; color: #ffffff; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.3);"><?= escape($pageHeading ?? $pageTitle) ?></h1>
+                    <p style="margin: 0.25rem 0 0; color: rgba(245,238,248,0.9); font-size: 0.84rem;">
+                        Fundación "Esperanza de Luz" &bull; Jardín Maternal "Rayito de Luz" y Huerta Educativa &bull; Barrio A-4, Posadas, Misiones
+                    </p>
+                </div>
             </div>
-        </div>
 
-        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
-            <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-                <!-- Reloj institucional 24 horas en vivo -->
-                <div id="header-live-clock" class="no-print" title="Hora oficial local">
-                    <i class="fa-regular fa-clock"></i>
-                    <span id="live-clock-time"><?= date('H:i:s') ?></span>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
+                <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+                    <!-- Reloj institucional 24 horas en vivo -->
+                    <div id="header-live-clock" class="no-print" title="Hora oficial local">
+                        <i class="fa-regular fa-clock"></i>
+                        <span id="live-clock-time"><?= date('H:i:s') ?></span>
+                    </div>
+                    <a href="<?= escape(BASE_PATH) ?>/" class="btn-secondary no-print" title="Ir a la pantalla de Inicio" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; margin: 0;">
+                        <i class="fa-solid fa-house" style="color: #FDE047;"></i> Inicio
+                    </a>
+                    <a href="<?= escape(BASE_PATH) ?>/terminal" class="btn-secondary no-print" title="Habilitar Terminal Única de Fichaje" style="background: rgba(30, 77, 43, 0.85); color: #ffffff; border: 1.5px solid rgba(52, 211, 153, 0.5); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; margin: 0;">
+                        <i class="fa-solid fa-desktop text-amber-300"></i> Terminal
+                    </a>
+                    <!-- Interruptor Modo Claro / Modo Oscuro funcional persistido -->
+                    <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" title="Alternar entre modo claro y modo oscuro" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700; margin: 0;">
+                        <i id="theme-icon" class="fa-solid fa-moon"></i> <span id="theme-label">Modo Oscuro</span>
+                    </button>
                 </div>
-                <a href="<?= escape(BASE_PATH) ?>/" class="btn-secondary no-print" title="Ir a la pantalla de Inicio" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; margin: 0;">
-                    <i class="fa-solid fa-house"></i> Inicio
-                </a>
-                <a href="<?= escape(BASE_PATH) ?>/terminal" class="btn-secondary no-print" title="Habilitar Terminal Única de Fichaje" style="background: rgba(30, 77, 43, 0.85); color: #ffffff; border: 1.5px solid rgba(52, 211, 153, 0.5); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; margin: 0;">
-                    <i class="fa-solid fa-desktop text-amber-300"></i> Terminal
-                </a>
-                <!-- Interruptor Modo Claro / Modo Oscuro funcional persistido -->
-                <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" title="Alternar entre modo claro y modo oscuro" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700; margin: 0;">
-                    <i id="theme-icon" class="fa-solid fa-moon"></i> <span id="theme-label">Modo Oscuro</span>
-                </button>
-            </div>
-            <?php if ($u): ?>
-            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                <?php if (($u['username'] ?? '') === 'naila.lesiw'): ?>
-                <div class="role-view-toggle no-print" style="display: inline-flex; align-items: center; gap: 0.35rem; background: rgba(30, 15, 38, 0.85); padding: 0.2rem 0.5rem; border-radius: 8px; border: 1px solid rgba(253, 224, 71, 0.4); font-size: 0.72rem;">
-                    <span style="color: #fde047; font-weight: 700;"><i class="fa-solid fa-masks-theater mr-1"></i> Vista:</span>
-                    <a href="?vista_rol=Directora" class="btn-role-toggle <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? 'active' : '' ?>" title="Simular vista de Directora" style="text-decoration: none; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700; font-size: 0.7rem; color: <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? '#ffffff' : 'rgba(255,255,255,0.65)' ?>; background: <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? '#4A235A' : 'transparent' ?>; border: 1px solid <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? '#fde047' : 'transparent' ?>;">Directora</a>
-                    <a href="?vista_rol=Auxiliar" class="btn-role-toggle <?= ($vistaSimulada === 'Auxiliar') ? 'active' : '' ?>" title="Simular vista de Auxiliar de Sala" style="text-decoration: none; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700; font-size: 0.7rem; color: <?= ($vistaSimulada === 'Auxiliar') ? '#ffffff' : 'rgba(255,255,255,0.65)' ?>; background: <?= ($vistaSimulada === 'Auxiliar') ? '#1E4D2B' : 'transparent' ?>; border: 1px solid <?= ($vistaSimulada === 'Auxiliar') ? '#34d399' : 'transparent' ?>;">Auxiliar</a>
+                <?php if ($u): ?>
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <?php if (($u['username'] ?? '') === 'naila.lesiw'): ?>
+                    <div class="role-view-toggle no-print" style="display: inline-flex; align-items: center; gap: 0.35rem; background: rgba(30, 15, 38, 0.85); padding: 0.2rem 0.5rem; border-radius: 8px; border: 1px solid rgba(253, 224, 71, 0.4); font-size: 0.72rem;">
+                        <span style="color: #fde047; font-weight: 700;"><i class="fa-solid fa-masks-theater mr-1"></i> Vista:</span>
+                        <a href="?vista_rol=Directora" class="btn-role-toggle <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? 'active' : '' ?>" title="Simular vista de Directora" style="text-decoration: none; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700; font-size: 0.7rem; color: <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? '#ffffff' : 'rgba(255,255,255,0.65)' ?>; background: <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? '#4A235A' : 'transparent' ?>; border: 1px solid <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? '#fde047' : 'transparent' ?>;">Directora</a>
+                        <a href="?vista_rol=Auxiliar" class="btn-role-toggle <?= ($vistaSimulada === 'Auxiliar') ? 'active' : '' ?>" title="Simular vista de Auxiliar de Sala" style="text-decoration: none; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700; font-size: 0.7rem; color: <?= ($vistaSimulada === 'Auxiliar') ? '#ffffff' : 'rgba(255,255,255,0.65)' ?>; background: <?= ($vistaSimulada === 'Auxiliar') ? '#1E4D2B' : 'transparent' ?>; border: 1px solid <?= ($vistaSimulada === 'Auxiliar') ? '#34d399' : 'transparent' ?>;">Auxiliar</a>
+                    </div>
+                    <?php endif; ?>
+                    <div style="text-align: right; background: rgba(30, 15, 38, 0.8); padding: 0.35rem 0.75rem; border-radius: 10px; border: 1px solid rgba(216, 180, 254, 0.25); color: #ffffff;">
+                        <span style="font-size: 0.74rem; color: rgba(245,238,248,0.75);">Usuario en sesión:</span>
+                        <strong style="color: #fde047; font-size: 0.88rem; margin: 0 0.35rem;"><?= escape($u['username'] ?? $u['role'] ?? 'Usuario') ?></strong>
+                        <span class="badge" style="background: rgba(107, 33, 168, 0.85); color: #fde047; font-size: 0.72rem; border: 1px solid rgba(253,224,71,0.3);"><i class="fa-solid fa-user-shield mr-1"></i><?= escape($u['nombre_rol'] ?? $u['role'] ?? 'Usuario') ?></span>
+                        <?php if ($vistaSimulada !== null): ?>
+                        <span class="badge" style="background: rgba(245, 158, 11, 0.95); color: #171424; font-weight: 800; font-size: 0.68rem; margin-left: 0.25rem; border: 1px solid #fde047;"><i class="fa-solid fa-eye mr-1"></i>Modo <?= escape($vistaSimulada) ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <button type="submit" class="btn-secondary no-print" title="Cerrar sesión de forma segura" style="background: rgba(185, 28, 28, 0.85); color: #ffffff; border: 1px solid rgba(248, 113, 113, 0.5); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0;">
+                            <i class="fa-solid fa-arrow-right-from-bracket"></i> Salir
+                        </button>
+                    </form>
                 </div>
                 <?php endif; ?>
-                <div style="text-align: right; background: rgba(30, 15, 38, 0.8); padding: 0.35rem 0.75rem; border-radius: 10px; border: 1px solid rgba(216, 180, 254, 0.25); color: #ffffff;">
-                    <span style="font-size: 0.74rem; color: rgba(245,238,248,0.75);">Usuario en sesión:</span>
-                    <strong style="color: #fde047; font-size: 0.88rem; margin: 0 0.35rem;"><?= escape($u['username'] ?? $u['role'] ?? 'Usuario') ?></strong>
-                    <span class="badge" style="background: rgba(107, 33, 168, 0.85); color: #fde047; font-size: 0.72rem; border: 1px solid rgba(253,224,71,0.3);"><i class="fa-solid fa-user-shield mr-1"></i><?= escape($u['nombre_rol'] ?? $u['role'] ?? 'Usuario') ?></span>
-                    <?php if ($vistaSimulada !== null): ?>
-                    <span class="badge" style="background: rgba(245, 158, 11, 0.95); color: #171424; font-weight: 800; font-size: 0.68rem; margin-left: 0.25rem; border: 1px solid #fde047;"><i class="fa-solid fa-eye mr-1"></i>Modo <?= escape($vistaSimulada) ?></span>
-                    <?php endif; ?>
-                </div>
-                <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
-                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                    <button type="submit" class="btn-secondary no-print" title="Cerrar sesión de forma segura" style="background: rgba(185, 28, 28, 0.85); color: #ffffff; border: 1px solid rgba(248, 113, 113, 0.5); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0;">
-                        <i class="fa-solid fa-arrow-right-from-bracket"></i> Salir
-                    </button>
-                </form>
             </div>
-            <?php endif; ?>
         </div>
     </div>
 </header>
+
+<main id="main-content" style="position: relative; z-index: 10;">

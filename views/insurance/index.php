@@ -76,12 +76,12 @@ if ($hasLayout) {
                     <tbody>
                         <?php foreach ($policies as $p): ?>
                             <tr>
-                                <td style="white-space: nowrap;"><strong><?= escape($p['numero_poliza']) ?></strong></td>
-                                <td style="white-space: nowrap;"><?= escape($p['compania_aseguradora']) ?></td>
-                                <td style="white-space: nowrap;"><?= escape($p['tipo_cobertura']) ?></td>
-                                <td style="white-space: nowrap;" data-iso="<?= escape($p['fecha_vigencia_desde']) ?>" title="<?= escape($p['fecha_vigencia_desde']) ?>"><i class="fa-regular fa-calendar mr-1" style="color: var(--accent);"></i> <?= escape(format_date_ar($p['fecha_vigencia_desde'])) ?></td>
-                                <td style="white-space: nowrap;" data-iso="<?= escape($p['fecha_vencimiento']) ?>" title="<?= escape($p['fecha_vencimiento']) ?>"><i class="fa-regular fa-calendar-check mr-1" style="color: var(--primary);"></i> <?= escape(format_date_ar($p['fecha_vencimiento'])) ?></td>
-                                <td style="white-space: nowrap;">
+                                <td><strong><?= escape($p['numero_poliza']) ?></strong></td>
+                                <td><?= escape($p['compania_aseguradora']) ?></td>
+                                <td><?= escape($p['tipo_cobertura']) ?></td>
+                                <td><?= escape($p['fecha_vigencia_desde']) ?></td>
+                                <td><?= escape($p['fecha_vencimiento']) ?></td>
+                                <td>
                                     <?php if ($p['estado_poliza'] === 'Vigente'): ?>
                                         <span class="badge badge-success" style="display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; font-size: 0.8rem; padding: 0.25rem 0.65rem; border-radius: 999px; white-space: nowrap;"><i class="fa-solid fa-shield-check"></i> Vigente</span>
                                     <?php elseif ($p['estado_poliza'] === 'Proxima a Vencer'): ?>
@@ -90,7 +90,7 @@ if ($hasLayout) {
                                         <span class="badge badge-danger" style="display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; font-size: 0.8rem; padding: 0.25rem 0.65rem; border-radius: 999px; white-space: nowrap;"><i class="fa-solid fa-circle-xmark"></i> Vencida</span>
                                     <?php endif; ?>
                                 </td>
-                                <td style="white-space: nowrap;">
+                                <td>
                                     <div style="display: inline-flex; gap: 0.4rem; align-items: center; white-space: nowrap;">
                                         <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $p['id_poliza'] . '&accion=actualizar') ?>" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.75rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.82rem; white-space: nowrap;"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Actualizar / historial</a>
                                         <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $p['id_poliza'] . '&accion=renovar') ?>" class="btn btn-accent" style="display: inline-flex; align-items: center; gap: 0.35rem; background: #4A235A; color: #ffffff; padding: 0.35rem 0.75rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.82rem; border: none; white-space: nowrap;"><i class="fa-solid fa-arrows-rotate mr-1 text-amber-300"></i> Renovar</a>

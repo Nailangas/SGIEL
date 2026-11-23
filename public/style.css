@@ -819,11 +819,15 @@ main, .operational-shell main, .photosynthesis-header, .garden-footer, nav, .op-
   overflow: hidden;
   background: linear-gradient(120deg, #1E4D2B 0%, #2B3A42 42%, #4A235A 100%);
   color: #FFFFFF;
-  border-radius: var(--radius-lg);
+  border-radius: 0;
+  width: 100%;
   padding: 1.15rem 1.45rem;
-  margin-bottom: 1.15rem;
+  margin: 0 0 1rem;
   box-shadow: 0 10px 25px -5px rgba(30, 77, 43, 0.25);
-  border: 1px solid rgba(216, 180, 254, 0.2);
+  border-bottom: 2px solid rgba(216, 180, 254, 0.35);
+  border-top: none;
+  border-left: none;
+  border-right: none;
 }
 
 html.dark .photosynthesis-header,
@@ -831,7 +835,7 @@ html.dark-mode .photosynthesis-header,
 body.dark .photosynthesis-header,
 body.dark-mode .photosynthesis-header {
   background: linear-gradient(120deg, #12331C 0%, #221738 50%, #3B184A 100%);
-  border-color: rgba(168, 85, 247, 0.25);
+  border-bottom-color: rgba(168, 85, 247, 0.35);
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
 }
 
@@ -897,12 +901,16 @@ body.dark-mode .photosynthesis-header {
 .garden-footer {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(245, 238, 248, 0.92) 0%, rgba(232, 245, 233, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(245, 238, 248, 0.95) 0%, rgba(232, 245, 233, 0.98) 100%);
   border-top: 2px solid #D8B4FE;
-  border-radius: var(--radius);
+  border-radius: 0;
+  width: 100%;
   padding: 1.5rem 1.25rem;
-  margin-top: 3rem;
+  margin-top: 2.5rem;
   color: #334155;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
 }
 
 html.dark .garden-footer,
@@ -955,7 +963,9 @@ body.dark-mode .garden-footer {
 /* 6. Barra de Navegación por Subsistemas y Módulos */
 .op-nav-system {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
   gap: 0.5rem;
   align-items: center;
   margin: 1rem 0 1.75rem;
@@ -964,10 +974,15 @@ body.dark-mode .garden-footer {
   border-radius: var(--radius);
   border: 1px solid rgba(216, 180, 254, 0.2);
   box-shadow: 0 4px 12px rgba(74, 35, 90, 0.15);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(253, 224, 71, 0.4) transparent;
+  width: 100%;
 }
 
-.nav-item {
+.op-nav-system .nav-item {
   position: relative;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .nav-item-btn {
