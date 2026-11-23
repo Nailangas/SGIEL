@@ -44,7 +44,7 @@
                     <?php foreach ($history['versiones'] as $version): ?>
                         <article>
                             <h5>Versión <?= (int) $version['version'] ?></h5>
-                            <p>Captura: <?= escape($version['capturado_en']) ?>; Usuario #<?= (int) $version['id_usuario'] ?>; origen anterior: <?= escape($version['origen_anterior']) ?>.</p>
+                            <p>Captura: <span data-iso="<?= escape($version['capturado_en']) ?>" title="<?= escape($version['capturado_en']) ?>"><?= escape(format_datetime_ar($version['capturado_en'])) ?></span>; Usuario #<?= (int) $version['id_usuario'] ?>; origen anterior: <?= escape($version['origen_anterior']) ?>.</p>
                             <?php if ($version['origen_anterior'] === 'Desconocido'): ?><p>Procedencia histórica desconocida del estado anterior; observado al capturar, no atribuido al actor de captura.</p><?php endif; ?>
                             <?php foreach (['anterior'=>'Anterior', 'posterior'=>'Posterior'] as $key=>$label): ?>
                                 <h6><?= escape($label) ?></h6>
@@ -63,8 +63,8 @@
                     <?php endif; ?>
                     <?php foreach ($history['eventos'] as $event): ?>
                         <article><h5>Evento #<?= (int) $event['id_evento'] ?></h5>
-                            <p>Usuario #<?= (int) $event['id_usuario'] ?>; fecha de asistencia: <?= escape($event['fecha']) ?>; hora de registro: <?= escape($event['hora_registro']) ?>; estado: <?= escape($event['estado_presentismo']) ?>.</p>
-                            <p>Snapshot de asignación en la operación (no asignación actual): asignación #<?= (int) $event['id_asignacion'] ?>; auxiliar #<?= (int) $event['id_auxiliar'] ?>; espacio #<?= (int) $event['id_espacio'] ?>; fecha: <?= escape($event['fecha_asignacion']) ?>; turno: <?= escape($event['turno']) ?>; cobertura: <?= escape($event['estado_cobertura']) ?>.</p>
+                            <p>Usuario #<?= (int) $event['id_usuario'] ?>; fecha de asistencia: <span data-iso="<?= escape($event['fecha']) ?>" title="<?= escape($event['fecha']) ?>"><?= escape(format_date_ar($event['fecha'])) ?></span>; hora de registro: <?= escape($event['hora_registro']) ?>; estado: <?= escape($event['estado_presentismo']) ?>.</p>
+                            <p>Snapshot de asignación en la operación (no asignación actual): asignación #<?= (int) $event['id_asignacion'] ?>; auxiliar #<?= (int) $event['id_auxiliar'] ?>; espacio #<?= (int) $event['id_espacio'] ?>; fecha: <span data-iso="<?= escape($event['fecha_asignacion']) ?>" title="<?= escape($event['fecha_asignacion']) ?>"><?= escape(format_date_ar($event['fecha_asignacion'])) ?></span>; turno: <?= escape($event['turno']) ?>; cobertura: <?= escape($event['estado_cobertura']) ?>.</p>
                         </article>
                     <?php endforeach; ?>
                 <?php endif; ?>

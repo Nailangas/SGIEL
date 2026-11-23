@@ -36,7 +36,7 @@ $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignac
     <div class="assignment-context">
         <div>
             <h2>Organización de salas · Turno <?= escape($turnoLabel) ?></h2>
-            <p><strong>Fecha: <time datetime="<?= escape($fecha) ?>"><?= escape($fecha) ?></time></strong> · <?= escape($dia_semana ?? 'Fin de semana') ?></p>
+            <p><strong>Fecha: <time datetime="<?= escape($fecha) ?>" data-iso="<?= escape($fecha) ?>" title="<?= escape($fecha) ?>"><?= escape(format_date_ar($fecha)) ?></time></strong> · <?= escape($dia_semana ?? 'Fin de semana') ?></p>
             <p>Consulta del contexto seleccionado. Actualización manual, sin seguimiento automático.</p>
         </div>
         <form method="get" action="<?= escape(BASE_PATH) ?>/asignaciones">

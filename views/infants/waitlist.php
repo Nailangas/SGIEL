@@ -85,7 +85,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             <div>
                 <p style="margin: 0; font-weight: 700; color: var(--text);"><?= escape($offer['apellido'] . ', ' . $offer['nombre'] . ' — ' . $offer['nombre_espacio']) ?>:
                     <span class="badge" style="background: var(--primary-light); color: var(--primary);"><?= escape($offer['estado_espera']) ?></span></p>
-                <p style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--text-muted);">Vencimiento: <?= escape($offer['fecha_hora_vencimiento'] ?? 'Legado: requiere comprobar el plazo') ?></p>
+                <p style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--text-muted);">Vencimiento: <span data-iso="<?= escape($offer['fecha_hora_vencimiento'] ?? '') ?>" title="<?= escape($offer['fecha_hora_vencimiento'] ?? '') ?>"><?= !empty($offer['fecha_hora_vencimiento']) ? escape(format_datetime_ar($offer['fecha_hora_vencimiento'])) : 'Legado: requiere comprobar el plazo' ?></span></p>
             </div>
             <?php if ($offer['estado_espera'] === 'Vacante Notificada'): ?>
                 <div style="display: flex; gap: 0.5rem;">
@@ -124,9 +124,9 @@ require dirname(__DIR__) . '/layout/nav.php';
             <tbody>
                 <?php foreach ($waitlist as $item): ?>
                     <tr>
-                        <td><strong>#<?= (int)$item['posicion'] ?></strong></td>
-                        <td><?= escape($item['fecha_hora_inscripcion']) ?></td>
-                        <td><?= escape($item['nombre_espacio']) ?></td>
+                        <td style="white-space: nowrap;"><strong>#<?= (int)$item['posicion'] ?></strong></td>
+                        <td style="white-space: nowrap;" data-iso="<?= escape($item['fecha_hora_inscripcion']) ?>" title="<?= escape($item['fecha_hora_inscripcion']) ?>"><?= escape(format_datetime_ar($item['fecha_hora_inscripcion'])) ?></td>
+                        <td style="white-space: nowrap;"><?= escape($item['nombre_espacio']) ?></td>
                         <td><strong><?= escape($item['infante_apellido'] . ', ' . $item['infante_nombre']) ?></strong></td>
                         <td><?= escape($item['infante_dni']) ?></td>
                         <td><?= escape($item['tutor_apellido'] . ', ' . $item['tutor_nombre'] . ' (DNI ' . $item['tutor_dni'] . ')') ?></td>

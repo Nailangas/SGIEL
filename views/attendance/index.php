@@ -105,7 +105,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             <h2 style="margin: 0.25rem 0 0.4rem; color: #4A235A; font-weight: 800; font-size: 1.35rem;">
                 <i class="fa-solid fa-clipboard-user mr-1 text-emerald-600"></i> Planilla de Asistencia: <?= escape($rosterSpace['nombre_espacio']) ?>
             </h2>
-            <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;"><strong>Fecha:</strong> <?= date('Y-m-d') ?>
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;"><strong>Fecha:</strong> <time datetime="<?= date('Y-m-d') ?>" data-iso="<?= date('Y-m-d') ?>" title="<?= date('Y-m-d') ?>"><?= date('d/m/Y') ?></time>
                 <?php if ($custody): ?>
                     &bull; <strong>Cadena de Custodia:</strong> Asignación directiva Nº <?= (int)$custody['id_asignacion'] ?>
                 <?php else: ?>

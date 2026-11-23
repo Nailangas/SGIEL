@@ -35,7 +35,7 @@ if ($hasLayout) {
         <h2 class="dossier-title">Datos Filiatorios del Infante</h2>
         <p><strong>Apellido y Nombre:</strong> <?= escape($d['apellido'] . ', ' . $d['nombre']) ?></p>
         <p><strong>DNI:</strong> <?= escape($d['dni']) ?></p>
-        <p><strong>Fecha de Nacimiento:</strong> <?= escape($d['fecha_nacimiento']) ?> (<?= (int)$d['edad'] ?> años)</p>
+        <p><strong>Fecha de Nacimiento:</strong> <span data-iso="<?= escape($d['fecha_nacimiento']) ?>" title="<?= escape($d['fecha_nacimiento']) ?>"><?= escape(format_date_ar($d['fecha_nacimiento'])) ?></span> (<?= (int)$d['edad'] ?> años)</p>
         <p><strong>Estado del Expediente:</strong> <span class="badge-active"><?= escape($d['estado_expediente']) ?></span></p>
     </div>
 
@@ -63,7 +63,7 @@ if ($hasLayout) {
         <?php if ($d['matricula']): ?>
             <p><strong>Salita actual:</strong> <?= escape($d['matricula']['nombre_espacio']) ?></p>
             <p><strong>Ciclo lectivo:</strong> <?= (int)$d['matricula']['ciclo_lectivo'] ?></p>
-            <p><strong>Fecha de alta:</strong> <?= escape($d['matricula']['fecha_alta']) ?></p>
+            <p><strong>Fecha de alta:</strong> <span data-iso="<?= escape($d['matricula']['fecha_alta']) ?>" title="<?= escape($d['matricula']['fecha_alta']) ?>"><?= escape(format_date_ar($d['matricula']['fecha_alta'])) ?></span></p>
             <p><strong>Estado de matrícula:</strong> <span class="badge-active"><?= escape($d['matricula']['estado_matricula']) ?></span></p>
 
             <h3>Cadena de Custodia Infantil Ex-Ante (Hoy)</h3>

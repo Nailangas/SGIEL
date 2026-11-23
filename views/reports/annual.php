@@ -82,7 +82,7 @@ if ($hasLayout) {
                     <?= escape($report['estado_documento']) ?>
                 </span>
                 <?php if ($report['estado_documento'] === 'Aprobado Oficial'): ?>
-                    <br><em style="color: #15803d; font-weight: 600; display: inline-block; margin-top: 0.5rem;"><i class="fa-solid fa-check-double mr-1"></i> Aprobado el <?= escape($report['fecha_hora_aprobacion']) ?> por Dirección.</em>
+                    <br><em style="color: #15803d; font-weight: 600; display: inline-block; margin-top: 0.5rem;"><i class="fa-solid fa-check-double mr-1"></i> Aprobado el <span data-iso="<?= escape($report['fecha_hora_aprobacion']) ?>" title="<?= escape($report['fecha_hora_aprobacion']) ?>"><?= escape(format_datetime_ar($report['fecha_hora_aprobacion'])) ?></span> por Dirección.</em>
                     <a href="<?= escape(BASE_PATH . '/memoria-anual/pdf?anio=' . (int)$year) ?>" style="margin-left: 15px; font-weight: bold; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; background: var(--surface-alt); border: 1.5px solid var(--border); padding: 0.4rem 0.85rem; border-radius: 6px;">
                         📥 Descargar Memoria Oficial en PDF Foliado
                     </a>
@@ -91,7 +91,7 @@ if ($hasLayout) {
 
             <?php if ($report['estado_documento'] === 'Descartado'): ?>
                 <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1.25rem; margin-bottom: 1.5rem; color: #991b1b;">
-                    <p style="margin-top: 0; font-weight: 700;">Descartado el <?= escape((string)$report['fecha_hora_descarte']) ?> por el usuario responsable #<?= (int)$report['descartado_por_directora'] ?>.</p>
+                    <p style="margin-top: 0; font-weight: 700;">Descartado el <span data-iso="<?= escape((string)$report['fecha_hora_descarte']) ?>" title="<?= escape((string)$report['fecha_hora_descarte']) ?>"><?= escape(format_datetime_ar((string)$report['fecha_hora_descarte'])) ?></span> por el usuario responsable #<?= (int)$report['descartado_por_directora'] ?>.</p>
                     <p style="margin-bottom: 0.5rem;"><strong>Motivo:</strong> <?= escape((string)$report['motivo_descarte']) ?></p>
                     <p style="font-size: 0.85rem; color: #b91c1c; margin-bottom: 0;">El documento se conserva. No puede regenerarse ni aprobarse; una nueva generación requiere una decisión funcional futura.</p>
                 </div>

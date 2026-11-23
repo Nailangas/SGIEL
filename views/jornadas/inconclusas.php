@@ -51,7 +51,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                 <tbody>
                     <?php foreach ($inconclusas as $j): ?>
                         <tr style="border-bottom: 1px solid var(--border);">
-                            <td style="padding: 0.65rem 0.85rem; font-weight: 600;"><?= escape($j['fecha']) ?></td>
+                            <td style="padding: 0.65rem 0.85rem; font-weight: 600; white-space: nowrap;" data-iso="<?= escape($j['fecha']) ?>" title="<?= escape($j['fecha']) ?>"><?= escape(format_date_ar($j['fecha'])) ?></td>
                             <td style="padding: 0.65rem 0.85rem;"><?= escape($j['apellido'] . ', ' . $j['nombre']) ?></td>
                             <td style="padding: 0.65rem 0.85rem; font-family: monospace;"><?= escape($j['dni']) ?></td>
                             <td style="padding: 0.65rem 0.85rem;"><?= escape($j['funcion_operativa']) ?></td>

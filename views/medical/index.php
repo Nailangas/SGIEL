@@ -120,7 +120,7 @@ if ($hasLayout) {
                             <span class="med-badge <?= ($v['estado_vacunacion'] ?? $v['estado_dosis'] ?? '') === 'Aplicada' ? 'badge-green' : 'badge-red' ?>">
                                 <?= escape($v['estado_vacunacion'] ?? $v['estado_dosis'] ?? '') ?>
                             </span>
-                            <?= !empty($v['fecha_aplicacion']) ? ' - Fecha: ' . escape($v['fecha_aplicacion']) : '' ?>
+                            <?= !empty($v['fecha_aplicacion']) ? ' - Fecha: <span data-iso="' . escape($v['fecha_aplicacion']) . '" title="' . escape($v['fecha_aplicacion']) . '">' . escape(format_date_ar($v['fecha_aplicacion'])) . '</span>' : '' ?>
                             <?= !empty($v['lote']) ? ' - Lote: ' . escape($v['lote']) : '' ?>
                             <?= !empty($v['centro_salud_efector']) ? ' - Centro: ' . escape($v['centro_salud_efector']) : (!empty($v['centro_salud']) ? ' - Centro: ' . escape($v['centro_salud']) : '') ?>
                         </li>
@@ -213,8 +213,8 @@ if ($hasLayout) {
                     <?php foreach ($r['aptos'] as $ap): ?>
                         <li style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;">
                             <strong>Profesional:</strong> <?= escape($ap['profesional_firmante']) ?> (MP <?= escape($ap['matricula_profesional']) ?>) |
-                            <strong>Emisión:</strong> <?= escape($ap['fecha_emision']) ?> |
-                            <strong>Vencimiento:</strong> <?= escape($ap['fecha_vencimiento']) ?>
+                            <strong>Emisión:</strong> <span data-iso="<?= escape($ap['fecha_emision']) ?>" title="<?= escape($ap['fecha_emision']) ?>"><?= escape(format_date_ar($ap['fecha_emision'])) ?></span> |
+                            <strong>Vencimiento:</strong> <span data-iso="<?= escape($ap['fecha_vencimiento']) ?>" title="<?= escape($ap['fecha_vencimiento']) ?>"><?= escape(format_date_ar($ap['fecha_vencimiento'])) ?></span>
                             <?php if (!empty($ap['observaciones'])): ?>
                                 <br><em style="color: var(--text-muted);">Observaciones:</em> <?= escape($ap['observaciones']) ?>
                             <?php endif; ?>
@@ -261,7 +261,7 @@ if ($hasLayout) {
             <?php if (!empty($r['cardio'])): ?>
                 <?php foreach ($r['cardio'] as $c): ?>
                     <p style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;">
-                        Fecha: <?= escape($c['fecha_estudio'] ?? '') ?> | Cardiólogo/a: <?= escape($c['cardiologo_firmante'] ?? '') ?> (MP <?= escape($c['matricula_profesional'] ?? '') ?>) |
+                        Fecha: <span data-iso="<?= escape($c['fecha_estudio'] ?? '') ?>" title="<?= escape($c['fecha_estudio'] ?? '') ?>"><?= escape(format_date_ar($c['fecha_estudio'] ?? '')) ?></span> | Cardiólogo/a: <?= escape($c['cardiologo_firmante'] ?? '') ?> (MP <?= escape($c['matricula_profesional'] ?? '') ?>) |
                         <strong>Resultado:</strong> <span class="med-badge <?= ($c['resultado_diagnostico'] ?? '') === 'Normal' ? 'badge-green' : 'badge-red' ?>"><?= escape($c['resultado_diagnostico'] ?? '') ?></span>
                         <?= !empty($c['indicaciones_cuidado']) ? '<br><em style="color: var(--text-muted);">Indicaciones:</em> ' . escape($c['indicaciones_cuidado']) : '' ?>
                     </p>

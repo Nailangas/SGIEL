@@ -23,15 +23,20 @@
                     <caption style="text-align: left; font-weight: 800; color: var(--primary); margin-bottom: 0.75rem; font-size: 1rem;">Alertas pendientes</caption>
                     <thead>
                         <tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
-                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff;">Sala</th>
-                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff;">Fecha</th>
-                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff;">Turno</th>
-                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff;">Mensaje</th>
+                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Sala</th>
+                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Fecha</th>
+                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Turno</th>
+                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Mensaje</th>
                         </tr>
                     </thead>
                     <tbody>
                     <?php foreach ($rows as $row): ?>
-                        <tr><td><?= escape((string)$row['id_espacio_alerta']) ?></td><td><?= escape($row['fecha_alerta']) ?></td><td><?= escape($row['turno_alerta']) ?></td><td><?= escape($row['mensaje']) ?></td></tr>
+                        <tr>
+                            <td style="white-space: nowrap;"><?= escape((string)$row['id_espacio_alerta']) ?></td>
+                            <td style="white-space: nowrap;" data-iso="<?= escape($row['fecha_alerta']) ?>" title="<?= escape($row['fecha_alerta']) ?>"><i class="fa-regular fa-calendar-days mr-1 text-purple-500"></i> <?= escape(format_date_ar($row['fecha_alerta'])) ?></td>
+                            <td style="white-space: nowrap;"><?= escape($row['turno_alerta']) ?></td>
+                            <td><?= escape($row['mensaje']) ?></td>
+                        </tr>
                     <?php endforeach; ?>
                     </tbody>
                 </table>

@@ -32,7 +32,7 @@ if ($hasLayout) {
             <?php foreach ($notices as $notice): ?>
             <tr style="border-bottom: 1px solid var(--border);">
                 <td style="padding: 0.75rem 1rem; font-weight: 600;"><?= escape($notice['apellido'] . ', ' . $notice['nombre']) ?></td>
-                <td style="padding: 0.75rem 1rem;"><?= escape($notice['fecha_ausencia']) ?></td>
+                <td style="padding: 0.75rem 1rem; white-space: nowrap;" data-iso="<?= escape($notice['fecha_ausencia']) ?>" title="<?= escape($notice['fecha_ausencia']) ?>"><?= escape(format_date_ar($notice['fecha_ausencia'])) ?></td>
                 <td style="padding: 0.75rem 1rem;"><?= escape($notice['turno']) ?></td>
                 <td style="padding: 0.75rem 1rem;"><span class="badge badge-warning animate-pulse"><?= escape($notice['estado']) ?></span></td>
                 <td style="padding: 0.75rem 1rem;">

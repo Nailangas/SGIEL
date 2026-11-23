@@ -457,8 +457,15 @@ table {
   overflow: hidden;
 }
 
-table thead tr, table thead th, table th, .op-table-scroll thead tr th {
+table thead, table thead tr, .sgiel-table thead, .sgiel-table thead tr, .op-table-scroll thead, .op-table-scroll thead tr {
   background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%) !important;
+  color: #ffffff !important;
+  border-radius: 12px 12px 0 0;
+  overflow: hidden;
+}
+
+table thead th, table th, .sgiel-table thead th, .op-table-scroll thead tr th, .op-table-scroll thead th {
+  background: transparent !important;
   color: #ffffff !important;
   font-weight: 700 !important;
   text-align: left;
@@ -466,6 +473,15 @@ table thead tr, table thead th, table th, .op-table-scroll thead tr th {
   letter-spacing: 0.025em;
   border: none !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  white-space: nowrap !important;
+}
+
+table thead tr:first-child th:first-child {
+  border-top-left-radius: 12px;
+}
+
+table thead tr:first-child th:last-child {
+  border-top-right-radius: 12px;
 }
 
 table td {
@@ -1054,13 +1070,25 @@ body.dark table, body.dark-mode table {
   border-color: #32294A !important;
 }
 
-html.dark table thead tr th, html.dark-mode table thead tr th,
-body.dark table thead tr th, body.dark-mode table thead tr th,
-html.dark table th, html.dark-mode table th,
-body.dark table th, body.dark-mode table th {
+html.dark table thead, html.dark-mode table thead,
+body.dark table thead, body.dark-mode table thead,
+html.dark table thead tr, html.dark-mode table thead tr,
+body.dark table thead tr, body.dark-mode table thead tr,
+html.dark .sgiel-table thead, body.dark .sgiel-table thead,
+html.dark .sgiel-table thead tr, body.dark .sgiel-table thead tr {
   background: linear-gradient(120deg, #12331C 0%, #221738 50%, #3B184A 100%) !important;
-  color: #F8FAFC !important;
   border-color: #32294A !important;
+}
+
+html.dark table thead th, html.dark-mode table thead th,
+body.dark table thead th, body.dark-mode table thead th,
+html.dark table th, html.dark-mode table th,
+body.dark table th, body.dark-mode table th,
+html.dark .sgiel-table thead th, body.dark .sgiel-table thead th {
+  background: transparent !important;
+  color: #FFFFFF !important;
+  border-color: #32294A !important;
+  white-space: nowrap !important;
 }
 
 html.dark .card-header, html.dark-mode .card-header,
@@ -1359,17 +1387,28 @@ body.dark input[type="datetime-local"], body.dark-mode input[type="datetime-loca
   border-color: #32294A !important;
 }
 
-/* 3. Encabezados de Tablas Unificados con Degradado Ginura */
-table thead tr, .sgiel-table thead tr {
-  background: linear-gradient(120deg, #1E4D2B 0%, #2B3A42 45%, #4A235A 100%) !important;
+/* 3. Encabezados de Tablas Unificados con Degradado Ginura Continuo de Punta a Punta */
+table thead, table thead tr, .sgiel-table thead, .sgiel-table thead tr {
+  background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%) !important;
   color: #FFFFFF !important;
+  border-radius: 12px 12px 0 0 !important;
+  overflow: hidden !important;
 }
 
 table thead th, .sgiel-table thead th {
   background: transparent !important;
   color: #FFFFFF !important;
-  font-weight: 700;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
   border-bottom: 2px solid rgba(253, 224, 71, 0.3) !important;
+}
+
+/* Reglas de alineación y preservación en una sola línea para tablas */
+.insurance-table td, .insurance-table th,
+table td.cell-nowrap, table th.cell-nowrap,
+table td.actions-cell, table td.date-cell,
+table .badge, table .btn {
+  white-space: nowrap;
 }
 
 /* 4. Buscadores y Desplegables Unificados (.sgiel-combo) */

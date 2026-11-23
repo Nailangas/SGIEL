@@ -45,7 +45,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             <div style="border-bottom: 2px solid var(--border-light); padding-bottom: 0.75rem; margin-bottom: 1rem;">
                 <h2 style="margin: 0; color: var(--primary); font-size: 1.3rem; font-weight: 800;">Pre-liquidación: <?= escape($preview['voluntario']['apellido'] . ', ' . $preview['voluntario']['nombre']) ?></h2>
                 <p style="margin: 0.35rem 0 0; color: var(--text-muted); font-size: 0.9rem; font-weight: 500;">
-                    <strong>Período:</strong> <?= escape($preview['fecha_desde']) ?> al <?= escape($preview['fecha_hasta']) ?> &bull; 
+                    <strong>Período:</strong> <span data-iso="<?= escape($preview['fecha_desde']) ?>" title="<?= escape($preview['fecha_desde']) ?>"><?= escape(format_date_ar($preview['fecha_desde'])) ?></span> al <span data-iso="<?= escape($preview['fecha_hasta']) ?>" title="<?= escape($preview['fecha_hasta']) ?>"><?= escape(format_date_ar($preview['fecha_hasta'])) ?></span> &bull; 
                     <strong>Tarifa horaria vigente:</strong> $<?= number_format($preview['tarifa_hora'], 2) ?>
                 </p>
             </div>
@@ -67,7 +67,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <tbody>
                             <?php foreach ($preview['jornadas'] as $j): ?>
                                 <tr style="border-bottom: 1px solid var(--border);">
-                                    <td style="padding: 0.65rem 0.85rem; font-weight: 600;"><?= escape($j['fecha']) ?></td>
+                                    <td style="padding: 0.65rem 0.85rem; font-weight: 600; white-space: nowrap;" data-iso="<?= escape($j['fecha']) ?>" title="<?= escape($j['fecha']) ?>"><?= escape(format_date_ar($j['fecha'])) ?></td>
                                     <td style="padding: 0.65rem 0.85rem;"><?= escape(substr($j['hora_entrada'], 0, 5)) ?></td>
                                     <td style="padding: 0.65rem 0.85rem;"><?= escape(substr($j['hora_salida'] ?? '', 0, 5)) ?></td>
                                     <td style="padding: 0.65rem 0.85rem;">

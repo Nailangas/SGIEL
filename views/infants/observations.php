@@ -31,7 +31,7 @@ if ($hasLayout) {
     <h2 style="color: var(--primary); margin: 0 0 1rem; font-size: 1.25rem;"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Historial Evolutivo Registrado</h2>
     <?php foreach ($rows as $row): ?>
         <article style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 0.75rem;">
-            <p><?= escape($row['fecha_hora']) ?> — <?= escape($row['username']) ?></p>
+            <p><span data-iso="<?= escape($row['fecha_hora']) ?>" title="<?= escape($row['fecha_hora']) ?>"><i class="fa-regular fa-clock mr-1 text-purple-600"></i> <?= escape(format_datetime_ar($row['fecha_hora'])) ?></span> — <strong><?= escape($row['username']) ?></strong></p>
             <p><?= nl2br(escape($row['observacion'])) ?></p>
         </article>
     <?php endforeach; ?>

@@ -25,7 +25,7 @@
         </h2>
         <ul style="margin: 0; padding-left: 1.25rem;">
             <?php foreach($row['assignments'] as $a): ?>
-                <li style="margin-bottom: 0.35rem;"><?= escape($a['nombre_espacio'].' — '.$a['fecha_asignacion'].' — '.$a['turno']) ?></li>
+                <li style="margin-bottom: 0.35rem;" data-iso="<?= escape($a['fecha_asignacion']) ?>" title="<?= escape($a['fecha_asignacion']) ?>"><?= escape($a['nombre_espacio'].' — '.format_date_ar($a['fecha_asignacion']).' — '.$a['turno']) ?></li>
             <?php endforeach; ?>
             <?php if(empty($row['assignments'])): ?>
                 <li style="color: var(--text-muted); list-style: none; margin-left: -1.25rem;">No registra salas asignadas pendientes.</li>

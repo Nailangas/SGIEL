@@ -102,10 +102,9 @@ if ($hasLayout) {
 <?php foreach ($result['rows'] as $row): ?><tr data-audit-row style="border-bottom: 1px solid var(--border);">
     <?php 
         $rawDt = (string)($row['fecha_hora'] ?? '');
-        $ts = $rawDt !== '' ? strtotime($rawDt) : false;
-        $formattedDt = ($ts !== false && $ts > 0) ? date('d/m/Y H:i:s', $ts) : ($rawDt ?: '—');
+        $formattedDt = format_datetime_ar($rawDt);
     ?>
-    <td style="white-space: nowrap; font-size: 0.85rem; padding: 0.65rem 0.85rem; color: var(--text); font-weight: 600;" title="<?= escape($rawDt) ?>"><?= escape($formattedDt) ?></td>
+    <td style="white-space: nowrap; font-size: 0.85rem; padding: 0.65rem 0.85rem; color: var(--text); font-weight: 600;" data-iso="<?= escape($rawDt) ?>" title="<?= escape($rawDt) ?>"><?= escape($formattedDt) ?></td>
     <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: var(--primary); font-weight: 700;"><?= escape((string) ($row['username'] ?? '—')) ?></td>
     <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: #4A235A; font-weight: 700;"><?= escape((string) ($row['accion'] ?? '—')) ?></td>
     <td style="font-size: 0.85rem; padding: 0.65rem 0.85rem; color: var(--text-muted); font-weight: 600;"><?= escape((string) ($row['tabla_afectada'] ?? '—')) ?></td>
