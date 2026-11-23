@@ -1,4 +1,6 @@
 # Actualización canónica de documentación y diagramas SGIEL
+
+> Entrega histórica: Specs y Log conservan literalmente sus rutas y conteos (incluido el enlace codificado citado en L5), no navegación vigente ni exigencia de mantener agendas retiradas. Continuidad únicamente en el [maestro](../../docs/backlog-maestro.md); el paquete editable y las evidencias se preservan.
 Objetivo: reconciliar la documentación vigente con el código actual y publicar fuentes editables de diagramas sin reescribir evidencia histórica.
 Rama: `feat/functional-completion`; entrega: `feature-branch-chain`; verificación: validadores estructurales documentales, sintaxis de diagramas, diff/readback y comprobaciones Git.
 

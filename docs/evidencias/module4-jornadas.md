@@ -1,5 +1,7 @@
 # T4 — MVP preservado y continuación integral acotada
 
+> Evidencia histórica por unidad, no agenda. Alertas vinculadas y Anulada tienen implementación027 y prueba acotada posterior comunicadas en [BM-011](../backlog-maestro.md#bm-011); los pendientes inferiores no niegan ese avance. Turno histórico, concurrencia y operación permanecen en el maestro, único handoff vigente.
+
 ## Nueva aceptación nativa MySQL — T3, evidencia acotada
 
 Comando seguro y único opt-in: `php tests/module4-mysql-acceptance.php --owned-mysql`. No recibe DSN, puerto, directorio ni credenciales. Solo Windows + PDO MySQL + curl + binario fijo MySQL8.4.3; entorno hijo limitado a SystemRoot/WINDIR. Reutiliza `NativeMysqlFactory::environment`, `command`, `serverCommand` e `identity` (incluye `--no-defaults`, `--no-monitor`, datadir/port/version/pid-file/server-id). Servidor y HTTP propios en temporal fresco del sistema, puerto efímero distinto de3306, propietario aleatorio y PID de handle cotejado con archivo antes de DDL. Teardown solo de handles propios y árbol validado sin symlinks; no servicios/PIDs ambientales. No se llama `NativeMysqlFactory::run`, que escribe en storage del repositorio.

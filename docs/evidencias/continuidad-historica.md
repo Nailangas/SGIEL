@@ -2,7 +2,9 @@
 
 **Empezar por [backlog-maestro.md](../backlog-maestro.md)**: única agenda vigente, con 6 subsistemas, 56 CU, resultados acotados y aceptación integrada pendiente. El plan de cierre anterior y las fotografías de abajo son historia, no estado actual; no usar sus antiguos conteos de 43 CU ni sus pendientes superados para rehacer trabajo.
 
-## Estado actual de reanudación
+## Checkpoints históricos de reanudación
+
+Las menciones inferiores de «actual», «próximo» y «pendiente» describen exclusivamente sus cortes. La durabilidad cita literalmente nombres de artefactos de commits anteriores, no destinos de navegación actuales. Las brechas superadas y pendientes vigentes se reconcilian solo en el maestro; en particular027, privacidad pública CU28, visual CU44 sintético y pruebas Ghibli posteriores no se deducen de los cortes anteriores.
 
 ### Checkpoint 2026-11-21 — Consolidación y Verificación Integral de los 6 subsistemas y 56 CU
 

@@ -104,4 +104,4 @@ Las [evidencias existentes](../evidencias/README.md), su [matriz histórica](../
 - [ ] Lectura independiente: localizar una función, explicar su esperado, evidencia y límite sin asistencia.
 - [ ] Disposición documental y commit por el padre.
 
-**Siguiente paso:** consultar el [inventario completo y sus límites](inventario.md); cualquier ejecución o reparación pendiente requiere su autorización propia.
+**Continuidad única:** [maestro](../backlog-maestro.md), BM-030/035/040. Las casillas anteriores son criterios técnicos de lectura, no agenda; el [inventario y sus límites](inventario.md) orienta herramientas. Toda ejecución o reparación requiere delimitación y autorización propias.

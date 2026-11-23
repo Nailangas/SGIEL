@@ -2,9 +2,11 @@
 
 This ledger complements, but does not replace, `project-specification.md`. Preserve the original baseline until a deliberate documentation revision. Record verified outcomes, deviations, decisions, checks and commit references; never describe pending features as implemented.
 
-## Reconciliación actual y límites
+> **Registro histórico, no agenda vigente.** Estado, prioridades, diferidos y handoff únicamente en el [maestro](backlog-maestro.md). Las menciones de «actual», «pendiente» o «próximo slice» de abajo pertenecen a sus cortes; alertas por dosis, Dompdf y borrador inválido ya tienen resultados posteriores allí. No reiniciar ciclos ni inferir despliegue desde este ledger.
 
-Git comprobado antes de esta preparación documental: HEAD `99b452991f59201748b8809da7e88efb0d252ee5`, rama `feat/sprint-1-security`, índice/versionados limpios; solo `odd/scratch/kitchen-b986bb3b23e4/` sin seguimiento, conservado. Ver [plan vigente](plan-de-cierre.md) y [seguimiento de reanudación](../odd/tasks/cleanup-and-resume.md).
+## Reconciliación histórica y límites
+
+Git comprobado antes de esta preparación documental: HEAD `99b452991f59201748b8809da7e88efb0d252ee5`, rama `feat/sprint-1-security`, índice/versionados limpios; solo `odd/scratch/kitchen-b986bb3b23e4/` sin seguimiento, conservado. Ver [estado vigente en el maestro](backlog-maestro.md) y [seguimiento de reanudación](../odd/tasks/cleanup-and-resume.md).
 
 El padre aportó consulta `Database::getConexion` exit 0: MySQL 8.4.3, base `sgiel`, 25 BASE TABLES; servicio SGIELMySQL Running. No acredita paridad ni cierre de módulos; contradice 28 tablas/paridad completa. Este escritor no consultó la base. Las entregas de abajo son evidencia histórica atribuida, no verificación actual de todos los CU ni certificación legal.
 
@@ -81,4 +83,4 @@ Authenticated HTTP/Apache tests use synthetic isolated accounts/state. Existing 
 
 ## Update rule
 
-For every subsequent delivery, add one row with its actual commit and task evidence. Record scope changes and unresolved decisions immediately. Update relevant help/README alongside behavior. Before revising the original document, reconcile this ledger with task logs and the deferred backlog, identify implementation vs proposal, then synchronize both baseline copies intentionally. Never include credentials, private backups, personal rows or raw tokens.
+For every subsequent delivery, add one row with its actual commit and task evidence. Record scope changes and unresolved decisions immediately. Update relevant help/README alongside behavior. Before revising the original document, reconcile this historical ledger with task logs and the master backlog, identify implementation vs proposal, then synchronize both baseline copies intentionally. Never include credentials, private backups, personal rows or raw tokens.

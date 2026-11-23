@@ -1,4 +1,6 @@
-# Dependencias técnicas pendientes
+# Dependencias técnicas — registro histórico
+
+> No es agenda vigente. Los «siguientes pasos» de este corte conservan evidencia y presupuestos, pero CU27, custodia, alertas por dosis y otros avances posteriores se reconcilian exclusivamente en el [maestro](../backlog-maestro.md). No reimplementar ni reintentar desde esta lista; dueños BM-002/004/008/016/017/026/030/032/033/040.
 
 Este registro reúne solo las dependencias identificadas en el trabajo reciente; no afirma que se hayan visitado ni completado todos los casos. Las decisiones importantes se difieren y se continúa con otras tareas según S33. El detalle histórico está en [el seguimiento canónico](../../odd/tasks/post-skeleton-completion.md).
 

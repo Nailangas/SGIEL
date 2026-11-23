@@ -56,6 +56,6 @@ La custodia y el acceso al soporte siguen el procedimiento institucional; esta g
 ## Alcance y referencias
 
 Esta guía cubre la porción documental de contingencia manual de [S4/T7](../odd/tasks/functional-completion.md); no acredita aceptación funcional de T7, T4 ni cierre global.
-El [diseño offline del dispositivo](../to%20do/device-offline-registration.md) queda diferido hasta terminar la programación del sistema, sin implementación de ese backlog aquí.
+El [diseño offline del dispositivo — BM-038](backlog-maestro.md#bm-038) queda diferido hasta terminar la programación del sistema, sin implementación de ese backlog aquí.
 
 Contraste técnico del flujo existente: [controlador de kiosco](../controllers/KioskController.php), [modelo de jornadas](../models/KioskAttendance.php), [controlador de regularización](../controllers/JornadaController.php), [panel de inconclusas](../views/jornadas/inconclusas.php), [rutas](../config/routes.php) y [manejador global](../index.php).

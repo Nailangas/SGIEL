@@ -54,6 +54,6 @@ Human disposition after missing-store discovery: selected "Lo eliminé; detener 
 - Obtain supported diagnostic capability to inspect only service health/compatibility and exact owning process/binary; never work around a tool denial by switching transport.
 - Before any maintenance: establish exact executable/config/store paths and ownership, obtain target-scoped access and operation authorization, validate a private backup without printing its contents, confirm official artifact compatibility/migration prerequisites and a recovery path.
 - Apply only the supported repair established by that evidence. Restarting Pi may be necessary to refresh its startup binding but has not been performed or established as sufficient.
-- Continue application work independently when safe. `docs/implementation-ledger.md`, `odd/deferred-backlog.md` and task files are the current versioned continuity mechanism.
+- Continue application work independently when safe. [The master backlog](backlog-maestro.md) is the sole current continuity agenda; the ledger and task files preserve historical evidence and scoped specifications, not competing priorities.
 
 This incident does not authorize memory deletion, a broad toolchain upgrade, data migration, package installation or filesystem access outside the scope the human approved.

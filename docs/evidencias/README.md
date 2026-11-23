@@ -4,9 +4,9 @@ Esta carpeta orienta la lectura de evidencias disponibles y preserva su proceden
 
 ## Continuidad del proyecto
 
-- [Handoff de sesión vigente](cierre-sesion-2026-11-17.md): continuidad y condiciones de cierre de la sesión del 2026-11-17.
-- [Continuidad histórica archivada](continuidad-historica.md): antecedentes preservados del antiguo documento de continuidad; no sustituye el handoff vigente ni el backlog maestro.
-- [Plan de cierre](../plan-de-cierre.md): material histórico de seis módulos y matriz de 43 casos; conserva su corte y sus límites, pero el catálogo vigente es el [backlog maestro de 56 CU](../backlog-maestro.md#catalogo--cobertura-completa-de-56-cu).
+- [Backlog maestro](../backlog-maestro.md): única agenda vigente y handoff operativo, con catálogo de 56 CU y límites de aceptación.
+- [Handoff histórico de sesión](cierre-sesion-2026-11-17.md): condiciones observadas el 2026-11-17, no instrucciones actuales.
+- [Continuidad histórica archivada](continuidad-historica.md): antecedentes y resultados atribuidos; no otra agenda. Los antiguos conteos de 43 CU conservan su fecha y alcance.
 
 ## Recorrido
 
@@ -16,7 +16,7 @@ Esta carpeta orienta la lectura de evidencias disponibles y preserva su proceden
 4. [Plantilla de resultado](plantilla-resultado.md): registro vacío para una ejecución futura.
 5. [Infraestructura y fichaje](infraestructura-y-fichaje.md): evidencia histórica de MySQL y propuesta de terminal institucional.
 
-La fuente canónica de seguimiento es [post-skeleton completion](../../odd/tasks/post-skeleton-completion.md); sus entradas Log son informes del proyecto, no transcripciones completas. Git documenta cambios de código; los informes describen observaciones de verificadores independientes o del equipo. Los logs completos históricos no fueron exportados al repositorio: no se reconstruyen aquí.
+La fuente histórica de los resultados siguientes es [post-skeleton completion](../../odd/tasks/post-skeleton-completion.md); sus entradas Log son informes del proyecto, no transcripciones completas. Git documenta cambios de código; los informes describen observaciones de verificadores independientes o del equipo. Los logs completos históricos no fueron exportados al repositorio: no se reconstruyen aquí.
 
 ## Resumen de resultados informados
 
@@ -37,5 +37,5 @@ CU20 conserva pendiente el diferencial de búsqueda compartida; su resultado cor
 - La auditoría de negocio registra eventos de la aplicación; **no es una ejecución de pruebas**. La auditoría examinada en los fixtures SQLite es sintética, no evidencia de producción.
 - Los conteos son aserciones, algunas de inicio de sesión; no son porcentaje de cobertura. Los resultados acumulativos no se suman como casos distintos.
 - La documentación base es orientativa y puede contener errores: contrastar requisitos con el código, el esquema y el seguimiento antes de afirmar conformidad.
-- SQLite aislado no demuestra escrituras, permisos, migraciones ni concurrencia MySQL. Los bloqueos de revisión y decisiones pendientes siguen vigentes.
+- SQLite aislado no demuestra escrituras, permisos, migraciones ni concurrencia MySQL. Los bloqueos y decisiones corresponden a cada corte histórico; su continuidad vigente se reconcilia exclusivamente en el maestro.
 - No guardar credenciales, PIN reales, datos personales ni volcados de configuración. Los resultados futuros deben revisarse antes de compartirse.

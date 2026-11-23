@@ -34,4 +34,4 @@ No actual MySQL migration, compilation or deployment was performed. Backup, admi
 
 T36 vaccine reconciliation remains separate: the application expects `estado_vacunacion`, absent from the canonical DDL, and permits NULL dates where the physical column is NOT NULL. The configured explorer previously returned unavailable; successful review model calls do not prove that the explorer process has recovered or authorize replaying its failed task.
 
-See the [deployment checklist](despliegue-base-datos.md), [closure plan](../plan-de-cierre.md) and [canonical tracker](../../odd/tasks/post-skeleton-completion.md). Other deferred tasks keep their existing blockers and correction limits. No whole case, module or database deployment is declared complete.
+See the [deployment checklist](despliegue-base-datos.md), [current master backlog](../backlog-maestro.md) and [canonical tracker](../../odd/tasks/post-skeleton-completion.md). Other deferred tasks keep their existing blockers and correction limits. No whole case, module or database deployment is declared complete.

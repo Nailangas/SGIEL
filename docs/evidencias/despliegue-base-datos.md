@@ -1,5 +1,7 @@
 # Desplegar cambios de base de datos sin perder historia
 
+> **Evidencia y procedimiento técnico por etapas, no agenda actual.** «Estado actual», «próxima acción», ventanas abiertas y deltas pendientes pertenecen a cada corte histórico y pueden estar superados por secciones posteriores. Inventario, recuperación y handoff vigente solo en [BM-032](../backlog-maestro.md#bm-032) y BM-033; no ejecutar comandos históricos para consultar estado ni repetir despliegues.
+
 **Estado actual: reparación/ensayo y fixtures aprobados por verificación independiente `mwh5ktaq-c-tt9r` según el padre; preparación del despliegue pendiente de ventana y almacenamiento autorizado. Sin DDL vivo.** Acceso administrativo revalidado en la unidad anterior. Esta continuación solo ejecutó restauración, DDL y fixture reversible en el clon nuevo autorizado; ninguna escritura en sgiel, limpieza ni respaldo final. No hay prueba actual de paridad completa con `database/schema.sql`. No importar ese archivo sobre una base existente ni ejecutar todas las migraciones en orden numérico a ciegas.
 
 La nueva autorización «si, porfavor ejecuta las migraciones, debe quedar todo en mysql, no hay datos sensibles.» sustituye la anterior prohibición humana de DDL solamente cuando se cumplan los prerrequisitos siguientes. No concede privilegios MySQL ni elimina la protección de datos. El [seguimiento de despliegue](../../odd/tasks/mysql-migration-deployment.md) conserva la solicitud completa y las tareas bloqueadas. No cambia el escritor activo ni su configuración.
@@ -352,6 +354,6 @@ Aceptar la unidad solamente después de comprobar en el entorno objetivo: estruc
 - [Origen y mapeo del esquema](reconciliacion-base-datos.md)
 - [Verificación independiente S45](reconciliacion-base-datos-s45.md)
 - [Revisión nativa pausada: raíz y lineage](revision-alergias-diferida.md)
-- [Plan de cierre](../plan-de-cierre.md)
+- [Backlog maestro y continuidad operativa](../backlog-maestro.md)
 
 Este documento registra autorización humana condicionada, no concede acceso administrativo, consentimiento nativo ni presupuesto de reintentos. La ejecución real sigue condicionada a evidencia actual de acceso separado, respaldo/restauración validada, delta y ensayo aprobados, ventana de mantenimiento y recuperación explícita. No consulta ni reutiliza revisiones consumidas de alergias o vacunas.

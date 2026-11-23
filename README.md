@@ -120,8 +120,8 @@ Antes de ejecutar otras pruebas, consultar el [inventario](docs/testing/inventar
 | [Diseño del sistema](docs/diseno-sistema.md) | Arquitectura MVC, esquema MySQL en 3FN y diagramas. |
 | [Manual de usuario](docs/manual-usuario.md) | Guía práctica de uso por roles y procedimientos. |
 | [Inventario](docs/testing/inventario.md) y [metodología de pruebas](docs/testing/metodologia.md) | Suites exactas S68, catálogo de referencia y criterios PASS / FAIL / NOT RUN / BLOCKED, separados de evidencia histórica. |
-| [Continuar aquí](docs/CONTINUAR-AQUI.md) | Navegación breve al maestro, artefactos canónicos y evidencia T35/T36. |
-| [Registro de implementación](docs/implementation-ledger.md) | Entregas y diferencias respecto de la base documental. |
+| [Continuidad operativa](docs/backlog-maestro.md#continuidad-operativa-consolidada--corte-documental-sin-ejecución-nueva) | Prioridades, diferidos, próximos pasos y handoff único; evidencia histórica separada de aceptación. |
+| [Registro histórico de implementación](docs/implementation-ledger.md) | Procedencia de entregas y diferencias de cada corte; no agenda ni estado vigente. |
 | [Evidencias técnicas](docs/evidencias/README.md) | Verificaciones y restricciones por entrega. |
 
 ## Estructura del repositorio

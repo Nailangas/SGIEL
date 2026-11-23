@@ -1,4 +1,6 @@
-# T28 / S47–S49 — evidencia y límite vigente
+# T28 / S47–S49 — evidencia y límites históricos
+
+> No es agenda vigente ni comando autorizado por continuidad. Prueba nativa omit posterior, colisiones de espacios y STOP del operador se reconcilian en [BM-032](../backlog-maestro.md#bm-032). La falta de nativo descrita abajo corresponde a S61, no niega el resultado posterior limitado; todos los presupuestos consumidos se preservan.
 
 ## S61 — factory/harness nativo preparado, prueba MySQL PENDIENTE
 

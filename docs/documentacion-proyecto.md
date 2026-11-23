@@ -21,7 +21,7 @@ Para requisitos vigentes, se debe seguir el catálogo actual y sus decisiones en
 1. **Institución o análisis UP:** requisitos → CU/BM del maestro → regla y criterio de aceptación.
 2. **Desarrollo o diseño UP:** requisitos → diseño → diagramas y fuentes públicas → inventario de pruebas.
 3. **Uso cotidiano:** manual → tarea y rol → resultado esperado; ante error, detenerse y pedir ayuda sin compartir secretos.
-4. **Verificación o continuidad:** maestro → metodología → suite y evidencia específica → [handoff breve](CONTINUAR-AQUI.md).
+4. **Verificación o continuidad:** maestro → metodología → suite y evidencia específica → [handoff único del maestro](backlog-maestro.md#continuidad-operativa-consolidada--corte-documental-sin-ejecución-nueva).
 
 ## Estados que no deben confundirse
 
@@ -47,4 +47,4 @@ T35 registra recuperación local CU03 de punta a punta y siete suites finales PA
 - [Contingencia manual de fichaje](contingencia-manual-kiosco.md): resultado desconocido sin reenvío ciego; no sincronización offline.
 - [Plan documental D1–D6](../odd/tasks/daily-closure-documentation.md) y [plan secuencial](../odd/tasks/modules-sequential-completion.md): antecedentes de organización y límites; no otra agenda ni permiso de ejecución.
 
-Los archivos referenciados se preservan. Cualquier diferencia histórica intencional se debe interpretar con su fecha y alcance, sin borrar resultados válidos ni fabricar aceptación institucional.
+Se preservan especificaciones ODD, evidencias, datasets y documentación técnica. Las antiguas agendas y prompts se descanonizan para su retiro autorizado, después de absorber sus hechos accionables en el maestro. Cualquier diferencia histórica intencional se debe interpretar con su fecha y alcance, sin borrar resultados válidos ni fabricar aceptación institucional.

@@ -1,4 +1,6 @@
-# Handoff de sesión — 2026-11-17
+# Handoff histórico de sesión — 2026-11-17
+
+> Fotografía de aquella sesión, no handoff operativo vigente. Estado y próximos pasos solo en el [maestro](../backlog-maestro.md). Nombres de archivos, bloqueos de push, cuentas y pendientes inferiores son evidencia histórica literal, no una obligación de conservar agendas retiradas ni una instrucción actual de Git/DB.
 
 ## Guardado y cierre seguro
 

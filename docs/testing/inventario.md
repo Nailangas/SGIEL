@@ -270,7 +270,9 @@ Se buscaron nombres de test en `controllers/`, `models/`, `services/` y `lib/`, 
 
 No se abrieron fixtures SQL de datos para inferir identidades ni se consultó configuración privada. La descripción de esos archivos se basa en su función como apoyo y referencias públicas de consumidores. No se revisaron los bytes de imágenes/PDFs ni logs privados.
 
-## Comprobación documental y pendientes
+## Comprobación documental histórica y continuidad
+
+Las casillas siguientes registran el corte documental D4, no una agenda activa. Completar fichas con comandos/fechas/versiones observados pertenece a BM-030/035; disposición y commit del padre a BM-040 del [maestro](../backlog-maestro.md). No ejecutar suites ni crear fichas por inferencia de esta lista.
 
 La comprobación documental valida destinos de enlaces relativos sin ejecutar PHP/CJS/SQL. No demuestra catálogo exhaustivo, corrección de tests, validez de anclas ni aceptación humana. Para una enumeración física vigente se debe generar el listado desde una revisión identificada, separando archivos de suites.
 

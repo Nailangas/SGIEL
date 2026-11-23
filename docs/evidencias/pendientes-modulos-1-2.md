@@ -1,6 +1,8 @@
 # Módulos 1 y 2: checkpoint y pendientes verificables
 
-## Alcance y prioridad vigente
+> **Checkpoint histórico, no agenda vigente.** El OTP/CU03 y los consumidores nativos tienen avances posteriores en el [maestro](../backlog-maestro.md); «OTP no implementado» describe únicamente este corte. Conservar evidencia válida, no repetir programación ni usar las próximas unidades inferiores como prioridades actuales.
+
+## Alcance y prioridad de aquel corte
 
 Corte documental sobre HEAD `c001166` (registro de verificación independiente CU56). Se inspeccionaron backlog, plan secuencial, evidencias de cuentas/correo/Personal y el modelo de baja. **No se ejecutaron tests, PHP, navegador, SMTP ni MySQL; no se consultaron datos privados ni configuración viva.** Los resultados siguientes son evidencia histórica atribuida, no nuevas ejecuciones.
 

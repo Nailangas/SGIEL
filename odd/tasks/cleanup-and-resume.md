@@ -1,4 +1,6 @@
 # Ordenar y retomar SGIEL con evidencia
+
+> Seguimiento histórico cerrado en alcance acotado; no agenda vigente. Usar el [maestro](../../docs/backlog-maestro.md). Las rutas de documentos retirados dentro de L1 son cita literal de la solicitud de aquel corte, no enlaces de navegación ni instrucciones actuales.
 Objetivo: preservar el trabajo y reconciliar la continuidad antes de retomar la unidad pendiente con pruebas.
 Rama: `feat/sprint-1-security`. Esta preparación documental no implementa comportamiento ni acredita cierre funcional.
 

@@ -1,5 +1,5 @@
 # Prioridad 3 estricta — Privacidad, alertas y PDF anual
-Plan acotado CU20/CU25/CU28/CU44/CU50/CU51 según `PRIORIDADES.txt` vigente; preparación documental, no aceptación ni cierre.
+Seguimiento acotado CU20/CU25/CU28/CU44/CU50/CU51, originado en prioridades históricas; no agenda vigente. Estado y continuación únicos en el [maestro](../../docs/backlog-maestro.md), BM-014/025/028/030. Specs y Log preservan citas literales de la fuente anterior, no enlaces ni permisos actuales.
 Implementación posterior mediante writer separado; preservar trabajo válido y cambios ajenos.
 
 ## Specs
