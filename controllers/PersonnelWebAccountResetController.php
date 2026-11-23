@@ -18,7 +18,8 @@ final class PersonnelWebAccountResetController
         $temporary = null;
         if ($save) {
             if (($_POST['confirmar'] ?? null) !== '1') { http_response_code(422); echo 'Confirmación requerida.'; return; }
-            $temporary = bin2hex(random_bytes(16));
+            // random_int uses a CSPRNG with unbiased range sampling; padding preserves leading zeroes.
+            $temporary = str_pad((string)random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
             try { $target = $this->reset->reset((int)$id, (int)$user['id_usuario'], password_hash($temporary, PASSWORD_DEFAULT)); }
             catch (DomainException) { http_response_code(409); echo 'Cuenta activa no disponible.'; return; }
             if ($target === (int)$user['id_usuario']) destroyWebSession();

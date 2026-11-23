@@ -75,7 +75,7 @@ try {
         $address=stream_socket_get_name($socket,false); $port=(int)substr($address,strrpos($address,':')+1); fclose($socket);
         $env=NativeMysqlFactory::environment(static fn($key)=>getenv($key));
         $env['ACCESS_MYSQL_IDENTITY']=json_encode($identity,JSON_THROW_ON_ERROR);
-        $server=proc_open([PHP_BINARY,'-d','display_errors=0','-d','log_errors=1','-S','127.0.0.1:'.$port,__DIR__.'/fixtures/access-module-router.php'],
+        $server=proc_open([PHP_BINARY,'-d','display_errors=0','-d','log_errors=1','-d','error_log=','-S','127.0.0.1:'.$port,__DIR__.'/fixtures/access-module-router.php'],
             [['pipe','r'],['pipe','w'],['pipe','w']],$pipes,dirname(__DIR__),$env,['bypass_shell'=>true]);
         if (!is_resource($server)) throw new RuntimeException('http_spawn');
         fclose($pipes[0]); stream_set_blocking($pipes[1],false); stream_set_blocking($pipes[2],false);
@@ -116,12 +116,18 @@ try {
             }
             // Real records via the existing audit creator, not direct audit row fabrication.
             require_once __DIR__.'/../models/LogAuditoria.php';
+            $today = (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('Y-m-d');
             for ($i=0;$i<7;$i++) (new LogAuditoria($db))->record(1,'Fixture pagination');
             $before=accessState($db); $csrfDirector='';
             foreach ([1=>5,2=>2] as $page=>$count) {
-                $r=accessHttp($port,$director,'/auditoria?'.http_build_query(['usuario'=>'director','accion'=>'Fixture pagination','desde'=>date('Y-m-d'),'hasta'=>date('Y-m-d'),'pagina'=>$page]));
-                checkAccess($r['status']===200 && str_contains($r['body'],'Total: 7 · Página '.$page) && substr_count($r['body'],'<tr data-audit-row>')===$count,'audit_filters_pagination');
-                checkAccess(substr_count($r['body'],'<td>Fixture pagination</td>')===$count && substr_count($r['body'],'<td>director</td>')===$count,'audit_actual_records');
+                $r=accessHttp($port,$director,'/auditoria?'.http_build_query(['usuario'=>'director','accion'=>'Fixture pagination','desde'=>$today,'hasta'=>$today,'pagina'=>$page]));
+                $document=new DOMDocument();
+                $document->loadHTML($r['body'], LIBXML_NOERROR | LIBXML_NOWARNING);
+                $xpath=new DOMXPath($document);
+                $rows=$xpath->query('//tr[@data-audit-row]');
+                checkAccess($r['status']===200 && str_contains($r['body'],'Total: 7 · Página '.$page) && $rows->length===$count,'audit_filters_pagination');
+                $matchingRows=$xpath->query('//tr[@data-audit-row][td[2][text()="director"] and td[3][text()="Fixture pagination"]]');
+                checkAccess($matchingRows->length===$count,'audit_actual_records');
                 checkAccess(!preg_match('/method="post"[^>]*action="\/auditoria|\/auditoria\/(editar|eliminar)/i',$r['body']),'audit_read_only_ui');
                 checkAccess(!str_contains($r['body'],$hash) && !str_contains($r['body'],$password),'audit_credential_privacy');
                 $csrfDirector=accessCsrf($r);
@@ -145,7 +151,7 @@ try {
             $director=$login('director'); $r=accessHttp($port,$director,'/personal/restablecer-cuenta?id=2');
             checkAccess($r['status']===200,'reset_public_form'); $before=accessState($db);
             $r=accessHttp($port,$director,'/personal/restablecer-cuenta',['csrf'=>accessCsrf($r),'id'=>'2','confirmar'=>'1']);
-            checkAccess($r['status']===200 && preg_match('/<strong>([a-f0-9]{32})<\/strong>/',$r['body'],$temporary)===1,'reset_public_success');
+            checkAccess($r['status']===200 && preg_match('/<strong>([0-9]{8})<\/strong>/',$r['body'],$temporary)===1 && substr_count($r['body'],$temporary[1])===1 && !str_contains(json_encode($r['headers']),$temporary[1]),'reset_public_success');
             $target=$db->query('SELECT * FROM usuario WHERE id_usuario=2')->fetch(PDO::FETCH_ASSOC);
             checkAccess($target['password_hash']!==$hash && password_verify($temporary[1],$target['password_hash']) && (int)$target['debe_cambiar_password']===1,'reset_hash_and_required_change');
             accessAudit($db,1,'Restablecer cuenta web','Credencial temporal emitida; cambio obligatorio.',2);

@@ -9,11 +9,11 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
     .home-modules {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: 1.25rem;
-        margin: 1.5rem 0;
+        gap: 0.95rem;
+        margin: 1rem 0;
     }
-    @media (min-width: 768px) { .home-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (min-width: 1200px) { .home-modules { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (min-width: 680px) { .home-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1100px) { .home-modules { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
     .home-card {
         display: flex;
@@ -21,21 +21,21 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
         min-width: 0;
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 1rem;
+        border-radius: 14px;
         box-shadow: var(--shadow);
         overflow: hidden;
         transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
     .home-card:hover {
-        transform: translateY(-3px);
+        transform: translateY(-2px);
         border-color: #4A235A;
-        box-shadow: 0 10px 25px -3px rgba(74, 35, 90, 0.16);
+        box-shadow: 0 8px 20px -2px rgba(74, 35, 90, 0.16);
     }
     .home-card__header {
-        padding: 0.95rem 1.25rem;
+        padding: 0.65rem 1rem;
         color: #ffffff;
         font-weight: 800;
-        font-size: 0.95rem;
+        font-size: 0.88rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -46,25 +46,25 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
     .home-card__header--violet { background: #633078; }
 
     .home-card__body {
-        padding: 1.25rem;
+        padding: 0.85rem 1rem;
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: 0.45rem;
         flex: 1;
     }
     .home-card__desc {
-        font-size: 0.82rem;
+        font-size: 0.78rem;
         color: var(--text-muted);
-        line-height: 1.5;
+        line-height: 1.4;
         margin: 0;
     }
     .home-card__chip {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-size: 0.78rem;
-        padding: 0.5rem 0.75rem;
-        border-radius: 8px;
+        font-size: 0.75rem;
+        padding: 0.35rem 0.65rem;
+        border-radius: 6px;
         border: 1px solid var(--border);
         background: var(--surface-alt);
         color: var(--text);
@@ -73,8 +73,8 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
     .home-card__actions {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
-        padding: 1.25rem;
+        gap: 0.35rem;
+        padding: 0.85rem 1rem;
         padding-top: 0;
         margin-top: auto;
     }
@@ -82,12 +82,12 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0.65rem 0.95rem;
-        border-radius: 10px;
+        padding: 0.45rem 0.85rem;
+        border-radius: 8px;
         background: #4A235A;
         color: #ffffff;
         font-weight: 700;
-        font-size: 0.85rem;
+        font-size: 0.8rem;
         text-decoration: none;
         transition: all 0.2s ease;
         border: none;
@@ -95,7 +95,7 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
     .home-card__button:hover {
         background: #633078;
         transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(74, 35, 90, 0.25);
+        box-shadow: 0 4px 10px rgba(74, 35, 90, 0.25);
         color: #ffffff;
     }
     .home-card__button--sec {
@@ -107,14 +107,14 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
         background: var(--surface);
         border-color: #633078;
         color: #4A235A;
-        box-shadow: 0 4px 12px rgba(74, 35, 90, 0.12);
+        box-shadow: 0 4px 10px rgba(74, 35, 90, 0.12);
     }
 
     .quick-access-bar {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.75rem;
-        margin: 1.25rem 0 1.75rem;
+        gap: 0.6rem;
+        margin: 0.75rem 0 1.25rem;
     }
     @media (min-width: 640px) { .quick-access-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (min-width: 1024px) { .quick-access-bar { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
@@ -123,6 +123,32 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
         display: flex;
         flex-direction: column;
         align-items: flex-start;
+        padding: 0.65rem 0.75rem;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        text-decoration: none;
+        color: var(--text);
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: var(--shadow-sm);
+    }
+    .quick-btn:hover {
+        border-color: #4A235A;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(74, 35, 90, 0.15);
+    }
+    .quick-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.35rem;
+        font-size: 0.92rem;
+        color: #fff;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
         padding: 0.9rem;
         border-radius: 14px;
         background: var(--surface);
@@ -171,26 +197,26 @@ $operationalAccess = in_array($role, ['SuperAdmin', 'Personal Pedagogico'], true
 </style>
 
 <!-- Bienvenida Institucional Fotosíntesis -->
-<section class="op-panel op-hero" aria-labelledby="overview-title" style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; padding: 1.5rem; box-shadow: var(--shadow);">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+<section class="op-panel op-hero" aria-labelledby="overview-title" style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; padding: 1.15rem 1.35rem; box-shadow: var(--shadow);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.85rem;">
         <div>
             <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; flex-wrap: wrap;">
-                <span class="badge" style="background: #f3e8ff; color: #4A235A; font-weight: 800; font-size: 0.78rem; border: 1px solid #d8b4fe; border-radius: 9999px;">
+                <span class="badge" style="background: #f3e8ff; color: #4A235A; font-weight: 800; font-size: 0.76rem; border: 1px solid #d8b4fe; border-radius: 9999px;">
                     <i class="fa-solid fa-sun text-amber-500 mr-1"></i> OPERACIÓN DIARIA &bull; CUIDAR ES HACER CRECER
                 </span>
-                <span class="badge" style="background: #eaf2eb; color: #1E4D2B; font-weight: 700; font-size: 0.75rem; border: 1px solid #c7e1ce; border-radius: 9999px;">
+                <span class="badge" style="background: #eaf2eb; color: #1E4D2B; font-weight: 700; font-size: 0.74rem; border: 1px solid #c7e1ce; border-radius: 9999px;">
                     <span class="status-dot online"></span> Red LAN Posadas
                 </span>
             </div>
-            <h2 id="overview-title" style="margin: 0.25rem 0 0.5rem; font-size: 1.55rem; color: #1E4D2B; font-weight: 800;">Una mirada a la jornada de la Huerta y Salas</h2>
-            <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem; font-weight: 500;">Como en nuestra huerta educativa, cada niño crece sano cuando recibe luz, nutrición saludable y cuidado afectivo.</p>
+            <h2 id="overview-title" style="margin: 0.2rem 0 0.35rem; font-size: 1.35rem; color: #1E4D2B; font-weight: 800;">Una mirada a la jornada de la Huerta y Salas</h2>
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.86rem; font-weight: 500;">Como en nuestra huerta educativa, cada niño crece sano cuando recibe luz, nutrición saludable y cuidado afectivo.</p>
         </div>
         <?php if ($role === 'SuperAdmin'): ?>
-        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
-            <a href="<?= escape(BASE_PATH) ?>/terminal" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.25rem; font-weight: 800; text-decoration: none; border-radius: 12px; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: var(--shadow-sm); font-size: 0.88rem;">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="<?= escape(BASE_PATH) ?>/terminal" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.55rem 1rem; font-weight: 800; text-decoration: none; border-radius: 10px; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: var(--shadow-sm); font-size: 0.84rem;">
                 <i class="fa-solid fa-tablet-screen-button text-amber-300"></i> Terminal de Fichaje (Habilitar Aquí)
             </a>
-            <a href="<?= escape(BASE_PATH) ?>/asistencia" class="btn" style="background-color: #1E4D2B; color: #ffffff; padding: 0.65rem 1.25rem; font-weight: 700; text-decoration: none; border-radius: 12px; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.88rem;">
+            <a href="<?= escape(BASE_PATH) ?>/asistencia" class="btn" style="background-color: #1E4D2B; color: #ffffff; padding: 0.55rem 1rem; font-weight: 700; text-decoration: none; border-radius: 10px; display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.84rem;">
                 <i class="fa-solid fa-mobile-screen-button text-emerald-300"></i> Asistencia en Sala (UI-03)
             </a>
         </div>

@@ -40,7 +40,7 @@ try {
  $make=function(PDO $c)use(&$time,$send):PasswordRecovery { return new PasswordRecovery($c, function()use(&$time):int{return $time;}, $send); };
  $s=$make($db); $identity=['dni'=>'00000001','email'=>'one@example.test'];
  $consume=fn(string $code,string $password='replacement-password',?string $confirm=null)=>$s->consume($identity,$code,$password,$confirm??$password);
- check($s->request(' 00000001 ','one@example.test','ip-a')===NOTICE,'exact uniform request'); $first=$sent[0][1];
+ check($s->request('00000001','one@example.test','ip-a')===NOTICE,'exact uniform request'); $first=$sent[0][1];
  check(strlen($first)===64 && ctype_xdigit($first),'256 bit code');
  $rows=snapshot($db); check($rows['usuario'][0]['token_recuperacion']===hash('sha256',$first) && !str_contains(json_encode($rows),$first),'only verifier stored');
  check(count($rows['password_recovery_request'])===1 && $rows['password_recovery_state'][0]['revision']===1 && !$rows['log_auditoria'],'request effects');
@@ -107,6 +107,29 @@ try {
  check(snapshot($db)===$before,'sliding window retains quota until exact boundary');
  $time=9900; $s->request('00000007','7@example.test','rolling-ip'); $after=snapshot($db);
  check(count($after['password_recovery_request'])===count($before['password_recovery_request'])+1,'sliding window frees exact boundary');
+ // Exact ASCII DNI: malformed identities retain uniform notice and quota accounting only.
+ $time=11000;
+ foreach ([' 00000001','00000001 ',"00000001\n",'0000001','000000001','０００００００１','0000000a'] as $badDni) {
+  $before=snapshot($db); $count=count($sent);
+  check($s->request($badDni,'one@example.test','exact-dni-'.$time)===NOTICE,'invalid exact DNI uniform notice');
+  $after=snapshot($db);
+  check(count($sent)===$count && $after['usuario']===$before['usuario'] && $after['password_recovery_state']===$before['password_recovery_state']
+   && $after['log_auditoria']===$before['log_auditoria'] && count($after['password_recovery_request'])===count($before['password_recovery_request'])+1,'invalid DNI only consumes documented request quota');
+  $time+=1000;
+ }
+ $s->request('00000001','one@example.test','exact-valid'); $code=end($sent)[1];
+ foreach ([' 00000001','00000001 ',"00000001\n",'0000001','000000001','０００００００１'] as $badDni) {
+  $before=snapshot($db);
+  check($s->consume(['dni'=>$badDni,'email'=>'one@example.test'],$code,'exact-password','exact-password')===INVALID && snapshot($db)===$before,'invalid consume DNI leaves token attempts credentials audit and quotas unchanged');
+ }
+ $before=snapshot($db);
+ check($s->consume(['dni'=>'00000001','email'=>'wrong@example.test'],$code,'exact-password','exact-password')===INVALID && snapshot($db)===$before,'registered email remains mandatory');
+ check($consume($code)==='','leading-zero DNI consumes successfully');
+ $db->exec("UPDATE personal_voluntario SET dni='00000000' WHERE id_usuario=2");
+ $time+=1000; $count=count($sent);
+ check($s->request('00000000','2@example.test','zero-dni')===NOTICE && count($sent)===$count+1,'all-zero DNI eligible without integer conversion');
+ $code=end($sent)[1];
+ check($s->consume(['dni'=>'00000000','email'=>'2@example.test'],$code,'zero-password','zero-password')==='','all-zero DNI reset succeeds');
  echo "PASS $checks checks\n";
 } finally {
  $consume=null; $s=null; $other=null; $make=null; $send=null; $hook=null; $db=null; $q=null;

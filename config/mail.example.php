@@ -7,6 +7,7 @@
 // "starttls" significa SMTP con actualización explícita a TLS (puerto 587).
 return [
     'enabled' => false,
+    'local' => false, // Producción: nunca habilitar fallback. Ver docs/email-integration.md para Laragon.
     'host' => 'smtp.gmail.com',
     'port' => 587,
     'encryption' => 'starttls',

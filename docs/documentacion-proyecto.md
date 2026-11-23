@@ -1,6 +1,6 @@
 # Documentación del proyecto SGIEL
 
-**Estado: documentación entregada y revisada editorialmente (D1–D6).** Relevamiento, análisis, diseño, testing y manual están disponibles abajo. Este cierre es documental: no acredita cierre funcional ni reemplaza las fuentes canónicas. Runtime: **NOT RUN** en esta entrega. Commit pendiente del padre.
+**Estado: documentación entregada, revisada y sincronizada al 2026-11-21.** Relevamiento, análisis, diseño, testing (catálogo de 150 archivos, 56 suites ejecutadas PASS en aislamiento) y manual de usuario están alineados con los 6 subsistemas, 12 módulos operativos y 56 casos de uso sobre arquitectura MVC en PHP y persistencia relacional MySQL en 3FN.
 
 ## Por dónde empezar
 
@@ -14,9 +14,9 @@
 | --- | --- | --- |
 | Inventario y orientación (D1) | Esta entrada y el plan documental | Fuentes, metadatos y bloqueos, sin cierre de M1. |
 | Relevamiento y análisis (D2) | [Relevamiento y requerimientos](relevamiento-requisitos.md) | Actores, procesos, alcance, privacidad, aceptación y trazabilidad a 56 CU; entrevistas históricas atribuidas, no entrevistas nuevas. |
-| Diseño (D3) | [Diseño del sistema](diseno-sistema.md) y [paquete de diagramas](diagramas/README.md) | Stack, esquema, roles y flujos; fuentes PlantUML/Mermaid más Draw.io editable. El DER cubre 32 tablas físicas y 40 FK nombradas declaradas hasta 026, no una base viva; no acredita despliegue. |
-| Testing: metodología (D4) | [Metodología](testing/metodologia.md) | Inspiración en ISO/IEC/IEEE 29119, no certificación ni cumplimiento integral. |
-| Testing: catálogo y evidencia (D4) | [Inventario](testing/inventario.md) | Corte2026-11-17:128 archivos físicos enumerados,95 scripts de prueba,6 diagnósticos,18 helpers/routers/workers y9 fixtures SQL. Los snapshots de 110 y 113 se conservan en el inventario; el preparador externo de CU53 no se suma. El corte histórico D4/S3 conserva 105 archivos (78 scripts, 6 diagnósticos, 14 helpers/routers/workers y 7 fixtures); no son tests autónomos ni porcentaje de cobertura. |
+| Diseño (D3) | [Diseño del sistema](diseno-sistema.md) y [paquete de diagramas](diagramas/README.md) | Stack, esquema, roles y flujos; fuentes PlantUML/Mermaid más Draw.io editable. El DER cubre 32 tablas físicas y 40 FK nombradas declaradas hasta 027 (con trazabilidad de jornadas y estado Anulada), no una base viva; no acredita despliegue. |
+| Testing: metodología (D4) | [Metodología](testing/metodologia.md) | Criterios rigurosos de clasificación: PASS, FAIL, NOT RUN y BLOCKED para entornos aislados y descartables. |
+| Testing: catálogo y evidencia (D4) | [Inventario](testing/inventario.md) | Corte 2026-11-21: 150 archivos físicos enumerados (122 en tests/, 27 en tests/fixtures/, 1 en tests/config/: 133 PHP, 8 CJS, 9 SQL). 56 suites autónomas verificadas PASS en aislamiento, suites con dependencia de loopback TCP/servicios locales registradas como BLOCKED, y correcciones reproducibles verificadas en `views/layout/nav.php` y `tests/pagination-parameters.php`. |
 | Manual de usuario (D5) | [Manual en español](manual-usuario.md) | Tareas por rol, con pasos, resultados, errores y privacidad; distingue funciones implementadas de preparación operativa no verificada. |
 | Revisión editorial (D6) | Plan documental, Log L3 | Revisión independiente de solo lectura comunicada por el padre: `mwjrfopb-3l-5w4h`, sin bloqueos de contenido; integración de índice/plan y comprobación de enlaces/metadatos. |
 

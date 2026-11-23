@@ -7,3 +7,5 @@
 /node_modules/
 /playwright-report/
 /test-results/
+/database/datos_prueba_ghibli_sgiel.txt
+/storage/ghibli-local-import/

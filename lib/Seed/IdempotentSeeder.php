@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/SeedManifest.php';
 require_once __DIR__.'/../../models/DirectorPolicy.php';
+require_once __DIR__.'/../../models/Usuario.php';
 
 /** Only factory-owned fresh SQLite memory; deliberately no PDO/DSN injection API. */
 final class IdempotentSeeder
@@ -66,13 +67,25 @@ final class IdempotentSeeder
     /** failAtInsert is an isolated fixture fault seam, not a CLI option. */
     public function apply(SeedManifest $manifest, ?int $failAtInsert=null): string {
         if($this->owner)$this->owner->connection();
+        return $this->insertManifest($manifest,$failAtInsert);
+    }
+    /** Frontera existente: solo el importador que ya acreditó sus guardas delega inserción. */
+    public static function insertAdditive(LocalAdditiveImporter $owner,SeedManifest $manifest): string {
+        return $owner->insertUsing(static function(PDO $db) use($manifest): string {
+            $s=(new ReflectionClass(self::class))->newInstanceWithoutConstructor();$s->db=$db;
+            return $s->insertManifest($manifest,null,true);
+        });
+    }
+    private function insertManifest(SeedManifest $manifest,?int $failAtInsert,bool $existingDestination=false):string {
         $d=$manifest->data; $fingerprint=$manifest->fingerprint();
-        $this->db->beginTransaction();
+        $ownsTransaction=!$this->db->inTransaction();
+        if($ownsTransaction)$this->db->beginTransaction();
         try {
             $q=$this->db->prepare('SELECT u.activo,r.nombre_rol FROM usuario u JOIN rol r ON r.id_rol=u.id_rol WHERE u.id_usuario=?'); $q->execute([$d['director_id']]); $actor=$q->fetch(PDO::FETCH_ASSOC);
-            if (!$actor || (int)$actor['activo']!==1 || $actor['nombre_rol']!=='SuperAdmin' || !(new DirectorPolicy($this->db))->isDirector($d['director_id'])) throw new DomainException('director_conflict');
+            $actorRole=$existingDestination?(new Usuario($this->db))->byId($d['director_id'])['role']??null:($actor['nombre_rol']??null);
+            if (!$actor || (int)$actor['activo']!==1 || $actorRole!=='SuperAdmin' || !(new DirectorPolicy($this->db))->isDirector($d['director_id'])) throw new DomainException('director_conflict');
             $q=$this->db->prepare('SELECT fingerprint FROM seed_run WHERE seed_id=?'); $q->execute([$d['seed_id']]); $old=$q->fetchColumn();
-            if ($old!==false) { if (!hash_equals($old,$fingerprint)) throw new DomainException('seed_conflict'); $this->db->commit(); return 'skipped'; }
+            if ($old!==false) { if (!hash_equals($old,$fingerprint)) throw new DomainException('seed_conflict'); if($ownsTransaction)$this->db->commit(); return 'skipped'; }
             $this->insert('seed_run',['seed_id'=>$d['seed_id'],'fingerprint'=>$fingerprint]);
             $ids=[]; $inserted=[]; $n=0;
             foreach (SeedManifest::SHAPES as $family=>[$pk,$_]) foreach ($d['families'][$family] as $r) {
@@ -80,7 +93,10 @@ final class IdempotentSeeder
                 foreach (SeedManifest::fields($family) as $field=>$type) {
                     $value=$r[$field]; $base=ltrim($type,'?');
                     if (str_starts_with($base,'@') && $value!==null) $value=$ids[substr($base,1)][$value];
-                    if ($base==='role') { $q=$this->db->prepare('SELECT id_rol FROM rol WHERE nombre_rol=?'); $q->execute([$value]); $value=(int)$q->fetchColumn(); }
+                    if ($base==='role') {
+                        if($existingDestination)$value=LocalAdditiveImporter::resolveRole($this->db,$value);
+                        else { $q=$this->db->prepare('SELECT id_rol FROM rol WHERE nombre_rol=?'); $q->execute([$value]); $value=(int)$q->fetchColumn(); }
+                    }
                     $row[$field]=$value;
                 }
                 if ($family==='usuario') $row['password_hash']=password_hash($d['secrets']['passwords'][$key],PASSWORD_DEFAULT);
@@ -95,9 +111,9 @@ final class IdempotentSeeder
             }
             // One import audit, never simulated clinical/attendance application events.
             $this->insert('log_auditoria',['id_usuario'=>$d['director_id'],'accion'=>'Importar fixture','tabla_afectada'=>'seed_run','id_registro_afectado'=>null,'detalle_cambio'=>'Carga sintetica normalizada','ip_origen'=>'127.0.0.1','fecha_hora'=>$d['as_of'].' 00:00:00']);
-            $this->db->commit(); return 'created';
+            if($ownsTransaction)$this->db->commit(); return 'created';
         } catch (Throwable $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
+            if ($ownsTransaction && $this->db->inTransaction()) $this->db->rollBack();
             if ($e instanceof DomainException) throw $e;
             throw new DomainException('fixture_conflict');
         }

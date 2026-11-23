@@ -88,7 +88,7 @@ Por ejemplo, habilitar terminal, restablecer cuentas, gestionar tutores, editar 
 2. Elegí **Restablecer cuenta web**. Verificá la identidad antes de marcar **Confirmo el restablecimiento**.
 3. Presioná **Restablecer** solo si corresponde. Entregá la contraseña temporal por un medio seguro autorizado.
 
-**Resultado esperado:** la contraseña temporal aparece **una sola vez**. La persona debe cambiarla al ingresar; sus sesiones anteriores dejan de ser válidas en la próxima solicitud. La cuenta y el personal vinculado deben estar activos. Esta operación no crea una cuenta web ni cambia el PIN.
+**Resultado esperado:** la contraseña temporal tiene **exactamente 8 dígitos**, puede empezar con cero y aparece **una sola vez**. Seleccioná el texto y copialo conservando los ocho dígitos; no se incluye en enlaces de envío ni se recupera al volver a la pantalla. La persona debe cambiarla al ingresar; sus sesiones anteriores dejan de ser válidas en la próxima solicitud. La cuenta y el personal vinculado deben estar activos. Esta operación no crea una cuenta web ni cambia el PIN.
 
 **Si falla:** detenete si la persona no tiene cuenta vinculada, está inactiva o hay un rechazo. No crees registros duplicados ni modifiques datos para forzar el acceso. Si se perdió la contraseña temporal, consultá con la Directora antes de otro restablecimiento.
 
@@ -110,7 +110,9 @@ Por ejemplo, habilitar terminal, restablecer cuentas, gestionar tutores, editar 
 2. Completá los filtros necesarios: **DNI exacto**, **Nombre o apellido**, función, turno o estado. El DNI de la pantalla requiere ocho dígitos sin puntos.
 3. Presioná **Buscar** y abrí **Ver ficha**. Usá **Limpiar filtros** para volver al listado habitual.
 
-**Resultado esperado:** personas que coinciden con todos los filtros. El turno de disponibilidad no garantiza que estén libres para asignar. **Si no hay filas:** revisá filtros y estado; no registres de nuevo sin confirmar que no existe.
+**Resultado esperado:** personas que coinciden con todos los filtros. DNI exacto: ocho dígitos ASCII, sin puntos ni espacios y conservando ceros iniciales; puede dejarse vacío. Nombre o apellido busca una parte literal de cualquiera de esos campos (no un nombre completo combinado); las sugerencias existentes provienen solo de las filas de la página actual, no de todo el padrón. Función y turno se eligen de sus opciones; estado Activo es el predeterminado. El turno de disponibilidad no garantiza que estén libres para asignar.
+
+**Páginas:** **Anterior / Siguiente** conserva los filtros. El tamaño real se muestra como **Filas por página** y se administra en **Configuración / Parámetros** (5–100, predeterminado 20); no existe un override local «Ver todas». El orden es apellido, nombre e identificador para mantener páginas estables. Filtros o páginas inválidos se rechazan, no se corrigen silenciosamente. **Si no hay filas:** revisá filtros y estado; no registres de nuevo sin confirmar que no existe.
 
 **Descargas:** **Descargar Reporte PDF (A4)** y **Exportar CSV** usan los filtros. Guardá los archivos solo en lugares autorizados: contienen datos personales. Si el resultado es demasiado grande, acotá la búsqueda. El CSV no es el PDF institucional. Abrir el enlace WhatsApp no envía un mensaje automáticamente.
 

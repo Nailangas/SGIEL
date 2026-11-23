@@ -75,14 +75,18 @@ if (is_file(dirname(__DIR__) . '/controllers/PasswordRecoveryController.php')) r
 /** Explicit offline injection; production dependencies remain lazy and private config is runtime-only. */
 function passwordRecoveryController(?PDO $db = null, ?MailTransport $mail = null, ?callable $clock = null): PasswordRecoveryController
 {
-    return new PasswordRecoveryController(static function () use ($db, $mail, $clock): PasswordRecovery {
-        if ($mail === null) {
-            $path = __DIR__ . '/mail.local.php';
-            $config = is_file($path) ? require $path : [];
-            $mail = new MailTransport(is_array($config) ? $config : []);
-        }
+    $transport = static function () use ($mail): MailTransport {
+        if ($mail !== null) return $mail;
+        $path = __DIR__ . '/mail.local.php';
+        $config = is_file($path) ? require $path : [];
+        return new MailTransport(is_array($config) ? $config : []);
+    };
+    return new PasswordRecoveryController(static function () use ($db, $transport, $clock): PasswordRecovery {
+        $mail = $transport();
         return new PasswordRecovery($db ?? Database::getConexion(), $clock,
             static fn(string $recipient, string $code) => $mail->send($recipient, 'Recuperar contraseña — SGIEL', "Código de verificación (15 minutos):\n" . $code));
+    }, static function () use ($transport): bool {
+        try { return $transport()->localEnabled(); } catch (Throwable) { return false; }
     });
 }
 

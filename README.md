@@ -4,25 +4,35 @@ Aplicación web para apoyar la gestión de personal, infantes y actividades de l
 
 Proyecto académico en evolución: la existencia de un módulo en el código no implica que su despliegue, permisos de base de datos o validación operativa estén completos. Consultá la [documentación del proyecto](docs/documentacion-proyecto.md) y las [evidencias técnicas](docs/evidencias/README.md) para conocer el alcance y las limitaciones de cada entrega.
 
-## Funcionalidades
+## Subsistemas y Módulos Operativos (56 Casos de Uso)
 
-| Área | Alcance disponible en el código |
-| --- | --- |
-| Acceso y administración | Inicio y cierre de sesión, perfiles, configuración del sistema y consulta de auditoría. |
-| Personal | Registro, búsqueda, edición, baja lógica, exportaciones, disponibilidad y avisos de ausencia. |
-| Organización diaria | Asignación de sala y turno, terminal de fichaje, jornadas y regularización de registros inconclusos. |
-| Gestión infantil | Tutores, legajos, salas, matrículas, lista de espera, asistencia y observaciones pedagógicas. |
-| Salud y comedor | Ficha médica, vacunas, alergias, aptos físicos, estudios y planificación de raciones. |
-| Administración institucional | Liquidaciones, comprobantes, seguros, alertas y memoria anual con exportación PDF. |
+El sistema implementa 56 casos de uso organizados en 6 subsistemas y 12 módulos operativos bajo arquitectura MVC en PHP nativo (^8.2) y persistencia relacional MySQL en Tercera Forma Normal (3FN):
+
+| Subsistema | Módulos | Alcance funcional y casos de uso |
+| --- | --- | --- |
+| **1. Seguridad y Auditoría** | M1: Seguridad y acceso | Inicio/cierre de sesión, roles (`SuperAdmin`, `Personal Pedagogico`), CSRF, auditoría inmutable, parámetros versionados, recuperación web de cuenta y regeneración de PIN (CU01–05, CU45, CU56). |
+| **2. Personal y Custodia** | M2: Padrón y personal<br>M3: Disponibilidad y ausencias<br>M4: Custodia y fichaje<br>M5: Liquidación | Alta, baja lógica, búsqueda, edición con borrador; disponibilidad y avisos; asignación de custodia; terminal kiosk, entrada/salida y regularización de jornadas; liquidación con tarifa congelada y recibos A4 (CU06–17). |
+| **3. Infantes y Matrículas** | M6: Salas y tutores<br>M7: Encolado FIFO<br>M8: Movimientos y legajo | Registro de tutores y salas con ratio/cupo; lista de espera FIFO y reservas de vacantes; movimientos en lote, archivo histórico, legajo y observaciones pedagógicas append-only (CU18–29, CU46–47, CU55). |
+| **4. Cuidados y Nutrición** | M9: Asistencia y comedor | Registro de asistencia con proveniencia inmutable de custodia; cálculo de raciones, emisión de órdenes y tarjetas de menú con restricciones alimentarias (CU30, CU36, CU52). |
+| **5. Salud y Seguros** | M10: Salud clínica 3FN<br>M11: Pólizas institucionales | Ficha médica, vacunas por dosis, alergias tipificadas, aptos físicos y cardiogramas profesionales en 3FN; pólizas de seguros EBY con histórico versionado inmutable y control de vigencias (CU31–35, CU37, CU48–49). |
+| **6. Reportes e Inteligencia** | M12: Alertas y memoria IA | Tareas periódicas CLI, alertas preventivas no punitivas (aptos vencidos, omisión de asistencia, inasistencias reiteradas); generación de borrador de memoria anual con IA local (Ollama) y validación humana obligatoria (CU38–44, CU50–51, CU53–54). |
+
+### Reglas del Dominio Institucional
+
+- **Cadena de custodia ex-ante:** Toda asignación (CU12) y evento de toma de asistencia (CU30) registra previamente de forma inmutable la responsabilidad del personal activo antes de asumir el cuidado físico del menor (`asignacion_custodia_version` y `asistencia_evento`).
+- **Privacidad y secreto profesional (Ley N.º 25.326 y Ley N.º 26.529):** El personal de sala y cocina sólo visualiza restricciones alimentarias y alertas indispensables para su tarea operativa; los diagnósticos y el legajo clínico completo permanecen estrictamente reservados a la Dirección.
+- **Alertas preventivas no punitivas:** Los avisos automáticos por inasistencias reiteradas (CU39), omisión de asistencia (CU51) y aptos vencidos (CU50) orientan el acompañamiento social y la prevención operativa; no constituyen sanciones ni generan asistencias automáticas.
+- **Supervisión humana obligatoria (*Human-in-the-loop*):** La redacción de la memoria anual mediante IA (Ollama) produce borradores preliminares basados en métricas anónimas. Requiere revisión, edición y declaración humana obligatoria por la Directora para ser aprobada oficialmente (CU44/CU53), admitiéndose el descarte justificado (CU54).
+- **Diferidos formalmente delimitados:** Segundo factor/OTP en terminal física; transporte SMTP/TLS en producción para CU03 (verificado offline en contrato y MIME con PHPMailer); deep links JWT persistentes (CU10); procesamiento en cola asíncrona para IA en CU42 (actualmente síncrona con fallback); y scheduler externo a nivel de sistema operativo para `bin/cron.php`.
 
 Los permisos combinan perfiles web, estado del personal y condiciones propias de cada operación. `SuperAdmin` y `Personal Pedagogico` son los perfiles principales; no todas las acciones están habilitadas para ambos. Las rutas declaradas pueden consultarse en [`config/routes.php`](config/routes.php) y los procedimientos en el [manual de usuario](docs/manual-usuario.md).
 
 ## Tecnologías
 
 - **Servidor:** PHP 8.2 o superior compatible con Composer, arquitectura MVC nativa y PDO MySQL.
-- **Persistencia:** MySQL; el esquema y las migraciones se mantienen en `database/`.
-- **Interfaz:** plantillas PHP, HTML, CSS y JavaScript.
-- **Bibliotecas:** Dompdf para PDF, League CSV, libphonenumber y PHPMailer.
+- **Persistencia:** MySQL en Tercera Forma Normal (3FN) con 32 tablas físicas, 40 claves foráneas declaradas, transacciones ACID y triggers inmutables (`database/schema.sql` y migraciones 001–027).
+- **Interfaz:** plantillas PHP con escape estricto, CSS y JavaScript estructurado (tema claro Ginura).
+- **Bibliotecas:** Dompdf para PDF A4, League CSV, libphonenumber y PHPMailer.
 - **Herramientas de desarrollo:** PHPStan y pruebas de navegador con Playwright/Node.js; Node.js no es una dependencia del servidor de la aplicación.
 
 Las dependencias se declaran en [`composer.json`](composer.json) y [`package.json`](package.json). Ver [componentes reutilizados y sus límites](docs/reusable-libraries.md).
@@ -73,6 +83,10 @@ Abrir <http://127.0.0.1:8080/login>. Mantener `index.php` como router y el servi
 
 Con Laragon/Apache y el proyecto montado como subdirectorio, la entrada habitual es `/SGIEL/login`. En un host virtual cuyo directorio raíz sea el proyecto, es `/login`. El punto de entrada HTTP es [`index.php`](index.php).
 
+### 4. Recuperación de contraseña local (CU-03)
+
+Abrir `/SGIEL/recuperar-contrasena` (o sin `/SGIEL` en un host raíz). La configuración local explícita y sin secretos usa Mailpit/MailCatcher en `127.0.0.1:1025`; si falla, `MailTransport` guarda el mensaje en `storage/mail_outbox/`. Leer el OTP solo desde el explorador/editor local y enviarlo por el formulario de `/SGIEL/recuperar-contrasena/restablecer`; el alias anterior `/restablecer-contrasena` continúa disponible. El aviso es constante y no confirma cuenta ni entrega. Nunca publicar el outbox ni desplegar la configuración local. Ver [configuración y límites](docs/email-integration.md#cu-03-local-en-laragon-t35).
+
 ## Verificación y desarrollo
 
 Comprobaciones declaradas por el proyecto, una vez instaladas las dependencias:
@@ -100,10 +114,12 @@ Antes de ejecutar otras pruebas, consultar el [inventario](docs/testing/inventar
 
 | Recurso | Contenido |
 | --- | --- |
-| [Documentación del proyecto](docs/documentacion-proyecto.md) | Contexto y organización general. |
-| [Requisitos](docs/relevamiento-requisitos.md) | Necesidades y alcance funcional. |
-| [Diseño del sistema](docs/diseno-sistema.md) | Arquitectura y decisiones de diseño. |
-| [Manual de usuario](docs/manual-usuario.md) | Uso de las funciones por perfil. |
+| [Backlog maestro](docs/backlog-maestro.md) | Agenda canónica vigente de los 56 casos de uso y estados acotados. |
+| [Documentación del proyecto](docs/documentacion-proyecto.md) | Contexto y organización general del corpus documental. |
+| [Requisitos](docs/relevamiento-requisitos.md) | Necesidades, alcance, 6 subsistemas, 12 módulos y reglas del dominio. |
+| [Diseño del sistema](docs/diseno-sistema.md) | Arquitectura MVC, esquema MySQL en 3FN y diagramas. |
+| [Manual de usuario](docs/manual-usuario.md) | Guía práctica de uso por roles y procedimientos. |
+| [Inventario y metodología de pruebas](docs/testing/inventario.md) | Catálogo de 150 archivos de prueba y criterios de verificación. |
 | [Registro de implementación](docs/implementation-ledger.md) | Entregas y diferencias respecto de la base documental. |
 | [Evidencias técnicas](docs/evidencias/README.md) | Verificaciones y restricciones por entrega. |
 

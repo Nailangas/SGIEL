@@ -26,10 +26,20 @@
     <p style="margin: 0.15rem 0 0; font-size: 1.05rem; font-weight: 700; color: var(--primary);"><?= escape($row['nombre'].' '.$row['apellido']) ?></p>
 </div>
 <?php if ($temporary !== null): ?>
-<div style="background: var(--surface-alt); border: 1.5px solid var(--primary); border-radius: var(--radius); padding: 1.5rem; text-align: center; margin-bottom: 1.5rem;">
-    <p style="margin: 0 0 0.75rem; color: var(--primary); font-weight: 600; font-size: 0.95rem;">Contraseña temporal (se muestra una sola vez): <strong><?= escape($temporary) ?></strong></p>
-    <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">Entregala por un medio seguro. La cuenta deberá cambiarla al ingresar.</p>
+<div style="background: var(--surface-alt); border: 2px solid var(--primary); border-radius: var(--radius-lg); padding: 1.75rem; text-align: center; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
+    <div style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #eaf2eb; color: #1E4D2B; font-size: 1.25rem; margin-bottom: 0.75rem;">
+        <i class="fa-solid fa-key"></i>
+    </div>
+    <h3 style="margin: 0 0 0.5rem; color: var(--primary); font-size: 1.15rem; font-weight: 800;">Credencial Temporal Generada</h3>
+    <p style="margin: 0 0 0.75rem; color: var(--text-muted); font-size: 0.88rem;">Contraseña temporal de 8 dígitos (se muestra una sola vez). Seleccionala y copiala sin omitir ceros iniciales:</p>
+    
+    <div style="background: var(--surface); border: 1.5px dashed var(--primary); border-radius: var(--radius); padding: 0.85rem 1rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex-wrap: wrap;">
+        <span style="font-family: monospace; font-size: 1.15rem; font-weight: 800; color: #4A235A; letter-spacing: 0.05em; word-break: break-all;"><strong><?= escape($temporary) ?></strong></span>
+    </div>
+
+    <p style="margin: 0; font-size: 0.84rem; color: var(--text-muted);"><i class="fa-solid fa-lock mr-1" style="color: var(--accent);"></i> Entregala por un medio seguro. La cuenta deberá cambiarla obligatoriamente al ingresar.</p>
 </div>
+
 <?php else: ?>
 <div style="background: var(--surface-alt); padding: 0.85rem 1rem; border-radius: var(--radius); margin-bottom: 1.25rem; border: 1px solid var(--border); border-left: 4px solid var(--accent);">
     <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);"><i class="fa-solid fa-shield-halved mr-1" style="color: var(--accent);"></i> Las sesiones anteriores dejarán de ser válidas en su próxima solicitud al sistema.</p>

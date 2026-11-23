@@ -1,5 +1,5 @@
 SGIEL - PRIORIDADES Y CIERRE REAL
-Actualizado: 2026-11-20
+Actualizado: 2026-11-21
 Rama: feat/functional-completion
 
 Estado general
@@ -131,3 +131,51 @@ Handoff
   descartable; las suites HTTP `absence-notice.php` y `absence-notice-review.php` PASS
   (22 comprobaciones cada una) tras completar dependencias transitivas, historial aislado
   y teardown verificado.
+
+Actualización 2026-11-21 - Consolidación y Verificación Integral (6 Subsistemas / 12 Módulos / 56 Casos de Uso)
+- Estado general: Los 56 casos de uso se encuentran implementados sobre arquitectura MVC (PHP nativo ^8.2)
+  y persistencia MySQL en 3FN con claves foráneas, restricciones de integridad, triggers inmutables y transacciones ACID.
+- Reglas de dominio consolidadas:
+  * Cadena de custodia ex-ante: Asignaciones de auxiliares (CU12) y eventos de toma de asistencia (CU30)
+    inmutables en `asignacion_custodia_version` y `asistencia_evento` con actor activo antes del cuidado físico.
+  * Privacidad Ley N.º 25.326: Acceso segmentado estricto; personal pedagógico y cocina sólo acceden a restricciones
+    alimentarias, alergias activas y dietas sustitutas (CU28/CU36/CU52) sin exposición de expedientes clínicos completos.
+  * Alertas no punitivas: Notificaciones preventivas operativas por omisión de asistencia (CU51) y aptos
+    vencidos (CU50), sin sanciones automáticas ni alteración unilateral de la asistencia.
+  * Validación humana (Human-in-the-loop): La generación de memoria anual por IA (Ollama local, CU42/CU43)
+    produce exclusivamente borradores agregados anónimos que requieren revisión, edición y declaración humana
+    explícita de la Directora (CU44/CU53), admitiendo descarte formal motivado (CU54).
+  * Diferidos del proyecto delimitados con rigor: OTP de segundo factor en fichaje, transporte SMTP/TLS en
+    producción para CU03, deep links JWT de CU10, procesamiento asíncrono en cola para IA en CU42 y scheduler
+    externo del SO para tareas programadas (bin/cron.php).
+- Errores reproducibles corregidos:
+  * `views/layout/nav.php`: Se restauró la etiqueta canónica "Salas y Cupos" en el enlace `/salas` del menú
+    SuperAdmin, alineando la vista con el manual de usuario y resolviendo el fallo en `tests/space-capacity.php` (51 checks PASS).
+  * `tests/pagination-parameters.php`: Se corrigió la fixture SQLite añadiendo la columna canónica `turno TEXT` a la
+    tabla `espacio_formativo` (sin modificar `InfantRegistry.php`, respetando la regla obligatoria) y se flexibilizó
+    la detección de etiquetas de artículos y paginación ante las clases CSS del tema Ginura, logrando 44 checks PASS.
+- Verificación de pruebas en entornos aislados/descartables (2026-11-21):
+  * PASS: `dni-contract.php` (273), `assignment-history-consumers.php` (124), `account-self-reset-contract.php` (96),
+    `ui02-markup.php` (83), `jornada-regularization-contract.php` (80), `ghibli-clinical-reference.php` (69),
+    `annual-report-discard-differential.php` (63), `infant-batch.php` (63), `ghibli-assignment-reference.php` (59),
+    `annual-report-save-draft.php` (55), `infant-custody.php` (54), `password-recovery.php` (53),
+    `space-capacity.php` (51), `ui01-markup.php` (46), `annual-report-discard.php` (46), `pagination-parameters.php` (44),
+    `account-reset-actor-transaction.php` (43), `repeated-absence-contract.php` (43), `infant-archival.php` (42),
+    `cron-mvp-acceptance.php` (38), `ghibli-policy-reference.php` (38), `mail-transport-contract.php` (35),
+    `infant-dossier-alert-permission.php` (33), `assignment-history.php` (31), `insurance-policy-versions.php` (31),
+    `medical-clearance.php` (30), `database-contract.php` (29), `medical-privacy-cu28.php` (29), `vaccine.php` (29),
+    `infant-edit-contract.php` (28), `infant-edit-dossier-contract.php` (28), `seed-native-guards.php` (28),
+    `liquidation-receipt-contract.php` (26), `tutor-edit-contract.php` (26), `ghibli-date-adjustment.php` (24),
+    `infant-birth-date.php` (24), `expired-medical-alert.php` (22), `kitchen-diet-presentation.php` (21),
+    `mail-smoke-command.php` (21), `medical-basic.php` (21), `vacancy-72-hours.php` (21), `phpmailer-integration.php` (20),
+    `dining-cutoff-parameters.php` (18), `ai-generation-parameters.php` (17), `ghibli-waiting-list-policy.php` (16),
+    `kiosk-token-parameters.php` (16), `room-attendance-omission-alert.php` (14), `seed-manifest-diagnostic.php` (14),
+    `migration-027-contract.php` (11), `availability.php` (8), `phone.php` (8), `ghibli-local-preflight.php` (7),
+    `kitchen-rations.php` (6), `vaccine-suggestions.php` (5), `annual-report-human-review.php` (1).
+  * BLOCKED: Suites que requieren sockets de red loopback TCP / servidores HTTP locales concurrentes o MySQL
+    en puerto local sin bypass de sandbox (`http.php`, `password-reset.php`, `kiosk-terminal.php`,
+    `personnel-editing-draft.php`, `tutor-registration.php`, `infant-registration.php`, `infant-attendance.php`,
+    `kitchen-emission.php`, `allergy.php`, `cardiogram.php`, `concurrency.php`), entornos con colisión de DLL en
+    MinGW pdftotext (`pdf01-receipt.php`) o dependencias de entorno Apache/navegador (`apache.php`, `browser.cjs`).
+  * Limpieza: Procesos temporales detenidos y directorios temporales propios descartados sin residuos en disco.
+- Reglas obligatorias: Sin git push, sin git add ., sin modificación de archivos excluidos ni credenciales/DB viva.

@@ -166,9 +166,49 @@ try {
         INSERT INTO personal_voluntario VALUES(11,7,'Directora',1,'Directora','Sintética');
         CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT);
         INSERT INTO log_auditoria VALUES(1,7,'Fixture','usuario',7,'Historia sintética','127.0.0.1');");
+    // Deterministic view boundary: a leading zero is text, never an attribute/JS/URL copy.
+    require_once $root . '/vendor/autoload.php';
+    if (!defined('BASE_PATH')) define('BASE_PATH', '');
+    function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+    $row = ['nombre'=>'<Synthetic>','apellido'=>'Fixture','telefono_whatsapp'=>'+5491100000000'];
+    $temporary = '01234567';
+    ob_start(); require $root . '/views/personnel/reset_web.php'; $leadingHtml = ob_get_clean();
+    resetCheck(substr_count($leadingHtml,$temporary) === 1 && str_contains($leadingHtml,'<strong>01234567</strong>')
+        && str_contains($leadingHtml,'&lt;Synthetic&gt;') && !str_contains($leadingHtml,'copyPassword')
+        && !str_contains($leadingHtml,'&text='), 'leading-zero view preserves escaped text once, with no credential sharing URL or JS copy');
     $old = 'Synthetic-original-only'; $new = 'Synthetic-replacement-only';
     $oldHash = password_hash($old,PASSWORD_DEFAULT);
     $db->prepare('INSERT INTO usuario VALUES(7,1,?,?,1,0)')->execute(['synthetic-directora',$oldHash]);
+    // Direct voluntary change exercises the same owner and CAS as forced change.
+    $guest=[]; $before=resetSnapshot($db);
+    foreach (['GET','POST'] as $method) {
+        $r=resetRequest($method,'/cambiar-contrasena',$guest);
+        resetCheck(array_slice($r,0,3)===[303,'/login',''] && resetSnapshot($db)===$before,'unauthenticated change redirects login without effects');
+    }
+    $voluntary=[]; $otherSession=[];
+    resetLogin($voluntary,$old); resetLogin($otherSession,$old);
+    $oldSession=$voluntary['id']; $otherId=$otherSession['id'];
+    $page=resetRequest('GET','/cambiar-contrasena',$voluntary); $csrf=resetCsrf($page[2]);
+    resetCheck($page[0]===200 && $page[1]==='' && str_contains($page[2],'Contraseña actual'),'direct voluntary GET opens view');
+    $before=resetSnapshot($db);
+    $input=['csrf'=>$csrf,'actual'=>$old,'nueva'=>$new,'confirmar'=>$new];
+    $r=resetRequest('POST','/cambiar-contrasena',$voluntary,array_replace($input,['csrf'=>'invalid']));
+    resetCheck(array_slice($r,0,3)===[403,'','Solicitud inválida.'] && resetSnapshot($db)===$before,'voluntary CSRF rejection no effects');
+    $r=resetRequest('POST','/cambiar-contrasena',$voluntary,array_replace($input,['actual'=>'wrong']));
+    resetCheck($r[0]===422 && str_contains($r[2],'Contraseña inválida o confirmación incorrecta.') && resetSnapshot($db)===$before,'voluntary wrong current password no effects');
+    $r=resetRequest('POST','/cambiar-contrasena',$voluntary,$input);
+    $after=resetSnapshot($db); $expected=$before;
+    $expected['usuario'][0]['password_hash']=$after['usuario'][0]['password_hash'];
+    resetCheck(array_slice($r,0,3)===[303,'/',''] && $after===$expected && password_verify($new,$after['usuario'][0]['password_hash'])
+        && !password_verify($old,$after['usuario'][0]['password_hash']),'direct voluntary POST updates only password atomically');
+    resetCheck($voluntary['id']!==$oldSession && !is_file($dir.'/sessions/sess_'.$oldSession),'voluntary change rotates initiating session');
+    $r=resetRequest('GET','/cambiar-contrasena',$voluntary);
+    resetCheck($r[0]===200,'new binding remains authenticated');
+    $r=resetRequest('GET','/cambiar-contrasena',$otherSession);
+    resetCheck(array_slice($r,0,3)===[303,'/login',''] && !is_file($dir.'/sessions/sess_'.$otherId) && resetSnapshot($db)===$after,'voluntary change revokes stale session on next request');
+    // Restore only synthetic fixture credential for the existing forced/admin suite.
+    $db->prepare('UPDATE usuario SET password_hash=? WHERE id_usuario=7')->execute([$oldHash]);
+    $db->exec('DELETE FROM log_auditoria WHERE id_log>1; UPDATE sqlite_sequence SET seq=1 WHERE name=\'log_auditoria\'');
     $self = []; $stale = [];
     foreach (['self','stale'] as $which) {
         $r = resetLogin($$which,$old);
@@ -202,7 +242,7 @@ try {
     file_put_contents($dir . '/diagnostic.log','');
     $before = resetSnapshot($db);
     $r = resetRequest('POST','/personal/restablecer-cuenta',$self,$post);
-    resetCheck($r[0] === 200 && $r[1] === '' && preg_match('/<strong>([a-f0-9]{32})<\/strong>/',$r[2],$match) === 1,
+    resetCheck($r[0] === 200 && $r[1] === '' && preg_match('/<strong>([0-9]{8})<\/strong>/',$r[2],$match) === 1,
         'actual own reset renders one temporary credential without redirect');
     $temporary = $match[1];
     resetCheck(substr_count($r[2],$temporary) === 1 && !str_contains($r[3],$temporary)
@@ -213,9 +253,9 @@ try {
     $resetHash = $after['usuario'][0]['password_hash'];
     resetCheck($resetHash !== $oldHash && password_verify($temporary,$resetHash) && !password_verify($old,$resetHash), 'temporary credential replaces old hash');
     $expected['usuario'][0]['password_hash'] = $resetHash; $expected['usuario'][0]['debe_cambiar_password'] = 1;
-    $expected['log_auditoria'][] = ['id_log'=>4,'id_usuario'=>7,'accion'=>'Restablecer cuenta web','tabla_afectada'=>'usuario',
+    $expected['log_auditoria'][] = ['id_log'=>count($before['log_auditoria'])+1,'id_usuario'=>7,'accion'=>'Restablecer cuenta web','tabla_afectada'=>'usuario',
         'id_registro_afectado'=>7,'detalle_cambio'=>'Credencial temporal emitida; cambio obligatorio.','ip_origen'=>'127.0.0.1'];
-    $expected['sqlite_sequence'][0]['seq'] = 4;
+    $expected['sqlite_sequence'][0]['seq'] = $before['sqlite_sequence'][0]['seq'] + 1;
     resetCheck($after === $expected && !str_contains(json_encode($after['log_auditoria'],JSON_THROW_ON_ERROR),$temporary),
         'exact self actor user=7 target user=7 (personnel=11), one audit event, unrelated rows/counters preserved, no audit credential');
     resetCheck(is_file($dir . '/sessions/sess_' . $staleId), 'other session still exists before next request; no immediate revocation claim');

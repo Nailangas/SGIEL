@@ -26,10 +26,31 @@
 <form method="post" action="<?= escape(BASE_PATH) ?>/recuperar-contrasena">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
 <label for="dni" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-id-card mr-1" style="color: var(--primary);"></i> DNI</label>
-<input id="dni" name="dni" required autocomplete="off" placeholder="Ej: 38452910" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);">
+<input id="dni" name="dni" required inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="DNI de exactamente 8 dígitos, incluidos ceros iniciales" autocomplete="off" placeholder="Ej: 38452910" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);">
 <label for="email" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-at mr-1" style="color: var(--primary);"></i> Correo electrónico registrado</label>
 <input id="email" name="email" type="email" required autocomplete="email" placeholder="nombre@ejemplo.com" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-bottom: 1.25rem; background: var(--surface); color: var(--text);">
 <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-paper-plane mr-1"></i> Solicitar Código</button>
 </form>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var dni = document.getElementById('dni');
+    var email = document.getElementById('email');
+    if (dni && !dni.value) {
+        var sDni = sessionStorage.getItem('sgiel_recovery_dni');
+        if (sDni) dni.value = sDni;
+    }
+    if (email && !email.value) {
+        var sEmail = sessionStorage.getItem('sgiel_recovery_email');
+        if (sEmail) email.value = sEmail;
+    }
+    var form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function() {
+            if (dni && dni.value) sessionStorage.setItem('sgiel_recovery_dni', dni.value);
+            if (email && email.value) sessionStorage.setItem('sgiel_recovery_email', email.value);
+        });
+    }
+});
+</script>
 <p style="text-align: center; margin-top: 1.25rem; font-size: 0.88rem;"><a href="<?= escape(BASE_PATH) ?>/login" style="color: var(--accent); font-weight: 600; text-decoration: none;"><i class="fa-solid fa-arrow-left mr-1"></i> Iniciar sesión</a></p>
 </main></body></html>

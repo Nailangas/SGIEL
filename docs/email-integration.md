@@ -1,5 +1,35 @@
 # Preparar y comprobar manualmente el correo local
 
+## Contrato vigente de producción y recuperación (T36a / S68)
+
+El runtime carga exclusivamente el array privado `config/mail.local.php`; la plantilla pública `config/mail.example.php` no se carga automáticamente y permanece deshabilitada. El operador configura sus valores localmente, sin compartirlos ni incluirlos en comandos, logs, capturas o Git. No sobrescribir un archivo privado existente.
+
+- Producción: `enabled => true`, `local => false`, host SMTP válido (por ejemplo `smtp.gmail.com`, u otro proveedor institucional), puerto **entero 587**, `encryption => 'starttls'`, usuario y remitente con direcciones válidas, contraseña no vacía y nombre de remitente sin saltos de línea. Gmail institucional requiere la contraseña de aplicación permitida por su administrador; nunca la contraseña habitual. Otros puertos y TLS implícito no están admitidos por este contrato.
+- El transporte exige autenticación y STARTTLS, conserva la verificación de certificados predeterminada, desactiva debug y reemplaza fallos por excepciones fijas sin cadena del proveedor. Producción nunca escribe el fallback, incluso ante fallo SMTP. Ausencia, deshabilitación o configuración inválida fallan cerrado; la respuesta pública de solicitud permanece genérica.
+- Desarrollo: solo opt-in `local => true` con destino exacto `127.0.0.1:1025`, sin credenciales ni TLS; aplica las restricciones loopback y el fallback privado descritos abajo. No desplegar esta configuración en producción ni publicar el entorno detrás de un proxy que aparente loopback.
+- El usuario inicia por DNI de exactamente ocho dígitos ASCII, incluidos `00000000` y ceros iniciales, y **correo registrado**. No se recortan espacios, rellenan números ni convierte el DNI a entero. La elegibilidad sigue exigiendo cuenta/personal activos y rol admitido; no existe búsqueda pública que confirme cuentas.
+- Al solicitar, el formulario de restablecimiento conserva como eco escapado el DNI y correo enviados, también sin JavaScript. Ese eco no es una confirmación del registro: salvo los valores introducidos por el propio solicitante, la respuesta no varía por elegibilidad, cuota o entrega. Ambos alias de restablecimiento siguen disponibles. No se devuelve ni almacena el OTP en sesión.
+- Una sesión autenticada puede abrir `/cambiar-contrasena` voluntariamente y guardar indicando su contraseña actual. El cambio conserva cuenta activa y comparación atómica del hash anterior, rota la sesión iniciadora e invalida otras sesiones en su siguiente solicitud. El cambio obligatorio sigue bloqueando las demás rutas; sin autenticación se redirige a login y los POST exigen CSRF.
+
+Comprobaciones offline: `php tests/mail-transport-contract.php`, `php tests/password-recovery.php`, `php tests/password-recovery-http.php` y `php tests/account-self-reset-contract.php`. Estas pruebas no acreditan negociación TLS, credenciales privadas, recepción SMTP real ni aceptación visual. En T36a no se accedió a valores privados ni se envió correo real. La prueba de auto-restablecimiento detectó una duplicación preexistente de la credencial en la vista de personal; su corrección y la preservación posterior a ese punto quedan pendientes, fuera de este slice.
+
+Las secciones de preparación posteriores conservan evidencia histórica; sus afirmaciones de bootstrap desconectado u OTP pendiente no describen el runtime vigente.
+
+## CU-03 local en Laragon (T35)
+
+Estado vigente: el bootstrap integra `PasswordRecovery` con `MailTransport`. Las secciones posteriores son evidencia histórica de preparación, no instrucciones que deshabiliten esta integración.
+
+- En `config/mail.local.php`, solo para desarrollo, usar un array con `enabled => true`, `local => true`, `host => '127.0.0.1'`, `port => 1025`, `encryption => 'none'`, `username => ''`, `password => ''`, `from_address => 'sgiel@localhost.test'`, `from_name => 'SGIEL local'`. No sobrescribir una configuración privada existente. La plantilla pública permanece inactiva y en modo producción.
+- Abrir `http://localhost/SGIEL/recuperar-contrasena`, ingresar DNI/correo de una cuenta de prueba activa autorizada y solicitar código. Mailpit/MailCatcher, cuando está activo, recibe el correo por SMTP local sin TLS ni autenticación. No se ha verificado aquí un servicio SMTP real.
+- Ante ausencia de PHPMailer o fallo de conexión/envío, el mismo transporte escribe un `.eml` privado en `storage/mail_outbox/`, con destinatario, asunto y código. Abrirlo desde el explorador/editor local, **nunca por HTTP**. El nombre aleatorio no contiene identidad ni OTP. El archivo se finaliza por rename atómico, permisos 0700/0600 en POSIX; en Windows restringir las ACL al operador/servicio. El outbox está ignorado por la regla raíz `/storage/*`; no usar `git add -f`.
+- Copiar el código al formulario `http://localhost/SGIEL/recuperar-contrasena/restablecer` y elegir una contraseña de al menos ocho caracteres. El alias `/restablecer-contrasena` sigue funcionando. El código dura 15 minutos, es de un solo uso y no inicia sesión automáticamente.
+- El aviso local es constante: no depende de identidad, cuota, resultado SMTP ni escritura. La respuesta genérica exacta sigue siendo `Si los datos coinciden con una cuenta activa, recibirá un código en su correo`. Ninguna respuesta revela el OTP ni confirma un envío; un archivo entregado puede quedar obsoleto si una solicitud posterior gana la activación del código.
+- `local => true` exige host SMTP exacto y puerto1025; en HTTP exige peer loopback y Host localhost/127.0.0.1/[::1], además de dirección servidor loopback si existe. No se confía en headers forwarded. No publicar este entorno detrás de un proxy loopback que preserve un Host local. CLI local admite este opt-in explícito. Nunca desplegar `mail.local.php` local a producción: allí conservar STARTTLS587, autenticación y fallback deshabilitado. Sin configuración, el transporte falla cerrado.
+- La carpeta no pertenece a `public/` y Apache debe conservar las denegaciones de `storage/.htaccess` y raíz. No servir el repositorio mediante un servidor estático que ignore esas protecciones. No registrar mensajes, OTP ni excepciones del proveedor. Un fallo de archivo sigue siendo fallo de entrega y no activa un código nuevo. No se escriben respaldos. El operador debe retirar mensajes caducados con su procedimiento privado de retención; no hay limpieza automática.
+
+Pruebas sintéticas enfocadas: `php tests/mail-transport-contract.php`, `php tests/password-recovery.php`, `php tests/password-recovery-http.php`. No acreditan SMTP activo, cuenta/base real, aceptación Laragon ni auditoría global.
+
+
 El responsable puede preparar los datos locales y, cuando decida autorizarlo, ejecutar **un diagnóstico CLI manual** con `scripts/test-mail.php`. PHPMailer 7.2.0 y el adaptador real están disponibles; **el agente no ha leído la configuración privada ni intentado SMTP**. El bootstrap sigue sin integrar correo y OTP no está implementado. Esta preparación no completa M1/T1 ni CU03.
 
 ## Envío manual opcional: solo lo ejecuta el responsable

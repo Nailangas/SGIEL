@@ -62,6 +62,35 @@ El objetivo transversal es vincular personas, roles, infantes y tutores con acce
 
 El universo vigente está delimitado por los **56 CU del maestro**, no por el antiguo catálogo de 43 CU de la especificación versionada. Esta última sigue siendo fuente de necesidades; sus agrupaciones antiguas no deben usarse para renumerar el maestro.
 
+### Mapeo de los 6 subsistemas y 12 módulos operativos
+
+1. **Subsistema 1: Seguridad y Auditoría**
+   - **M1:** Seguridad, acceso, auditoría y parámetros versionados (CU01, CU02, CU03, CU04, CU05, CU45, CU56).
+2. **Subsistema 2: Personal y Custodia**
+   - **M2:** Personal y padrón de voluntarios (CU06, CU07, CU08, CU09).
+   - **M3:** Disponibilidad y aviso de inasistencias (CU10, CU11).
+   - **M4:** Asignación de custodia, terminal de fichaje y jornadas (CU12, CU13, CU14, CU15).
+   - **M5:** Liquidación de honorarios y recibos A4 (CU16, CU17).
+3. **Subsistema 3: Infantes y Matrículas**
+   - **M6:** Tutores, infantes, salas y cupos (CU18, CU19, CU21).
+   - **M7:** Lista de espera FIFO, reservas de vacantes y matrículas (CU22, CU23, CU24, CU26).
+   - **M8:** Movimientos en lote, legajo y observaciones pedagógicas (CU20, CU25, CU27, CU28, CU29, CU46, CU47, CU55).
+4. **Subsistema 4: Cuidados y Nutrición**
+   - **M9:** Asistencia infantil y comedor preventivo (CU30, CU36, CU52).
+5. **Subsistema 5: Salud y Seguros**
+   - **M10:** Salud infantil y componentes clínicos normalizados en 3FN (CU31, CU32, CU33, CU34, CU35).
+   - **M11:** Pólizas de seguro institucionales y versionado inmutable (CU37, CU48, CU49).
+6. **Subsistema 6: Reportes e Inteligencia**
+   - **M12:** Alertas operativas automáticas y memoria anual asistida por IA (CU38, CU39, CU40, CU41, CU42, CU43, CU44, CU50, CU51, CU53, CU54).
+
+### Reglas esenciales del dominio institucional
+
+- **Cadena de custodia ex-ante:** Toda asignación de auxiliar (CU12) y registro de asistencia (CU30) requiere la designación explícita previa de la Directora o Auxiliar responsable antes de asumir la guarda física del menor. La proveniencia queda inmutablemente registrada en `asignacion_custodia_version` y `asistencia_evento` con actor activo.
+- **Privacidad y secreto profesional (Ley N.º 25.326 y Ley N.º 26.529):** El personal pedagógico y de cocina sólo tiene acceso a los datos indispensables para su función (alérgenos, dietas sustitutas, indicaciones de emergencia alimentaria y toma de asistencia). Los diagnósticos, estudios cardiológicos y el legajo clínico integral permanecen estrictamente reservados a la Dirección.
+- **Alertas no punitivas:** Los avisos por inasistencias reiteradas (CU39), omisión de asistencia (CU51) y aptos físicos vencidos (CU50) tienen propósito de acompañamiento social y resguardo operativo; no constituyen sanciones disciplinarias contra familias ni infantes, ni generan asistencias automáticas.
+- **Validación humana obligatoria (*Human-in-the-loop*):** La redacción de la memoria anual por IA local (Ollama, CU42/CU43) opera sobre métricas agregadas anónimas y entrega un borrador preliminar. Ningún informe puede publicarse, emitirse en PDF ni darse por aprobado sin la revisión, edición y declaración expresa de supervisión humana por parte de la Directora (CU44/CU53), admitiéndose el descarte formal justificado (CU54).
+- **Diferidos formalmente identificados:** OTP/segundo factor en terminal física; transporte SMTP/TLS productivo para recuperación web (CU03, probado en contrato y MIME offline); deep links JWT persistentes (CU10); procesamiento asíncrono en colas para IA (CU42, actualmente síncrono con timeout y fallback); y programador externo del sistema operativo para tareas periódicas (bin/cron.php).
+
 ### Qué no debe prometerse
 
 | Fuera de alcance o diferido | Fundamento y límite |

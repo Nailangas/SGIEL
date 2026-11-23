@@ -13,19 +13,29 @@
                 <circle cx="18" cy="14" r="5" fill="#A855F7"/>
                 <circle cx="18" cy="14" r="2" fill="#FDE047"/>
             </svg>
+            <svg class="sprout-grow" style="width: 28px; height: 34px; color: #f59e0b;" viewBox="0 0 36 40" fill="none">
+                <path d="M18 38V22" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M18 22C13 18 9 14 11 9C15 9 17 14 18 22Z" fill="#FBBF24"/>
+                <circle cx="18" cy="9" r="3.5" fill="#F43F5E"/>
+            </svg>
         </div>
 
         <!-- Centro: Mensaje Institucional de Desarrollo Infantil y Huerta -->
-        <div style="text-align: center; flex: 1; min-width: 260px;">
-            <span style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; font-weight: 800; color: #4A235A; background: rgba(255,255,255,0.85); padding: 0.4rem 1rem; border-radius: 999px; border: 1.5px solid #d8b4fe; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+        <div style="text-align: center; flex: 1; min-width: 280px;">
+            <span style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; font-weight: 800; color: #4A235A; background: rgba(255,255,255,0.9); padding: 0.45rem 1.15rem; border-radius: 999px; border: 1.5px solid #d8b4fe; box-shadow: 0 2px 6px rgba(74,35,90,0.08);">
                 <i class="fa-solid fa-sun" style="color: #f59e0b;"></i>
-                "Cada niño florece con amor, nutrición y cuidado" &bull; Huerta Educativa Rayito de Luz
+                &ldquo;Sembrar en la huerta y acompañar en la sala es lo mismo: dar luz, agua limpia y tiempo para crecer&rdquo;
                 <i class="fa-solid fa-seedling" style="color: #10b981;"></i>
             </span>
         </div>
 
         <!-- Grupo Derecho de Plantitas Creciendo SVG -->
         <div style="display: flex; align-items: flex-end; gap: 0.65rem;">
+            <svg class="sprout-grow" style="width: 26px; height: 32px; color: #8B5CF6;" viewBox="0 0 36 40" fill="none">
+                <path d="M18 38V21" stroke="#059669" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="18" cy="13" r="4.5" fill="#A855F7"/>
+                <circle cx="18" cy="13" r="1.8" fill="#FDE047"/>
+            </svg>
             <svg class="sprout-grow-delayed" style="width: 30px; height: 36px; color: #059669;" viewBox="0 0 36 40" fill="none">
                 <path d="M18 38V16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
                 <path d="M18 22C11 22 7 16 7 11C13 11 18 15 18 22Z" fill="#059669"/>
@@ -39,7 +49,7 @@
     </div>
 
     <!-- Controles de Sesión y Pie Institucional -->
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; pt-3; border-top: 1px solid rgba(216, 180, 254, 0.4); font-size: 0.85rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding-top: 0.75rem; border-top: 1px solid rgba(216, 180, 254, 0.4); font-size: 0.85rem;">
         <?php if (isset($_SESSION['user_id'])): ?>
         <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
@@ -52,7 +62,7 @@
         <?php endif; ?>
 
         <p style="margin: 0; font-size: 0.82rem; font-weight: 600;">
-            S.G.I.E.L. &bull; Sistema de Gestión Integral &bull; Fundación "Esperanza de Luz" (Posadas, Misiones) &bull; Cumplimiento Ley N° 25.326
+            S.G.I.E.L. &bull; Sistema de Gestión Integral &bull; Fundación "Esperanza de Luz" — Jardín Maternal "Rayito de Luz" y Huerta Educativa &bull; Posadas, Misiones &bull; Resguardo Institucional y Protección de Datos Personales (Ley N.º 25.326)
         </p>
     </div>
 </footer>

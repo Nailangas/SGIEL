@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Default: public model + real receipt template; synthetic SQLite in memory.
 if (PHP_SAPI === 'cli' && in_array('--help', $argv, true)) {
     echo "Usage: php tests/liquidation-receipt-contract.php [--public-http]\n"
-        ."  Default: model/template SQLite in-memory contract (26 checks).\n"
+        ."  Default: model/template SQLite in-memory contract (27 checks).\n"
         ."  --public-http: controller/global503 contract on owned loopback fixture.\n";
     exit(0);
 }
@@ -45,7 +45,7 @@ function reject(PDO $db, callable $fn, string $class, ?string $message, string $
     $before = state($db); [$v,$e,$stdout] = callPublic($fn);
     check($v === null && $e instanceof $class && ($message === null || $e->getMessage() === $message) && $stdout === '' && state($db) === $before && !$db->inTransaction(), $name . ' exact exception/output; rows/audit/counters unchanged');
 }
-function html(array $r): string { ob_start(); $isPdf = false; require __DIR__ . '/../views/liquidation/receipt.php'; return ob_get_clean(); }
+function html(array $r, bool $isPdf = false): string { ob_start(); require __DIR__ . '/../views/liquidation/receipt.php'; return ob_get_clean(); }
 // The copied runner doubles as a fixture router; no production bootstrap/config is loaded.
 if (PHP_SAPI === 'cli-server') {
     require_once __DIR__.'/../controllers/LiquidationController.php';
@@ -156,6 +156,11 @@ try {
     check((float)$r['total_horas_liquidadas'] === 3.5 && (float)$r['tarifa_hora_congelada'] === 12.5 && (float)$r['monto_total'] === 43.75, 'frozen aggregates');
     $before = state($db); $h = html($r);
     check(state($db) === $before && str_contains($h,'Ana &lt;script&gt;') && str_contains($h,'43.75') && str_contains($h,'3.50 hs') && str_contains($h,'12.50'), 'read/render silent persistence and escaped formatted totals');
+    $pdfHtml = html($r, true);
+    check(!str_contains($pdfHtml, '/public/style.css') && !str_contains($pdfHtml, '/public/theme.js')
+        && !str_contains($pdfHtml, 'window.print()') && str_contains($pdfHtml, '43.75')
+        && str_contains($h, '/public/style.css') && str_contains($h, '/public/theme.js'),
+        'PDF template excludes browser CSS/font discovery and scripts; HTML assets preserved');
     check(str_contains($h,'@media print') && str_contains($h,'window.print()') && str_contains($h,'no fiscal') && str_contains($h,'Firma del Colaborador/a') && str_contains($h,'Firma Dirección') && str_contains($h,'Posadas, Misiones'), 'print/nonfiscal/letterhead/signatures preserved');
     $db->exec("UPDATE personal_voluntario SET valor_hora=99 WHERE id_voluntario=1; UPDATE jornada SET horas_trabajadas=9, hora_salida='17:00:00' WHERE id_jornada=1; UPDATE jornada SET estado_jornada='Cerrada',hora_salida='11:00:00',horas_trabajadas=3 WHERE id_jornada=4");
     check($m->receipt(1) === $r, 'receipt snapshot unaffected by later edits/rate/closure');

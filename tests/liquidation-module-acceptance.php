@@ -99,7 +99,7 @@ try {
         if (!$socket) throw new RuntimeException('http_port');
         $address=stream_socket_get_name($socket,false); $port=(int)substr($address,strrpos($address,':')+1); fclose($socket);
         $env=NativeMysqlFactory::environment(static fn($k)=>getenv($k)); $env['ACCESS_MYSQL_IDENTITY']=json_encode($identity,JSON_THROW_ON_ERROR);
-        $server=proc_open([PHP_BINARY,'-d','display_errors=0','-d','log_errors=1','-S','127.0.0.1:'.$port,__DIR__.'/fixtures/liquidation-module-router.php'],
+        $server=proc_open([PHP_BINARY,'-d','display_errors=0','-d','log_errors=1','-d','error_log=','-S','127.0.0.1:'.$port,__DIR__.'/fixtures/liquidation-module-router.php'],
             [['pipe','r'],['pipe','w'],['pipe','w']],$pipes,dirname(__DIR__),$env,['bypass_shell'=>true]);
         if (!is_resource($server)) throw new RuntimeException('http_spawn');
         fclose($pipes[0]); stream_set_blocking($pipes[1],false); stream_set_blocking($pipes[2],false);

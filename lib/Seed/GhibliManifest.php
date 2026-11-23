@@ -72,13 +72,27 @@ final class GhibliManifest
         if(!preg_match('/^(Vigente|Proxima a Vencer|Vencida)(?: \\([^()\\x00-\\x1f\\x7f]+\\))?$/Du',$text,$m))self::fail('policy_state');
         return $m[1];
     }
+    /** ISO único normativo; el día semanal entre paréntesis es comentario descriptivo. */
+    public static function extractReference(string $bytes): string {
+        if(strlen($bytes)>1048576 || !mb_check_encoding($bytes,'UTF-8')) self::fail('reference_date');
+        $references=[];
+        foreach(preg_split('/\R/u',$bytes) as $line) {
+            $line=trim($line);
+            if(!preg_match('/^(?:Fecha|FECHA DE REFERENCIA DEL SEED)\s*:/iu',$line)) continue;
+            if(!preg_match('/^(?:Fecha|FECHA DE REFERENCIA DEL SEED):\s*([0-9]{4}-[0-9]{2}-[0-9]{2})(?:\s+\([\p{L} ]+\))?$/Diu',$line,$m)) self::fail('reference_date');
+            $date=DateTimeImmutable::createFromFormat('!Y-m-d',$m[1]);
+            if(!$date || $date->format('Y-m-d')!==$m[1] || (int)substr($m[1],0,4)<1000) self::fail('reference_date');
+            $references[]=$m[1];
+        }
+        if(count($references)!==1) self::fail('reference_date');
+        return $references[0];
+    }
     /** Runtime-only content; accepts the documented narrative, never evaluates it. */
     public static function parse(string $bytes,bool $omitWaitingList=false): SeedManifest {
         $f=array_fill_keys(array_keys(SeedManifest::SHAPES),[]); $secrets=['passwords'=>[],'pins'=>[]];
-        $lines=preg_split('/\R/u',$bytes); $asOf=''; $staff=null; $staffNames=[]; $roomNames=[]; $roomReferences=[]; $assignNames=[]; $tutor=null; $infant=null; $jStaff=null; $n=0; $medical=0; $roomCount=0;
+        $lines=preg_split('/\R/u',$bytes); $asOf=preg_match('/^(?:Fecha|FECHA DE REFERENCIA DEL SEED)\s*:/imu',$bytes)?self::extractReference($bytes):''; $staff=null; $staffNames=[]; $roomNames=[]; $roomReferences=[]; $assignNames=[]; $tutor=null; $infant=null; $jStaff=null; $n=0; $medical=0; $roomCount=0;
         foreach ($lines as $line) {
             $line=trim($line); if($line==='')continue;
-            if ($asOf==='' && str_contains(self::norm($line),'fecha')) { if(preg_match('/\b2026-11-16\b/',$line))$asOf='2026-11-16'; }
             if (preg_match('/^-\s*DNI\s*:/u',$line)) {
                 $p=self::parts($line); if(count($p)<5) {
                     if(count($f['personal_voluntario'])>=6) self::fail('staff_count');
@@ -177,7 +191,7 @@ final class GhibliManifest
         // Kitchen is derived only for explicitly recorded attendance, never invented for absent data.
         $meals=[]; foreach($f['asistencia_infante'] as $a){if($a['estado_presentismo']!=='Presente')continue;$m=$f['matricula'][(int)substr($a['id_matricula'],1)];$room=$f['espacio_formativo'][(int)substr($m['id_espacio'],1)];$k=$a['fecha'].$room['turno'];$meals[$k]??=['date'=>$a['fecha'],'shift'=>$room['turno'],'total'=>0,'special'=>0];$meals[$k]['total']++;foreach($f['alergia_infante'] as $l)if($l['activa']===1&&$f['ficha_medica'][(int)substr($l['id_ficha'],1)]['id_infante']===$m['id_infante']){$meals[$k]['special']++;break;}}
         foreach($meals as $meal)$f['orden_comedor'][]=self::row('k'.count($f['orden_comedor']),[$meal['date'],$meal['shift'],$meal['total'],$meal['total']-$meal['special'],$meal['special'],null,$asOf.' 23:59:59'],'orden_comedor');
-        if($asOf!=='2026-11-16')self::fail('reference_date');
+        if($asOf==='') self::fail('reference_date');
         return SeedManifest::parse(json_encode(['version'=>1,'seed_id'=>'runtimeNarrativeV1','as_of'=>$asOf,'director_id'=>2,'families'=>$f,'secrets'=>$secrets],JSON_THROW_ON_ERROR));
     }
 }

@@ -33,7 +33,7 @@ final class AuthController
 
     public function changePassword(array $user, bool $save = false): void
     {
-        if ((int)($user['debe_cambiar_password'] ?? 0) !== 1) { redirectTo('/'); }
+        $forced = (int)($user['debe_cambiar_password'] ?? 0) === 1;
         $error = '';
         if ($save) {
             if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
@@ -51,7 +51,7 @@ final class AuthController
                 redirectTo('/');
             }
         }
-        renderView('auth/change_password', ['error' => $error]);
+        renderView('auth/change_password', ['error' => $error, 'forced' => $forced]);
     }
 
     public function logout(array $user): void

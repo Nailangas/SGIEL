@@ -20,16 +20,21 @@
     </div>
     <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">🌙 Modo Oscuro</button>
 </div>
-<h1 style="color: var(--primary); font-size: 1.45rem; font-weight: 800; margin: 0 0 0.5rem;"><i class="fa-solid fa-shield-halved mr-1" style="color: var(--primary);"></i> Cambiar contraseña obligatoriamente</h1>
-<p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1.25rem;">Por motivos de seguridad, debe actualizar su contraseña temporal antes de continuar utilizando el sistema.</p>
+<h1 style="color: var(--primary); font-size: 1.45rem; font-weight: 800; margin: 0 0 0.5rem;"><i class="fa-solid fa-shield-halved mr-1" style="color: var(--primary);"></i> <?= ($forced ?? true) ? 'Cambiar contraseña obligatoriamente' : 'Cambiar contraseña institucional' ?></h1>
+<p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1.25rem;"><?= ($forced ?? true) ? 'Por motivos de seguridad, debe actualizar su contraseña temporal antes de continuar utilizando el sistema.' : 'Actualice su contraseña institucional. La nueva clave regirá de inmediato para sus próximos inicios de sesión.' ?></p>
 <?php if ($error !== ''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
 <form method="post" action="<?= escape(BASE_PATH) ?>/cambiar-contrasena">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-<label style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-lock-open mr-1" style="color: var(--primary);"></i> Contraseña temporal <input type="password" name="actual" autocomplete="current-password" required placeholder="••••••••" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-top: 0.3rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);"></label>
+<label style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-lock-open mr-1" style="color: var(--primary);"></i> <?= ($forced ?? true) ? 'Contraseña temporal' : 'Contraseña actual' ?> <input type="password" name="actual" autocomplete="current-password" required placeholder="••••••••" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-top: 0.3rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);"></label>
 <label style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Nueva contraseña (máximo 72 bytes) <input type="password" name="nueva" autocomplete="new-password" required placeholder="Mínimo 8 caracteres" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-top: 0.3rem; margin-bottom: 1rem; background: var(--surface); color: var(--text);"></label>
 <label style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-check-double mr-1" style="color: var(--primary);"></i> Confirmar nueva contraseña <input type="password" name="confirmar" autocomplete="new-password" required placeholder="Repita la nueva contraseña" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; margin-top: 0.3rem; margin-bottom: 1.25rem; background: var(--surface); color: var(--text);"></label>
 <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-rotate mr-1"></i> Cambiar</button>
 </form>
+<?php if (!($forced ?? true)): ?>
+<div style="text-align: center; margin-top: 0.75rem;">
+    <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-secondary" style="width: 100%; padding: 0.65rem; font-size: 0.92rem; font-weight: 600; text-decoration: none; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left mr-1"></i> Cancelar / Volver al Inicio</a>
+</div>
+<?php endif; ?>
 <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin-top: 0.75rem;">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
 <button type="submit" class="btn btn-secondary" style="width: 100%; padding: 0.65rem; font-size: 0.92rem; font-weight: 600; background: var(--surface); color: var(--text-muted); border: 1.5px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;"><i class="fa-solid fa-arrow-right-from-bracket mr-1"></i> Salir</button>

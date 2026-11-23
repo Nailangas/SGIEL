@@ -5,7 +5,7 @@ final class PasswordRecoveryController
 {
     private const NOTICE = 'Si los datos coinciden con una cuenta activa, recibirá un código en su correo';
     private const INVALID = 'El código ingresado es inválido o ha expirado';
-    public function __construct(private Closure $service) {}
+    public function __construct(private Closure $service, private ?Closure $local = null) {}
 
     public function handle(bool $reset, bool $post): void
     {
@@ -25,12 +25,14 @@ final class PasswordRecoveryController
             } catch (Throwable) {
                 $error = $reset ? self::INVALID : self::NOTICE;
             }
-            if (!$reset) { $reset = true; $notice = self::NOTICE; $error = ''; $identity = ['dni'=>'', 'email'=>'']; }
+            if (!$reset) { $reset = true; $notice = self::NOTICE; $error = ''; }
             elseif ($error === '') {
                 $_SESSION['password_recovery_complete'] = true;
                 redirectTo('/login');
             } else { http_response_code(422); }
         }
-        renderView($reset ? 'auth/password_recovery_reset' : 'auth/password_recovery', compact('identity','error','notice'));
+        $localNotice = false;
+        try { $localNotice = $this->local !== null && ($this->local)() === true; } catch (Throwable) {}
+        renderView($reset ? 'auth/password_recovery_reset' : 'auth/password_recovery', compact('identity','error','notice','localNotice'));
     }
 }

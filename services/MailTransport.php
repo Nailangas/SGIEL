@@ -5,7 +5,7 @@ declare(strict_types=1);
 final class MailTransport
 {
     /** @param null|Closure(array): object $factory Fresh PHPMailer-compatible adapter per send (offline tests). */
-    public function __construct(#[SensitiveParameter] private array $config = [], #[SensitiveParameter] private ?Closure $factory = null)
+    public function __construct(#[SensitiveParameter] private array $config = [], #[SensitiveParameter] private ?Closure $factory = null, private ?string $outbox = null)
     {
     }
 
@@ -19,7 +19,8 @@ final class MailTransport
         if (!self::email($recipient) || self::hasNewline($subject)) {
             throw new InvalidArgumentException('Invalid mail message.');
         }
-        if ($this->factory === null && !class_exists(\PHPMailer\PHPMailer\PHPMailer::class)) {
+        $local = $this->localEnabled();
+        if (!$local && $this->factory === null && !class_exists(\PHPMailer\PHPMailer\PHPMailer::class)) {
             throw new RuntimeException('Mail transport is unavailable.');
         }
 
@@ -29,12 +30,13 @@ final class MailTransport
                 : new \PHPMailer\PHPMailer\PHPMailer(true);
             $mail->isSMTP();
             $mail->Host = $this->config['host'];
-            $mail->Port = 587;
-            $mail->SMTPAuth = true;
+            $mail->Port = $local ? 1025 : 587;
+            $mail->SMTPAuth = !$local;
+            if ($local) $mail->SMTPAutoTLS = false;
             $mail->Username = $this->config['username'];
             $mail->Password = $this->config['password'];
-            $mail->SMTPSecure = $mail::ENCRYPTION_STARTTLS;
-            $mail->Timeout = 15;
+            $mail->SMTPSecure = $local ? '' : $mail::ENCRYPTION_STARTTLS;
+            $mail->Timeout = $local ? 2 : 15;
             $mail->getSMTPInstance()->Timelimit = 30;
             $mail->SMTPDebug = 0;
             $mail->CharSet = 'UTF-8';
@@ -51,6 +53,9 @@ final class MailTransport
             }
         } catch (Throwable) {
             // Never retain upstream messages, ErrorInfo or an exception chain containing secrets.
+            if ($local) {
+                try { $this->writeOutbox($recipient, $subject, $body); return; } catch (Throwable) {}
+            }
             throw new RuntimeException('Mail delivery failed.');
         }
     }
@@ -62,6 +67,15 @@ final class MailTransport
                 throw new InvalidArgumentException('Invalid mail configuration.');
             }
         }
+        if (($this->config['local'] ?? false) === true) {
+            if (!$this->localEnabled() || $this->config['host'] !== '127.0.0.1'
+                || ($this->config['port'] ?? null) !== 1025 || $this->config['encryption'] !== 'none'
+                || $this->config['username'] !== '' || $this->config['password'] !== ''
+                || !self::email($this->config['from_address']) || self::hasNewline($this->config['from_name'])) {
+                throw new InvalidArgumentException('Invalid mail configuration.');
+            }
+            return;
+        }
         if ($this->config['host'] === '' || self::hasNewline($this->config['host'])
             || filter_var($this->config['host'], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
             || ($this->config['port'] ?? null) !== 587
@@ -69,6 +83,39 @@ final class MailTransport
             || !self::email($this->config['username']) || $this->config['password'] === ''
             || !self::email($this->config['from_address']) || self::hasNewline($this->config['from_name'])) {
             throw new InvalidArgumentException('Invalid mail configuration.');
+        }
+    }
+
+    /** Direct peer and host only: forwarded headers never enable local delivery. */
+    public function localEnabled(): bool
+    {
+        if (($this->config['enabled'] ?? false) !== true || ($this->config['local'] ?? false) !== true) return false;
+        if (PHP_SAPI === 'cli' && !isset($_SERVER['REMOTE_ADDR'])) return true;
+        return in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true)
+            && (!isset($_SERVER['SERVER_ADDR']) || in_array($_SERVER['SERVER_ADDR'], ['127.0.0.1','::1'], true))
+            && preg_match('/^(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::[0-9]{1,5})?$/Di', $_SERVER['HTTP_HOST'] ?? '') === 1;
+    }
+
+    private function writeOutbox(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $subject, #[SensitiveParameter] string $body): void
+    {
+        $dir = $this->outbox ?? dirname(__DIR__).'/storage/mail_outbox';
+        // Overrides are only for isolated tests; never route messages into another project store.
+        if ($this->outbox !== null && (!str_starts_with(str_replace('\\', '/', $dir), rtrim(str_replace('\\', '/', sys_get_temp_dir()), '/').'/')
+            || basename($dir) !== 'mail_outbox' || str_contains($dir, '..'))) throw new RuntimeException();
+        if (is_link($dir) || (!is_dir($dir) && !@mkdir($dir, 0700, true))) throw new RuntimeException();
+        if (DIRECTORY_SEPARATOR !== '\\' && !@chmod($dir,0700)) throw new RuntimeException();
+        $name = $dir.'/'.bin2hex(random_bytes(32));
+        $file = @fopen($name.'.tmp', 'x+b');
+        if ($file === false) throw new RuntimeException();
+        $content = "To: $recipient\nSubject: $subject\n\n$body";
+        try {
+            if (DIRECTORY_SEPARATOR !== '\\' && !@chmod($name.'.tmp',0600)) throw new RuntimeException();
+            if (@fwrite($file,$content) !== strlen($content) || !@fflush($file)) throw new RuntimeException();
+            fclose($file); $file = null;
+            if (!@rename($name.'.tmp',$name.'.eml')) throw new RuntimeException();
+        } finally {
+            if (is_resource($file)) fclose($file);
+            if (is_file($name.'.tmp')) @unlink($name.'.tmp');
         }
     }
 

@@ -48,7 +48,6 @@ final class PasswordRecovery
     private function dni(string $dni): string
     {
         // No normalizeDni helper exists in the current contracts; Dni is authoritative.
-        $dni = trim($dni);
         return Dni::valid($dni) ? Dni::validate($dni) : '';
     }
 

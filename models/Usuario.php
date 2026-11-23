@@ -23,7 +23,7 @@ final class Usuario
 
     public function changePassword(int $id, string $expectedHash, string $newHash): bool
     {
-        $query = $this->db->prepare('UPDATE usuario SET password_hash = ?, debe_cambiar_password = 0 WHERE id_usuario = ? AND activo = 1 AND debe_cambiar_password = 1 AND password_hash = ?');
+        $query = $this->db->prepare('UPDATE usuario SET password_hash = ?, debe_cambiar_password = 0 WHERE id_usuario = ? AND activo = 1 AND password_hash = ?');
         $query->execute([$newHash, $id, $expectedHash]);
         return $query->rowCount() === 1;
     }

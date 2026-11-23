@@ -5,6 +5,7 @@ return [
     '/jornadas/inconclusas' => ['GET' => ['jornadasInconclusas', ['SuperAdmin']]],
     '/jornadas/regularizar' => ['POST' => ['jornadasRegularize', ['SuperAdmin']]],
     '/recuperar-contrasena' => ['GET' => ['passwordRecovery', []], 'POST' => ['passwordRecovery', []]],
+    '/recuperar-contrasena/restablecer' => ['GET' => ['passwordRecoveryReset', []], 'POST' => ['passwordRecoveryReset', []]],
     '/restablecer-contrasena' => ['GET' => ['passwordRecoveryReset', []], 'POST' => ['passwordRecoveryReset', []]],
     '/login' => ['GET' => ['loginForm', []], 'POST' => ['login', []]],
     '/cambiar-contrasena' => ['GET' => ['changePassword', ['SuperAdmin', 'Personal Pedagogico']], 'POST' => ['changePasswordSave', ['SuperAdmin', 'Personal Pedagogico']]],

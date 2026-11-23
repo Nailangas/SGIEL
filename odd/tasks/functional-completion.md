@@ -149,6 +149,49 @@ S66. Solicitud humana exacta «En Argentina, el número de identificación perso
 
 Aclaración técnica S66/T34 de continuación: independiente mwj8zogz comunicó256+24+42 PASS y dos bypasses compartidos (PersonalVoluntario::search directo y DNI s15 de SeedManifest). Última continuidad humana «autorizo, continua» autoriza corregir esos dos faltantes, no es una cita humana nueva sobre diseño. Se amplía solo a PersonalVoluntario, SeedManifest y regresiones/fixtures sintéticas delimitadas; se reutiliza Dni con require explícito, sin runtime privado, importación real, servidor ni reescritura histórica. Consume la única corrección agrupada restante1/1; históricos intactos.
 
+S67. Nueva solicitud humana literal, aportada íntegramente por el padre; se conserva como requisito, NO como evidencia de ejecución ni permiso de acceso privado para este escritor documental:
+
+> Trabaja en C:\laragon\www\SGIEL sobre la rama vigente (`feat/functional-completion`).
+>
+> OBJETIVO:
+> 1. Hacer que la recuperación de contraseña (`CU-03`: `/recuperar-contrasena` y `/recuperar-contrasena/restablecer`) funcione de punta a punta en el entorno local de Laragon de forma gratuita y sencilla:
+>    - Inspecciona `services/MailTransport.php`, `controllers/PasswordRecoveryController.php`, `models/PasswordRecovery.php` y `config/mail.local.php` (sin imprimir secretos).
+>    - Configura el envío de correo local compatible con Laragon (SMTP local `127.0.0.1:1025` para Mailpit/MailCatcher de Laragon cuando esté activo, con fallback automático a carpeta local `storage/mail_outbox/` y aviso visible en pantalla en entorno local indicando dónde leer el código OTP generado, sin romper el contrato de respuesta uniforme de `tests/password-recovery.php` y `tests/password-recovery-http.php`).
+> 2. Ejecutar una auditoría funcional integral de los 6 subsistemas corriendo las suites existentes (`tests/http.php`, `tests/access-module-acceptance.php`, `tests/password-recovery.php`, `tests/password-recovery-http.php`, `tests/module4-mysql-acceptance.php --owned-mysql`, `tests/liquidation-module-acceptance.php`, `tests/priority3-integrated-acceptance.php`) y verificar flujos HTTP reales contra `http://localhost/SGIEL`.
+> 3. Corregir cualquier fallo funcional o de regla de negocio detectado durante las pruebas.
+>
+> REGLAS DE RESGUARDO:
+> - Preserva intactos los archivos no rastreados/excluidos (`NUL`, `database/datos_prueba_ghibli_sgiel.txt`, `odd/scratch/`, `storage/backups/`, `.env`, `config/local.php`) y la cuenta `naila.lesiw`.
+> - No uses `git add .`, `git clean` ni `reset/restore` generalizados. Limpia temporales propios al finalizar.
+> - Entrégame un reporte claro con: (a) cómo probar ahora mismo el código OTP en Laragon, (b) resultados `PASS/FAIL` de cada suite por subsistema, y (c) cualquier bug detectado y corregido.
+
+Continuación técnica S67/T35: secuencia SMTP local → fallback automático → aviso local preservando respuesta uniforme CU-03 → siete suites y flujos HTTP reales → reproducción/corrección de fallos confirmados → reporte final. La respuesta uniforme no debe revelar existencia de cuenta ni variar por destinatario o resultado del transporte; el aviso local no dispensa ese contrato. Esta preparación no afirma envío, OTP, suites ni flujos verificados. El padre delimitará superficies, comandos seguros y permisos efectivos antes de implementación/ejecución; ninguna lectura de `config/mail.local.php`, secretos, configuración privada o cuenta queda delegada aquí. Preservar presupuestos históricos sin reiniciarlos. Pronosticar líneas autoradas por unidad antes de escribir y consultar antes de ampliar alcance, producir un diff sobredimensionado/multiárea o asumir un riesgo/decisión no resueltos. Sin push/PR; revisión y Git terminal siguen a cargo del padre.
+
+S68. Nueva solicitud humana literal íntegra; registro exclusivamente documental, sin ejecución:
+
+> Trabaja de forma continua y directa en C:\laragon\www\SGIEL sobre la rama vigente (`feat/functional-completion`).
+>
+> TAREAS:
+> 1. RECUPERACIÓN DE CONTRASEÑA (CU-03) Y CAMBIO DE CONTRASEÑA:
+>    - Verifica `services/MailTransport.php`, `controllers/PasswordRecoveryController.php`, `models/PasswordRecovery.php` y las rutas de recuperación/cambio de contraseña para que el envío de código funcione tanto con Mailpit (`127.0.0.1:1025`) como con SMTP real configurado (ej. Gmail institucional) sin exponer secretos en código ni logs.
+>    - Soporta un flujo fluido donde se pueda buscar/iniciar por DNI, solicitar código y validar/restablecer sin reescribir todo desde cero ni romper los contratos ni tests existentes (`tests/password-recovery.php`, `tests/password-recovery-http.php`, `tests/mail-transport-contract.php`).
+>    - Revisa la ruta de cambio de contraseña para que abra la vista correspondiente y no redirija al dashboard por error.
+>
+> 2. CONTRASEÑA TEMPORAL Y ACCIONES DE PERSONAL / PAGINACIÓN / SUGERENCIAS:
+>    - Revisa `models/PersonnelWebAccountReset.php` y controladores asociados para permitir contraseñas temporales cortas y legibles (ej. 6 a 8 caracteres/dígitos válidos según reglas) y soporte de filtros/sugerencias o límite de filas por página donde corresponda sin romper tests.
+>
+> 3. LIMPIEZA DE ARCHIVOS TEMPORALES / BASURA:
+>    - Revisa archivos residuales o temporales generados por herramientas/pruebas en `C:\laragon\www` y `C:\laragon\www\SGIEL` (como `failure.out`, `failure.err`, carpetas temporales huérfanas de pruebas o archivos html/png sueltos que no sean parte del proyecto ni estén resguardados).
+>    - NUNCA borres ni alteres: `NUL`, `database/datos_prueba_ghibli_sgiel.txt`, `gemini-code-1794806499080.txt`, `odd/scratch/`, `pidiendograficos.txt`, `promp de descanso.txt`, `storage/backups/`, `.env`, `config/local.php`, `config/mail.local.php`, `C:\laragon\www\NAILA\`, `C:\laragon\www\diagramas_sgiel_exportar.txt` ni la cuenta `naila.lesiw`.
+>
+> 4. CONSOLIDACIÓN DE DOCUMENTACIÓN:
+>    - Revisa `docs/` y unifica/ordena la documentación técnica y el manual de usuario reflejando el estado real del sistema (6 subsistemas, 12 módulos, 56 CU, tablas 3FN, reglas de negocio y pruebas) en lenguaje normativo UP sin mezclar notas de depuración ni romper archivos referenciados por los tests.
+>
+> 5. VERIFICACIÓN:
+>    - Ejecuta las suites de pruebas relevantes (`php tests/http.php`, `php tests/password-recovery.php`, `php tests/password-recovery-http.php`, `php tests/mail-transport-contract.php`, `php tests/priority3-integrated-acceptance.php`), limpia temporales propios y entrégame un resumen claro de cambios, pruebas y qué quedó pendiente o verificado.
+
+Decisión humana inmediatamente posterior, exacta: **temporary password = 8 digits**, selección `eight_digits`; contraseña temporal de exactamente 8 dígitos, no rango de 6 a 8 ni política inferida. T36 es trabajo nuevo pendiente: preserva íntegra la historia T35/S67/L118–L120 y todos los presupuestos históricos, sin reiniciarlos. Sin push/PR; delivery **ask-on-risk** (consultar ante riesgo o ampliación), revisión y Git terminal del padre. Pronóstico del conjunto T36: **>400 authored changed lines**, debido a la amplitud de consolidación documental; no es evidencia de líneas ya escritas ni autorización de expansión implícita. Superficies y comandos ejecutables futuros deberán delimitarse por unidad; esta preparación no concede acceso privado, SMTP real, limpieza ni pruebas.
+
 ## Alcance y continuidad
 
 Esta iniciativa organiza el trabajo autorizado en S1–S2; no redefine las reglas de producto de los módulos existentes. El bootstrap fue únicamente documental; el cierre acotado de T1 y su evidencia posterior se distinguen debajo de esa preparación histórica. No se afirma cierre global ni despliegue del sistema.
@@ -214,6 +257,91 @@ T32 | S64 | Salas y Cupos productivo acotado, controlador/modelo/vista/ruta/nav 
 T33 | S65,S63–S64 | Presentación productiva del artboard elegido, layout compartido/navegación, paneles de acceso y auditoría responsiva | Estado: completed_scoped_presentation — padre browser80/0 exit0 sin errores; independiente mwj9r7f1 MET presentación/layout compartido PHP45/browser80/Salas51 PASS, tras fallo inicial de preparación por archivo de test ausente en aislamiento; no primer pase limpio. Escritor PHP45/browser80/Salas51 PASS tras corrección única de fixture1/1 (L112); layout reutilizado, paneles/accesos veraces y auditoría interna responsive. Autocompletado/retiros/servicios/contador y selector demo NO implementados; sin backend nuevo, impersonación ni cierre CU/global. Evidencia docs/evidencias/operational-overview.md. Sin commit.
 
 T34 | S66 | DNI exactamente ocho dígitos ASCII en entradas existentes, ceros iniciales conservados; tests aislados y ayuda | Estado: BLOCKED_local_fixture — padre comunica fixture local incompleta por columna e.turno ausente; independiente273 PASS corresponde a copia aislada, NO acredita PASS del árbol local actual. Evidencia histórica del escritor: corrección compartida DNI273/seed184/guards25/DOB24/UI01 42 PASS exit0; cinco lints nuevos PASS,1/1 correcciones usadas (0 restantes). Independiente riesgos2/3 y diferencial compartido pendientes del padre; sin cierre CU/global.
+
+T35 | S67 | Ruta: CU-03 local, auditoría integral de seis subsistemas, correcciones confirmadas y reporte final | Estado: completed_scoped_current_objective — implementación local, auditoría final7/7 PASS y probes HTTP reales preservados; end-to-end autorizado con cuenta ficticia descartable `sofia.hatter`, cinco resultados PASS saneados detallados debajo, fuente Mailpit. Cuenta `naila.lesiw` intacta, sin tocar. Diferencial baseline autenticado significativo y revisión nativa no disponibles: limitaciones de prueba no bloqueantes para el objetivo actual del usuario, sin aprobación inferida ni cierre MVP; históricos y resguardos intactos | Commit: ninguno comunicado.
+
+T36 | S68 | Ruta: continuidad acotada por subunidades, reutilizando implementación y contratos existentes | Estado: pending — todo el trabajo funcional, inventario/limpieza, consolidación y verificación siguientes está pendiente; esta edición solo registra el pedido | Commit: ninguno.
+
+### Plan pendiente T36 — SMTP, personal, limpieza y documentación (S68)
+
+| Subunidad | Alcance y criterio de continuidad | Estado |
+| --- | --- | --- |
+| T36a | CU-03: contrastar `services/MailTransport.php`, `controllers/PasswordRecoveryController.php`, `models/PasswordRecovery.php`; SMTP real configurado y Mailpit `127.0.0.1:1025`, inicio/búsqueda por DNI, solicitud/validación/restablecimiento y ruta de cambio de contraseña a su vista, sin redirección errónea al dashboard. Reutilizar flujo existente y preservar respuestas uniformes, contratos y secretos fuera de código/logs. | pending |
+| T36b | `models/PersonnelWebAccountReset.php` y controladores asociados: contraseña temporal exactamente 8 dígitos (`eight_digits`); filtros/sugerencias y paginación/límite por página donde corresponda, preservando reglas, permisos y tests existentes. | pending |
+| T36c | Inventariar primero residuos en `C:\laragon\www` y `C:\laragon\www\SGIEL`; clasificar propiedad, referencias y protección antes de proponer eliminación. `failure.out`, `failure.err`, huérfanos y html/png sueltos son candidatos a contrastar, no basura confirmada. Eliminación segura solo tras delimitación/autorización efectiva del padre, nunca por nombre ni sobre resguardos de S68; ante duda, conservar y consultar. | pending |
+| T36d | Consolidar `docs/`, documentación técnica y manual de usuario: 6 subsistemas, 12 módulos, 56 CU, tablas 3FN, reglas de negocio y pruebas contrastados con el estado real; lenguaje normativo UP, depuración separada y referencias de tests preservadas. No convertir cifras solicitadas en aceptación ya demostrada. | pending |
+| T36e | Tras unidades verificadas, suites finales exactas de S68, teardown de temporales propios demostrado y reporte de cambios, PASS/FAIL, códigos de salida, evidencia y pendientes. Separar SMTP local/real, fixture/integración y documentación de prueba efectiva; no inferir cierre global. | pending |
+
+Todos los resguardos de S68, incluida la cuenta `naila.lesiw`, son obligatorios e intactos; no se leen ni alteran en esta preparación. Entrega sin push/PR, **ask-on-risk**; pronóstico **>400 authored changed lines** por amplitud documental, con delimitación y previsión por subunidad antes de implementar. T35, sus pruebas e historia permanecen sin cambios: no reabrir ni presentar sus PASS como resultados nuevos de T36. Todo T36 pending; solo documentación de seguimiento ahora, sin tests, implementación, borrados, SMTP/HTTP/DB ni Git mutante.
+
+### Evidencia vigente T35 — CU-03 local y auditoría integral (S67)
+
+Resultados saneados comunicados por el padre, NO ejecutados por este escritor documental. Implementación OTP local existente: SMTP local `127.0.0.1:1025`, fallback automático a `storage/mail_outbox/` y aviso local, preservando respuesta uniforme CU-03. Suites enfocadas transporte46/modelo53/HTTP78 PASS; por sí solas no equivalen a envío/restablecimiento real sobre una identidad local. La evidencia viva posterior autorizada se registra separadamente debajo.
+
+**Auditoría inicial: 5 PASS / 2 FAIL; final integrada del padre: 7/7 PASS**, ejecución separada de la verificación independiente, todos los comandos finales exit0:
+
+| Comando | Resultado final comunicado |
+| --- | --- |
+| `php tests/http.php` | PASS239 |
+| `php tests/access-module-acceptance.php` | CHECKS135 FAILURES0 |
+| `php tests/password-recovery.php` | PASS53 |
+| `php tests/password-recovery-http.php` | PASS HTTP78 |
+| `php tests/module4-mysql-acceptance.php --owned-mysql` | PASS102 |
+| `php tests/liquidation-module-acceptance.php` | CHECKS158 FAILURES0 |
+| `php tests/priority3-integrated-acceptance.php` | PASS85 / 227 requests |
+
+Dos defectos confirmados y corregidos, sin borrar el primer resultado fallido:
+
+- **Acceso, defecto de prueba:** `tests/access-module-acceptance.php` buscaba el substring literal frágil `<tr data-audit-row>` y contaba cero ante filas válidas `<tr data-audit-row style=...>`, pese a HTTP200, total7, cinco filas en página1/dos en página2 y registros correctos. Fix: selección semántica DOM/XPath de `tr[data-audit-row]`, celdas/actor/acción exactos por fila; conserva status HTTP, página, total, conteos, filtros, UI de solo lectura y diagnósticos. RED exit1 CHECKS67; GREEN exit0 CHECKS135 FAILURES0.
+- **Liquidación, defecto PDF:** el endpoint devolvía HTTP503 porque `views/liquidation/receipt.php` importaba CSS de navegador en modo PDF, arrastrando Font Awesome y causando `Dompdf FontMetrics.php:228 ValueError` al registrar fuentes web innecesarias en el entorno aislado. Fix: stylesheet de navegador y script de tema solo fuera de modo PDF; assets HTML y línea visual ajena ya staged preservados. Regresión agregada en `tests/liquidation-receipt-contract.php`. RED aceptación exit1 en `pdf_binary_status_type_safe_filename`; RED contrato CHECKS27 FAILURES1 por assets en PDF. GREEN aceptación CHECKS158 FAILURES0, PDF A4 vertical de una página, filename/type seguros; contrato CHECKS27 FAILURES0. No implica aceptación visual global.
+
+**Verificación enfocada independiente, último run exitoso comunicado:**
+
+| Comando | Resultado independiente |
+| --- | --- |
+| `php tests/mail-transport-contract.php` | exit0 CHECKS46 FAILURES0 |
+| `php tests/password-recovery.php` | exit0 PASS53 |
+| `php tests/password-recovery-http.php` | exit0 PASS HTTP78 |
+| `php tests/access-module-acceptance.php` | exit0 CHECKS135 FAILURES0 |
+| `php tests/liquidation-module-acceptance.php` | exit0 CHECKS158 FAILURES0; A4 vertical, aproximadamente2413 bytes, una página |
+| `php tests/liquidation-receipt-contract.php` | exit0 CHECKS27 FAILURES0 |
+
+Doce comandos de lint PHP modificados exit0 según el verificador; no se aportaron aquí sus invocaciones individuales. Veredicto independiente A/B/C MET solo para el slice acotado. Hubo un incidente de preparación corregido, no defecto del candidato; no presentar el proceso como primer pase limpio. En aquel corte, mutación SMTP real y diferencial autenticado seguían sin verificar; la evidencia posterior supera únicamente el pendiente end-to-end indicado debajo.
+
+**HTTP real de solo lectura contra `http://localhost/SGIEL`: PASS** en rutas de recuperación y restablecimiento, alias/legacy, métodos, CSRF, no-store, acciones bajo subdirectorio, aviso local, outbox HTTP403 y redirects de rutas hermanas. Mailpit activo: TCP `127.0.0.1:1025` y UI `http://127.0.0.1:8025` HTTP200. Disponibilidad del listener/UI por sí sola NO acredita entrega SMTP ni restablecimiento. Antecedente L119: no se realizó entonces mutación viva por falta de identidad/DB local descartable demostrada; aquel bloqueo queda superado por la autorización y evidencia siguientes, sin usar la cuenta protegida como fixture.
+
+**End-to-end vivo autorizado y completado — evidencia posterior comunicada por el padre:** el humano autorizó explícitamente la prueba con la cuenta ficticia descartable `sofia.hatter`. Fuente: **Mailpit**. Solo se registran el handle y estos resultados saneados; no se reproducen datos de identificación, contacto, credenciales ni identificadores del mensaje.
+
+| Comprobación | Resultado comunicado |
+| --- | --- |
+| Solicitud con respuesta uniforme | PASS |
+| Entrega en Mailpit | PASS |
+| OTP ausente de la respuesta pública | PASS |
+| Restablecimiento mediante `/recuperar-contrasena/restablecer` | PASS |
+| Login con la nueva contraseña | PASS |
+
+Cuenta `naila.lesiw` intacta, sin tocar. T35 **completada en alcance acotado para el objetivo actual del usuario**; no equivale a cierre global del MVP. El diferencial baseline autenticado significativo continúa no disponible como limitación de prueba **no bloqueante** de este cierre acotado, no como comparación realizada.
+
+Revisión nativa/assess no disponible: el inventario nativo rechazó una ruta odd untracked preexistente, omitida deliberadamente. Se conserva como limitación de prueba **no bloqueante** para el objetivo actual del usuario. No hubo aprobación de revisión acreditada; no inferir aprobación, opt-out ni autorización para repetir revisión. Esta actualización cubre S67/T35 solo en el alcance del objetivo actual, no certifica cierre integral del MVP; no ejecuta tests, SMTP, HTTP, DB, lecturas privadas o Git mutante.
+
+### Continuación preparada T35 — antecedente histórico preservado (S67)
+
+La preparación siguiente y L118 describen el momento previo a la ejecución; quedan superados solo en los subapartados efectivamente verificados arriba, sin conceder repetición ni reiniciar presupuestos.
+
+1. Contrastar el transporte y recuperación existentes antes de cambiar comportamiento; reutilizar sus funciones e invariantes. Preparar SMTP local `127.0.0.1:1025` cuando Mailpit/MailCatcher esté activo, fallback automático a `storage/mail_outbox/` y aviso visible solo local, preservando respuesta uniforme CU-03. No atribuir éxito de entrega a una mera aceptación del transporte.
+2. Tras delimitación segura del padre, ejecutar las siete suites exactas siguientes y registrar cada resultado por subsistema, código de salida, stdout/stderr saneados y límites de evidencia. Lista futura, NO comandos autorizados para este escritor documental:
+   - `php tests/http.php`
+   - `php tests/access-module-acceptance.php`
+   - `php tests/password-recovery.php`
+   - `php tests/password-recovery-http.php`
+   - `php tests/module4-mysql-acceptance.php --owned-mysql`
+   - `php tests/liquidation-module-acceptance.php`
+   - `php tests/priority3-integrated-acceptance.php`
+3. Verificar flujos HTTP reales contra `http://localhost/SGIEL`, incluidas `http://localhost/SGIEL/recuperar-contrasena` y `http://localhost/SGIEL/recuperar-contrasena/restablecer`; distinguir integración real de fixtures y de inspección estática. No inventar flags, instalaciones ni operaciones sobre datos/cuentas protegidos.
+4. Reproducir los fallos detectados y corregir únicamente los confirmados dentro de futuras superficies y presupuesto explícitos; aplicar test-first cuando corresponda y preservar contratos existentes. Consultar al padre ante riesgo, necesidad de acceso privado, ampliación de superficie o presupuesto agotado; la solicitud general no reinicia ciclos históricos ni permite retry ciego.
+5. Entregar reporte con campos: **(a) Cómo probar ahora mismo el código OTP en Laragon**, **(b) Subsistema / comando exacto / PASS/FAIL / código de salida / evidencia / pendiente**, **(c) Bug detectado / reproducción / corrección / regresión / limitaciones**. No marcar PASS sin ejecución ni cerrar tareas por este registro.
+
+Pronóstico documental de esta continuación: aproximadamente45–60 líneas añadidas; implementación futura requiere pronóstico propio por unidad y consulta previa si crece o aparece riesgo. Resguardos exactos de S67 obligatorios: `NUL`, `database/datos_prueba_ghibli_sgiel.txt`, `odd/scratch/`, `storage/backups/`, `.env`, `config/local.php` y cuenta `naila.lesiw`, intactos. No lectura de secretos/configuración privada ni pruebas en esta preparación; no commits, push/PR ni limpieza ajena. Temporales propios futuros con teardown demostrado, sin tocar residuales históricos. Maestro único y estados BM/CU previos preservados, sin comprobación de trabajo completo.
 
 ### Delimitación inicial T22 — UI-01 productiva; T23–T27 solo continuidad ordenada
 
@@ -856,6 +984,37 @@ Aceptación pendiente: primera carga exacta sobre schema COMPLETO fresco, segund
 Secuencia: trabajador prepara únicamente fuentes y modo estructural seguro sin servidor/conexión, con RED/GREEN/PRESERVE aplicable y preservación memoria/default dry-run; entrega al padre. Comandos exactos por delimitar por el padre tras inspección, no inventados aquí. Primera ejecución nativa propia SOLO posteriormente por el padre en BACKGROUND supervisado después de estructura e inspección; trabajador no inicia servidor ni intenta nativo foreground/retry tras timeout. Independiente posterior de fuentes/estructura/log completo del candidato solo lectura, sin segundo servidor ni repetir nativo; independiente histórico fallido no se autorerrepite. Padre conserva revisión, comunicación, maestro y Git terminal. BM-032/BM-030 y aceptación integrada pendientes. Esta preparación solo readback/diff check, sin fuentes, servidor, tests funcionales, Git write ni lecturas privadas.
 
 ## Log
+
+L121. Preparación exclusivamente documental S68/T36; nueva solicitud humana íntegra, literal:
+
+> Trabaja de forma continua y directa en C:\laragon\www\SGIEL sobre la rama vigente (`feat/functional-completion`).
+>
+> TAREAS:
+> 1. RECUPERACIÓN DE CONTRASEÑA (CU-03) Y CAMBIO DE CONTRASEÑA:
+>    - Verifica `services/MailTransport.php`, `controllers/PasswordRecoveryController.php`, `models/PasswordRecovery.php` y las rutas de recuperación/cambio de contraseña para que el envío de código funcione tanto con Mailpit (`127.0.0.1:1025`) como con SMTP real configurado (ej. Gmail institucional) sin exponer secretos en código ni logs.
+>    - Soporta un flujo fluido donde se pueda buscar/iniciar por DNI, solicitar código y validar/restablecer sin reescribir todo desde cero ni romper los contratos ni tests existentes (`tests/password-recovery.php`, `tests/password-recovery-http.php`, `tests/mail-transport-contract.php`).
+>    - Revisa la ruta de cambio de contraseña para que abra la vista correspondiente y no redirija al dashboard por error.
+>
+> 2. CONTRASEÑA TEMPORAL Y ACCIONES DE PERSONAL / PAGINACIÓN / SUGERENCIAS:
+>    - Revisa `models/PersonnelWebAccountReset.php` y controladores asociados para permitir contraseñas temporales cortas y legibles (ej. 6 a 8 caracteres/dígitos válidos según reglas) y soporte de filtros/sugerencias o límite de filas por página donde corresponda sin romper tests.
+>
+> 3. LIMPIEZA DE ARCHIVOS TEMPORALES / BASURA:
+>    - Revisa archivos residuales o temporales generados por herramientas/pruebas en `C:\laragon\www` y `C:\laragon\www\SGIEL` (como `failure.out`, `failure.err`, carpetas temporales huérfanas de pruebas o archivos html/png sueltos que no sean parte del proyecto ni estén resguardados).
+>    - NUNCA borres ni alteres: `NUL`, `database/datos_prueba_ghibli_sgiel.txt`, `gemini-code-1794806499080.txt`, `odd/scratch/`, `pidiendograficos.txt`, `promp de descanso.txt`, `storage/backups/`, `.env`, `config/local.php`, `config/mail.local.php`, `C:\laragon\www\NAILA\`, `C:\laragon\www\diagramas_sgiel_exportar.txt` ni la cuenta `naila.lesiw`.
+>
+> 4. CONSOLIDACIÓN DE DOCUMENTACIÓN:
+>    - Revisa `docs/` y unifica/ordena la documentación técnica y el manual de usuario reflejando el estado real del sistema (6 subsistemas, 12 módulos, 56 CU, tablas 3FN, reglas de negocio y pruebas) en lenguaje normativo UP sin mezclar notas de depuración ni romper archivos referenciados por los tests.
+>
+> 5. VERIFICACIÓN:
+>    - Ejecuta las suites de pruebas relevantes (`php tests/http.php`, `php tests/password-recovery.php`, `php tests/password-recovery-http.php`, `php tests/mail-transport-contract.php`, `php tests/priority3-integrated-acceptance.php`), limpia temporales propios y entrégame un resumen claro de cambios, pruebas y qué quedó pendiente o verificado.
+
+Decisión inmediata exacta: **temporary password = 8 digits** (`eight_digits`), exactamente 8 dígitos. IDs nuevos contrastados tras S67/T35/L120: S68/T36/L121; subunidades T36a–T36e todas pending. Sin push/PR, delivery **ask-on-risk** y pronóstico **>400 authored changed lines** debido a amplitud documental. T35 e historia previa sin cambios, sin reiniciar presupuestos ni apropiarse de evidencia anterior. Resguardos y cambios ajenos preservados; sin leer privados, implementar, borrar, ejecutar tests/SMTP/HTTP/DB o Git mutante en esta preparación. Solo readback y diff check documental; las cinco suites citadas son trabajo futuro pendiente, no ejecutado aquí.
+
+L120. Cierre documental acotado S67/T35: el humano autorizó explícitamente y el padre comunicó completada la prueba viva con la cuenta ficticia descartable `sofia.hatter`; fuente Mailpit. Resultados saneados: solicitud uniforme PASS; entrega Mailpit PASS; OTP ausente de respuesta pública PASS; restablecimiento por `/recuperar-contrasena/restablecer` PASS; login con la nueva contraseña PASS. Cuenta `naila.lesiw` intacta, sin tocar. T35 completed_scoped_current_objective para el objetivo actual del usuario; diferencial baseline autenticado significativo y revisión nativa no disponibles se conservan como limitaciones de prueba no bloqueantes, sin inferir aprobación, opt-out ni cierre MVP. L119 y antecedentes preservados, superados solo en el pendiente end-to-end y estado acotado. Sin valores privados, credenciales ni identificadores del mensaje; esta edición solo documental no ejecuta pruebas ni modifica fuentes/configuración, no hace commits y preserva cambios ajenos.
+
+L119. Actualización documental S67/T35 con evidencia saneada del padre e independiente, no reejecutada aquí: implementación OTP local existente, transporte46/modelo53/HTTP78 PASS; primera auditoría5 PASS/2 FAIL preservada y final integrada paterna separada7/7 PASS, todos exit0: http239, acceso135, password modelo53/HTTP78, módulo4 102, liquidación158, priority3 85/227 requests. Acceso: substring literal `<tr data-audit-row>` no reconocía filas styled válidas; selección DOM/XPath semántica y celdas/actor/acción exactos, RED exit1 CHECKS67 → GREEN135/0. PDF: CSS de navegador arrastraba Font Awesome y Dompdf FontMetrics.php:228 ValueError/HTTP503; assets de navegador/tema solo no-PDF, HTML y línea visual ajena staged preservados; RED aceptación pdf_binary_status_type_safe_filename y contrato27/1 → GREEN158/0 y contrato27/0, PDF A4 vertical una página/type/filename seguros. Independiente final exit0 transporte46/modelo53/HTTP78/acceso135/liquidación158/contrato27, PDF aproximadamente2413 bytes/una página y12 lints PHP exit0; A/B/C MET acotado tras incidente de preparación corregido, no defecto candidato. Probes HTTP reales readonly PASS: recuperación/alias/legacy, métodos, CSRF, no-store, acciones subdirectorio, aviso local, outbox403 y redirects hermanos; Mailpit TCP127.0.0.1:1025 activo/UI8025 HTTP200. No mutación OTP viva por falta de identidad/DB descartable demostrada; naila.lesiw protegida/intacta. T35 blocked_pending_live_e2e_authenticated_differential únicamente por mutación end-to-end real y diferencial autenticado significativo. Assess nativo no disponible por rechazo de ruta odd untracked preexistente omitida, sin aprobación de revisión inferida. Preparación/L118 e historia preservadas; sin fuentes/tests, ejecución funcional, secretos/config privada, commits ni cierre global en esta edición.
+
+L118. Preparación exclusivamente documental S67/T35: solicitud humana íntegra citada verbatim, siete comandos exactos y ambas URLs de recuperación registrados. Secuencia local SMTP127.0.0.1:1025/fallback storage/mail_outbox/aviso visible preservando respuesta uniforme CU-03 → suites/HTTP real → correcciones confirmadas → reporte PASS/FAIL. Pronóstico45–60 líneas y consulta ante riesgo/ampliación; sin push/PR. Assets protegidos y naila.lesiw intactos, cambios ajenos preservados; no lectura privada, implementación, pruebas, HTTP real, secretos, commits ni cierre de trabajo. T35 pending_delimitation; padre conserva superficies futuras, presupuesto, verificación, comunicación y Git. Solo readback y diff check de esta preparación, cuyos resultados se reportan en el handoff; sin atribuir pruebas funcionales nuevas ni reiniciar historia.
 
 L117. T34/S66 diagnóstico confirmado para seis casos ordinales1–6 del loop controlador: única diferencia esperada mat_create_old (borrador raw) además del error, no bypass DNI. Se corrigió solo expectativa exacta de sesión y reforzó cero consultas/transacción; status303/body vacío/location/error/snapshot completo y273 checks preservados. Único GREEN php tests/dni-contract.php273/0 exit0, seed184 PASS exit0. PRESERVE php tests/infant-birth-date.php exit1 CHECKS24 FAILURES8: seis create rejects y dos create accepts fallan; restantes16 PASS, sin diagnósticos observados. STOP inmediato sin diagnóstico/fix/retry del DOB ni cambios fuera de superficie; UI01/lint/diff no ejecutados. Nueva corrección de expectativa1/1 consumida, históricos productivo1/1 y turno1/1 intactos; T34 continúa BLOCKED por preservación actual, no cierre CU. Evidencia actualizada; padre coordina contrato compartido y continuación.
 

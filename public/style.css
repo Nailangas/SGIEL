@@ -100,10 +100,10 @@ body::before {
 
 /* Contenedor principal adaptable */
 main {
-  width: 95%;
-  max-width: 1240px;
-  margin: 1.5rem auto 3rem;
-  padding: 2rem 2.25rem;
+  width: 96%;
+  max-width: 1280px;
+  margin: 1rem auto 2.5rem;
+  padding: 1.5rem 1.75rem;
   background: var(--surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
@@ -804,8 +804,8 @@ main, .operational-shell main, .photosynthesis-header, .garden-footer, nav, .op-
   background: linear-gradient(120deg, #1E4D2B 0%, #2B3A42 42%, #4A235A 100%);
   color: #FFFFFF;
   border-radius: var(--radius-lg);
-  padding: 1.5rem 1.75rem;
-  margin-bottom: 1.5rem;
+  padding: 1.15rem 1.45rem;
+  margin-bottom: 1.15rem;
   box-shadow: 0 10px 25px -5px rgba(30, 77, 43, 0.25);
   border: 1px solid rgba(216, 180, 254, 0.2);
 }
@@ -991,10 +991,12 @@ body.dark-mode .garden-footer {
   top: 100%;
   left: 0;
   min-width: 230px;
-  background: #1e1126;
-  border: 1px solid rgba(216, 180, 254, 0.3);
+  background: rgba(30, 17, 38, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(216, 180, 254, 0.35);
   border-radius: var(--radius);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 15px rgba(124, 58, 237, 0.15);
   padding: 0.5rem;
   z-index: 100;
 }

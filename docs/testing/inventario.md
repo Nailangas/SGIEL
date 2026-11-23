@@ -1,6 +1,6 @@
 # Inventario de archivos de prueba de SGIEL
 
-**Corte2026-11-17:128 archivos físicos enumerados en `tests/`, no128 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia sin ejecutar nada. Todos los archivos están **NOT RUN en esta unidad documental**. Un enlace histórico no convierte la fila en PASS del árbol actual.
+**Corte 2026-11-21: 150 archivos físicos enumerados en `tests/`, no 150 pruebas autónomas.** Este catálogo permite localizar un objetivo, distinguir sus apoyos y consultar evidencia y resultados reales (`PASS`, `BLOCKED`, `NOT RUN`). Un enlace histórico o un PASS acotado en entorno descartable no equivale a despliegue productivo ni a aceptación institucional integral.
 
 ## Ruta rápida
 
@@ -10,15 +10,16 @@
 
 ## Alcance, conteo y procedencia
 
-El [corte base D4/S3](../../odd/tasks/daily-closure-documentation.md) informaba 105 archivos físicos, incluyendo el test transaccional no versionado preexistente. El corte2026-11-17 se contrastó por enumeración recursiva física de nombres/metadatos:128 archivos. El anterior117 (89 scripts,6 diagnósticos,15 apoyos,7 SQL) queda histórico. Se conserva el snapshot anterior de 113 (85 scripts, 6 diagnósticos, 15 apoyos y 7 fixtures SQL); se agregan tres PHP (`annual-report-save-draft.php`, `annual-report-discard-differential.php`, `room-attendance-omission-alert.php`) y un CJS (`cu53-verifier-launcher.cjs`), todos scripts de prueba. Frente al corte previo de 110, se incorporan `annual-report-discard.php`, `expired-medical-alert.php` y `mail-smoke-command.php`; `mail-transport-contract.php` y `phpmailer-integration.php` ya estaban incluidos en el corte de 110. El recuento actual confirma109 archivos raíz y19 en fixtures. Se incorporan seis scripts PHP de M1, tres routers y dos SQL listados abajo. No se deduce el total solo de una suma histórica ni de `git ls-files`; no se leen datos privados ni se ejecutan pruebas para clasificarlos.
+El corte 2026-11-21 se contrastó por enumeración recursiva física de nombres y metadatos: **150 archivos físicos** (133 PHP, 8 CJS y 9 SQL). El recuento confirma 122 archivos en la raíz de `tests/`, 27 en `tests/fixtures/` y 1 en `tests/config/`.
 
 | Superficie | PHP | CJS | SQL | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Raíz `tests/` | 98 | 8 | 3 | 109 |
-| `tests/fixtures/` (incluido, no adicional) | 13 | 0 | 6 | 19 |
-| Total recursivo | 111 | 8 | 9 | **128** |
+| Raíz `tests/` | 111 | 8 | 3 | 122 |
+| `tests/fixtures/` (incluido, no adicional) | 21 | 0 | 6 | 27 |
+| `tests/config/` (incluido, no adicional) | 1 | 0 | 0 | 1 |
+| Total recursivo | 133 | 8 | 9 | **150** |
 
-Clasificación excluyente del catálogo: **95 scripts de prueba**, **6 diagnósticos**, **18 helpers/routers/workers** y **9 fixtures SQL**. Los18 apoyos son13 PHP de `fixtures/` y cinco PHP raíz con nombre fixture. Los cuatro scripts de referencias Ghibli contienen suites autónomas con aserciones y salida propia; se cuentan como scripts, no como bibliotecas. El propósito describe intención identificada en fuente/referencias; no garantiza que el programa funcione hoy.
+Clasificación excluyente del catálogo: **106 scripts de prueba**, **8 diagnósticos**, **27 helpers/routers/workers/config** y **9 fixtures SQL**. Los scripts de referencias Ghibli y migraciones nativas contienen aserciones y suites autónomas con salida propia. El propósito describe la intención identificada en fuente/referencias; no garantiza ejecución sin dependencias de red o de base de datos viva.
 
 **Convenciones:** P = script de prueba; D = diagnóstico (puede incluir aserciones); H = helper/router/worker; F = fixture SQL. G1–G12 remiten a las agrupaciones de abajo; X indica infraestructura transversal. En la columna evidencia, «—» significa **sin informe de ejecución identificado en esta lectura: NOT RUN**, no ausencia demostrada de toda evidencia histórica. La fuente del archivo siempre está enlazada. Cuando no existe una asociación CU/BM explícita en estas tablas o en la evidencia, se mantiene **sin trazabilidad identificada a nivel de caso**; la agrupación temática no inventa ese vínculo.
 
@@ -122,7 +123,7 @@ Incorporaciones físicas M1 del corte2026-11-17 (incluidas, no adicionales al to
 | [infant-edit-contract.php](../../tests/infant-edit-contract.php) | D | G8 | Diagnóstico de comportamiento actual de edición CU25 | [Checkpoint CU25](../evidencias/continuidad-historica.md) |
 | [infant-edit-dossier-contract.php](../../tests/infant-edit-dossier-contract.php) | P | G8 | Contrato no clínico de edición/legajo | [Contrato](../evidencias/infante-edicion-legajo-contrato.md) |
 | [infant-registration.php](../../tests/infant-registration.php) | P | G6 | Alta integral mediante CGI sin servidor productivo | — |
-| [space-capacity.php](../../tests/space-capacity.php) | P | G6 | Salas/cupos y protocolo de locks; no concurrencia real | [Salas](../evidencias/salas-cupos.md) |
+| [space-capacity.php](../../tests/space-capacity.php) | P | G6 | Salas/cupos, ratio y protocolo de locks; 51 checks PASS en aislamiento tras restaurar «Salas y Cupos» en views/layout/nav.php | [Salas](../evidencias/salas-cupos.md) |
 | [tutor-edit-contract.php](../../tests/tutor-edit-contract.php) | D | G8 | Contrato actual de edición de tutor CU20 | [Checkpoint CU20](../evidencias/continuidad-historica.md) |
 | [tutor-registration.php](../../tests/tutor-registration.php) | P | G6/G8/G1 | Suite acumulativa de tutor/sala/edición y PIN | [Matriz histórica](../evidencias/matriz.md) |
 | [vacancy-72-hours.php](../../tests/vacancy-72-hours.php) | P | G7 | Ventana configurable de vacantes y política Directora | [72 horas](../evidencias/vacantes-72-horas.md) |
@@ -164,7 +165,7 @@ Incorporaciones físicas M1 del corte2026-11-17 (incluidas, no adicionales al to
 | [insurance-alert-parameters.php](../../tests/insurance-alert-parameters.php) | P | G11/G12 | Anticipación configurable de alertas de seguro | [Parámetros](../evidencias/parametros-del-sistema.md), [integración histórica](../evidencias/integracion-alertas-seguros.md) |
 | [insurance-policy-http.php](../../tests/insurance-policy-http.php) | P | G11 | Edición/renovación por HTTP aislado | [Pólizas](../evidencias/polizas-versionadas.md) |
 | [insurance-policy-versions.php](../../tests/insurance-policy-versions.php) | P | G11 | Versiones, renovación y rollback del modelo | [Pólizas](../evidencias/polizas-versionadas.md) |
-| [pagination-parameters.php](../../tests/pagination-parameters.php) | P | X | Paginación configurable; carga bootstrap: no asumir aislamiento | [Parámetros](../evidencias/parametros-del-sistema.md) |
+| [pagination-parameters.php](../../tests/pagination-parameters.php) | P | X | Paginación configurable y lookahead; 44 checks PASS en aislamiento tras corregir columna turno en fixture y regex de navegación | [Parámetros](../evidencias/parametros-del-sistema.md) |
 | [repeated-absence-contract.php](../../tests/repeated-absence-contract.php) | P | G12 | Contrato acumulado actual de ausencias CU39 | [Checkpoint CU39](../evidencias/continuidad-historica.md) |
 
 ### Infraestructura, identidad y semilla

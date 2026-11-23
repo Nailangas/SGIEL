@@ -1,5 +1,11 @@
 # CU16/17 — pertenencia exacta del recibo (T18)
 
+## Corrección acotada T35/S67 — assets web fuera del PDF
+
+El servidor HTTP sintético reprodujo HTTP503 al descargar el recibo. La plantilla cargaba `public/style.css` también en PDF; su import de Font Awesome provocaba registro de fuentes innecesarias. En el entorno mínimo del servidor propio, Dompdf fallaba con ValueError de ruta vacía en `FontMetrics.php:228` al escribir el temporal de fuente. No se alteró vendor, PdfService ni la configuración ambiental para ocultar el fallo.
+
+La plantilla PDF ahora omite CSS y JavaScript del navegador; HTML conserva ambos, y PDF conserva estilos inline A4, contenido congelado y firmas. El cambio visual staged preexistente de `.receipt-container` permanece intacto. Regresión nueva: modo PDF sin assets web, contenido presente y assets HTML preservados; RED `php tests/liquidation-receipt-contract.php` exit1,27 checks/1 fallo; GREEN exit0,27/0. Aceptación `php tests/liquidation-module-acceptance.php` pasó158 checks, PDF real2414 bytes/una página A4 vertical y diagnósticos PHP ausentes. No acredita aceptación visual, base real ni cierre T35/CU global. Los servidores de aceptación dirigen explícitamente error_log al stderr capturado; las comprobaciones estrictas de diagnósticos se conservan.
+
 ## Contrato y despliegue preparado
 
 Cubre functional-completion S32, S34 y el alcance T18 de S35, enlazado a S29; S33 es exclusivamente la unidad clínica ajena. Continúa T15 sin reiniciar su presupuesto. Auditoría existente obligatoria: se conserva `Emitir Liquidacion`, actor, tabla, ID, JSON e IP y se escribe en la misma transacción que liquidación y jornadas.

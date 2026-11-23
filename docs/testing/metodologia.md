@@ -9,7 +9,7 @@
 3. Separar lo esperado de lo observado. Si falta evidencia, no sustituirla por el nombre del archivo, su código o un resultado de otra revisión.
 4. Consultar los límites antes de decidir. Un PASS sintético no cierra un módulo ni acredita producción.
 
-**Esta entrega es documental:** no se ejecutaron tests, servidores, consultas DB, migraciones, instalaciones ni conexiones de red. Los comandos de producto citados son referencias, no órdenes para ejecutarlos ahora. El [plan D4/S3](../../odd/tasks/daily-closure-documentation.md) delimita esta unidad.
+**Corte de verificación 2026-11-21:** Las pruebas del repositorio se ejecutan en entornos aislados y descartables (SQLite en memoria, fixtures temporales propios eliminados tras la ejecución, sin conexión a base productiva ni lectura de credenciales privadas). Los veredictos registrados (`PASS`, `FAIL`, `NOT RUN`, `BLOCKED`) reflejan observaciones empíricas reales en dichos entornos; una comprobación acotada no equivale a despliegue productivo ni a aceptación institucional definitiva.
 
 ## 1. Qué se cuenta
 
@@ -52,12 +52,12 @@ Escribir **«no disponible»** cuando se desconozcan fecha, comando, versión, s
 
 | Veredicto | Cuándo corresponde | Ejemplo de lectura |
 | --- | --- | --- |
-| PASS | El observado coincide con el esperado en el alcance probado | 43 comprobaciones SQLite del autor no acreditan concurrencia MySQL |
-| FAIL | La prueba llegó a ejecutarse y no cumplió su esperado | Registrar salida y efectos, aunque haya comprobaciones anteriores aprobadas |
-| NOT RUN | No se ejecutó en el corte documentado | Todas las filas del catálogo tienen este estado para esta entrega, aunque exista evidencia histórica |
-| BLOCKED | Una condición impidió la comprobación requerida | Preparación fallida antes del producto: 0 probes; ni PASS ni FAIL de producto |
+| PASS | El observado coincide con el esperado en el alcance probado | 55 comprobaciones de borrador de memoria anual o 80 de regularización ejecutadas en aislamiento |
+| FAIL | La prueba llegó a ejecutarse y no cumplió su esperado | Defecto reproducible en código o fixture que debe registrarse y corregirse |
+| NOT RUN | No se ejecutó en la sesión o corte documentado | Scripts reservados para otras etapas o fuera de la superficie ejecutada |
+| BLOCKED | Una condición ambiental o de dependencia impidió la comprobación | Restricción de sockets TCP loopback en sandbox, colisión DLL o falta de Apache/DB viva: 0 probes de producto |
 
-Un fallo del harness debe distinguirse de un defecto del producto. Un proceso con salida no cero requiere registrar la causa conocida y la parte alcanzada; no extender el fallo a escenarios nunca ejecutados. Una interrupción sin salida completa no permite afirmar PASS. La independencia exige un ejecutor independiente: autor y spot del padre siguen siendo autocomprobación cuando así lo determina el registro.
+Un fallo del harness o del entorno (por ejemplo, bloqueo de puertos TCP o colisión de DLL externa) debe distinguirse de un defecto del producto. Cuando una prueba queda BLOCKED por condiciones del sandbox, se registra como bloqueo ambiental sin imputar falsamente un fallo de la lógica de negocio ni inventar un PASS no ejecutado. Toda corrección de código debe reutilizar la lógica existente respetando las invariantes institucionales (como la preservación de `InfantRegistry.php`).
 
 ## 4. Flujo para una ejecución futura autorizada
 

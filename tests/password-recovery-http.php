@@ -14,7 +14,7 @@ try {
  }
  file_put_contents($dir.'/clock','1000');
  $socket=stream_socket_server('tcp://127.0.0.1:0',$errno,$error); $address=stream_socket_get_name($socket,false); fclose($socket);
- $env=getenv(); $env['RECOVERY_HTTP_DIR']=$dir;
+ $env=getenv(); $env['RECOVERY_HTTP_DIR']=$dir; $env['RECOVERY_LOCAL_TEST']='1';
  $server=proc_open([PHP_BINARY,'-d','session.save_path='.$dir,'-S',$address,__DIR__.'/fixtures/password-recovery-router.php'],[0=>['pipe','r'],1=>['file',$dir.'/stdout','a'],2=>['file',$dir.'/stderr','a']],$pipes,dirname(__DIR__),$env);
  fclose($pipes[0]);
  for($i=0;$i<100;$i++) { $probe=@stream_socket_client('tcp://'.$address,$errno,$error,0.05); if($probe){fclose($probe);break;} usleep(20000); }
@@ -27,42 +27,62 @@ try {
   check(in_array('Cache-Control: no-store',$headers,true),'no-store '.$path);
   return [(int)$m[1],$body,$headers];
  };
+ $readMail=static function()use($dir,$db):string { foreach(glob($dir.'/mail_outbox/*.eml') ?: [] as $file) { $text=file_get_contents($file); if(preg_match('/[a-f0-9]{64}/',$text,$m) && $db->query('SELECT token_recuperacion FROM usuario WHERE id_usuario=1')->fetchColumn()===hash('sha256',$m[0])) return $text; } throw new RuntimeException('No active fallback message'); };
  $csrf=function(string $path)use($http):string { [$status,$body]=$http($path); check($status===200,'form '.$path); preg_match('/name="csrf" value="([^"]+)"/',$body,$m); return $m[1]??''; };
  $token=$csrf('/recuperar-contrasena'); check(strlen($token)===64,'csrf token');
- foreach(['/recuperar-contrasena','/restablecer-contrasena'] as $path) {
+ foreach(['/recuperar-contrasena','/restablecer-contrasena','/recuperar-contrasena/restablecer'] as $path) {
   [$s,$b,$h]=$http($path,'PUT'); check($s===405 && $b==='Método no permitido.' && in_array('Allow: GET, POST',$h,true),'method');
   [$s,$b]=$http($path,'POST'); check($s===403 && $b==='Solicitud inválida.','csrf rejection');
  }
  check((int)$db->query('SELECT COUNT(*) FROM password_recovery_request')->fetchColumn()===0,'csrf no request effects');
+ // Uniformity ignores only escaped echoes of caller-supplied identity, never eligibility.
+ $publicResponse=static fn(string $html):string => preg_replace('/(<input id="(?:dni|email)"[^>]*?value=")[^"]*(")/','$1INPUT$2',$html);
  $identity=['dni'=>'00000001','email'=>'1@example.test']; $request=['csrf'=>$token]+$identity;
  [$s,$uniform]=$http('/recuperar-contrasena','POST',$request); check($s===200 && str_contains($uniform,'Si los datos coinciden con una cuenta activa, recibirá un código en su correo') && str_contains($uniform,'Actualizar Contraseña'),'uniform valid');
- preg_match('/[a-f0-9]{64}/',file_get_contents($dir.'/mail'),$m); $code=$m[0];
+ check(str_contains($uniform,'name="dni" value="00000001"') && str_contains($uniform,'value="1@example.test"'),'submitted identity retained without JavaScript');
+ preg_match('/[a-f0-9]{64}/',$readMail(),$m); $code=$m[0];
  check(!str_contains($uniform,$code),'no code rendered');
- foreach([['dni'=>'99999999','email'=>'unknown@example.test'],['dni'=>'00000002','email'=>'2@example.test']] as $id) { [$s,$b]=$http('/recuperar-contrasena','POST',['csrf'=>$token]+$id); check($s===200 && $b===$uniform,'uniform unknown inactive'); }
+ check(str_contains($uniform,'storage/mail_outbox/') && str_contains($uniform,'Solo entorno local'),'constant local operator notice');
+ foreach([['dni'=>'99999999','email'=>'unknown@example.test'],['dni'=>'00000002','email'=>'2@example.test']] as $id) { [$s,$b]=$http('/recuperar-contrasena','POST',['csrf'=>$token]+$id); check($s===200 && $publicResponse($b)===$publicResponse($uniform),'uniform unknown inactive'); }
  file_put_contents($dir.'/clock','2000'); file_put_contents($dir.'/fail','1');
+ $activeBefore=$db->query('SELECT token_recuperacion,expiracion_token,password_hash FROM usuario WHERE id_usuario=1')->fetch(PDO::FETCH_ASSOC);
+ $filesBefore=glob($dir.'/mail_outbox/*.eml');
  [$s,$b]=$http('/recuperar-contrasena','POST',$request); check($s===200 && $b===$uniform,'uniform failed mail');
+ check($db->query('SELECT token_recuperacion,expiracion_token,password_hash FROM usuario WHERE id_usuario=1')->fetch(PDO::FETCH_ASSOC)===$activeBefore && glob($dir.'/mail_outbox/*.eml')===$filesBefore,'failed file delivery never publishes candidate or changes credentials');
  unlink($dir.'/fail');
  [$s,$b]=$http('/recuperar-contrasena','POST',$request); check($b===$uniform,'uniform resend');
- preg_match('/[a-f0-9]{64}/',file_get_contents($dir.'/mail'),$m); $code=$m[0];
+ preg_match('/[a-f0-9]{64}/',$readMail(),$m); $code=$m[0];
  $http('/recuperar-contrasena','POST',$request);
  [$s,$b]=$http('/recuperar-contrasena','POST',$request); check($b===$uniform,'uniform throttled');
- preg_match('/[a-f0-9]{64}/',file_get_contents($dir.'/mail'),$m); $code=$m[0];
+ preg_match('/[a-f0-9]{64}/',$readMail(),$m); $code=$m[0];
  $reset=['csrf'=>$token]+$identity+['code'=>$code,'password'=>'abcdefgh','confirmation'=>'abcdefgh'];
  foreach([['password'=>'short','confirmation'=>'short','message'=>'Mínimo 8 caracteres'],['confirmation'=>'different','message'=>'Las contraseñas no coinciden'],['code'=>'wrong','message'=>'El código ingresado es inválido o ha expirado']] as $case) {
   $message=$case['message']; unset($case['message']); [$s,$b]=$http('/restablecer-contrasena','POST',array_replace($reset,$case)); check($s===422 && str_contains($b,$message) && !str_contains($b,$code),'validation '.$message);
  }
- [$s,$b,$h]=$http('/restablecer-contrasena','POST',$reset); check($s===303 && in_array('Location: /login',$h,true),'successful redirect');
+ [$s,$b,$h]=$http('/recuperar-contrasena/restablecer','POST',$reset); check($s===303 && in_array('Location: /login',$h,true),'successful redirect');
  [$s,$b]=$http('/login'); check($s===200 && str_contains($b,'Iniciar sesión') && str_contains($b,'role="status"'),'one-time flash');
  [$s,$b]=$http('/login'); check(!str_contains($b,'role="status"'),'flash consumed');
  [$s,$b]=$http('/restablecer-contrasena','POST',$reset); check($s===422 && str_contains($b,'El código ingresado es inválido o ha expirado'),'single use');
  [$s,$b,$h]=$http('/'); check($s===303 && in_array('Location: /login',$h,true),'no auto login');
- file_put_contents($dir.'/clock','3000'); $http('/recuperar-contrasena','POST',$request); preg_match('/[a-f0-9]{64}/',file_get_contents($dir.'/mail'),$m);
+ file_put_contents($dir.'/clock','3000'); $http('/recuperar-contrasena','POST',$request); preg_match('/[a-f0-9]{64}/',$readMail(),$m);
  file_put_contents($dir.'/clock','3900'); [$s,$b]=$http('/restablecer-contrasena','POST',array_replace($reset,['code'=>$m[0]])); check($s===422 && str_contains($b,'El código ingresado es inválido o ha expirado'),'expired');
  [$s,$b]=$http('/restablecer-contrasena','POST',array_replace($reset,['dni'=>'"><script>alert(1)</script>'])); check(!str_contains($b,'<script>alert(1)</script>') && str_contains($b,'&quot;&gt;&lt;script&gt;'),'escaped identity');
  [$s,$b]=$http('/campus/recuperar-contrasena'); check($s===200 && str_contains($b,'action="/campus/recuperar-contrasena"'),'subdir request');
  [$s,$b]=$http('/campus/restablecer-contrasena'); check($s===200 && str_contains($b,'action="/campus/restablecer-contrasena"'),'subdir reset');
+ [$s,$b]=$http('/campus/recuperar-contrasena/restablecer'); check($s===200 && str_contains($b,'action="/campus/restablecer-contrasena"'),'subdir reset alias preserves existing form');
+ foreach(glob($dir.'/mail_outbox/*.eml') as $message) {
+  preg_match('/[a-f0-9]{64}/',file_get_contents($message),$otp);
+  check(!str_contains($uniform,$otp[0]) && !str_contains(file_get_contents($dir.'/stderr'),$otp[0]),'every delivered OTP absent from response and logs');
+ }
+ [$s,$b]=$http('/storage/mail_outbox/example.eml'); check($s===404 && !str_contains($b,$code),'outbox unavailable through front controller');
  foreach(['/logout','/cambiar-contrasena','/personal/pin','/personal/restablecer-cuenta'] as $p) { [$s,$b,$h]=$http($p,$p==='/logout'?'POST':'GET'); check($s===303 && in_array('Location: /login',$h,true),'sibling unauthenticated '.$p); }
  [$s,$b]=$http('/login','POST'); check($s===403 && $b==='Solicitud inválida.','preserve login csrf');
+ $before=$db->query('SELECT * FROM usuario ORDER BY id_usuario')->fetchAll(PDO::FETCH_ASSOC); $files=glob($dir.'/mail_outbox/*.eml');
+ foreach ([' 00000001','00000001 ',"00000001\n",'0000001','000000001','０００００００１'] as $dni) {
+  [$s,$b]=$http('/recuperar-contrasena','POST',['csrf'=>$token,'dni'=>$dni,'email'=>'1@example.test']);
+  check($s===200 && $publicResponse($b)===$publicResponse($uniform),'malformed DNI public response uniform');
+ }
+ check($db->query('SELECT * FROM usuario ORDER BY id_usuario')->fetchAll(PDO::FETCH_ASSOC)===$before && glob($dir.'/mail_outbox/*.eml')===$files,'HTTP malformed DNI does not change credentials or deliver');
  check((int)$db->query("SELECT COUNT(*) FROM password_recovery_request WHERE ip_key = '".hash('sha256','ip:127.0.0.1')."'")->fetchColumn()>0,'trusted REMOTE_ADDR');
  foreach(glob($dir.'/sess_*') as $session) check(!str_contains(file_get_contents($session),$code),'no raw code in session');
  check(!str_contains(file_get_contents($dir.'/stderr'),'PRIVATE'),'sanitized logs');
@@ -125,7 +145,9 @@ try {
  echo "PASS HTTP $checks checks\n";
 } finally {
  if(is_resource($server)) { proc_terminate($server); proc_close($server); }
- $db=null;
+ $readMail=null; $db=null;
+ foreach(glob($dir.'/mail_outbox/*') ?: [] as $file) unlink($file);
+ if(is_dir($dir.'/mail_outbox')) rmdir($dir.'/mail_outbox');
  foreach(glob($dir.'/*') as $file) unlink($file);
  rmdir($dir);
 }

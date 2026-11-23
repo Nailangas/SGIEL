@@ -62,16 +62,21 @@ $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión 
                 </div>
                 <h1 style="margin: 0; font-size: 1.55rem; color: #ffffff; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.3);"><?= escape($pageHeading ?? $pageTitle) ?></h1>
                 <p style="margin: 0.25rem 0 0; color: rgba(245,238,248,0.9); font-size: 0.84rem;">
-                    Fundación "Esperanza de Luz" &bull; Jardín Maternal Rayito de Luz &bull; Barrio A-4, Posadas, Misiones
+                    Fundación "Esperanza de Luz" &bull; Jardín Maternal "Rayito de Luz" y Huerta Educativa &bull; Barrio A-4, Posadas, Misiones
                 </p>
             </div>
         </div>
 
         <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
-            <!-- Interruptor Modo Claro / Modo Oscuro funcional persistido -->
-            <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" title="Alternar entre modo claro y modo oscuro" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700;">
-                <i id="theme-icon" class="fa-solid fa-moon"></i> <span id="theme-label">Modo Oscuro</span>
-            </button>
+            <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+                <a href="<?= escape(BASE_PATH) ?>/" class="btn-secondary no-print" title="Ir a la pantalla de Inicio" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700; padding: 0.35rem 0.75rem; font-size: 0.82rem; border-radius: var(--radius); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; margin: 0;">
+                    <i class="fa-solid fa-house"></i> Inicio
+                </a>
+                <!-- Interruptor Modo Claro / Modo Oscuro funcional persistido -->
+                <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" title="Alternar entre modo claro y modo oscuro" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700; margin: 0;">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i> <span id="theme-label">Modo Oscuro</span>
+                </button>
+            </div>
             <?php if ($u): ?>
             <div style="text-align: right; background: rgba(30, 15, 38, 0.8); padding: 0.45rem 0.85rem; border-radius: 10px; border: 1px solid rgba(216, 180, 254, 0.25); color: #ffffff;">
                 <p style="margin: 0; font-size: 0.74rem; color: rgba(245,238,248,0.75);">Usuario en sesión:</p>

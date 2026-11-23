@@ -11,18 +11,22 @@ $db = new PDO('sqlite:'.getenv('RECOVERY_HTTP_DIR').'/db.sqlite', null, null, [P
 (new ReflectionProperty(Database::class, 'instancia'))->setValue(null, $db);
 $passwordRecoveryFactory = static function () use ($db): PasswordRecoveryController {
     $dir = getenv('RECOVERY_HTTP_DIR');
-    $mail = new MailTransport(['enabled'=>true,'host'=>'smtp.example.test','port'=>587,'encryption'=>'starttls','username'=>'sender@example.test','password'=>'synthetic','from_address'=>'sender@example.test','from_name'=>'Test'], static fn() => new class($dir) {
+    $local = getenv('RECOVERY_LOCAL_TEST') === '1';
+    $config = $local
+        ? ['enabled'=>true,'local'=>true,'host'=>'127.0.0.1','port'=>1025,'encryption'=>'none','username'=>'','password'=>'','from_address'=>'sender@example.test','from_name'=>'Test']
+        : ['enabled'=>true,'host'=>'smtp.example.test','port'=>587,'encryption'=>'starttls','username'=>'sender@example.test','password'=>'synthetic','from_address'=>'sender@example.test','from_name'=>'Test'];
+    $mail = new MailTransport($config, static fn() => new class($dir, $local) {
         public const ENCRYPTION_STARTTLS = 'tls';
-        public $Host, $Port, $SMTPAuth, $Username, $Password, $SMTPSecure, $Timeout, $SMTPDebug, $CharSet, $Subject, $Body;
+        public $Host, $Port, $SMTPAuth, $SMTPAutoTLS, $Username, $Password, $SMTPSecure, $Timeout, $SMTPDebug, $CharSet, $Subject, $Body;
         private object $smtp;
-        public function __construct(private string $dir) { $this->smtp = (object)['Timelimit'=>0]; }
+        public function __construct(private string $dir, private bool $local) { $this->smtp = (object)['Timelimit'=>0]; }
         public function isSMTP(): void {}
         public function getSMTPInstance(): object { return $this->smtp; }
         public function setFrom(...$args): bool { return true; }
         public function addAddress(...$args): bool { return true; }
         public function isHTML(bool $html): void {}
-        public function send(): bool { if (is_file($this->dir.'/fail')) throw new RuntimeException('PRIVATE provider'); file_put_contents($this->dir.'/mail', $this->Body); return true; }
-    });
+        public function send(): bool { if ($this->local || is_file($this->dir.'/fail')) throw new RuntimeException('PRIVATE provider'); file_put_contents($this->dir.'/mail', $this->Body); return true; }
+    }, $local ? $dir.(is_file($dir.'/fail') ? '/fail/mail_outbox' : '/mail_outbox') : null);
     return passwordRecoveryController($db, $mail, static fn(): int => (int)file_get_contents($dir.'/clock'));
 };
 $_SERVER['SCRIPT_NAME'] = str_starts_with($_SERVER['REQUEST_URI'], '/campus/') ? '/campus/index.php' : '/index.php';
