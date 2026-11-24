@@ -66,6 +66,8 @@ require_once dirname(__DIR__) . '/controllers/AttendanceController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelDeactivationController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelEditingController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelRegistrationController.php';
+if (is_file(dirname(__DIR__) . '/models/SystemAlert.php')) require_once dirname(__DIR__) . '/models/SystemAlert.php';
+if (is_file(dirname(__DIR__) . '/controllers/AlertController.php')) require_once dirname(__DIR__) . '/controllers/AlertController.php';
 
 if (is_file(dirname(__DIR__) . '/models/Dni.php')) require_once dirname(__DIR__) . '/models/Dni.php';
 if (is_file(dirname(__DIR__) . '/models/PasswordRecovery.php')) require_once dirname(__DIR__) . '/models/PasswordRecovery.php';
@@ -152,18 +154,28 @@ function validCsrf(): bool
 
 function redirectTo(string $path): never
 {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
     header('Location: ' . BASE_PATH . $path, true, 303);
+    header('Content-Length: 0');
     exit;
 }
 
 function destroyWebSession(): void
 {
     $_SESSION = [];
-    $params = session_get_cookie_params();
-    setcookie(session_name(), '', [
-        'expires' => time() - 3600, 'path' => $params['path'] ?: '/',
-        'secure' => isHttpsRequest(), 'httponly' => true, 'samesite' => 'Lax',
-    ]);
+    if (ini_get('session.use_cookies') || isset($_COOKIE[session_name()])) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires' => time() - 42000,
+            'path' => $params['path'] ?: '/',
+            'domain' => $params['domain'] ?: '',
+            'secure' => isHttpsRequest(),
+            'httponly' => (bool)($params['httponly'] ?? true),
+            'samesite' => $params['samesite'] ?: 'Lax',
+        ]);
+    }
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_destroy();
     }

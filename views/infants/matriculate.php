@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
 </head>
 <body>
+<?php require __DIR__ . '/../layout/particles.php'; ?>
 <main style="max-width: 580px; margin: 3rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
     <h1 style="color: var(--primary); font-size: 1.4rem; font-weight: 800; margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-id-card" style="color: var(--primary);"></i> Matricular Infante en Salita (CU-24)</h1>
     <nav style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">

@@ -39,60 +39,23 @@ $vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= escape($pageTitle) ?></title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23eaf2eb' stroke='%231E4D2B' stroke-width='3'/%3E%3Cpath d='M32 50V26' stroke='%231E4D2B' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 33C20 33 14 24 14 15c10 0 18 7 18 18z' fill='%231E4D2B'/%3E%3Cpath d='M32 27c12 0 18-9 18-18-10 0-18 7-18 18z' fill='%232E7D32'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/operational-overview.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
     <?php if (($pageHeading ?? '') !== 'Tablero de Asignación de Salas y Custodia (CU-12)'): ?>
     <script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js" defer></script>
-    <script src="<?= escape(BASE_PATH) ?>/public/assets/vendor/tsparticles/tsparticles.slim.bundle.min.js" defer></script>
     <script src="<?= escape(BASE_PATH) ?>/public/assets/vendor/tailwind/tailwind.min.js"></script>
     <?php endif; ?>
 </head>
 <body class="operational-shell">
-<!-- Fondo animado global con fotones/polen flotante -->
-<div id="tsparticles-bg"></div>
+<?php require __DIR__ . '/particles.php'; ?>
 
 <a class="op-skip" href="#main-content">Ir al contenido</a>
 
-<!-- Encabezado Maestro Fotosíntesis: "Cuidar es Hacer Crecer • Huerta Rayito de Luz" -->
+<!-- Encabezado Maestro Institucional -->
 <header class="photosynthesis-header">
-    <!-- Guarda decorativa con guirnalda de luces cálidas fotosintéticas -->
-    <div class="photosynthesis-light-garland no-print" aria-hidden="true">
-        <svg class="garland-svg" viewBox="0 0 1200 24" preserveAspectRatio="none">
-            <path class="garland-wire" d="M 0 4 Q 100 16 200 4 Q 300 16 400 4 Q 500 16 600 4 Q 700 16 800 4 Q 900 16 1000 4 Q 1100 16 1200 4" fill="none" stroke="rgba(253,224,71,0.3)" stroke-width="1.2"/>
-        </svg>
-        <div class="garland-lights">
-            <span class="garland-bulb bulb-amber" style="left: 6%;"></span>
-            <span class="garland-bulb bulb-gold" style="left: 15%; animation-delay: 0.4s;"></span>
-            <span class="garland-bulb bulb-emerald" style="left: 24%; animation-delay: 0.9s;"></span>
-            <span class="garland-bulb bulb-purple" style="left: 33%; animation-delay: 1.4s;"></span>
-            <span class="garland-bulb bulb-amber" style="left: 42%; animation-delay: 0.2s;"></span>
-            <span class="garland-bulb bulb-gold" style="left: 51%; animation-delay: 1.1s;"></span>
-            <span class="garland-bulb bulb-emerald" style="left: 60%; animation-delay: 0.7s;"></span>
-            <span class="garland-bulb bulb-purple" style="left: 69%; animation-delay: 1.6s;"></span>
-            <span class="garland-bulb bulb-amber" style="left: 78%; animation-delay: 0.5s;"></span>
-            <span class="garland-bulb bulb-gold" style="left: 87%; animation-delay: 1.3s;"></span>
-            <span class="garland-bulb bulb-emerald" style="left: 95%; animation-delay: 0.8s;"></span>
-        </div>
-    </div>
-
-    <!-- Haces de luz solar y partículas de fotosíntesis -->
-    <div class="sun-ray-beam"></div>
-    <div class="sun-ray-beam-2"></div>
-    <span class="photon-dot" style="left: 7%; bottom: 18%; animation-delay: 0s;"></span>
-    <span class="photon-dot" style="left: 20%; bottom: 26%; animation-delay: 1.5s;"></span>
-    <span class="photon-dot" style="left: 36%; bottom: 14%; animation-delay: 2.8s;"></span>
-    <span class="photon-dot" style="left: 72%; bottom: 22%; animation-delay: 0.9s;"></span>
-
-    <!-- Hojas orgánicas flotantes SVG -->
-    <svg class="floating-leaf" style="right: 1.5rem; top: 0.5rem; width: 5.5rem; height: 5.5rem; color: rgba(216,180,254,0.28);" viewBox="0 0 64 64" fill="currentColor">
-        <path d="M52 12C34 12 18 22 14 42c-1 5 2 9 7 8 20-4 30-20 31-38zM20 44c6-10 15-18 26-24-9 9-17 18-26 24z"/>
-    </svg>
-    <svg class="floating-leaf" style="right: 14rem; bottom: 0.25rem; width: 3.5rem; height: 3.5rem; color: rgba(253,224,71,0.25); animation-delay: 2.2s;" viewBox="0 0 64 64" fill="currentColor">
-        <path d="M12 50C12 32 22 18 42 14c5-1 9 2 8 7-4 20-20 30-38 29z"/>
-    </svg>
-
     <div style="max-width: 1440px; margin: 0 auto; width: 100%; position: relative; z-index: 10;">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; position: relative; z-index: 10;">
             <div style="display: flex; align-items: flex-start; gap: 0.85rem;">
@@ -132,7 +95,7 @@ $vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_
                         <i class="fa-solid fa-desktop text-amber-300"></i> Terminal
                     </a>
                     <!-- Interruptor Modo Claro / Modo Oscuro funcional persistido -->
-                    <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" title="Alternar entre modo claro y modo oscuro" style="background: rgba(74, 35, 90, 0.85); color: #fde047; border: 1.5px solid rgba(253,224,71,0.4); font-weight: 700; margin: 0;">
+                    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()" title="Alternar entre modo claro y modo oscuro">
                         <i id="theme-icon" class="fa-solid fa-moon"></i> <span id="theme-label">Modo Oscuro</span>
                     </button>
                 </div>

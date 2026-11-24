@@ -59,9 +59,16 @@ final class AuthController
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         try {
             $this->audit->record((int)$user['id_usuario'], 'Cierre de Sesion');
-        } finally {
-            destroyWebSession();
+        } catch (Throwable $e) {
+            error_log('SGIEL logout audit warning: ' . $e->getMessage());
         }
-        redirectTo('/login');
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        destroyWebSession();
+        $location = (defined('BASE_PATH') ? BASE_PATH : '') . '/login';
+        header('Location: ' . $location, true, 302);
+        header('Content-Length: 0');
+        exit;
     }
 }

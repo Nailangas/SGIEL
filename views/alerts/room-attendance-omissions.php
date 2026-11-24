@@ -8,6 +8,7 @@
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
 </head>
 <body style="background: var(--bg); color: var(--text); min-height: 100vh; margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<?php require __DIR__ . '/../layout/particles.php'; ?>
 <?php require __DIR__ . '/../layout/nav.php'; ?>
 <main id="contenido" style="max-width: 900px; margin: 2rem auto; padding: 0 1rem;">
     <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid var(--primary); box-shadow: var(--shadow); padding: 2rem;">

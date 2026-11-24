@@ -38,8 +38,9 @@
 </head>
 <body>
 <?php if (empty($isPdf)): ?>
+<?php require __DIR__ . '/../layout/particles.php'; ?>
 <div class="no-print" style="max-width: 800px; margin: 15px auto; text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
-    <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; margin: 0;">🌙 Modo Oscuro</button>
+    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()">🌙 Modo Oscuro</button>
     <a href="<?= escape(BASE_PATH) ?>/liquidacion" class="btn btn-secondary" style="text-decoration: none;">&larr; Volver a liquidaciones</a>
     <a href="<?= escape(BASE_PATH) ?>/liquidacion/recibo?id=<?= (int)$r['id_liquidacion'] ?>&pdf=1" class="btn btn-pdf" style="padding: 8px 16px; text-decoration: none; font-size: 0.9rem;">📄 Descargar PDF Oficial (A4)</a>
     <button onclick="window.print()" class="btn btn-secondary" style="margin: 0; padding: 8px 16px; cursor: pointer;"><i class="fa-solid fa-print mr-1"></i> Imprimir</button>

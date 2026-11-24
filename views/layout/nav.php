@@ -7,8 +7,17 @@ if ($bp !== '' && str_starts_with($currentPath, $bp . '/')) {
     $currentPath = substr($currentPath, strlen($bp));
 }
 
-$is = function(string $route) use ($currentPath): string {
-    return ($currentPath === $route || ($route !== '/' && str_starts_with($currentPath, $route))) ? ' class="active" aria-current="page"' : '';
+$isRouteActive = function(string $route, bool $exact = false) use ($currentPath): bool {
+    if ($exact) {
+        return $currentPath === $route;
+    }
+    return $currentPath === $route || ($route !== '/' && str_starts_with($currentPath, $route));
+};
+
+$dropdownAttrs = function(string $route, string $extraClass = '', bool $exact = false) use ($isRouteActive): string {
+    $active = $isRouteActive($route, $exact);
+    $classes = trim('glass-dropdown-item ' . $extraClass . ($active ? ' active' : ''));
+    return ' class="' . $classes . '"' . ($active ? ' aria-current="page"' : '');
 };
 
 $isActiveGroup = function(array $routes) use ($currentPath): bool {
@@ -31,12 +40,19 @@ if ($vistaSimulada === 'Auxiliar') {
     $isAdmin = $u && in_array($u['role'] ?? '', ['SuperAdmin', 'Directora'], true);
     $isPedagogico = $u && in_array($u['role'] ?? '', ['Personal Pedagogico', 'Auxiliar de Sala'], true);
 }
+
+$pendingAbsencesCount = 0;
+if ($isAdmin && class_exists('Database')) {
+    try {
+        $pendingAbsencesCount = (int)Database::getConexion()->query("SELECT COUNT(*) FROM aviso_inasistencia WHERE estado = 'Cancelación Pendiente de Revisión'")->fetchColumn();
+    } catch (Throwable) {}
+}
 ?>
-<nav class="op-navigation op-nav-system w-full flex flex-nowrap items-center justify-between" aria-label="Navegación principal">
+<nav class="op-navigation op-nav-system w-full flex items-center justify-between" aria-label="Navegación principal">
     <!-- 0. Inicio (Solo Ícono) -->
     <div class="nav-item<?= $currentPath === '/' ? ' active' : '' ?>">
-        <a href="<?= escape(BASE_PATH) ?>/" class="nav-item-btn nav-item-btn--home<?= $currentPath === '/' ? ' active' : '' ?>"<?= $is('/') ?> title="Inicio" aria-label="Inicio">
-            <i class="fa-solid fa-house text-[#FDE047] drop-shadow-[0_0_6px_rgba(253,224,71,0.6)]" style="color: #FDE047; font-size: 1.05rem; filter: drop-shadow(0 0 6px rgba(253,224,71,0.6));"></i>
+        <a href="<?= escape(BASE_PATH) ?>/" class="nav-item-btn nav-item-btn--home nav-subsystem-pill<?= $currentPath === '/' ? ' active' : '' ?>"<?= $currentPath === '/' ? ' aria-current="page"' : '' ?> title="Inicio" aria-label="Inicio">
+            <i class="fa-solid fa-house" style="color: #FDE047; font-size: 1.05rem; filter: drop-shadow(0 0 6px rgba(253,224,71,0.6));"></i>
         </a>
     </div>
 
@@ -44,100 +60,102 @@ if ($vistaSimulada === 'Auxiliar') {
         <!-- 1. Seguridad (M1) -->
         <?php $secRoutes = ['/configuracion', '/auditoria', '/cambiar-contrasena']; ?>
         <div class="nav-item<?= $isActiveGroup($secRoutes) ? ' active' : '' ?>">
-            <button type="button" class="nav-item-btn<?= $isActiveGroup($secRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
-                <i class="fa-solid fa-lock text-purple-300"></i> 1. Seguridad (M1) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
+            <button type="button" class="nav-item-btn nav-subsystem-pill<?= $isActiveGroup($secRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
+                <i class="fa-solid fa-lock"></i> 1. Seguridad (M1) <i class="fa-solid fa-chevron-down"></i>
             </button>
-            <div class="nav-dropdown-content">
-                <a href="<?= escape(BASE_PATH) ?>/configuracion"<?= $is('/configuracion') ?>><i class="fa-solid fa-sliders mr-1"></i> Parámetros del Sistema</a>
-                <a href="<?= escape(BASE_PATH) ?>/auditoria"<?= $is('/auditoria') ?>><i class="fa-solid fa-list-check mr-1"></i> Auditoría Inmutable (RN-09)</a>
-                <a href="<?= escape(BASE_PATH) ?>/cambiar-contrasena"<?= $is('/cambiar-contrasena') ?>><i class="fa-solid fa-key mr-1"></i> Cambiar Contraseña</a>
+            <div class="nav-dropdown-content glass-dropdown">
+                <a href="<?= escape(BASE_PATH) ?>/configuracion"<?= $dropdownAttrs('/configuracion') ?>><i class="fa-solid fa-sliders"></i> Parámetros del Sistema</a>
+                <a href="<?= escape(BASE_PATH) ?>/auditoria"<?= $dropdownAttrs('/auditoria') ?>><i class="fa-solid fa-list-check"></i> Auditoría Inmutable (RN-09)</a>
+                <a href="<?= escape(BASE_PATH) ?>/cambiar-contrasena"<?= $dropdownAttrs('/cambiar-contrasena') ?>><i class="fa-solid fa-key"></i> Cambiar Contraseña</a>
             </div>
         </div>
 
         <!-- 2. Personal y Fichaje (M2–M5) -->
-        <?php $persRoutes = ['/personal', '/asignaciones', '/terminal', '/fichaje', '/liquidacion', '/jornadas']; ?>
+        <?php $persRoutes = ['/personal', '/asignaciones', '/terminal', '/fichaje', '/liquidacion', '/jornadas', '/ausencias']; ?>
         <div class="nav-item<?= $isActiveGroup($persRoutes) ? ' active' : '' ?>">
-            <button type="button" class="nav-item-btn<?= $isActiveGroup($persRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
-                <i class="fa-solid fa-users-gear text-purple-300"></i> 2. Personal y Fichaje (M2–M5) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
+            <button type="button" class="nav-item-btn nav-subsystem-pill<?= $isActiveGroup($persRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
+                <i class="fa-solid fa-users-gear"></i> 2. Personal y Fichaje (M2–M5) <i class="fa-solid fa-chevron-down"></i>
             </button>
-            <div class="nav-dropdown-content">
-                <a href="<?= escape(BASE_PATH) ?>/personal"<?= $is('/personal') ?>><i class="fa-solid fa-users mr-1"></i> Padrón de Personal (CU-06)</a>
-                <a href="<?= escape(BASE_PATH) ?>/asignaciones"<?= $is('/asignaciones') ?>><i class="fa-solid fa-clipboard-list mr-1"></i> Custodia y Salas UI-02</a>
-                <a href="<?= escape(BASE_PATH) ?>/terminal"<?= $is('/terminal') ?>><i class="fa-solid fa-desktop mr-1"></i> Habilitar Terminal Única</a>
-                <a href="<?= escape(BASE_PATH) ?>/fichaje" target="_blank" style="color: #fde047;"><i class="fa-solid fa-clock mr-1"></i> Terminal Fichaje UI-01 ↗</a>
-                <a href="<?= escape(BASE_PATH) ?>/liquidacion"<?= $is('/liquidacion') ?>><i class="fa-solid fa-file-invoice-dollar mr-1"></i> Liquidación y Recibos</a>
-                <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas"<?= $is('/jornadas/inconclusas') ?>><i class="fa-solid fa-triangle-exclamation mr-1"></i> Jornadas Inconclusas</a>
+            <div class="nav-dropdown-content glass-dropdown">
+                <a href="<?= escape(BASE_PATH) ?>/personal"<?= $dropdownAttrs('/personal') ?>><i class="fa-solid fa-users"></i> Padrón de Personal (CU-06)</a>
+                <a href="<?= escape(BASE_PATH) ?>/asignaciones"<?= $dropdownAttrs('/asignaciones') ?>><i class="fa-solid fa-clipboard-list"></i> Custodia y Salas UI-02</a>
+                <a href="<?= escape(BASE_PATH) ?>/ausencias/revision"<?= $dropdownAttrs('/ausencias/revision') ?>><i class="fa-solid fa-user-clock"></i> Revisar Inasistencias<?php if ($pendingAbsencesCount > 0): ?> <span class="badge" style="background: #e11d48; color: #fff; font-size: 0.65rem; border-radius: 999px; padding: 0.1rem 0.4rem; font-weight: 800;"><?= $pendingAbsencesCount ?></span><?php endif; ?></a>
+                <a href="<?= escape(BASE_PATH) ?>/terminal"<?= $dropdownAttrs('/terminal') ?>><i class="fa-solid fa-desktop"></i> Habilitar Terminal Única</a>
+                <a href="<?= escape(BASE_PATH) ?>/fichaje" target="_blank"<?= $dropdownAttrs('/fichaje', 'glass-dropdown-item--highlight') ?>><i class="fa-solid fa-clock"></i> Terminal Fichaje UI-01 ↗</a>
+                <a href="<?= escape(BASE_PATH) ?>/liquidacion"<?= $dropdownAttrs('/liquidacion') ?>><i class="fa-solid fa-file-invoice-dollar"></i> Liquidación y Recibos</a>
+                <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas"<?= $dropdownAttrs('/jornadas/inconclusas') ?>><i class="fa-solid fa-triangle-exclamation"></i> Jornadas Inconclusas</a>
             </div>
         </div>
 
         <!-- 3. Infantes y Sala (M6–M7) -->
         <?php $infRoutes = ['/infantes', '/salas', '/asistencia', '/tutores']; ?>
         <div class="nav-item<?= $isActiveGroup($infRoutes) ? ' active' : '' ?>">
-            <button type="button" class="nav-item-btn<?= $isActiveGroup($infRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
-                <i class="fa-solid fa-children text-purple-300"></i> 3. Infantes y Sala (M6–M7) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
+            <button type="button" class="nav-item-btn nav-subsystem-pill<?= $isActiveGroup($infRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
+                <i class="fa-solid fa-children"></i> 3. Infantes y Sala (M6–M7) <i class="fa-solid fa-chevron-down"></i>
             </button>
-            <div class="nav-dropdown-content">
-                <a href="<?= escape(BASE_PATH) ?>/infantes"<?= $is('/infantes') ?>><i class="fa-solid fa-child-reaching mr-1"></i> Nómina de Infantes (CU-18)</a>
-                <a href="<?= escape(BASE_PATH) ?>/infantes/lote"<?= $is('/infantes/lote') ?>><i class="fa-solid fa-layer-group mr-1"></i> Gestión Múltiple en Lote</a>
-                <a href="<?= escape(BASE_PATH) ?>/tutores/alta"<?= $is('/tutores') ?>><i class="fa-solid fa-user-group mr-1"></i> Tutores Responsables</a>
-                <a href="<?= escape(BASE_PATH) ?>/salas"<?= $is('/salas') ?>><i class="fa-solid fa-chalkboard mr-1"></i> Salas y Cupos</a>
-                <a href="<?= escape(BASE_PATH) ?>/salas#espera"<?= $is('/salas') ?>><i class="fa-solid fa-list-ol mr-1"></i> Lista de Espera FIFO</a>
-                <a href="<?= escape(BASE_PATH) ?>/asistencia"<?= $is('/asistencia') ?>><i class="fa-solid fa-clipboard-user mr-1"></i> Asistencia Móvil UI-03</a>
+            <div class="nav-dropdown-content glass-dropdown">
+                <a href="<?= escape(BASE_PATH) ?>/infantes"<?= $dropdownAttrs('/infantes', '', true) ?>><i class="fa-solid fa-child-reaching"></i> Nómina de Infantes (CU-18)</a>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/lote"<?= $dropdownAttrs('/infantes/lote') ?>><i class="fa-solid fa-layer-group"></i> Gestión Múltiple en Lote</a>
+                <a href="<?= escape(BASE_PATH) ?>/tutores/alta"<?= $dropdownAttrs('/tutores') ?>><i class="fa-solid fa-user-group"></i> Tutores Responsables</a>
+                <a href="<?= escape(BASE_PATH) ?>/salas"<?= $dropdownAttrs('/salas') ?>><i class="fa-solid fa-chalkboard"></i> Salas y Cupos</a>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/espera"<?= $dropdownAttrs('/infantes/espera') ?>><i class="fa-solid fa-list-ol"></i> Lista de Espera FIFO</a>
+                <a href="<?= escape(BASE_PATH) ?>/asistencia"<?= $dropdownAttrs('/asistencia') ?>><i class="fa-solid fa-clipboard-user"></i> Asistencia Móvil UI-03</a>
             </div>
         </div>
 
         <!-- 4. Salud y Comedor (M8–M9) -->
         <?php $medRoutes = ['/comedor', '/infantes/medica']; ?>
         <div class="nav-item<?= $isActiveGroup($medRoutes) ? ' active' : '' ?>">
-            <button type="button" class="nav-item-btn<?= $isActiveGroup($medRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
-                <i class="fa-solid fa-heart-pulse text-purple-300"></i> 4. Salud y Comedor (M8–M9) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
+            <button type="button" class="nav-item-btn nav-subsystem-pill<?= $isActiveGroup($medRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
+                <i class="fa-solid fa-heart-pulse"></i> 4. Salud y Comedor (M8–M9) <i class="fa-solid fa-chevron-down"></i>
             </button>
-            <div class="nav-dropdown-content">
-                <a href="<?= escape(BASE_PATH) ?>/comedor"<?= $is('/comedor') ?>><i class="fa-solid fa-utensils mr-1"></i> Tablero Comedor UI-04</a>
-                <a href="<?= escape(BASE_PATH) ?>/infantes"<?= $is('/infantes') ?>><i class="fa-solid fa-notes-medical mr-1"></i> Fichas Médicas 3FN</a>
+            <div class="nav-dropdown-content glass-dropdown">
+                <a href="<?= escape(BASE_PATH) ?>/comedor"<?= $dropdownAttrs('/comedor') ?>><i class="fa-solid fa-utensils"></i> Tablero Comedor UI-04</a>
+                <a href="<?= escape(BASE_PATH) ?>/infantes"<?= $dropdownAttrs('/infantes/medica') ?> title="Seleccione un infante del padrón para abrir su expediente clínico 3FN"><i class="fa-solid fa-notes-medical"></i> Fichas Médicas 3FN</a>
             </div>
         </div>
 
         <!-- 5. Seguros EBY (M10) -->
         <div class="nav-item<?= str_starts_with($currentPath, '/seguros') ? ' active' : '' ?>">
-            <a href="<?= escape(BASE_PATH) ?>/seguros" class="nav-item-btn<?= str_starts_with($currentPath, '/seguros') ? ' active' : '' ?>"<?= $is('/seguros') ?>>
-                <i class="fa-solid fa-shield-halved text-purple-300"></i> 5. Seguros EBY (M10)
+            <a href="<?= escape(BASE_PATH) ?>/seguros" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/seguros') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/seguros') ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-shield-halved"></i> 5. Seguros EBY (M10)
             </a>
         </div>
 
         <!-- 6. Alertas e IA (M11–M12) -->
         <?php $aiRoutes = ['/alertas', '/memoria-anual']; ?>
         <div class="nav-item<?= $isActiveGroup($aiRoutes) ? ' active' : '' ?>">
-            <button type="button" class="nav-item-btn<?= $isActiveGroup($aiRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
-                <i class="fa-solid fa-brain text-purple-300"></i> 6. Alertas e IA (M11–M12) <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; margin-left: 0.2rem;"></i>
+            <button type="button" class="nav-item-btn nav-subsystem-pill<?= $isActiveGroup($aiRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
+                <i class="fa-solid fa-brain"></i> 6. Alertas e IA (M11–M12) <i class="fa-solid fa-chevron-down"></i>
             </button>
-            <div class="nav-dropdown-content">
-                <a href="<?= escape(BASE_PATH) ?>/alertas/aptos-vencidos"<?= $is('/alertas/aptos-vencidos') ?>><i class="fa-solid fa-bell mr-1"></i> Aptos Médicos Vencidos</a>
-                <a href="<?= escape(BASE_PATH) ?>/alertas/asistencia-incompleta"<?= $is('/alertas/asistencia-incompleta') ?>><i class="fa-solid fa-clipboard-question mr-1"></i> Asistencia Incompleta</a>
-                <a href="<?= escape(BASE_PATH) ?>/memoria-anual"<?= $is('/memoria-anual') ?>><i class="fa-solid fa-robot mr-1"></i> Memoria Anual IA UI-05</a>
+            <div class="nav-dropdown-content glass-dropdown">
+                <a href="<?= escape(BASE_PATH) ?>/alertas"<?= $dropdownAttrs('/alertas', '', true) ?>><i class="fa-solid fa-triangle-exclamation"></i> Bandeja General de Alertas</a>
+                <a href="<?= escape(BASE_PATH) ?>/alertas/aptos-vencidos"<?= $dropdownAttrs('/alertas/aptos-vencidos') ?>><i class="fa-solid fa-bell"></i> Aptos Médicos Vencidos</a>
+                <a href="<?= escape(BASE_PATH) ?>/alertas/asistencia-incompleta"<?= $dropdownAttrs('/alertas/asistencia-incompleta') ?>><i class="fa-solid fa-clipboard-question"></i> Asistencia Incompleta</a>
+                <a href="<?= escape(BASE_PATH) ?>/memoria-anual"<?= $dropdownAttrs('/memoria-anual') ?>><i class="fa-solid fa-robot"></i> Memoria Anual IA UI-05</a>
             </div>
         </div>
     <?php endif; ?>
 
     <?php if ($isPedagogico): ?>
         <div class="nav-item<?= str_starts_with($currentPath, '/asistencia') ? ' active' : '' ?>">
-            <a href="<?= escape(BASE_PATH) ?>/asistencia" class="nav-item-btn<?= str_starts_with($currentPath, '/asistencia') ? ' active' : '' ?>"<?= $is('/asistencia') ?>>
-                <i class="fa-solid fa-clipboard-user text-amber-300"></i> Asistencia Diaria
+            <a href="<?= escape(BASE_PATH) ?>/asistencia" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/asistencia') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/asistencia') ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-clipboard-user"></i> Asistencia Diaria
             </a>
         </div>
         <div class="nav-item<?= str_starts_with($currentPath, '/comedor') ? ' active' : '' ?>">
-            <a href="<?= escape(BASE_PATH) ?>/comedor" class="nav-item-btn<?= str_starts_with($currentPath, '/comedor') ? ' active' : '' ?>"<?= $is('/comedor') ?>>
-                <i class="fa-solid fa-utensils text-amber-300"></i> Comedor
+            <a href="<?= escape(BASE_PATH) ?>/comedor" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/comedor') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/comedor') ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-utensils"></i> Comedor
             </a>
         </div>
         <div class="nav-item<?= str_starts_with($currentPath, '/disponibilidad') ? ' active' : '' ?>">
-            <a href="<?= escape(BASE_PATH) ?>/disponibilidad" class="nav-item-btn<?= str_starts_with($currentPath, '/disponibilidad') ? ' active' : '' ?>"<?= $is('/disponibilidad') ?>>
-                <i class="fa-solid fa-calendar-check text-amber-300"></i> Mi Disponibilidad
+            <a href="<?= escape(BASE_PATH) ?>/disponibilidad" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/disponibilidad') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/disponibilidad') ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-calendar-check"></i> Mi Disponibilidad
             </a>
         </div>
         <div class="nav-item<?= str_starts_with($currentPath, '/ausencias') ? ' active' : '' ?>">
-            <a href="<?= escape(BASE_PATH) ?>/ausencias" class="nav-item-btn<?= str_starts_with($currentPath, '/ausencias') ? ' active' : '' ?>"<?= $is('/ausencias') ?>>
-                <i class="fa-solid fa-bell text-amber-300"></i> Avisos de Inasistencia
+            <a href="<?= escape(BASE_PATH) ?>/ausencias" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/ausencias') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/ausencias') ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-bell"></i> Avisos de Inasistencia
             </a>
         </div>
     <?php endif; ?>

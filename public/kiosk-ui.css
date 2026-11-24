@@ -38,9 +38,9 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-.kiosk-brand { border-top: 6px solid var(--accent); padding: 1rem max(1rem, calc((100% - 960px)/2)); background: var(--surface); color: var(--primary); font-weight: 800; }
+.kiosk-brand { position: relative; z-index: 1; border-top: 6px solid var(--accent); padding: 1rem max(1rem, calc((100% - 960px)/2)); background: var(--surface); color: var(--primary); font-weight: 800; }
 .kiosk-brand span { display: inline-block; margin-left: 1rem; font-weight: 500; }
-.kiosk-container { display: grid; grid-template-columns: 1fr 1.2fr; width: min(960px, calc(100% - 32px)); margin: 2rem auto; border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--border); }
+.kiosk-container { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1.2fr; width: min(960px, calc(100% - 32px)); margin: 2rem auto; border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--border); }
 .kiosk-guide, .kiosk-controls { padding: clamp(1rem, 3vw, 2rem); min-width: 0; }
 .kiosk-guide { background: var(--primary); color: white; display: flex; flex-direction: column; }
 .kiosk-subtitle { margin-top: 0; color: #d1fae5; font-size: .85rem; }
@@ -95,5 +95,78 @@ a { display: inline-block; min-height: 44px; color: var(--accent); }
     .kiosk-selectors, .kiosk-actions { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    *:not(.login-particle):not(.login-sun-halo):not(.login-sun-beam),
+    *::before,
+    *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Partículas globales recicladas Fotosíntesis / Rayito de Luz */
+.photosynthesis-atmosphere,
+.login-atmosphere {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.login-sun-halo {
+    position: absolute;
+    top: -130px;
+    right: -110px;
+    width: 540px;
+    height: 540px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.34) 0%, rgba(253, 224, 71, 0.16) 38%, rgba(52, 211, 153, 0.06) 64%, transparent 76%);
+    will-change: transform, opacity;
+    animation: loginHaloBreath 9s ease-in-out infinite alternate !important;
+    animation-play-state: running !important;
+}
+
+.login-sun-beam {
+    position: absolute;
+    top: -20%;
+    right: 4%;
+    width: 280px;
+    height: 92vh;
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.2) 0%, rgba(253, 224, 71, 0.08) 52%, transparent 100%);
+    transform: rotate(28deg);
+    transform-origin: top right;
+    will-change: transform, opacity;
+    animation: loginBeamSway 10s ease-in-out infinite alternate !important;
+    animation-play-state: running !important;
+}
+
+.login-particle {
+    position: absolute;
+    left: var(--x, 50%);
+    top: var(--y, 50%);
+    width: var(--size, 5px);
+    height: var(--size, 5px);
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation:
+        loginPollenDrift var(--dur, 9s) ease-in-out var(--delay, 0s) infinite alternate,
+        loginPollenGlow 3.2s ease-in-out var(--delay, 0s) infinite alternate !important;
+    animation-play-state: running !important;
+}
+
+.login-particle--gold { background: #FBBF24; box-shadow: 0 0 8px 2px rgba(251, 191, 36, 0.55), 0 0 16px rgba(251, 191, 36, 0.3); }
+.login-particle--green { background: #2E7D32; box-shadow: 0 0 8px 2px rgba(52, 211, 153, 0.5), 0 0 14px rgba(46, 125, 50, 0.28); }
+.login-particle--lilac { background: #A855F7; box-shadow: 0 0 8px 2px rgba(168, 85, 247, 0.45), 0 0 14px rgba(168, 85, 247, 0.25); }
+
+@media (prefers-color-scheme: dark) {
+    .login-sun-halo { background: radial-gradient(circle, rgba(251, 191, 36, 0.2) 0%, rgba(168, 85, 247, 0.16) 38%, rgba(52, 211, 153, 0.07) 64%, transparent 76%); }
+    .login-sun-beam { background: linear-gradient(180deg, rgba(251, 191, 36, 0.12) 0%, rgba(168, 85, 247, 0.06) 55%, transparent 100%); }
+    .login-particle--green { background: #34D399; box-shadow: 0 0 10px 3px rgba(52, 211, 153, 0.7), 0 0 18px rgba(52, 211, 153, 0.35); }
+}
+
+@keyframes loginHaloBreath { 0% { transform: scale(0.95); opacity: 0.8; } 100% { transform: scale(1.06); opacity: 1; } }
+@keyframes loginBeamSway { 0% { transform: rotate(26deg) translateX(0); opacity: 0.78; } 100% { transform: rotate(30deg) translateX(-14px); opacity: 1; } }
+@keyframes loginPollenDrift {
+    0% { transform: translate3d(0, 0, 0) scale(0.92); opacity: 0.55; }
+    50% { transform: translate3d(var(--dx, 18px), calc(var(--dy, -44px) * 0.5), 0) scale(1.12); opacity: 0.95; }
+    100% { transform: translate3d(calc(var(--dx, 18px) * -0.4), var(--dy, -44px), 0) scale(1); opacity: 0.65; }
+}
+@keyframes loginPollenGlow { 0% { filter: brightness(0.95); } 100% { filter: brightness(1.25); } }

@@ -208,7 +208,7 @@
             wrapper.appendChild(input);
 
             var dropdown = document.createElement('div');
-            dropdown.className = 'sgiel-combo-dropdown';
+            dropdown.className = 'sgiel-combo-dropdown glass-dropdown';
             dropdown.style.display = 'none';
             wrapper.appendChild(dropdown);
 
@@ -221,7 +221,7 @@
 
                 items.forEach(function(itemText, idx) {
                     var item = document.createElement('div');
-                    item.className = 'sgiel-combo-item';
+                    item.className = 'sgiel-combo-item glass-dropdown-item';
                     item.textContent = itemText;
                     item.setAttribute('role', 'option');
                     item.dataset.index = idx;
@@ -412,12 +412,14 @@
     ];
 
     function initFooterQuotes() {
-        var quoteContainer = document.getElementById('daily-botanical-quote');
-        if (quoteContainer) {
-            var day = new Date().getDate(); // 1 al 31
-            var idx = (day - 1) % BOTANICAL_QUOTES.length;
-            quoteContainer.textContent = '“' + BOTANICAL_QUOTES[idx] + '”';
-        }
+        var targets = document.querySelectorAll('#daily-botanical-quote, .js-daily-botanical-quote');
+        if (!targets.length) return;
+        var day = new Date().getDate(); // 1 al 31
+        var idx = (day - 1) % BOTANICAL_QUOTES.length;
+        var quoteText = '“' + BOTANICAL_QUOTES[idx] + '”';
+        targets.forEach(function(el) {
+            el.textContent = quoteText;
+        });
     }
 
     // =========================================================================

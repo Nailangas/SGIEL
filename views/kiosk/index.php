@@ -4,10 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Terminal de Fichaje — SGIEL</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23eaf2eb' stroke='%231E4D2B' stroke-width='3'/%3E%3Cpath d='M32 50V26' stroke='%231E4D2B' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 33C20 33 14 24 14 15c10 0 18 7 18 18z' fill='%231E4D2B'/%3E%3Cpath d='M32 27c12 0 18-9 18-18-10 0-18 7-18 18z' fill='%232E7D32'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/kiosk-ui.css">
     <script src="<?= escape(BASE_PATH) ?>/public/kiosk-ui.js" defer></script>
 </head>
 <body>
+<?php require __DIR__ . '/../layout/particles.php'; ?>
 <header class="kiosk-brand">SGIEL <span>Fundación Esperanza de Luz</span></header>
 <main class="kiosk-container">
     <section class="kiosk-guide" aria-labelledby="kioskTitle">

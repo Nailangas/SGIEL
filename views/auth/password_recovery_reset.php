@@ -4,26 +4,28 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Restablecer contraseña — SGIEL</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23eaf2eb' stroke='%231E4D2B' stroke-width='3'/%3E%3Cpath d='M32 50V26' stroke='%231E4D2B' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 33C20 33 14 24 14 15c10 0 18 7 18 18z' fill='%231E4D2B'/%3E%3Cpath d='M32 27c12 0 18-9 18-18-10 0-18 7-18 18z' fill='%232E7D32'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
     <script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js" defer></script>
 </head>
-<body class="operational-shell">
-<main style="max-width: 500px; margin: 6vh auto 2rem; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem;">
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-light);">
-    <div style="display: inline-flex; align-items: center; gap: 0.6rem;">
-        <div style="width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #1E4D2B, #4A235A); display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-            <i class="fa-solid fa-seedling" style="color: #6ee7b7; font-size: 1.15rem;"></i>
+<body class="operational-shell login-shell">
+<?php require __DIR__ . '/../layout/particles.php'; ?>
+<main class="login-card" style="max-width: 480px;">
+<div class="login-brand-bar">
+    <div style="display: inline-flex; align-items: center; gap: 0.55rem; min-width: 0;">
+        <div style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #1E4D2B, #4A235A); display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 2px 4px rgba(0,0,0,0.12); flex-shrink: 0;">
+            <i class="fa-solid fa-seedling" style="color: #6ee7b7; font-size: 1rem;"></i>
         </div>
-        <div>
-            <div style="font-weight: 800; font-size: 0.95rem; color: var(--primary); letter-spacing: 0.02em;">S.G.I.E.L.</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Jardín Maternal "Rayito de Luz"</div>
+        <div style="min-width: 0;">
+            <div style="font-weight: 900; font-size: 0.92rem; color: var(--primary); letter-spacing: 0.02em; line-height: 1.15;">S.G.I.E.L.</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600; line-height: 1.2;">Fundación "Esperanza de Luz"</div>
         </div>
     </div>
-    <button type="button" id="theme-toggle-btn" class="theme-toggle no-print" onclick="toggleTheme()" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">🌙 Modo Oscuro</button>
+    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()">🌙 Modo Oscuro</button>
 </div>
-<h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.5rem;"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Restablecer contraseña</h1>
+<h1 class="login-title"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Restablecer contraseña</h1>
 
 <?php if ($notice !== ''): ?><p role="status" aria-live="polite" style="font-weight: 700; font-size: 1rem; color: var(--text); background: var(--surface-alt); border: 2px solid var(--primary); border-radius: 8px; padding: 1rem; margin: 1rem 0;"><?= escape($notice) ?></p><?php endif; ?>
 <?php if ($localNotice ?? false): ?>
@@ -92,6 +94,21 @@
 <div style="display: flex; justify-content: space-between; margin-top: 1.25rem; font-size: 0.88rem;">
 <p style="margin: 0;"><a href="<?= escape(BASE_PATH) ?>/recuperar-contrasena" style="color: var(--text-muted); text-decoration: none;"><i class="fa-solid fa-envelope mr-1"></i> Solicitar Código</a></p>
 <p style="margin: 0;"><a href="<?= escape(BASE_PATH) ?>/login" style="color: var(--accent); font-weight: 600; text-decoration: none;"><i class="fa-solid fa-arrow-left mr-1"></i> Iniciar sesión</a></p>
+</div>
+
+<div class="login-garden-strip" aria-hidden="true">
+    <svg class="login-sprout login-sprout--a" viewBox="0 0 36 32" fill="none">
+        <path d="M18 30V14" stroke="#1E4D2B" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M18 20C11 20 7 15 7 10c5 0 11 4 11 10z" fill="#1E4D2B"/>
+        <path d="M18 16c7 0 11-5 11-10-5 0-11 4-11 10z" fill="#2E7D32"/>
+    </svg>
+    <span id="daily-botanical-quote" class="login-garden-caption js-daily-botanical-quote">&ldquo;Sembrar en la huerta y acompañar en la sala es lo mismo: dar luz, agua limpia y tiempo para crecer.&rdquo;</span>
+    <svg class="login-sprout login-sprout--b" viewBox="0 0 36 32" fill="none">
+        <path d="M18 30V15" stroke="#2E7D32" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M18 20c-6 0-10-4-10-9 5 0 10 3.5 10 9z" fill="#2E7D32"/>
+        <circle cx="18" cy="10" r="3.2" fill="#4A235A"/>
+        <circle cx="18" cy="10" r="1.3" fill="#FDE047"/>
+    </svg>
 </div>
 </main>
 </body>
