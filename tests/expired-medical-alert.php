@@ -4,6 +4,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/../models/CronAutomations.php';
 function escape(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function renderView(string $view, array $data = []): void { extract($data); require __DIR__ . '/../views/' . $view . '.php'; }
+if (!function_exists('format_date_ar')) {
+    function format_date_ar(?string $date): string {
+        if ($date === null || trim($date) === '' || $date === '0000-00-00') return '-';
+        $t = trim($date);
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $t, $m)) return $m[3] . '/' . $m[2] . '/' . $m[1];
+        return $t;
+    }
+}
 define('BASE_PATH', '');
 $n = 0;
 function check(bool $ok, string $label): void { global $n; if (!$ok) throw new RuntimeException($label); $n++; }

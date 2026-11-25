@@ -39,11 +39,27 @@ $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignac
             <p><strong>Fecha: <time datetime="<?= escape($fecha) ?>" data-iso="<?= escape($fecha) ?>" title="<?= escape($fecha) ?>"><?= escape(format_date_ar($fecha)) ?></time></strong> · <?= escape($dia_semana ?? 'Fin de semana') ?></p>
             <p>Consulta del contexto seleccionado. Actualización manual, sin seguimiento automático.</p>
         </div>
-        <form method="get" action="<?= escape(BASE_PATH) ?>/asignaciones">
-            <input type="hidden" name="fecha" value="<?= escape($fecha) ?>">
-            <input type="hidden" name="turno" value="<?= escape($turno) ?>">
-            <button type="submit" class="btn-secondary">Actualizar tablero</button>
-        </form>
+        <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+            <form method="get" action="<?= escape(BASE_PATH) ?>/asignaciones" style="margin: 0;">
+                <input type="hidden" name="fecha" value="<?= escape($fecha) ?>">
+                <input type="hidden" name="turno" value="<?= escape($turno) ?>">
+                <button type="submit" class="btn-secondary">Actualizar tablero</button>
+            </form>
+            <?php
+            $pendCount = 0;
+            if (class_exists('Database')) {
+                try {
+                    $pendCount = (int)Database::getConexion()->query("SELECT COUNT(*) FROM aviso_inasistencia WHERE estado = 'Cancelación Pendiente de Revisión'")->fetchColumn();
+                } catch (Throwable) {}
+            }
+            ?>
+            <a href="<?= escape(BASE_PATH) ?>/ausencias/revision" class="btn btn-secondary" style="margin: 0; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.95rem; font-size: 0.85rem; font-weight: 700; border-radius: var(--radius); background: var(--surface); border: 1.5px solid var(--border);">
+                <i class="fa-solid fa-user-clock text-amber-500"></i> Revisar Solicitudes de Inasistencia
+                <?php if ($pendCount > 0): ?>
+                    <span class="badge" style="background: #e11d48; color: #fff; font-size: 0.72rem; padding: 0.15rem 0.5rem; border-radius: 999px; font-weight: 800;"><?= $pendCount ?></span>
+                <?php endif; ?>
+            </a>
+        </div>
     </div>
     <?php if ($sinCobertura > 0): ?>
         <p class="assignment-alert" role="alert"><strong>Requiere Suplente</strong> · <?= $sinCobertura ?> sala(s) sin cobertura activa para esta fecha y turno. Revisá las asignaciones antes de continuar.</p>
@@ -71,7 +87,7 @@ $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignac
     <div class="assignment-board" aria-labelledby="assignmentRooms">
         <?php foreach ($salitas as $sala): ?>
             <?php $isCovered = $sala['asignacion'] && $sala['asignacion']['estado_cobertura'] === 'Activa'; ?>
-            <article class="assignment-room" aria-labelledby="room-<?= (int)$sala['id_espacio'] ?>" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid <?= $isCovered ? '#1E4D2B' : '#dc2626' ?>; border-radius: 14px; padding: 1.25rem; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;">
+            <article class="assignment-room" aria-labelledby="room-<?= (int)$sala['id_espacio'] ?>" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid <?= $isCovered ? '#1E4D2B' : '#dc2626' ?>; border-radius: 14px; padding: 1.25rem; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
                 <div>
                     <div class="assignment-room-heading" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
                         <h3 id="room-<?= (int)$sala['id_espacio'] ?>" style="margin: 0; color: #1E4D2B; font-weight: 800; font-size: 1.15rem;"><?= escape($sala['nombre_espacio']) ?></h3>

@@ -112,7 +112,7 @@ $classifyAction = static function (string $action): array {
                     <i class="fa-solid fa-magnifying-glass"></i> Filtrar
                 </button>
                 <a href="<?= escape(BASE_PATH . '/auditoria?per_page=' . $result['limit']) ?>" class="btn btn-secondary" style="padding: 0.58rem 0.9rem; font-weight: 700; border-radius: 10px; text-decoration: none; margin: 0;">Limpiar</a>
-                <a class="btn btn-secondary" href="<?= escape(BASE_PATH . '/auditoria/pdf?' . http_build_query($filters)) ?>" style="padding: 0.58rem 0.9rem; font-weight: 700; border-radius: 10px; margin: 0;">
+                <a class="btn btn-secondary" href="<?= escape(BASE_PATH . '/auditoria/pdf?' . http_build_query($filters)) ?>" data-pdf-modal data-pdf-title="Historial de Auditoría Inmutable (CU-05)" style="padding: 0.58rem 0.9rem; font-weight: 700; border-radius: 10px; margin: 0;">
                     <i class="fa-solid fa-file-pdf text-red-600"></i> PDF
                 </a>
             </div>

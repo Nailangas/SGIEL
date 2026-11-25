@@ -1,6 +1,6 @@
 </main>
 
-<!-- Pie de página institucional fijo en el margen inferior -->
+<!-- Pie de página institucional estructural (sticky footer) -->
 <footer class="institutional-footer no-print">
     <div class="institutional-footer__inner">
         <div class="institutional-footer__top">

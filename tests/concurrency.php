@@ -17,7 +17,30 @@ $children = []; $failed = false;
 $admin->exec("CREATE DATABASE `$name`");
 try {
     $admin->exec("USE `$name`");
-    $admin->exec(file_get_contents($root . '/database/migrations/001_system_settings.sql'));
+    $admin->exec("CREATE TABLE `parametro_sistema` (
+        `id` int NOT NULL PRIMARY KEY,
+        `version` int NOT NULL DEFAULT 1,
+        `vacante_horas` int NOT NULL DEFAULT 120,
+        `disponibilidad_horas` int NOT NULL DEFAULT 12,
+        `manana_inicio` varchar(5) DEFAULT NULL,
+        `manana_fin` varchar(5) DEFAULT NULL,
+        `tarde_inicio` varchar(5) DEFAULT NULL,
+        `tarde_fin` varchar(5) DEFAULT NULL,
+        `faltas_limite` int DEFAULT NULL,
+        `tarifa_hora` decimal(10,2) DEFAULT NULL,
+        `alerta_seguro_dias` int NOT NULL DEFAULT 15,
+        `comedor_corte_turno_hora` varchar(5) NOT NULL DEFAULT '13:00',
+        `kiosco_token_dias` int NOT NULL DEFAULT 30,
+        `ia_modelo` varchar(100) NOT NULL DEFAULT 'llama3',
+        `ia_timeout_segundos` int NOT NULL DEFAULT 15,
+        `paginacion_filas` int NOT NULL DEFAULT 20,
+        CHECK (`id` = 1), CHECK (`version` > 0),
+        CHECK (`vacante_horas` BETWEEN 1 AND 9999),
+        CHECK (`disponibilidad_horas` BETWEEN 1 AND 9999),
+        CHECK (`faltas_limite` IS NULL OR `faltas_limite` BETWEEN 1 AND 9999),
+        CHECK (`tarifa_hora` IS NULL OR `tarifa_hora` > 0)
+    ) ENGINE=InnoDB");
+    $admin->exec("INSERT INTO `parametro_sistema` (`id`) VALUES (1)");
     $admin->exec('CREATE TABLE log_auditoria(id_log INT AUTO_INCREMENT PRIMARY KEY,id_usuario INT,accion VARCHAR(100),tabla_afectada VARCHAR(60),id_registro_afectado INT,detalle_cambio TEXT,ip_origen VARCHAR(45)) ENGINE=InnoDB');
     // Both workers can read version1; UPDATE serializes under this held row lock.
     $admin->beginTransaction();
@@ -33,10 +56,11 @@ try {
     usleep(300000);
     $admin->commit();
     $results = [];
-    foreach ($children as [$process,$pipes]) {
+    foreach ($children as $idx => [$process,$pipes]) {
         $stdout = stream_get_contents($pipes[1]); fclose($pipes[1]);
         $stderr = stream_get_contents($pipes[2]); fclose($pipes[2]);
         $exit = proc_close($process);
+        unset($children[$idx]);
         if ($exit !== 0 || $stderr !== '') throw new RuntimeException("Concurrent worker failed (exit $exit): $stderr");
         $results[] = $stdout;
     }
@@ -50,7 +74,10 @@ try {
     fwrite(STDERR,$error->getMessage()."\n"); $failed=true;
 } finally {
     if ($admin->inTransaction()) $admin->rollBack();
-    foreach ($children as [$process,$pipes]) { proc_terminate($process); foreach($pipes as $pipe) if(is_resource($pipe)) fclose($pipe); proc_close($process); }
+    foreach ($children as [$process,$pipes]) {
+        foreach($pipes as $pipe) { if(is_resource($pipe)) @fclose($pipe); }
+        if (is_resource($process)) { @proc_terminate($process); @proc_close($process); }
+    }
     $admin->exec("DROP DATABASE `$name`");
 }
 exit($failed?1:0);

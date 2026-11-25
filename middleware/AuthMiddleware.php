@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class AuthMiddleware
 {
-    public function __construct(private Usuario $users) {}
+    public function __construct(private Usuario $users, private ?RolePreview $preview = null) {}
 
     public function requireUser(array $roles, bool $allowPasswordChange = false): array
     {
@@ -17,6 +17,15 @@ final class AuthMiddleware
             redirectTo('/login');
         }
         if ((int)($user['debe_cambiar_password'] ?? 0) === 1 && !$allowPasswordChange) redirectTo('/cambiar-contrasena');
+        if ($this->preview && $this->preview->active($user)) {
+            $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+            if (defined('BASE_PATH') && BASE_PATH !== '' && str_starts_with($path, BASE_PATH . '/')) $path = substr($path, strlen(BASE_PATH));
+            if ($path === '/index.php') $path = '/';
+            if (!$this->preview->permits($path, $_SERVER['REQUEST_METHOD'] ?? 'GET')) {
+                http_response_code(403); exit('Acceso denegado.');
+            }
+            $user = $this->preview->effectiveUser($user);
+        }
         if (!in_array($user['role'], $roles, true)) {
             http_response_code(403);
             exit('Acceso denegado.');

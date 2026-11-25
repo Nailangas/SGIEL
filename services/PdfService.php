@@ -22,7 +22,7 @@ final class PdfService
         if ($pageNumbers) {
             $canvas = $dompdf->getCanvas();
             $font = $dompdf->getFontMetrics()->getFont('Helvetica');
-            $canvas->page_text(250, $canvas->get_height() - 25, 'Página {PAGE_NUM} de {PAGE_COUNT}', $font, 9);
+            $canvas->page_text($canvas->get_width() - 125, $canvas->get_height() - 26, 'Página {PAGE_NUM} de {PAGE_COUNT}', $font, 8.5, [0.2, 0.25, 0.33]);
         }
 
         $output = $dompdf->output();
@@ -31,6 +31,10 @@ final class PdfService
             ob_end_clean();
         }
 
+        if (!$attachment) {
+            header('X-Frame-Options: SAMEORIGIN');
+            header("Content-Security-Policy: default-src 'self'; frame-ancestors 'self'; object-src 'self'");
+        }
         header('Content-Type: application/pdf');
         header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0');
         header('Pragma: no-cache');

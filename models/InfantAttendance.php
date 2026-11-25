@@ -225,7 +225,7 @@ final class InfantAttendance
         return $infants;
     }
 
-    public function saveAttendance(int $idAsignacionCustodia, array $presentismoData, int $userId): array
+    public function saveAttendance(int $idAsignacionCustodia, array $presentismoData, int $userId, string $effectiveRole = 'SuperAdmin'): array
     {
         $today = date('Y-m-d');
         $nowTime = date('H:i:s');
@@ -247,6 +247,21 @@ final class InfantAttendance
 
             if (!$custodia) {
                 throw new DomainException('No posee una salita asignada por la Dirección en el turno actual (CU-12).');
+            }
+
+            if ($effectiveRole !== 'SuperAdmin') {
+                $lock = $mysql ? ' FOR UPDATE' : '';
+                $owner = $this->db->prepare("SELECT p.id_voluntario FROM auxiliar_sala a JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario WHERE a.id_auxiliar = ? AND p.id_usuario = ? AND p.activo = 1" . $lock);
+                $owner->execute([(int)$custodia['id_auxiliar'], $userId]);
+                if (!$owner->fetchColumn() || $custodia['fecha_asignacion'] !== $today || !in_array($custodia['turno'], ['Manana', 'Tarde'], true)) {
+                    throw new DomainException('No posee una salita asignada por la Dirección en el turno actual (CU-12).');
+                }
+                $enrollment = $this->db->prepare("SELECT m.id_matricula FROM matricula m JOIN infante i ON i.id_infante = m.id_infante WHERE m.id_matricula = ? AND m.id_espacio = ? AND m.estado_matricula = 'Vigente' AND i.estado_expediente = 'Activo'" . $lock);
+                foreach ($presentismoData as $id => $state) {
+                    if (!ctype_digit((string)$id) || (int)$id <= 0) throw new DomainException('Matrícula fuera de la sala asignada.');
+                    $enrollment->execute([(int)$id, (int)$custodia['id_espacio']]);
+                    if (!$enrollment->fetchColumn()) throw new DomainException('Matrícula fuera de la sala asignada.');
+                }
             }
 
             $countGuardados = 0;
@@ -343,6 +358,57 @@ final class InfantAttendance
     public function previewKitchenOrder(string $date, string $turno): array
     {
         return $this->computeReport($date, $turno);
+    }
+
+    public function kitchenBreakdownByRoom(string $date, string $turno): array
+    {
+        $qPres = $this->db->prepare(
+            "SELECT e.id_espacio, e.nombre_espacio, s.turno, m.id_infante
+             FROM asistencia_infante a
+             JOIN matricula m ON m.id_matricula = a.id_matricula
+             JOIN asignacion_sala_turno s ON s.id_asignacion = a.id_asignacion_custodia
+             JOIN espacio_formativo e ON e.id_espacio = s.id_espacio
+             WHERE a.fecha = ? AND s.turno = ? AND a.estado_presentismo = 'Presente'
+             ORDER BY e.nombre_espacio ASC"
+        );
+        $qPres->execute([$date, $turno]);
+        $rows = $qPres->fetchAll(PDO::FETCH_ASSOC);
+
+        $allergicIds = [];
+        if ($rows !== []) {
+            $ids = array_values(array_unique(array_map('intval', array_column($rows, 'id_infante'))));
+            $in = implode(',', $ids);
+            $qAlg = $this->db->query(
+                "SELECT DISTINCT f.id_infante
+                 FROM ficha_medica f
+                 JOIN alergia_infante al ON al.id_ficha = f.id_ficha AND al.activa = 1
+                 WHERE f.id_infante IN ($in)"
+            );
+            foreach ($qAlg->fetchAll(PDO::FETCH_COLUMN) as $aid) {
+                $allergicIds[(int)$aid] = true;
+            }
+        }
+
+        $rooms = [];
+        foreach ($rows as $r) {
+            $eid = (int)$r['id_espacio'];
+            if (!isset($rooms[$eid])) {
+                $rooms[$eid] = [
+                    'nombre_espacio' => (string)$r['nombre_espacio'],
+                    'turno' => (string)$r['turno'],
+                    'presentes' => 0,
+                    'estandar' => 0,
+                    'especiales' => 0,
+                ];
+            }
+            $rooms[$eid]['presentes']++;
+            if (isset($allergicIds[(int)$r['id_infante']])) {
+                $rooms[$eid]['especiales']++;
+            } else {
+                $rooms[$eid]['estandar']++;
+            }
+        }
+        return array_values($rooms);
     }
 
     public function emitKitchenOrder(string $date, string $turno, int $userId): array

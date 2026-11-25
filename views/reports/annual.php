@@ -18,14 +18,14 @@ if ($hasLayout) {
         <p class="alert alert-success" style="color: #15803d; background: #f0fdf4; border-left: 4px solid #1E4D2B; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; margin-bottom: 1.25rem;"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <!-- Selector de Ejercicio -->
+    <!-- Selector de Ciclo / Año Institucional -->
     <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow-sm); padding: 1.25rem 1.75rem; margin-bottom: 1.75rem;">
         <form method="get" action="<?= escape(BASE_PATH) ?>/memoria-anual" style="display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap;">
-            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; color: var(--text);">Ejercicio / Año:
-                <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.95rem; width: 140px; background: var(--surface); color: var(--text);">
+            <label style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; color: var(--text);">Ciclo / Año Institucional:
+                <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.95rem; width: 150px; background: var(--surface); color: var(--text);">
             </label>
-            <button type="submit" class="btn btn-secondary" style="padding: 0.55rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
-                <i class="fa-solid fa-calendar-days text-purple-600"></i> Consultar Ejercicio
+            <button type="submit" class="btn btn-secondary" style="margin: 0; padding: 0.58rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                <i class="fa-solid fa-calendar-days text-purple-600"></i> Cargar Período
             </button>
         </form>
     </div>
@@ -57,16 +57,21 @@ if ($hasLayout) {
         </div>
     </div>
 
-    <!-- Generación asistida por IA -->
-    <?php if (!$report || $report['estado_documento'] === 'Borrador Preliminar'): ?>
-        <div style="background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 5px solid #1E4D2B; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 1.5rem 2rem; margin-bottom: 2rem;">
-            <h2 style="color: #1E4D2B; font-size: 1.2rem; font-weight: 700; margin-top: 0; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-wand-magic-sparkles"></i> Generar Borrador Asistido por IA (CU-42)</h2>
-            <p style="color: #64748b; font-size: 0.9rem; line-height: 1.5; margin-bottom: 1.25rem;">El sistema sintetiza un informe formal basado exclusivamente en las 4 métricas agregadas anónimas del ejercicio <?= (int)$year ?>, sin exponer datos de infantes ni del personal.</p>
+    <!-- Generación asistida por IA (disponible incluso si ya existía aprobación previa, conservando historial en auditoría) -->
+    <?php if (!$report || $report['estado_documento'] !== 'Descartado'): ?>
+        <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow-sm); padding: 1.5rem 2rem; margin-bottom: 2rem;">
+            <h2 style="color: var(--primary); font-size: 1.2rem; font-weight: 700; margin-top: 0; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-wand-magic-sparkles"></i> Generar Borrador Asistido por IA (CU-42)</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1.25rem;">
+                El sistema sintetiza un informe formal basado exclusivamente en las 4 métricas agregadas anónimas vigentes del ciclo <?= (int)$year ?>, sin exponer datos de infantes ni del personal.
+                <?php if ($report && $report['estado_documento'] === 'Aprobado Oficial'): ?>
+                    Regenerar el borrador recalcula las métricas reales actuales para una nueva revisión y aprobación, conservando el registro histórico inmutable en <code>log_auditoria</code>.
+                <?php endif; ?>
+            </p>
             <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/generar" style="margin-bottom: 0;">
                 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                 <input type="hidden" name="anio" value="<?= (int)$year ?>">
-                <button type="submit" style="background-color: #1E4D2B; color: #ffffff; padding: 0.65rem 1.4rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
-                    <i class="fa-solid fa-microchip"></i> <?= $report ? 'Regenerar Borrador con Ollama' : 'Generar Borrador Preliminar con Ollama' ?>
+                <button type="submit" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; padding: 0.65rem 1.4rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
+                    <i class="fa-solid fa-microchip"></i> <?= $report ? 'Regenerar borrador con métricas actuales' : 'Generar Borrador Preliminar con Ollama' ?>
                 </button>
             </form>
         </div>
@@ -83,8 +88,8 @@ if ($hasLayout) {
                 </span>
                 <?php if ($report['estado_documento'] === 'Aprobado Oficial'): ?>
                     <br><em style="color: #15803d; font-weight: 600; display: inline-block; margin-top: 0.5rem;"><i class="fa-solid fa-check-double mr-1"></i> Aprobado el <span data-iso="<?= escape($report['fecha_hora_aprobacion']) ?>" title="<?= escape($report['fecha_hora_aprobacion']) ?>"><?= escape(format_datetime_ar($report['fecha_hora_aprobacion'])) ?></span> por Dirección.</em>
-                    <a href="<?= escape(BASE_PATH . '/memoria-anual/pdf?anio=' . (int)$year) ?>" style="margin-left: 15px; font-weight: bold; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; background: var(--surface-alt); border: 1.5px solid var(--border); padding: 0.4rem 0.85rem; border-radius: 6px;">
-                        📥 Descargar Memoria Oficial en PDF Foliado
+                    <a href="<?= escape(BASE_PATH . '/memoria-anual/pdf?anio=' . (int)$year) ?>" data-pdf-modal data-pdf-title="Memoria Anual Institucional <?= (int)$year ?>" style="margin-left: 15px; font-weight: bold; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; background: var(--surface-alt); border: 1.5px solid var(--border); padding: 0.4rem 0.85rem; border-radius: 6px;">
+                        <i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i> Opciones PDF Oficial (A4 Foliado)
                     </a>
                 <?php endif; ?>
             </p>

@@ -1,27 +1,57 @@
-%% SGIEL v1.0 — arquitectura estática del árbol público actual
-flowchart LR
+%% SGIEL v1.0 — Arquitectura Real de Software (PHP 8.2 MVC + MySQL 8.4 3FN)
+flowchart TD
   classDef green fill:#E7F1EA,stroke:#1E4D2B,stroke-width:2px,color:#1E4D2B
   classDef purple fill:#EEE6F1,stroke:#4A235A,stroke-width:2px,color:#4A235A
-  Browser["Navegador"]:::green
-  subgraph Web["Aplicación PHP / Apache"]
-    Entry["index.php + config/routes.php"]:::purple
-    Auth["AuthMiddleware"]:::green
-    subgraph MVC["MVC integrado"]
-      Controllers["controllers/*.php"]:::purple
-      Models["models/*.php"]:::green
-      Views["views/*.php"]:::purple
+  classDef alert fill:#FDEDEC,stroke:#922B21,stroke-width:2px,color:#922B21
+  classDef gold fill:#FEF9E7,stroke:#B7950B,stroke-width:2px,color:#7D6608
+
+  subgraph Client["Cliente / Navegador Web & Terminal Táctil"]
+    Browser["Navegador Web / Dispositivo Móvil\n(HTML5, TailwindCSS, SVG Offline-first)"]:::green
+    Kiosk["Terminal Kiosco de Fichaje\n(Teclado numérico táctil, reset 3s)"]:::purple
+  end
+
+  subgraph WebApp["Servidor de Aplicación (Apache / PHP 8.2 MVC)"]
+    Entry["Front Controller\n(public/index.php + config/routes.php)"]:::purple
+    Security["Capa de Seguridad\n(AuthMiddleware, RBAC, CSRF, Token Quota)"]:::alert
+
+    subgraph MVC["Patrón MVC Nativo"]
+      Controllers["Controladores (controllers/*.php)\n47 Rutas Canónicas"]:::purple
+      Views["Vistas (views/**/*.php)\nTableros, Gráficos SVG, Modales"]:::green
+      Models["Modelos (models/*.php)\nPDO Prepared Statements & Transacciones"]:::green
     end
-    Pdf["PdfService / Dompdf"]:::green
+
+    subgraph Services["Servicios Auxiliares Locales"]
+      Pdf["PdfService\n(Dompdf 3.0: Recibos A4 y Memorias)"]:::green
+      AI["AnnualReportAI\n(Generador síncrono / Fallback local)"]:::gold
+    end
   end
-  subgraph Jobs["Proceso CLI separado"]
-    Cron["bin/cron.php"]:::purple
-    Automations["CronAutomations"]:::green
+
+  subgraph CLI["Subsistema Asíncrono CLI / Tareas Programadas"]
+    CronScript["bin/cron.php (CLI Runner)"]:::purple
+    CronEngine["CronAutomations\n(Cierre jornadas, FIFO 120h, Seguros 15d, WhatsApp URI)"]:::green
   end
-  MySQL[("MySQL / PDO")]:::green
-  Ollama["Ollama local opcional"]:::purple
-  Browser --> Entry --> Auth --> Controllers
-  Controllers --> Models --> MySQL
-  Controllers --> Views --> Browser
-  Controllers --> Pdf --> Browser
-  Cron --> Automations --> MySQL
-  Models -. "borrador anual; transporte síncrono" .-> Ollama
+
+  subgraph Storage["Capa de Persistencia e Integridad (MySQL 8.4 InnoDB 3FN)"]
+    MySQL[("MySQL 8.4 Engine (sgiel)\n38 Tablas Físicas | 12 Triggers | 125 Constraints\nLog Inmutable Ley 25.326 | Tarifa Congelada")]:::green
+  end
+
+  subgraph Microservices["Microservicio de Inteligencia Artificial (Local Offline)"]
+    Ollama["Ollama Daemon (127.0.0.1:11434)\nModelo Llama 3 | Timeout 15s | Human-in-the-Loop"]:::gold
+  end
+
+  Browser -->|HTTP GET/POST| Entry
+  Kiosk -->|Fichaje DNI+PIN| Entry
+  Entry --> Security
+  Security --> Controllers
+  Controllers --> Models
+  Controllers --> Views
+  Controllers --> Pdf
+  Views --> Browser
+  Pdf --> Browser
+
+  Models -->|PDO / SQL Seguro| MySQL
+  CronScript --> CronEngine
+  CronEngine -->|Transacciones| MySQL
+
+  AI -.->|HTTP / REST (15s)| Ollama
+  Models --> AI

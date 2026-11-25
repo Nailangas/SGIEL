@@ -8,22 +8,60 @@ final class KioskController
     public function manage(array $user, bool $post = false): void
     {
         if (!$this->directors->isDirector((int) $user['id_usuario'])) {
-            http_response_code(403); echo 'Solo la Directora activa puede habilitar la terminal.'; return;
+            $this->manageError('Solo la Directora activa puede habilitar la terminal.'); return;
         }
         if (!$post) { renderView('kiosk/terminal'); return; }
-        if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        if (!validCsrf()) { $this->manageError('Solicitud inválida.'); return; }
         if (!$this->terminal->transportAllowed()) {
-            http_response_code(403); echo 'Se requiere HTTPS para habilitar la terminal.'; return;
+            http_response_code(403);
+            if ($this->wantsHtml()) {
+                renderView('kiosk/status', [
+                    'statusHeading' => 'Conexión Segura Requerida (CU-13)',
+                    'statusMessage' => 'Se requiere HTTPS para habilitar la terminal.',
+                    'statusDetail' => 'Para resguardar el token criptográfico de la terminal única, la habilitación solo se permite sobre HTTPS o en entorno local autorizado (localhost / 127.0.0.1).',
+                    'statusIcon' => 'fa-solid fa-lock',
+                ]);
+                return;
+            }
+            echo 'Se requiere HTTPS para habilitar la terminal.';
+            return;
         }
         $this->terminal->enable((int) $user['id_usuario']);
         destroyWebSession();
-        redirectTo('/fichaje');
+        redirectTo('/fichaje?terminal_habilitada=1');
+    }
+
+    private function manageError(string $message): void
+    {
+        http_response_code(403);
+        if ($this->wantsHtml()) {
+            renderView('kiosk/status', ['statusMessage' => $message, 'statusDetail' => 'Volvé al inicio e ingresá nuevamente para continuar.']);
+            return;
+        }
+        echo $message;
+    }
+
+    private function wantsHtml(): bool
+    {
+        return str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html')
+            && is_file(dirname(__DIR__) . '/views/kiosk/status.php');
     }
 
     private function authorized(): bool
     {
         if ($this->terminal->valid()) return true;
-        http_response_code(403); echo 'Terminal no habilitada.'; return false;
+        http_response_code(403);
+        if ($this->wantsHtml()) {
+            renderView('kiosk/status', [
+                'statusHeading' => 'Terminal Quiosco No Habilitada',
+                'statusMessage' => 'Terminal no habilitada.',
+                'statusDetail' => 'Este navegador aún no posee una credencial institucional activa para fichaje. Ingresá como Dirección en /terminal para autorizar el equipo.',
+                'statusIcon' => 'fa-solid fa-desktop',
+            ]);
+            return false;
+        }
+        echo 'Terminal no habilitada.';
+        return false;
     }
 
     public function show(): void
@@ -36,6 +74,7 @@ final class KioskController
         renderView('kiosk/index', [
             'message' => $message,
             'error' => $error,
+            'terminalEnabled' => ($_GET['terminal_habilitada'] ?? '') === '1',
         ]);
     }
 
@@ -46,7 +85,7 @@ final class KioskController
         $pin = $_POST['pin'] ?? '';
 
         if (!is_string($dni) || !is_string($pin)) {
-            http_response_code(400); echo 'Parámetros inválidos.'; return;
+            $this->punchError(400, 'Parámetros inválidos.'); return;
         }
 
         try {
@@ -54,13 +93,26 @@ final class KioskController
             $_SESSION['kiosk_message'] = $res;
             redirectTo('/fichaje');
         } catch (DomainException $e) {
-            http_response_code(409);
-            echo escape($e->getMessage());
-            return;
+            $this->punchError(409, $e->getMessage());
         } catch (InvalidArgumentException $e) {
-            http_response_code(422);
-            echo escape($e->getMessage());
+            $this->punchError(422, $e->getMessage());
+        }
+    }
+
+    private function punchError(int $code, string $message): void
+    {
+        http_response_code($code);
+        if ($this->wantsHtml()) {
+            renderView('kiosk/status', [
+                'statusHeading' => 'Estado del fichaje',
+                'statusMessage' => $message,
+                'statusDetail' => $message === 'Su jornada ya está cerrada.'
+                    ? 'Ya existe una jornada finalizada para hoy. No se permite una segunda entrada el mismo día. Si necesitás ayuda, consultá a Dirección.'
+                    : 'No se pudo registrar el fichaje. Revisá los datos o consultá a Dirección si necesitás ayuda.',
+                'statusPunchReturn' => true,
+            ]);
             return;
         }
+        echo escape($message);
     }
 }

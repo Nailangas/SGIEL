@@ -43,8 +43,8 @@ function sampleAlert(string $restriction): array {
 }
 
 $html = renderKitchen([sampleAlert('Celiaquía'), sampleAlert('SIN TACC')]);
-checkPresentation(str_contains($html, '<h2>Restricciones alimentarias y dietas indicadas</h2>'), 'neutral heading');
-checkPresentation(str_contains($html, '<div>MENÚS ESPECIALES</div>') && !str_contains($html, 'MENÚS ESPECIALES (ALERGIAS)'), 'neutral special-menu metric');
+checkPresentation((bool)preg_match('/<h2[^>]*>.*?Restricciones alimentarias y dietas indicadas.*?<\/h2>/s', $html), 'neutral heading');
+checkPresentation((bool)preg_match('/<div[^>]*>\s*MENÚS ESPECIALES\s*<\/div>/', $html) && !str_contains($html, 'MENÚS ESPECIALES (ALERGIAS)'), 'neutral special-menu metric');
 checkPresentation(substr_count($html, 'RESTRICCIÓN ALIMENTARIA REGISTRADA') === 2 && !str_contains($html, 'ALÉRGENO PROHIBIDO'), 'each card uses the neutral recorded-restriction label');
 foreach (['Celiaquía', 'SIN TACC'] as $literal) {
     checkPresentation(str_contains($html, '<strong class="k-diet-restriction">' . $literal . '</strong>'), "$literal is literal and prominent");

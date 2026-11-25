@@ -1,6 +1,6 @@
 <!-- Modal Global Reutilizable S.G.I.E.L. -->
-<div id="sgiel-global-modal-backdrop" class="glass-modal-backdrop" role="presentation" aria-hidden="true">
-    <div id="sgiel-global-modal" class="glass-modal" role="dialog" aria-modal="true" aria-labelledby="sgiel-modal-title" tabindex="-1">
+<div id="sgiel-global-modal-backdrop" class="glass-modal-backdrop" role="presentation" aria-hidden="true" data-csrf="<?= escape(function_exists('csrfToken') ? csrfToken() : (string)($_SESSION['csrf'] ?? '')) ?>">
+    <div id="sgiel-global-modal" class="glass-modal glass-modal--md" role="dialog" aria-modal="true" aria-labelledby="sgiel-modal-title" tabindex="-1">
         <header class="glass-modal__header">
             <div class="glass-modal__heading">
                 <div class="glass-modal__title-row">

@@ -17,16 +17,31 @@ require dirname(__DIR__) . '/layout/nav.php';
                     <caption style="text-align: left; font-weight: 800; color: var(--primary); margin-bottom: 0.75rem; font-size: 1rem;">Alertas pendientes</caption>
                     <thead>
                         <tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
-                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Sala</th>
+                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Salita / Taller</th>
                             <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Fecha</th>
                             <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Turno</th>
                             <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Mensaje</th>
+                            <th scope="col" style="padding: 0.85rem 1rem; text-align: right; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Acción</th>
                         </tr>
                     </thead>
                     <tbody>
-                    <?php foreach ($rows as $row): ?>
+                    <?php foreach ($rows as $row):
+                        $idEsp = (int)$row['id_espacio_alerta'];
+                        $roomName = trim((string)($row['nombre_espacio'] ?? ''));
+                        if ($roomName === '') $roomName = 'Salita #' . $idEsp;
+                        $turno = (string)$row['turno_alerta'];
+                        $turnoLabel = $turno === 'Manana' ? 'Mañana' : $turno;
+                    ?>
                         <tr>
-                            <td><?= escape((string)$row['id_espacio_alerta']) ?></td><td><?= escape($row['fecha_alerta']) ?></td><td><?= escape($row['turno_alerta']) ?></td><td><?= escape($row['mensaje']) ?></td>
+                            <td style="white-space: nowrap; font-weight: 700;"><?= escape($roomName) ?></td>
+                            <td style="white-space: nowrap;" data-iso="<?= escape($row['fecha_alerta']) ?>" title="<?= escape($row['fecha_alerta']) ?>"><?= escape(format_date_ar($row['fecha_alerta'])) ?></td>
+                            <td style="white-space: nowrap;"><?= escape($turnoLabel) ?></td>
+                            <td><?= escape($row['mensaje']) ?></td>
+                            <td style="white-space: nowrap; text-align: right;">
+                                <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= $idEsp ?>&amp;turno=<?= escape($turno) ?>" class="btn btn-primary" style="margin: 0; padding: 0.35rem 0.78rem; font-size: 0.8rem; background-color: #1E4D2B; color: #ffffff; text-decoration: none; border-radius: 8px;">
+                                    <i class="fa-solid fa-clipboard-user"></i> Completar Asistencia
+                                </a>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

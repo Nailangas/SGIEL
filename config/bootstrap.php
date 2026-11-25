@@ -132,9 +132,9 @@ function isHttpsRequest(): bool
         return true;
     }
     $proto = strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
-    if ($proto === 'https') {
+    if ($proto === 'https' && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1', '::ffff:127.0.0.1'], true)) {
         $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
-        if (preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\]|sgiel\.test|.*\.ngrok(?:-free)?\.(?:app|io))(?::[0-9]{1,5})?$/D', $host) === 1) {
+        if (preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\]|sgiel\.test|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ngrok(?:-free)?\.(?:app|io|dev))(?::[0-9]{1,5})?$/D', $host) === 1) {
             return true;
         }
     }
@@ -183,6 +183,7 @@ function destroyWebSession(): void
 
 function currentUser(): ?array
 {
+    if (array_key_exists('sgiel_effective_user', $GLOBALS)) return $GLOBALS['sgiel_effective_user'];
     static $cached = null;
     if ($cached !== null) return $cached;
     if (!isset($_SESSION['user_id'])) return null;
@@ -201,7 +202,7 @@ function renderView(string $view, array $data = []): void
     require dirname(__DIR__) . '/views/' . $view . '.php';
 }
 
-function renderPdf(string $view, array $data = [], string $filename = 'documento.pdf', string $orientation = 'portrait', bool $attachment = true): void
+function renderPdf(string $view, array $data = [], string $filename = 'documento.pdf', string $orientation = 'portrait', bool $attachment = true, bool $pageNumbers = true): void
 {
     ob_start();
     renderView($view, $data);
@@ -210,5 +211,5 @@ function renderPdf(string $view, array $data = [], string $filename = 'documento
         http_response_code(500);
         exit('Error generando el documento PDF.');
     }
-    PdfService::renderHtml($html, $filename, $orientation, $attachment);
+    PdfService::renderHtml($html, $filename, $orientation, $attachment, $pageNumbers);
 }

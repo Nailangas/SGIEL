@@ -27,7 +27,8 @@ final class AuditController
             echo 'La exportación de auditoría supera el límite de 1000 registros. Acotá los filtros.';
             return;
         }
-        renderPdf('audit/pdf', compact('filters', 'result'), 'auditoria.pdf', 'portrait');
+        $attachment = ($_GET['inline'] ?? '') !== '1';
+        renderPdf('audit/pdf', compact('filters', 'result'), 'auditoria.pdf', 'portrait', $attachment, true);
     }
 
     private function parseFilters(): ?array

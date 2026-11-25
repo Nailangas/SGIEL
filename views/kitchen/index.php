@@ -17,7 +17,7 @@ if ($hasLayout) {
         .k-card { flex: 1; padding: 20px; border-radius: 8px; text-align: center; color: white; }
         .k-num { font-size: 2.5em; font-weight: bold; margin: 5px 0; }
         .card-green { background: #1E4D2B; }
-        .card-blue { background: #2C3E50; }
+        .card-emerald { background: #117A65; }
         .card-orange { background: #4A235A; }
         .allergy-alert { border-left: 6px solid #4A235A; background: #fadbd8; padding: 12px; margin-bottom: 10px; border-radius: 4px; }
     </style>
@@ -32,20 +32,17 @@ if ($hasLayout) {
 <?php } ?>
 
 <style>
-    .k-diet-alert { background: #fff; color: #222; border: 2px solid #444; border-left-width: 6px; padding: 16px; margin-bottom: 12px; border-radius: 4px; overflow-wrap: anywhere; }
+    .k-diet-alert { background: #fff; color: #222; border: 2px solid #444; border-left-width: 6px; padding: 16px; margin-bottom: 12px; border-radius: 8px; overflow-wrap: anywhere; }
     .k-diet-alert .k-diet-person { display: block; font-size: 1.1rem; margin-bottom: 10px; }
     .k-diet-alert .k-diet-label { display: block; font-weight: bold; }
     .k-diet-alert .k-diet-restriction { display: block; font-size: 1.35rem; line-height: 1.4; margin: 4px 0 10px; }
     .k-diet-alert .k-diet-substitute { display: block; font-weight: bold; margin-bottom: 8px; }
     .k-diet-alert .k-diet-severity { display: block; font-size: 0.9rem; }
+    .k-card__badge { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28); margin: 0 auto 0.55rem; font-size: 1.05rem; }
     @media print {
-        .k-diet-alert { background: #fff; color: #000; border-color: #000; break-inside: avoid; page-break-inside: avoid; }
+        .k-diet-alert { break-inside: avoid; page-break-inside: avoid; border-color: #000; }
     }
 </style>
-
-<div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
-    <button type="button" onclick="window.print()" class="btn btn-secondary no-print" style="margin: 0; padding: 0.4rem 0.9rem; font-size: 0.85rem;"><i class="fa-solid fa-print mr-1"></i> Imprimir / Guardar en PDF A4</button>
-</div>
 
     <?php if (!empty($error)): ?>
         <div style="padding: 10px; margin-bottom: 15px; background: #fadbd8; color: #78281f; border-left: 5px solid #e74c3c; border-radius: 4px;">
@@ -58,26 +55,32 @@ if ($hasLayout) {
         </div>
     <?php endif; ?>
 
-    <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
-        <form method="get" action="<?= escape(BASE_PATH) ?>/comedor" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem;">
-            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; font-size: 0.88rem; color: var(--text);">Fecha:
-                <input type="date" name="fecha" value="<?= escape($date) ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text);">
-            </label>
-            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; font-size: 0.88rem; color: var(--text);">Turno:
-                <select name="turno" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text);">
-                    <option value="Manana" <?= $shift === 'Manana' ? 'selected' : '' ?>>Mañana</option>
-                    <option value="Tarde" <?= $shift === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
-                </select>
-            </label>
-            <button type="submit" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff; padding: 0.65rem 1.35rem; border: none; border-radius: 12px; font-weight: 700; cursor: pointer;"><i class="fa-solid fa-magnifying-glass mr-1"></i> Consultar Raciones</button>
-        </form>
+    <?php $kitchenPdfUrl = BASE_PATH . '/comedor/pdf?' . http_build_query(['fecha' => $date, 'turno' => $shift]); ?>
+    <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
+        <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+            <form method="get" action="<?= escape(BASE_PATH) ?>/comedor" style="display: flex; gap: 0.85rem; align-items: flex-end; flex-wrap: wrap; margin: 0;">
+                <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; font-size: 0.86rem; color: var(--text); margin: 0;">Fecha:
+                    <input type="date" name="fecha" value="<?= escape($date) ?>" required style="margin: 0; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                </label>
+                <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; font-size: 0.86rem; color: var(--text); margin: 0;">Turno:
+                    <select name="turno" style="margin: 0; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                        <option value="Manana" <?= $shift === 'Manana' ? 'selected' : '' ?>>Mañana</option>
+                        <option value="Tarde" <?= $shift === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
+                    </select>
+                </label>
+                <button type="submit" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; padding: 0.58rem 1.15rem; border: none; border-radius: 10px; font-weight: 700; cursor: pointer;"><i class="fa-solid fa-magnifying-glass"></i> Consultar Raciones</button>
+            </form>
 
-        <form method="post" action="<?= escape(BASE_PATH) ?>/comedor/emitir" style="margin: 0;">
-            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-            <input type="hidden" name="fecha" value="<?= escape($date) ?>">
-            <input type="hidden" name="turno" value="<?= escape($shift) ?>">
-            <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.5rem; border: none; border-radius: 12px; font-weight: 700; cursor: pointer;"><i class="fa-solid fa-utensils mr-1"></i> Emitir Orden de Comedor</button>
-        </form>
+            <div style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
+                <form method="post" action="<?= escape(BASE_PATH) ?>/comedor/emitir" style="margin: 0;">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="fecha" value="<?= escape($date) ?>">
+                    <input type="hidden" name="turno" value="<?= escape($shift) ?>">
+                    <button type="submit" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; padding: 0.58rem 1.25rem; border: none; border-radius: 10px; font-weight: 700; cursor: pointer;"><i class="fa-solid fa-utensils"></i> Emitir Orden de Comedor</button>
+                </form>
+                <a href="<?= escape($kitchenPdfUrl) ?>" data-pdf-modal data-pdf-title="Instructivo Operativo de Cocina (CU-36)" class="btn btn-secondary" style="margin: 0; padding: 0.58rem 1.15rem; font-size: 0.88rem; border-radius: 10px; text-decoration: none;"><i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i> Instructivo Operativo PDF (A4)</a>
+            </div>
+        </div>
     </div>
 
     <div style="background: var(--surface-alt); border: 1px solid var(--border); border-left: 5px solid #1E4D2B; padding: 0.85rem 1.25rem; border-radius: var(--radius-lg); margin-bottom: 1.5rem; font-size: 0.88rem; color: var(--text-muted); box-shadow: var(--shadow);">
@@ -86,16 +89,19 @@ if ($hasLayout) {
 
     <div class="k-metrics">
         <div class="k-card card-green">
+            <div class="k-card__badge"><i class="fa-solid fa-children"></i></div>
             <div style="font-weight: 700; font-size: 0.82rem; letter-spacing: 0.05em; text-transform: uppercase;">TOTAL INFANTES PRESENTES</div>
             <div class="k-num"><?= (int)$orden['total_presentes'] ?></div>
             <div style="font-size: 0.8rem; opacity: 0.9;">asistencias relevadas</div>
         </div>
-        <div class="k-card card-blue">
+        <div class="k-card card-emerald" style="background: linear-gradient(135deg, #117A65 0%, #0E6251 100%);">
+            <div class="k-card__badge"><i class="fa-solid fa-utensils"></i></div>
             <div style="font-weight: 700; font-size: 0.82rem; letter-spacing: 0.05em; text-transform: uppercase;">MENÚS ESTÁNDAR / COMUNES</div>
             <div class="k-num"><?= (int)$orden['raciones_estandar'] ?></div>
             <div style="font-size: 0.8rem; opacity: 0.9;">raciones generales</div>
         </div>
         <div class="k-card card-orange">
+            <div class="k-card__badge"><i class="fa-solid fa-triangle-exclamation"></i></div>
             <div style="font-weight: 700; font-size: 0.82rem; letter-spacing: 0.05em; text-transform: uppercase;">MENÚS ESPECIALES</div>
             <div class="k-num"><?= (int)$orden['raciones_especiales'] ?></div>
             <div style="font-size: 0.8rem; opacity: 0.9;">dietas sustitutas requeridas</div>

@@ -10,7 +10,8 @@ final class KioskTerminal
     {
         if ($this->secure()) return true;
         $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
-        return in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+        $remote = $_SERVER['REMOTE_ADDR'] ?? '';
+        return in_array($remote, ['127.0.0.1', '::1', '::ffff:127.0.0.1'], true)
             && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\]|sgiel\.test)(?::[0-9]{1,5})?$/D', $host) === 1;
     }
 
@@ -39,6 +40,9 @@ final class KioskTerminal
         $expires = time() + (int)$days * 86400;
         $this->db->beginTransaction();
         try {
+            $revoke = $this->db->prepare('UPDATE dispositivo_fichaje SET revocado_en = ? WHERE revocado_en IS NULL AND vence_en > ?');
+            $now = time();
+            $revoke->execute([$now, $now]);
             $query = $this->db->prepare('INSERT INTO dispositivo_fichaje (id_usuario, token_hash, vence_en) VALUES (?, ?, ?)');
             $query->execute([$userId, hash('sha256', $token), $expires]);
             $id = (int) $this->db->lastInsertId();

@@ -48,7 +48,10 @@ final class RoomAttendanceOmissionAlert
     public function pendingForDirector(int $actor): array
     {
         if ($actor <= 0 || !(new DirectorPolicy($this->db))->isDirector($actor)) throw new DomainException('Solo la Directora activa puede consultar omisiones de asistencia.');
-        return $this->db->query("SELECT id_espacio_alerta, fecha_alerta, turno_alerta, mensaje FROM alerta_sistema
-            WHERE tipo_alerta='Carga de asistencia incompleta' AND leida=0 ORDER BY fecha_alerta,id_espacio_alerta,turno_alerta")->fetchAll(PDO::FETCH_ASSOC);
+        return $this->db->query("SELECT a.id_espacio_alerta, e.nombre_espacio, a.fecha_alerta, a.turno_alerta, a.mensaje
+            FROM alerta_sistema a
+            LEFT JOIN espacio_formativo e ON e.id_espacio = a.id_espacio_alerta
+            WHERE a.tipo_alerta='Carga de asistencia incompleta' AND a.leida=0
+            ORDER BY a.fecha_alerta,a.id_espacio_alerta,a.turno_alerta")->fetchAll(PDO::FETCH_ASSOC);
     }
 }

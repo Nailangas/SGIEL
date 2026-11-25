@@ -240,6 +240,7 @@ try {
             if (is_link($root . '/storage') || is_link($artifactDir)) throw new RuntimeException('Artifact symlinks not allowed.');
             if (!is_dir($artifactDir) && !mkdir($artifactDir, 0700)) throw new RuntimeException('Cannot create artifact directory.');
             $artifact = $artifactDir . '/synthetic-' . substr($name, -16) . '.pdf';
+            if (file_exists($artifact)) @unlink($artifact);
             $file = fopen($artifact, 'xb');
             if ($file === false) throw new RuntimeException('Cannot exclusively create artifact.');
             try { if (fwrite($file, $body) !== strlen($body)) throw new RuntimeException('Incomplete PDF artifact.'); }

@@ -62,6 +62,10 @@ if ($isAllowedAsset && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
     }
 }
 $routes = require __DIR__ . '/config/routes.php';
+if (preg_match('#^/infantes/medica/([1-9][0-9]*)$#', $path, $medRouteMatch) === 1) {
+    $_GET['id'] = $medRouteMatch[1];
+    $path = '/infantes/medica';
+}
 if (!isset($routes[$path])) { http_response_code(404); exit('Página no encontrada.'); }
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if (!isset($routes[$path][$method])) {
@@ -93,8 +97,17 @@ try {
     if ($roles && !isset($_SESSION['user_id'])) redirectTo('/login');
     $db = Database::getConexion();
     $users = new Usuario($db);
+    require_once __DIR__ . '/middleware/RolePreview.php';
+    require_once __DIR__ . '/controllers/RolePreviewController.php';
+    $preview = new RolePreview(new DirectorPolicy($db));
     $auth = new AuthController($users, new LogAuditoria($db));
-    $user = $roles ? (new AuthMiddleware($users))->requireUser($roles, in_array($action, ['changePassword', 'changePasswordSave', 'logout'], true)) : null;
+    $user = $roles ? (new AuthMiddleware($users, $preview))->requireUser($roles, in_array($action, ['changePassword', 'changePasswordSave', 'logout'], true)) : null;
+    if ($user) {
+        $real = $user;
+        $real['role'] = $user['real_role'] ?? $user['role'];
+        $user['can_preview_role'] = $preview->eligible($real);
+    }
+    $GLOBALS['sgiel_effective_user'] = $user;
     if (in_array($action, ['infantBatch','infantBatchSave'], true)) {
         require_once __DIR__ . '/models/InfantBatch.php';
         require_once __DIR__ . '/controllers/InfantBatchController.php';
@@ -105,14 +118,17 @@ try {
     if ($action === 'roomAttendanceOmissionAlerts') {
         require_once __DIR__ . '/controllers/RoomAttendanceOmissionAlertController.php';
     }
+    if ($action === 'preventiveHealth') require_once __DIR__ . '/controllers/PreventiveHealthController.php';
     match ($action) {
+        'preventiveHealth' => (new PreventiveHealthController($db))->show($user),
+        'rolePreview' => (new RolePreviewController($preview))->handle($user),
         'login' => $auth->login(),
         'logout' => $auth->logout($user),
         'changePassword' => $auth->changePassword($user),
         'changePasswordSave' => $auth->changePassword($user, true),
         'personnelWebReset' => (new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db), new DirectorPolicy($db)))->handle($user),
         'personnelWebResetSave' => (new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db), new DirectorPolicy($db)))->handle($user, true),
-        'dashboard' => (new DashboardController())->show($user),
+        'dashboard' => (new DashboardController($db))->show($user),
         'availability' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user),
         'availabilitySave' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user,true),
         'absenceNotice' => (new NoticeOfAbsenceController(new NoticeOfAbsence($db)))->handle($user),
@@ -155,6 +171,8 @@ try {
         'medicalShow' => (new MedicalController(new MedicalRecord($db)))->show($user),
         'medicalSaveBasic' => (new MedicalController(new MedicalRecord($db)))->saveBasic($user),
         'medicalAddComponent' => (new MedicalController(new MedicalRecord($db)))->addComponent($user),
+        'alertsInbox' => (new AlertController(new SystemAlert($db)))->index($user),
+        'alertResolve' => (new AlertController(new SystemAlert($db)))->resolve($user),
         'expiredMedicalAlerts' => (new ExpiredMedicalAlertController(new ExpiredMedicalAlert($db)))->show($user),
         'roomAttendanceOmissionAlerts' => (new RoomAttendanceOmissionAlertController(new RoomAttendanceOmissionAlert($db)))->show($user),
         'insuranceList' => (new InsuranceController(new InsurancePolicy($db)))->list($user),
@@ -171,6 +189,7 @@ try {
         'attendanceSubmit' => (new AttendanceController(new InfantAttendance($db), $db))->submit($user),
         'kitchenOrder' => (new AttendanceController(new InfantAttendance($db), $db))->kitchen($user),
         'kitchenEmit' => (new AttendanceController(new InfantAttendance($db), $db))->emit($user),
+        'kitchenPdf' => (new AttendanceController(new InfantAttendance($db), $db))->kitchenPdf($user),
         'infantWaitlist' => (new InfantController(new InfantRegistry($db), $db))->waitlist($user),
         'infantOfferAccept' => (new InfantController(new InfantRegistry($db), $db))->respondOffer($user, true),
         'infantOfferReject' => (new InfantController(new InfantRegistry($db), $db))->respondOffer($user, false),

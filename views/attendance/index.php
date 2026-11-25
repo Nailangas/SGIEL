@@ -21,22 +21,24 @@ require dirname(__DIR__) . '/layout/nav.php';
             Seleccione un turno y una salita para ver su matrícula. Guardar asistencia requiere una custodia activa previamente asignada por Dirección.
         </p>
 
-        <form method="get" action="<?= escape(BASE_PATH) ?>/asistencia" style="margin-bottom: 1rem;">
-            <label for="attendance-shift">Turno</label>
-            <select id="attendance-shift" name="turno" onchange="this.form.elements.id_espacio.disabled = true; this.form.submit();">
-                <?php foreach (['Manana' => 'Mañana', 'Tarde' => 'Tarde'] as $value => $label): ?>
-                    <option value="<?= escape($value) ?>" <?= ($selectedShift ?? null) === $value ? 'selected' : '' ?>><?= escape($label) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <label for="attendance-space">Salita</label>
-            <select id="attendance-space" name="id_espacio" onchange="this.form.submit();">
-                <option value="">Seleccione una salita</option>
-                <?php foreach ($spacesOverview as $space): ?>
-                    <?php if ($space['turno'] !== ($selectedShift ?? null)) continue; ?>
-                    <option value="<?= (int)$space['id_espacio'] ?>" <?= ($selectedSpaceId ?? null) === (int)$space['id_espacio'] ? 'selected' : '' ?>><?= escape($space['nombre_espacio']) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <button type="submit" class="btn btn-secondary">Ver grilla</button>
+        <form method="get" action="<?= escape(BASE_PATH) ?>/asistencia" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: end; margin-bottom: 1.25rem; background: var(--surface); border: 1px solid var(--border); padding: 1rem 1.25rem; border-radius: var(--radius-lg);">
+            <label for="attendance-shift" style="margin: 0; font-weight: 700;">Turno
+                <select id="attendance-shift" name="turno" class="form-control" style="margin: 0.3rem 0 0;" onchange="this.form.elements.id_espacio.disabled = true; this.form.submit();">
+                    <?php foreach (['Manana' => 'Mañana', 'Tarde' => 'Tarde'] as $value => $label): ?>
+                        <option value="<?= escape($value) ?>" <?= ($selectedShift ?? null) === $value ? 'selected' : '' ?>><?= escape($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label for="attendance-space" style="margin: 0; font-weight: 700;">Salita
+                <select id="attendance-space" name="id_espacio" class="form-control" style="margin: 0.3rem 0 0;" onchange="this.form.submit();">
+                    <option value="">Seleccione una salita</option>
+                    <?php foreach ($spacesOverview as $space): ?>
+                        <?php if ($space['turno'] !== ($selectedShift ?? null)) continue; ?>
+                        <option value="<?= (int)$space['id_espacio'] ?>" <?= ($selectedSpaceId ?? null) === (int)$space['id_espacio'] ? 'selected' : '' ?>><?= escape($space['nombre_espacio']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="submit" class="btn btn-secondary" style="margin: 0; width: 100%; height: 42px;">Ver grilla</button>
         </form>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">

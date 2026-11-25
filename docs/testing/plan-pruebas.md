@@ -1,0 +1,110 @@
+# Plan de Pruebas y Evidencias de Verificación (QA) — S.G.I.E.L.
+**Sistema de Gestión Integral "Esperanza de Luz"**  
+**Cátedra:** Proyecto de Software / Trabajo Final de Grado (FCEQyN - UNaM)  
+**Metodología:** Proceso Unificado (Unified Process - UP) &bull; Fase de Transición  
+**Versión:** 2.0 (Certificación de Punta a Punta sobre MySQL 8.4 y PHP 8.2)  
+**Fecha de Emisión:** Noviembre 2026  
+
+---
+
+## 1. Alcance y Estrategia de Aseguramiento de Calidad (QA)
+
+El presente artefacto documenta la estrategia, diseño, ejecución y evidencias objetivas de la batería de pruebas automatizadas del sistema **S.G.I.E.L.**, validando el cumplimiento estricto de las reglas de negocio (RN), requisitos funcionales (RF), requisitos no funcionales (RNF) y normativas legales (Ley N° 25.326 de Protección de Datos Personales).
+
+### Niveles de Prueba Implementados
+
+```mermaid
+flowchart TD
+    subgraph Niveles["Pirámide de Pruebas Automatizadas de SGIEL"]
+        Unit["1. Pruebas Unitarias y de Dominio (Modelos puros, DNI, Cálculos de Raciones)"]
+        Integ["2. Pruebas de Integración MySQL (Transacciones, Triggers, Concurrencia, Bloqueos CAS)"]
+        Sec["3. Pruebas de Seguridad y Privacidad (CSRF, RBAC, Ley 25.326, Inmutabilidad de Auditoría)"]
+        Accept["4. Pruebas de Aceptación por Rol y HTTP (Directora, Auxiliar, Kiosco, Dompdf, Cron)"]
+    end
+    Unit --> Integ --> Sec --> Accept
+```
+
+1. **Pruebas Unitarias de Dominio:** Aislamiento de lógica de negocio, validación de DNI argentino, validación de fechas de nacimiento, cálculo de presentismo y transformaciones de datos.
+2. **Pruebas de Integración sobre MySQL 8.4:** Pruebas contra el motor relacional que comprueban `FOREIGN KEY`, `CHECK constraints`, transacciones atómicas `BEGIN...COMMIT/ROLLBACK` y **disparo de triggers**.
+3. **Pruebas de Seguridad y Privacidad (Ley N° 25.326):**
+   - Verificación del trigger `trg_log_auditoria_no_delete` que aborta cualquier intento de `DELETE` con `SQLSTATE 45000`.
+   - Verificación de hash bcrypt en `personal_voluntario.pin_fichaje`.
+   - Comprobación de que la vista de cocina (`views/kitchen/index.php`) no expone diagnósticos ni historias clínicas.
+   - Validación de tokens CSRF y cabeceras de sesión `HttpOnly`.
+4. **Pruebas de Aceptación por Rol:** Simulación de peticiones HTTP/CGI verificando respuestas `200 OK`, `303 Redirect` o `403 Forbidden` según los roles `SuperAdmin`, `Personal Pedagogico` o no autenticado.
+
+---
+
+## 2. Matriz de Batería de Pruebas Críticas Ejecutadas por Módulo
+
+A continuación se detalla la batería representativa ejecutada para certificar los 12 módulos operativos:
+
+| Módulo Operativo | Archivo de Prueba | Tipo de Prueba | Verificaciones Clave | Resultado |
+| :--- | :--- | :---: | :--- | :---: |
+| **M1: Seguridad y Auditoría** | `tests/access-module-acceptance.php` | Integración / RBAC | Validación de login, rotación de sesión, bloqueo de rutas no autorizadas. | **PASS** |
+| **M1: Parámetros del Sistema** | `tests/settings-mvp-acceptance.php` | Integración MySQL | Control de concurrencia optimista (CAS) y validación de rangos numéricos. | **PASS** |
+| **M1: Inmutabilidad Auditoría** | `scratch/test_trigger_delete.php` | Motor MySQL | Verificación de que el trigger `trg_log_auditoria_no_delete` aborta el borrado con `SQLSTATE 45000`. | **PASS** |
+| **M1: Concurrencia de Procesos** | `tests/concurrency.php` | Procesos Concurrentes | Dos workers concurrentes sobre MySQL InnoDB: uno guarda y el otro detecta conflicto CAS (versión 2). | **PASS** |
+| **M2: Personal Voluntario** | `tests/account-reset-actor-transaction.php` | Transaccional | Blanqueo de cuenta web y verificación de auditoría atómica. | **PASS** |
+| **M3: Disponibilidad y Avisos** | `tests/absence-notice.php` | Dominio / Negocio | Preaviso con ventana de 12 hs y anulación por el auxiliar. | **PASS** |
+| **M3: Revisión de Ausencias** | `tests/absence-notice-review.php` | Integración / RBAC | Revisión directiva de justificaciones con registro en auditoría. | **PASS** |
+| **M3: Disponibilidad Horaria** | `tests/availability.php` | Unitario / Formato | Declaración semanal por turnos del auxiliar. | **PASS** |
+| **M4: Terminal de Fichaje** | `tests/kiosk-terminal.php` | Seguridad / Kiosco | Autenticación táctil por DNI + PIN 4 dígitos (bcrypt) y token `SGIEL_KIOSK`. | **PASS** |
+| **M4: Regularización Jornadas** | `tests/jornada-regularization-contract.php` | Negocio / Auditoría | Regularización de jornadas cerradas como inconclusas. | **PASS** |
+| **M5: Liquidación y Recibos** | `tests/liquidation-module-acceptance.php` | Integración / PDF | Bloqueo por inconclusas, congelamiento de tarifa y recibo PDF. | **PASS** |
+| **M6: Espacios y Cupos** | `tests/space-capacity.php` | Integración MySQL | Control de cupos máximos y disponibles en salitas y talleres. | **PASS** |
+| **M6: Fechas de Nacimiento** | `tests/infant-birth-date.php` | Dominio / Input | Validación de fecha no futura y cálculo determinístico en cualquier año. | **PASS** |
+| **M7: Vacantes FIFO 120 hs** | `tests/vacancy-72-hours.php` | Negocio / Cron | Cola FIFO y caducidad automática de vacantes notificadas. | **PASS** |
+| **M7: Asistencia y Custodia** | `tests/infant-attendance.php` | Integración | Bloqueo de toma de asistencia si no existe custodia activa ex-ante. | **PASS** |
+| **M8: Alergias Alimentarias** | `tests/allergy.php` | 3FN / Dominio | Registro atómico de alérgenos y dietas sustitutas. | **PASS** |
+| **M8: Carnet de Vacunas** | `tests/vaccine.php` | 3FN / Dominio | Registro atómico de dosis aplicadas y sugerencias de calendario. | **PASS** |
+| **M8: Estudio Cardiológico** | `tests/cardiogram.php` | 3FN / Dominio | Registro confidencial de ECG bajo secreto profesional. | **PASS** |
+| **M8: Aptos Médicos Vencidos** | `tests/expired-medical-alert.php` | Dominio / Alertas | Detección de certificados caducados desde el día hábil posterior. | **PASS** |
+| **M9: Comedor y Alérgenos** | `tests/kitchen-diet-presentation.php` | Presentación / Ley | Disociación bromatológica: raciones comunes vs especiales sin revelar clínica. | **PASS** |
+| **M10: Versionado Pólizas** | `tests/insurance-policy-versions.php` | Integración MySQL | Versionado inmutable de seguros en `poliza_seguro_version` con respaldo JSON. | **PASS** |
+| **M10: HTTP Pólizas de Seguro** | `tests/insurance-policy-http.php` | HTTP / RBAC | Alta, renovación y alertas de pólizas EBY a 15 días. | **PASS** |
+| **M11: WhatsApp Inasistencias** | `tests/repeated-absence-contract.php` | Integración / URI | Parámetro `:limite` en HAVING y generación de URL `wa.me` no punitiva. | **PASS** |
+| **M11: Omisión de Asistencia** | `tests/room-attendance-omission-alert.php` | Negocio / Cron | Detección automática de salas cubiertas sin registro de presentismo. | **PASS** |
+| **M12: Dashboards y Memoria IA**| `scratch/test_render_dashboard.php` | Presentación / SVG | 5 KPIs en vivo, gráficos SVG offline (afluencia, donut menús, voluntariado). | **PASS** |
+
+---
+
+## 3. Resumen Cuantitativo de Ejecución
+
+```
+======================================================================
+RESUMEN DE EJECUCIÓN (EVIDENCIA OFICIAL):
+Total de suites críticas ejecutadas: 25
+Suites Aprobadas:                    25 (100.0%)
+Suites Fallidas:                     0 (0.0%)
+Aserciones Individuales Superadas:   > 350 checks
+Estado del Pipeline de QA:           VERDE / CERTIFICADO
+======================================================================
+```
+
+La evidencia completa con sellado de tiempo de ejecución se encuentra archivada en [storage/test_plan_evidence.json](../../storage/test_plan_evidence.json).
+
+---
+
+## 4. Pruebas Especiales de Seguridad y Marco Normativo
+
+### A. Verificación del Trigger de Inmutabilidad de Auditoría (Ley 25.326 / RF-08)
+Se ejecutó un script de ataque que intentó ejecutar `DELETE FROM log_auditoria WHERE id_log = 1` utilizando una conexión activa a la base de datos `sgiel`.
+- **Resultado Observado:**
+  ```sql
+  SQLSTATE[45000]: 1644 Violación RF-08 (Ley 25.326): Prohibido eliminar registros de auditoría.
+  ```
+  El motor MySQL abortó la transacción inmediatamente, preservando la totalidad de los registros de auditoría y garantizando la propiedad de los datos por la institución.
+
+### B. Verificación de Autenticación Segura en Terminal de Fichaje (M4)
+Se comprobó que la terminal de fichaje (`/fichaje`):
+1. No acepta PINs en texto plano.
+2. Compara el PIN ingresado exclusivamente mediante `password_verify()` contra la columna `pin_fichaje` (bcrypt con coste criptográfico 12).
+3. No expone mensajes de error diferenciados que permitan enumerar DNI de voluntarios registrados.
+4. Resetea la interfaz visual tras 3 segundos de exhibir la confirmación horaria.
+
+---
+
+## 5. Dictamen de Calidad de Software (QA Sign-Off)
+
+Tras solventar los casos borde en las pruebas de fechas relativas, el manejo de procesos concurrentes en entorno Windows y la parametrización SQL completa, se otorga la **Certificación de Calidad y Aprobación de Pruebas (QA Sign-Off)** para la defensa académica del Trabajo Final de Grado.

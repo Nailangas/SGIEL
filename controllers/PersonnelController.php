@@ -12,7 +12,7 @@ final class PersonnelController
     private function filters(): ?array
     {
         $filters = [];
-        foreach (['dni','nombre','rol','turno','estado','pagina'] as $key) {
+        foreach (['dni','nombre','rol','turno','dia','estado','pagina'] as $key) {
             $value = array_key_exists($key, $_GET) ? $_GET[$key] : ($key === 'estado' ? '1' : '');
             if (!is_string($value) || strlen($value) > 100) return null;
             $filters[$key] = $key === 'dni' ? $value : trim($value);
@@ -21,7 +21,8 @@ final class PersonnelController
         if ($page === false || !in_array($filters['estado'], ['0','1'], true)
             || ($filters['dni'] !== '' && !Dni::valid($filters['dni']))
             || ($filters['rol'] !== '' && !in_array($filters['rol'], PersonalVoluntario::ROLES, true))
-            || !in_array($filters['turno'], ['', 'Manana','Tarde'], true)) return null;
+            || !in_array($filters['turno'], ['', 'Manana','Tarde'], true)
+            || !in_array($filters['dia'], ['', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'sin_carga'], true)) return null;
         return [$filters, $page];
     }
 
@@ -81,7 +82,8 @@ final class PersonnelController
             return;
         }
         $filename = 'nomina_personal_' . date('Ymd_His') . '.pdf';
-        renderPdf('personnel/pdf_list', ['result' => $result, 'filters' => $filters], $filename, 'portrait', true);
+        $attachment = ($_GET['inline'] ?? '') !== '1';
+        renderPdf('personnel/pdf_list', ['result' => $result, 'filters' => $filters], $filename, 'portrait', $attachment, true);
     }
 
     public function detail(): void

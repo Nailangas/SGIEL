@@ -22,18 +22,8 @@ if (!function_exists('format_datetime_ar')) {
 $u = $user ?? (function_exists('currentUser') ? currentUser() : null);
 $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión Esperanza de Luz');
 
-$isDirectoraReal = $u && (($u['role'] ?? '') === 'SuperAdmin' || ($u['username'] ?? '') === 'naila.lesiw');
-// Alternancia de vista simulada autorizada únicamente para Directora (SuperAdmin)
-if ($isDirectoraReal && isset($_GET['vista_rol'])) {
-    $vr = trim((string)$_GET['vista_rol']);
-    if (in_array($vr, ['Directora', 'Auxiliar'], true)) {
-        $_SESSION['sgiel_simulada'] = $vr;
-    } elseif ($vr === 'restablecer') {
-        unset($_SESSION['sgiel_simulada']);
-    }
-}
-$vistaSimulada = $isDirectoraReal ? ($_SESSION['sgiel_simulada'] ?? null) : null;
-$isAuxPreview = $isDirectoraReal && $vistaSimulada === 'Auxiliar';
+$isAuxPreview = ($u['preview_role'] ?? '') === 'Auxiliar de Sala';
+$isDirectoraReal = !empty($u['can_preview_role']) || $isAuxPreview;
 ?>
 <!doctype html>
 <html lang="es">
@@ -93,9 +83,11 @@ $isAuxPreview = $isDirectoraReal && $vistaSimulada === 'Auxiliar';
                     <a href="<?= escape(BASE_PATH) ?>/" class="institutional-header__btn institutional-header__btn--home" title="Ir a la pantalla de Inicio">
                         <i class="fa-solid fa-house" aria-hidden="true"></i> Inicio
                     </a>
+                    <?php if (($u['role'] ?? '') === 'SuperAdmin'): ?>
                     <a href="<?= escape(BASE_PATH) ?>/terminal" class="institutional-header__btn institutional-header__btn--terminal" title="Habilitar Terminal Única de Fichaje">
                         <i class="fa-solid fa-desktop" aria-hidden="true"></i> Terminal
                     </a>
+                    <?php endif; ?>
                 </div>
 
                 <button type="button" id="theme-toggle-btn" class="btn-theme-toggle" onclick="toggleTheme()" title="Alternar entre modo claro y modo oscuro">
@@ -107,10 +99,20 @@ $isAuxPreview = $isDirectoraReal && $vistaSimulada === 'Auxiliar';
                     <i class="fa-solid fa-circle-user user-role-capsule__icon" aria-hidden="true"></i>
                     <span class="user-role-capsule__name"><?= escape($u['username'] ?? $u['nombre_completo'] ?? $u['role'] ?? 'Usuario') ?></span>
                     <?php if ($isDirectoraReal): ?>
-                        <select class="role-capsule-select" aria-label="Cambiar vista de rol" onchange="var u=new URL(window.location.href);u.searchParams.set('vista_rol',this.value);window.location.href=u.toString();">
-                            <option value="Directora" <?= !$isAuxPreview ? 'selected' : '' ?>>Directora (SuperAdmin)</option>
-                            <option value="Auxiliar" <?= $isAuxPreview ? 'selected' : '' ?>>Auxiliar de Sala</option>
-                        </select>
+                        <form method="post" action="<?= escape(BASE_PATH) ?>/vista-rol">
+                            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                            <select name="role" class="role-capsule-select" aria-label="Cambiar vista de rol" onchange="this.form.submit()">
+                                <option value="Directora" <?= !$isAuxPreview ? 'selected' : '' ?>>Directora</option>
+                                <option value="Auxiliar de Sala" <?= $isAuxPreview ? 'selected' : '' ?>>Auxiliar de Sala</option>
+                            </select>
+                            <button type="submit">Cambiar vista</button>
+                        </form>
+                        <?php if ($isAuxPreview): ?>
+                        <form method="post" action="<?= escape(BASE_PATH) ?>/vista-rol">
+                            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                            <button type="submit" name="role" value="Directora">Volver a Directora</button>
+                        </form>
+                        <?php endif; ?>
                     <?php else: ?>
                         <span class="user-role-capsule__role"><?= escape(($u['funcion_operativa'] ?? '') === 'Auxiliar de Sala' || ($u['role'] ?? '') === 'Personal Pedagogico' ? 'Auxiliar de Sala' : ($u['nombre_rol'] ?? $u['role'] ?? 'Usuario')) ?></span>
                     <?php endif; ?>

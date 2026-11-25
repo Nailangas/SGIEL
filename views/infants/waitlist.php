@@ -4,8 +4,11 @@ require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 ?>
 
-<div style="margin-bottom: 1rem;">
-    <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Volver al padrón de infantes</a>
+<div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+    <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="margin: 0;">&larr; Volver al padrón de infantes</a>
+    <button type="button" id="btn-open-waitlist-modal" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; font-weight: 700; border-radius: 10px;">
+        <i class="fa-solid fa-user-plus mr-1"></i> + Inscribir Aspirante FIFO
+    </button>
 </div>
 
     <?php if ($error !== ''): ?>
@@ -15,68 +18,9 @@ require dirname(__DIR__) . '/layout/nav.php';
         <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <div style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius-lg); margin-bottom: 1.5rem; border: 1.5px solid var(--border); border-top: 4px solid var(--accent); box-shadow: var(--shadow);">
-    <h2 style="margin: 0 0 0.5rem;"><i class="fa-solid fa-user-plus mr-1"></i> Inscribir nuevo aspirante en cola de espera</h2>
-    <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;"><em>Requisito de negocio (CU-22): Sólo se permite encolar en salitas cuyo cupo disponible se encuentre completamente agotado (0 vacantes).</em></p>
-
-    <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/encolar">
-        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-
-        <fieldset>
-            <legend>Datos del Infante Postulante</legend>
-            <label>DNI Infante:
-                <input type="text" name="dni_infante" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." required>
-            </label>
-            <label>Nombre:
-                <input type="text" name="nombre_infante" required maxlength="80">
-            </label>
-            <label>Apellido:
-                <input type="text" name="apellido_infante" required maxlength="80">
-            </label>
-            <label>Fecha de Nacimiento:
-                <input type="date" name="fecha_nacimiento" max="<?= escape(InfantBirthDate::today()) ?>" required>
-            </label>
-        </fieldset>
-
-        <fieldset>
-            <legend>Tutor Responsable</legend>
-            <label>DNI Tutor:
-                <input type="text" name="dni_tutor" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." required>
-            </label>
-            <label>Nombre Tutor:
-                <input type="text" name="tutor_nombre" placeholder="Nombre completo" maxlength="80">
-            </label>
-            <label>Apellido Tutor:
-                <input type="text" name="tutor_apellido" placeholder="Apellido" maxlength="80">
-            </label>
-            <label>Teléfono WhatsApp:
-                <input type="tel" name="tutor_telefono" placeholder="+54 9 ..." maxlength="25">
-            </label>
-        </fieldset>
-
-        <fieldset>
-            <legend>Salita o Taller Solicitado</legend>
-            <label>Salita:
-                <select name="id_espacio" required>
-                    <option value="">Seleccione salita...</option>
-                    <?php foreach ($spaces as $s): ?>
-                        <option value="<?= (int)$s['id_espacio'] ?>">
-                            <?= escape($s['nombre_espacio']) ?> (Cupo libre: <?= (int)$s['cupo_disponible'] ?>)
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </label>
-        </fieldset>
-
-        <button type="submit" class="btn btn-accent" style="background: #4A235A; color: white; padding: 10px 20px; margin-top: 10px; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;">
-            <i class="fa-solid fa-user-plus mr-1"></i> Verificar y Encolar Aspirante
-        </button>
-    </form>
-    </div>
-
     <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
     <h2 style="color: var(--primary); margin: 0 0 0.5rem; font-size: 1.25rem;"><i class="fa-solid fa-bell mr-1"></i> Ofertas de vacante — CU-23</h2>
-    <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;">La Directora registra manualmente la respuesta del tutor. Aceptar reserva el lugar pendiente de matrícula; no matricula ni descuenta el cupo físico. Rechazar promueve automáticamente al siguiente aspirante FIFO elegible. El vencimiento de cada oferta no cambia al modificar el plazo general.</p>
+    <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;">La Directora registra manualmente la respuesta del tutor. Aceptar reserva el lugar pendiente de matrícula; rechazar promueve automáticamente al siguiente aspirante FIFO elegible.</p>
     <?php if (empty($offers)): ?>
         <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;"><em>No hay ofertas de vacante activas en este momento.</em></p>
     <?php endif; ?>
@@ -94,7 +38,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                         <input type="hidden" name="id_espera" value="<?= (int)$offer['id_espera'] ?>">
                         <input type="hidden" name="id_espacio" value="<?= (int)$offer['id_espacio_solicitado'] ?>">
-                        <button type="submit" class="btn <?= $action === 'aceptar' ? 'btn-accent' : 'btn-secondary' ?>" style="<?= $action === 'aceptar' ? 'background-color: #4A235A; color: #fff;' : '' ?> font-size: 0.82rem; padding: 0.35rem 0.75rem;"><?= escape($label) ?></button>
+                        <button type="submit" class="btn <?= $action === 'aceptar' ? 'btn-accent' : 'btn-secondary' ?>" style="margin: 0; <?= $action === 'aceptar' ? 'background-color: #4A235A; color: #fff;' : '' ?> font-size: 0.82rem; padding: 0.35rem 0.75rem;"><?= escape($label) ?></button>
                     </form>
                 <?php endforeach; ?>
                 </div>
@@ -138,5 +82,52 @@ require dirname(__DIR__) . '/layout/nav.php';
         </table>
         </div>
     <?php endif; ?>
+
+<template id="waitlist-enqueue-tpl">
+    <form id="modal-waitlist-form" method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/encolar">
+        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+        <p style="color: var(--text-muted); font-size: 0.84rem; margin: 0 0 0.85rem;">
+            <em>CU-22: Sólo se permite encolar en salitas cuyo cupo disponible se encuentre agotado (0 vacantes).</em>
+        </p>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem;">
+            <label style="margin: 0; font-weight: 600;">DNI Infante <input type="text" name="dni_infante" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" required></label>
+            <label style="margin: 0; font-weight: 600;">Nombre Infante <input type="text" name="nombre_infante" required maxlength="80"></label>
+            <label style="margin: 0; font-weight: 600;">Apellido Infante <input type="text" name="apellido_infante" required maxlength="80"></label>
+            <label style="margin: 0; font-weight: 600;">Fecha Nacimiento <input type="date" name="fecha_nacimiento" max="<?= escape(InfantBirthDate::today()) ?>" required></label>
+            <label style="margin: 0; font-weight: 600;">DNI Tutor <input type="text" name="dni_tutor" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" required></label>
+            <label style="margin: 0; font-weight: 600;">Nombre Tutor <input type="text" name="tutor_nombre" maxlength="80" placeholder="Nombre"></label>
+            <label style="margin: 0; font-weight: 600;">Apellido Tutor <input type="text" name="tutor_apellido" maxlength="80" placeholder="Apellido"></label>
+            <label style="margin: 0; font-weight: 600;">WhatsApp Tutor <input type="tel" name="tutor_telefono" maxlength="25" placeholder="+54 9 ..."></label>
+            <label style="margin: 0; font-weight: 600;">Salita Solicitada
+                <select name="id_espacio" class="form-control" required>
+                    <option value="">Seleccione salita...</option>
+                    <?php foreach ($spaces as $s): ?>
+                        <option value="<?= (int)$s['id_espacio'] ?>"><?= escape($s['nombre_espacio']) ?> (Libre: <?= (int)$s['cupo_disponible'] ?>)</option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        </div>
+    </form>
+</template>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var btn = document.getElementById('btn-open-waitlist-modal');
+    var tpl = document.getElementById('waitlist-enqueue-tpl');
+    if (btn && tpl) {
+        btn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            window.SGIELModal.open({
+                title: 'Inscribir Aspirante en Cola FIFO (CU-22)',
+                subtitle: 'Alta de postulante para salitas sin vacantes disponibles',
+                badge: 'Lista FIFO',
+                size: 'xl',
+                bodyHtml: tpl.innerHTML,
+                footerHtml: '<button type="submit" form="modal-waitlist-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-user-plus"></i> Verificar y Encolar Aspirante</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+            });
+        });
+    }
+});
+</script>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

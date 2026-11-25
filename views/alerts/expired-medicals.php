@@ -2,6 +2,21 @@
 $pageHeading = 'Aptos físicos vencidos — Requiere atención';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
+
+$dniMap = [];
+if (!empty($rows) && class_exists('Database')) {
+    try {
+        $ids = array_values(array_unique(array_map(static fn($r) => (int)$r['id_infante'], $rows)));
+        if ($ids !== []) {
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $qDni = Database::getConexion()->prepare("SELECT id_infante, dni FROM infante WHERE id_infante IN ($ph)");
+            $qDni->execute($ids);
+            foreach ($qDni->fetchAll(PDO::FETCH_ASSOC) as $dr) {
+                $dniMap[(int)$dr['id_infante']] = (string)$dr['dni'];
+            }
+        }
+    } catch (Throwable) {}
+}
 ?>
 <div id="contenido">
     <div class="card" style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid var(--primary); box-shadow: var(--shadow); padding: 2rem;">
@@ -17,17 +32,26 @@ require dirname(__DIR__) . '/layout/nav.php';
                     <caption style="text-align: left; font-weight: 800; color: var(--primary); margin-bottom: 0.75rem; font-size: 1rem;">Alertas pendientes de revisión por Dirección</caption>
                     <thead>
                         <tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
-                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Identificador</th>
+                            <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">DNI del Infante</th>
                             <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Infante</th>
                             <th scope="col" style="padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Vencimiento</th>
+                            <th scope="col" style="padding: 0.85rem 1rem; text-align: right; font-size: 0.85rem; font-weight: 700; color: #ffffff; white-space: nowrap;">Acción</th>
                         </tr>
                     </thead>
                     <tbody>
-                    <?php foreach ($rows as $row): ?>
+                    <?php foreach ($rows as $row):
+                        $idInf = (int)$row['id_infante'];
+                        $dniVal = $row['dni'] ?? $dniMap[$idInf] ?? (string)$idInf;
+                    ?>
                         <tr>
-                            <td style="white-space: nowrap;"><?= escape((string)$row['id_infante']) ?></td>
-                            <td style="white-space: nowrap;"><?= escape($row['apellido'] . ', ' . $row['nombre']) ?></td>
+                            <td style="white-space: nowrap; font-family: monospace; font-weight: 700;"><?= escape((string)$dniVal) ?></td>
+                            <td style="white-space: nowrap; font-weight: 700;"><?= escape($row['apellido'] . ', ' . $row['nombre']) ?></td>
                             <td style="white-space: nowrap;" data-iso="<?= escape($row['fecha_vencimiento']) ?>" title="<?= escape($row['fecha_vencimiento']) ?>"><i class="fa-regular fa-calendar-xmark mr-1 text-amber-500"></i> <?= escape(format_date_ar($row['fecha_vencimiento'])) ?></td>
+                            <td style="white-space: nowrap; text-align: right;">
+                                <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-accent" style="margin: 0; padding: 0.35rem 0.78rem; font-size: 0.8rem; background-color: #117A65; color: #ffffff; text-decoration: none; border-radius: 8px;">
+                                    <i class="fa-solid fa-notes-medical"></i> Actualizar Apto (Ficha Médica)
+                                </a>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

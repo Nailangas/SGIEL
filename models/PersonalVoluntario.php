@@ -5,6 +5,7 @@ require_once __DIR__ . '/Dni.php';
 final class PersonalVoluntario
 {
     public const ROLES = ['Directora','Auxiliar de Sala','Cocina y Comedor','Mantenimiento y Limpieza','Gabinete Profesional'];
+    public const WEEKDAYS = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes'];
     private const COLUMNS = 'p.id_voluntario,p.dni,p.nombre,p.apellido,p.telefono_whatsapp,p.funcion_operativa,p.activo';
     public function __construct(private PDO $db) {}
     public function search(array $filters, int $page, ?int $limit = null): array
@@ -12,15 +13,26 @@ final class PersonalVoluntario
         if (array_key_exists('dni', $filters) && $filters['dni'] !== '') Dni::validate($filters['dni']);
         $limit ??= (int)(new ParametroSistema($this->db))->current()['paginacion_filas'];
         $where=['p.activo=:estado']; $params=['estado'=>$filters['estado']];
-        foreach(['dni','rol'] as $key) if($filters[$key]!=='') { $column=$key==='rol'?'funcion_operativa':'dni'; $where[]="p.$column=:$key"; $params[$key]=$filters[$key]; }
-        if($filters['nombre']!=='') {
+        foreach(['dni','rol'] as $key) if(($filters[$key] ?? '')!=='') { $column=$key==='rol'?'funcion_operativa':'dni'; $where[]="p.$column=:$key"; $params[$key]=$filters[$key]; }
+        if(($filters['nombre'] ?? '')!=='') {
             $where[]="(p.nombre LIKE :nombre ESCAPE '!' OR p.apellido LIKE :apellido ESCAPE '!')";
             $value='%'.str_replace(['!','%','_'],['!!','!%','!_'],$filters['nombre']).'%';
             $params['nombre']=$value; $params['apellido']=$value;
         }
-        if($filters['turno']!=='') {
-            $where[]='EXISTS (SELECT 1 FROM auxiliar_sala a JOIN disponibilidad_auxiliar d ON d.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=p.id_voluntario AND d.disponible=1 AND d.turno=:turno)';
-            $params['turno']=$filters['turno'];
+        $dia = $filters['dia'] ?? '';
+        $turno = $filters['turno'] ?? '';
+        if ($dia === 'sin_carga') {
+            $where[] = 'NOT EXISTS (SELECT 1 FROM auxiliar_sala a JOIN disponibilidad_auxiliar d ON d.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=p.id_voluntario AND d.disponible=1)';
+        } elseif ($dia !== '' && $turno !== '') {
+            $where[] = 'EXISTS (SELECT 1 FROM auxiliar_sala a JOIN disponibilidad_auxiliar d ON d.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=p.id_voluntario AND d.disponible=1 AND d.dia_semana=:dia AND d.turno=:turno)';
+            $params['dia'] = $dia;
+            $params['turno'] = $turno;
+        } elseif ($dia !== '') {
+            $where[] = 'EXISTS (SELECT 1 FROM auxiliar_sala a JOIN disponibilidad_auxiliar d ON d.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=p.id_voluntario AND d.disponible=1 AND d.dia_semana=:dia)';
+            $params['dia'] = $dia;
+        } elseif ($turno !== '') {
+            $where[] = 'EXISTS (SELECT 1 FROM auxiliar_sala a JOIN disponibilidad_auxiliar d ON d.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=p.id_voluntario AND d.disponible=1 AND d.turno=:turno)';
+            $params['turno'] = $turno;
         }
         $from=' FROM personal_voluntario p WHERE '.implode(' AND ',$where);
         $count=$this->db->prepare('SELECT COUNT(*)'.$from); $count->execute($params);

@@ -135,7 +135,7 @@ try {
     // Reset the promoted row only to isolate the existing capacity/FIFO scenarios below.
     $db->exec("UPDATE lista_espera SET estado_espera='En Cola FIFO',fecha_hora_notificacion=NULL,fecha_hora_vencimiento=NULL,token_confirmacion_tutor=NULL WHERE id_espera=2; UPDATE espacio_formativo SET cupo_disponible=0 WHERE id_espacio=1; UPDATE lista_espera SET estado_espera='Vacante Notificada' WHERE id_espera=1");
     unchanged('aceptar',$post,1,409,'Sin cupo disponible para confirmar la oferta.','overcapacity unchanged');
-    $enqueue = ['csrf'=>'fixture-csrf','dni_infante'=>'4','nombre_infante'=>'Dani','apellido_infante'=>'Cuatro','fecha_nacimiento'=>'2020-01-01','dni_tutor'=>'10','id_espacio'=>2];
+    $enqueue = ['csrf'=>'fixture-csrf','dni_infante'=>'00000004','nombre_infante'=>'Dani','apellido_infante'=>'Cuatro','fecha_nacimiento'=>'2020-01-01','dni_tutor'=>'00000010','id_espacio'=>2];
     unchanged('encolar',$enqueue,2,403,'Acceso denegado.','enqueue active director required');
     unchanged('encolar',$enqueue,1,409,'El infante ya posee una matrícula vigente para esta salita.','already enrolled unchanged');
     $registry = new InfantRegistry($db);
@@ -174,7 +174,7 @@ try {
     assertion($matriculation->matriculate(1,1,2026,1)>0 && state()['espacio_formativo'][0]['cupo_disponible'] === 1, 'confirmed owner enrollment consumes physical seat once');
     $matriculation = null;
     $db->exec("UPDATE espacio_formativo SET cupo_disponible=0 WHERE id_espacio=2");
-    $enqueue['dni_infante']='3'; $enqueue['nombre_infante']='Ceci'; $enqueue['apellido_infante']='Tres';
+    $enqueue['dni_infante']='00000003'; $enqueue['nombre_infante']='Ceci'; $enqueue['apellido_infante']='Tres';
     assertion(requestOffer('encolar',$enqueue) === [303,''], 'ordinary enqueue preserved');
     unchanged('encolar',$enqueue,1,409,'El aspirante ya se encuentra registrado en la lista de espera para esta salita.','duplicate enqueue preserved');
     $before = state();

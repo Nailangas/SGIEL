@@ -29,6 +29,7 @@
         </div>
     </section>
     <section class="kiosk-controls" aria-label="Identificación para fichar">
+        <?php if (!empty($terminalEnabled)): ?><p role="status">Terminal habilitada correctamente.</p><?php endif; ?>
         <?php if ($error): ?>
             <p class="kiosk-error" role="alert"><?= escape($error) ?></p>
         <?php endif; ?>

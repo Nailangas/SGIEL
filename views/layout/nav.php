@@ -29,18 +29,8 @@ $isActiveGroup = function(array $routes) use ($currentPath): bool {
     return false;
 };
 
-$isDirectoraNav = $u && (($u['role'] ?? '') === 'SuperAdmin' || ($u['username'] ?? '') === 'naila.lesiw');
-$vistaSimulada = $isDirectoraNav ? ($_SESSION['sgiel_simulada'] ?? null) : null;
-if ($vistaSimulada === 'Auxiliar') {
-    $isAdmin = false;
-    $isPedagogico = true;
-} elseif ($vistaSimulada === 'Directora') {
-    $isAdmin = true;
-    $isPedagogico = false;
-} else {
-    $isAdmin = $u && in_array($u['role'] ?? '', ['SuperAdmin', 'Directora'], true);
-    $isPedagogico = $u && in_array($u['role'] ?? '', ['Personal Pedagogico', 'Auxiliar de Sala'], true);
-}
+$isAdmin = $u && in_array($u['role'] ?? '', ['SuperAdmin', 'Directora'], true);
+$isPedagogico = $u && in_array($u['role'] ?? '', ['Personal Pedagogico', 'Auxiliar de Sala'], true);
 
 $pendingAbsencesCount = 0;
 if ($isAdmin && class_exists('Database')) {
@@ -112,7 +102,7 @@ if ($isAdmin && class_exists('Database')) {
             </button>
             <div class="nav-dropdown-content glass-dropdown">
                 <a href="<?= escape(BASE_PATH) ?>/comedor"<?= $dropdownAttrs('/comedor') ?>><i class="fa-solid fa-utensils"></i> Tablero Comedor UI-04</a>
-                <a href="<?= escape(BASE_PATH) ?>/infantes"<?= $dropdownAttrs('/infantes/medica') ?> title="Seleccione un infante del padrón para abrir su expediente clínico 3FN"><i class="fa-solid fa-notes-medical"></i> Fichas Médicas 3FN</a>
+                <a href="<?= escape(BASE_PATH) ?>/infantes?contexto=medica"<?= $dropdownAttrs('/infantes/medica') ?> title="Seleccione un infante del padrón para abrir su expediente clínico 3FN"><i class="fa-solid fa-notes-medical"></i> Fichas Médicas 3FN</a>
             </div>
         </div>
 
@@ -139,15 +129,14 @@ if ($isAdmin && class_exists('Database')) {
     <?php endif; ?>
 
     <?php if ($isPedagogico): ?>
+        <div class="nav-item"><a href="<?= escape(BASE_PATH) ?>/salud-preventiva" class="nav-item-btn nav-subsystem-pill">Salud preventiva</a></div>
         <div class="nav-item<?= str_starts_with($currentPath, '/asistencia') ? ' active' : '' ?>">
             <a href="<?= escape(BASE_PATH) ?>/asistencia" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/asistencia') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/asistencia') ? ' aria-current="page"' : '' ?>>
                 <i class="fa-solid fa-clipboard-user"></i> Asistencia Diaria
             </a>
         </div>
-        <div class="nav-item<?= str_starts_with($currentPath, '/comedor') ? ' active' : '' ?>">
-            <a href="<?= escape(BASE_PATH) ?>/comedor" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/comedor') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/comedor') ? ' aria-current="page"' : '' ?>>
-                <i class="fa-solid fa-utensils"></i> Comedor
-            </a>
+        <div class="nav-item">
+            <a href="<?= escape(BASE_PATH) ?>/cambiar-contrasena" class="nav-item-btn nav-subsystem-pill"><i class="fa-solid fa-key"></i> Cambiar contraseña</a>
         </div>
         <div class="nav-item<?= str_starts_with($currentPath, '/disponibilidad') ? ' active' : '' ?>">
             <a href="<?= escape(BASE_PATH) ?>/disponibilidad" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/disponibilidad') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/disponibilidad') ? ' aria-current="page"' : '' ?>>

@@ -88,7 +88,8 @@ final class LiquidationController
         $downloadPdf = isset($_GET['pdf']) && $_GET['pdf'] === '1';
         if ($downloadPdf) {
             $filename = sprintf('recibo_liquidacion_%06d.pdf', $idLiq);
-            renderPdf('liquidation/receipt', ['r' => $receipt, 'isPdf' => true], $filename, 'portrait', true);
+            $attachment = ($_GET['inline'] ?? '') !== '1';
+            renderPdf('liquidation/receipt', ['r' => $receipt, 'isPdf' => true], $filename, 'portrait', $attachment, true);
             return;
         }
 

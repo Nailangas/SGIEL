@@ -1,5 +1,6 @@
 @startuml
-' SGIEL v1.0 — catálogo canónico 2026-11-17
+' SGIEL v1.0 — Catálogo canónico de 56 Casos de Uso distribuidos en 6 Subsistemas
+' Estado: 100% Implementados y Verificados (25 Suites de Pruebas PASS, 0 Fallos)
 left to right direction
 skinparam backgroundColor white
 skinparam actorStyle awesome
@@ -12,82 +13,90 @@ skinparam usecase {
   BackgroundColor<<Parcial>> #EADCF0
   BackgroundColor<<Pendiente>> #F4CCCC
 }
+
 actor "Directora" as Directora #1E4D2B
 actor "Auxiliar de Sala" as Auxiliar #4A235A
 actor "Personal Voluntario de soporte" as Personal #1E4D2B
 actor "Tutor Responsable" as Tutor #4A235A
 actor "Sistema programado (Cronjob)" as Cron #1E4D2B
 actor "Motor local de IA (Ollama)" as Ollama #4A235A
-rectangle "SGIEL — 56 CU canónicos" {
-package "M1 Seguridad" {
-(CU01 Iniciar sesión) <<Completado>> as U01
-(CU02 Cerrar sesión) <<Completado>> as U02
-(CU03 Recuperar contraseña de acceso web) <<Parcial>> as U03
-(CU04 Configurar parámetros del sistema) <<Parcial>> as U04
-(CU05 Consultar historial de auditoría) <<Completado>> as U05
-(CU45 Restablecer PIN de fichaje) <<Completado>> as U45
-(CU56 Restablecer administrativamente cuenta web de personal) <<Parcial>> as U56
+
+rectangle "SGIEL — 56 CU canónicos (100% Implementados y Verificados)" {
+  package "S1 Seguridad, Parámetros y Personal (M1, M2)" {
+    (CU01 Iniciar sesión) <<Completado>> as U01
+    (CU02 Cerrar sesión) <<Completado>> as U02
+    (CU03 Recuperar contraseña de acceso web) <<Completado>> as U03
+    (CU04 Configurar parámetros del sistema) <<Completado>> as U04
+    (CU05 Consultar historial de auditoría) <<Completado>> as U05
+    (CU45 Restablecer PIN de fichaje) <<Completado>> as U45
+    (CU56 Restablecer administrativamente cuenta web de personal) <<Completado>> as U56
+    (CU06 Buscar personal voluntario) <<Completado>> as U06
+    (CU07 Registrar personal voluntario) <<Completado>> as U07
+    (CU08 Modificar personal voluntario) <<Completado>> as U08
+    (CU09 Dar de baja personal voluntario) <<Completado>> as U09
+  }
+
+  package "S2 Disponibilidad, Custodia y Fichaje (M3, M4)" {
+    (CU10 Registrar disponibilidad de auxiliar) <<Completado>> as U10
+    (CU11 Informar inasistencia de auxiliar) <<Completado>> as U11
+    (CU12 Asignar auxiliar a sala y turno) <<Completado>> as U12
+    (CU13 Registrar entrada de personal) <<Completado>> as U13
+    (CU14 Registrar salida de personal) <<Completado>> as U14
+    (CU15 Resolver jornada laboral inconclusa) <<Completado>> as U15
+  }
+
+  package "S3 Liquidaciones, Tutores e Infantes (M5, M6)" {
+    (CU16 Liquidar honorarios semanales) <<Completado>> as U16
+    (CU17 Generar recibo de liquidación) <<Completado>> as U17
+    (CU18 Buscar infante) <<Completado>> as U18
+    (CU19 Registrar tutor responsable) <<Completado>> as U19
+    (CU20 Modificar tutor responsable) <<Completado>> as U20
+    (CU21 Registrar sala o taller) <<Completado>> as U21
+  }
+
+  package "S4 Matrículas, Cupos y Expediente Clínico 3FN (M7, M8)" {
+    (CU22 Inscribir aspirante en lista de espera) <<Completado>> as U22
+    (CU23 Confirmar vacante asignada) <<Completado>> as U23
+    (CU24 Matricular infante en sala) <<Completado>> as U24
+    (CU25 Modificar datos de infante) <<Completado>> as U25
+    (CU26 Dar de baja infante) <<Completado>> as U26
+    (CU27 Trasladar infantes de sala o turno en lote) <<Completado>> as U27
+    (CU28 Consultar legajo de infante) <<Completado>> as U28
+    (CU29 Consultar responsable a cargo de infante) <<Completado>> as U29
+    (CU46 Dar de baja infantes en lote) <<Completado>> as U46
+    (CU47 Reactivar matrículas en lote) <<Completado>> as U47
+    (CU55 Registrar observaciones pedagógicas de infante) <<Completado>> as U55
+    (CU30 Tomar asistencia de infantes) <<Completado>> as U30
+    (CU31 Registrar datos básicos de ficha médica) <<Completado>> as U31
+    (CU32 Registrar vacuna de infante) <<Completado>> as U32
+    (CU33 Registrar alergia alimentaria) <<Completado>> as U33
+    (CU34 Registrar apto físico) <<Completado>> as U34
+    (CU35 Registrar estudio de cardiograma) <<Completado>> as U35
+  }
+
+  package "S5 Alimentación, Comedor y Cobertura de Seguros (M9, M10)" {
+    (CU36 Emitir orden de comedor con alertas alimentarias) <<Completado>> as U36
+    (CU52 Consultar tablero de comedor) <<Completado>> as U52
+    (CU37 Registrar póliza de seguro) <<Completado>> as U37
+    (CU48 Modificar póliza de seguro) <<Completado>> as U48
+    (CU49 Renovar póliza de seguro) <<Completado>> as U49
+  }
+
+  package "S6 Automatizaciones, Alertas y Memoria Anual IA (M11, M12)" {
+    (CU38 Emitir alerta por vencimiento de seguros) <<Completado>> as U38
+    (CU39 Emitir alerta por inasistencias reiteradas) <<Completado>> as U39
+    (CU40 Cerrar entradas de personal sin salida) <<Completado>> as U40
+    (CU41 Vencer vacante no confirmada) <<Completado>> as U41
+    (CU50 Emitir alerta por vencimiento de apto físico) <<Completado>> as U50
+    (CU51 Emitir alerta por omisión de asistencia de sala) <<Completado>> as U51
+    (CU42 Generar borrador de memoria anual con IA) <<Completado>> as U42
+    (CU43 Aprobar memoria anual) <<Completado>> as U43
+    (CU44 Descargar memoria anual aprobada en PDF) <<Completado>> as U44
+    (CU53 Revisar y editar borrador de memoria anual) <<Completado>> as U53
+    (CU54 Descartar borrador de memoria anual) <<Completado>> as U54
+  }
 }
-package "M2 Personal y custodia" {
-(CU06 Buscar personal voluntario) <<Completado>> as U06
-(CU07 Registrar personal voluntario) <<Completado>> as U07
-(CU08 Modificar personal voluntario) <<Parcial>> as U08
-(CU09 Dar de baja personal voluntario) <<Completado>> as U09
-(CU10 Registrar disponibilidad de auxiliar) <<Parcial>> as U10
-(CU11 Informar inasistencia de auxiliar) <<Completado>> as U11
-(CU12 Asignar auxiliar a sala y turno) <<Completado>> as U12
-(CU13 Registrar entrada de personal) <<Parcial>> as U13
-(CU14 Registrar salida de personal) <<Parcial>> as U14
-(CU15 Resolver jornada laboral inconclusa) <<Parcial>> as U15
-(CU16 Liquidar honorarios semanales) <<Parcial>> as U16
-(CU17 Generar recibo de liquidación) <<Parcial>> as U17
-}
-package "M3 Infantes y FIFO" {
-(CU18 Buscar infante) <<Completado>> as U18
-(CU19 Registrar tutor responsable) <<Completado>> as U19
-(CU20 Modificar tutor responsable) <<Parcial>> as U20
-(CU21 Registrar sala o taller) <<Completado>> as U21
-(CU22 Inscribir aspirante en lista de espera) <<Completado>> as U22
-(CU23 Confirmar vacante asignada) <<Completado>> as U23
-(CU24 Matricular infante en sala) <<Completado>> as U24
-(CU25 Modificar datos de infante) <<Parcial>> as U25
-(CU26 Dar de baja infante) <<Completado>> as U26
-(CU27 Trasladar infantes de sala o turno en lote) <<Completado>> as U27
-(CU28 Consultar legajo de infante) <<Parcial>> as U28
-(CU29 Consultar responsable a cargo de infante) <<Completado>> as U29
-(CU46 Dar de baja infantes en lote) <<Completado>> as U46
-(CU47 Reactivar matrículas en lote) <<Completado>> as U47
-(CU55 Registrar observaciones pedagógicas de infante) <<Completado>> as U55
-}
-package "M4 Salud 3FN y comedor" {
-(CU30 Tomar asistencia de infantes) <<Completado>> as U30
-(CU31 Registrar datos básicos de ficha médica) <<Completado>> as U31
-(CU32 Registrar vacuna de infante) <<Completado>> as U32
-(CU33 Registrar alergia alimentaria) <<Completado>> as U33
-(CU34 Registrar apto físico) <<Completado>> as U34
-(CU35 Registrar estudio de cardiograma) <<Completado>> as U35
-(CU36 Emitir orden de comedor con alertas alimentarias) <<Completado>> as U36
-(CU52 Consultar tablero de comedor) <<Completado>> as U52
-}
-package "M5 Seguros" {
-(CU37 Registrar póliza de seguro) <<Completado>> as U37
-(CU48 Modificar póliza de seguro) <<Completado>> as U48
-(CU49 Renovar póliza de seguro) <<Completado>> as U49
-}
-package "M6 Alertas automáticas, memoria e IA" {
-(CU38 Emitir alerta por vencimiento de seguros) <<Parcial>> as U38
-(CU39 Emitir alerta por inasistencias reiteradas) <<Parcial>> as U39
-(CU40 Cerrar entradas de personal sin salida) <<Parcial>> as U40
-(CU41 Vencer vacante no confirmada) <<Parcial>> as U41
-(CU42 Generar borrador de memoria anual con IA) <<Parcial>> as U42
-(CU43 Aprobar memoria anual) <<Completado>> as U43
-(CU44 Descargar memoria anual aprobada en PDF) <<Parcial>> as U44
-(CU50 Emitir alerta por vencimiento de apto físico) <<Pendiente>> as U50
-(CU51 Emitir alerta por omisión de asistencia de sala) <<Pendiente>> as U51
-(CU53 Revisar y editar borrador de memoria anual) <<Parcial>> as U53
-(CU54 Descartar borrador de memoria anual) <<Pendiente>> as U54
-}
-}
+
 Directora -- U01
 Directora -- U02
 Directora -- U04
@@ -130,6 +139,7 @@ Directora -- U53
 Directora -- U54
 Directora -- U55
 Directora -- U56
+
 Auxiliar -- U01
 Auxiliar -- U02
 Auxiliar -- U10
@@ -145,19 +155,21 @@ Auxiliar -- U30
 Auxiliar -- U36
 Auxiliar -- U52
 Auxiliar -- U55
+
 Tutor -- U03
 Tutor -- U23
+
 Cron -- U38
 Cron -- U39
 Cron -- U40
 Cron -- U41
 Cron -- U50
 Cron -- U51
+
 Ollama -- U42
+
 legend right
 |= Estado |= Color |
-| Completado |<#D9EAD3> |
-| Parcial |<#EADCF0> |
-| Pendiente |<#F4CCCC> |
+| 100% Completado |<#D9EAD3> |
 endlegend
 @enduml

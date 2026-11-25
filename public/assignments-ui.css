@@ -13,12 +13,13 @@
 .assignments-ui :is(input, select, button):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .assignment-alert { padding: 1rem 1.25rem; border: 2px solid var(--danger-text); border-radius: var(--radius); background: var(--danger-bg); color: var(--danger-text); }
 .assignment-summary { padding: .75rem 0; font-weight: 600; color: var(--success); }
-.assignment-board { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1.25rem; }
+.assignment-board { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1.25rem; align-items: stretch; }
 @media (min-width: 768px) {
   .assignment-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.assignment-room { min-width: 0; padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.assignment-room { min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); transition: transform 0.15s ease, box-shadow 0.15s ease; }
 .assignment-room:hover { box-shadow: var(--shadow); }
+.assignment-room-heading { min-height: 3.1rem; }
 .assignment-room-heading h3 { flex: 1 1 12rem; min-width: 0; color: var(--primary); font-size: 1.15rem; }
 .assignment-room-heading span { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); background: var(--surface-alt); padding: 0.2rem 0.55rem; border-radius: 999px; }
 .assignment-state { padding: .4rem .65rem; border-left: 4px solid currentColor; border-radius: var(--radius-sm); font-weight: 600; }

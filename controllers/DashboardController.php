@@ -12,6 +12,10 @@ final class DashboardController
 
     public function show(array $user, bool $admin = false): void
     {
+        if (($user['role'] ?? '') === 'Personal Pedagogico') {
+            renderView('dashboard/auxiliary', ['user' => $user]);
+            return;
+        }
         $admin = $admin || (($user['role'] ?? '') === 'SuperAdmin');
 
         // Filtros parametrizables (GET)

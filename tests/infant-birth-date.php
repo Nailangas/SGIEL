@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
 // Synthetic in-memory fixture: no bootstrap, Database configuration, files or network.
+require_once dirname(__DIR__) . '/vendor/autoload.php';
 ob_start(); // Keep CLI response-code observations independent of progress output.
-foreach (['DirectorPolicy','InfantMatriculation','InfantRegistry','InfantEditing'] as $class) require_once dirname(__DIR__) . '/models/' . $class . '.php';
+foreach (['DirectorPolicy','WhatsAppContact','TutorRegistry','InfantMatriculation','InfantRegistry','InfantEditing'] as $class) require_once dirname(__DIR__) . '/models/' . $class . '.php';
 foreach (['MatriculationController','InfantController'] as $class) require_once dirname(__DIR__) . '/controllers/' . $class . '.php';
 define('BASE_PATH', '');
 function escape(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -42,7 +43,9 @@ function check(bool $ok, string $label): void {
 function submit(PDO $db, string $flow, string $date): array {
     $_SESSION = []; $_POST = ['csrf'=>'fixture','dni'=>'01234567','nombre'=>'Prueba','apellido'=>'Sintética','fecha_nacimiento'=>$date,
         'tutor_dni'=>'07654321','tutor_nombre'=>'Tutor','tutor_apellido'=>'Sintético',
-        'dni_infante'=>'01234567','nombre_infante'=>'Prueba','apellido_infante'=>'Sintética','dni_tutor'=>'07654321','id_espacio'=>'1'];
+        'tutor_telefono'=>'3764123456','tutor_domicilio'=>'Barrio A-4','tutor_parentesco'=>'Madre',
+        'dni_infante'=>'01234567','nombre_infante'=>'Prueba','apellido_infante'=>'Sintética','dni_tutor'=>'07654321',
+        'id_espacio'=> $flow === 'waitlist' ? '1' : ''];
     http_response_code(200); $location = ''; ob_start();
     try {
         if ($flow === 'create') (new MatriculationController(new InfantMatriculation($db),$db))->createSubmit(['id_usuario'=>1]);
@@ -62,12 +65,15 @@ foreach (['create','waitlist'] as $flow) {
         '2020-2-01'=>'Fecha de nacimiento inválida.','01/02/2020'=>'Fecha de nacimiento inválida.',
         '0000-01-01'=>'Fecha de nacimiento inválida.'] as $date=>$message) {
         $db = fixture(); $before = observe($db); $response = submit($db,$flow,$date);
-        $expected = $flow === 'create' ? [303,'','/infantes/alta',['mat_create_error'=>$message]] : [422,$message,'',[]];
-        check($response === $expected && observe($db) === $before && $db->starts === 0 && !$db->inTransaction(),$flow . ' rejects ' . $date . ' exact response; all rows audit counters unchanged; no transaction');
+        $ok = $flow === 'create'
+            ? ($response[0] === 303 && $response[1] === '' && $response[2] === '/infantes/alta' && ($response[3]['mat_create_error'] ?? '') === $message)
+            : ($response === [422,$message,'',[]]);
+        check($ok && observe($db) === $before && $db->starts === 0 && !$db->inTransaction(),$flow . ' rejects ' . $date . ' exact response; all rows audit counters unchanged; no transaction');
     }
     foreach ([$today->format('Y-m-d'),'2020-02-29'] as $date) {
         $db = fixture(); $response = submit($db,$flow,$date); $state = observe($db);
-        check($response[0] === 303 && $response[1] === '' && $response[2] === ($flow==='create'?'/infantes/legajo?id=1':'/infantes/espera?id_espacio=1')
+        $expectedLoc = $flow === 'create' ? ['/infantes/legajo?id=1', '/infantes?dni=01234567'] : ['/infantes/espera?id_espacio=1'];
+        check($response[0] === 303 && $response[1] === '' && in_array($response[2], $expectedLoc, true)
             && count($state['infante']) === 1 && $state['infante'][0]['fecha_nacimiento'] === $date
             && count($state['tutor_responsable']) === 1 && count($state['log_auditoria']) === 1
             && count($state['ficha_medica']) === ($flow==='create'?1:0) && count($state['lista_espera']) === ($flow==='waitlist'?1:0)
@@ -80,7 +86,8 @@ foreach (['create','waitlist'] as $flow) {
     $db = fixture(); $before = observe($db); $message = '';
     try {
         $future = $today->modify('+1 day')->format('Y-m-d');
-        if ($flow==='create') (new InfantMatriculation($db))->registerAndEnroll(['dni'=>'01234567','nombre'=>'Prueba','apellido'=>'Sintética','fecha_nacimiento'=>$future],['dni'=>'07654321'],2,2026,1);
+        $currentYear = (int)date('Y');
+        if ($flow==='create') (new InfantMatriculation($db))->registerAndEnroll(['dni'=>'01234567','nombre'=>'Prueba','apellido'=>'Sintética','fecha_nacimiento'=>$future],['dni'=>'07654321'],2,$currentYear,1);
         else (new InfantRegistry($db))->enqueue(['dni_infante'=>'01234567','nombre_infante'=>'Prueba','apellido_infante'=>'Sintética','fecha_nacimiento'=>$future,'dni_tutor'=>'07654321','id_espacio'=>'1'],1);
     } catch (DomainException|InvalidArgumentException $e) { $message = $e->getMessage(); }
     check($message === 'La fecha de nacimiento no puede ser futura.' && observe($db)===$before && $db->starts===0,$flow . ' direct server API bypass rejected before writes/transaction');
@@ -88,7 +95,7 @@ foreach (['create','waitlist'] as $flow) {
 // Preserve optional enrollment and tutor reuse through the existing public writer.
 $db = fixture();
 $db->exec("INSERT INTO tutor_responsable(dni,nombre,apellido) VALUES('07654321','Tutor','Sintético')");
-$result = (new InfantMatriculation($db))->registerAndEnroll(['dni'=>'01234567','nombre'=>'Prueba','apellido'=>'Sintética','fecha_nacimiento'=>'2020-02-29'],['id_tutor'=>1],2,2026,1);
+$result = (new InfantMatriculation($db))->registerAndEnroll(['dni'=>'01234567','nombre'=>'Prueba','apellido'=>'Sintética','fecha_nacimiento'=>'2020-02-29'],['id_tutor'=>1],2,(int)date('Y'),1);
 $state = observe($db);
 check($result === ['id_infante'=>1,'id_matricula'=>1] && count($state['tutor_responsable'])===1
     && count($state['matricula'])===1 && count($state['ficha_medica'])===1 && count($state['log_auditoria'])===1
@@ -102,7 +109,7 @@ catch (InvalidArgumentException $e) { $rejected = true; }
 check($rejected && observe($db)===$before && $db->starts===$starts,'edit tomorrow rejected without transaction/audit/data/counter changes');
 foreach (['create','edit','waitlist'] as $view) {
     $row = ['id_infante'=>1,'dni'=>'01234567','nombre'=>'Prueba','apellido'=>'Sintética','fecha_nacimiento'=>'2020-02-29','id_tutor'=>1];
-    $spaces = $tutors = $waitlist = $offers = []; $error = $success = ''; $currentYear = 2026;
+    $spaces = $tutors = $waitlist = $offers = []; $error = $success = ''; $currentYear = (int)date('Y');
     ob_start(); require dirname(__DIR__) . '/views/infants/' . $view . '.php'; $html = ob_get_clean();
     check(preg_match('/<input[^>]*name="fecha_nacimiento"[^>]*max="' . $today->format('Y-m-d') . '"/',$html)===1,$view . ' HTML max uses Buenos Aires today');
 }

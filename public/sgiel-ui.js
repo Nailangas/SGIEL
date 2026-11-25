@@ -410,7 +410,7 @@
         modalBound = true;
 
         els.backdrop.addEventListener('click', function(e) {
-            if (e.target === els.backdrop || e.target.closest('[data-sgiel-modal-close]')) {
+            if (e.target === els.backdrop || e.target.closest('[data-sgiel-modal-close], [data-modal-close]')) {
                 closeGlobalModal();
             }
         });
@@ -418,6 +418,24 @@
         document.addEventListener('keydown', function(e) {
             if ((e.key === 'Escape' || e.key === 'Esc') && els.backdrop.classList.contains('is-open')) {
                 closeGlobalModal();
+            }
+        });
+    }
+
+    function injectModalCsrf(container, csrfValue) {
+        if (!container || !csrfValue) return;
+        container.querySelectorAll('form').forEach(function(form) {
+            var method = (form.getAttribute('method') || 'get').toLowerCase();
+            if (method !== 'post') return;
+            var existing = form.querySelector('input[name="csrf"]');
+            if (!existing) {
+                var hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'csrf';
+                hidden.value = csrfValue;
+                form.insertBefore(hidden, form.firstChild);
+            } else if (!existing.value) {
+                existing.value = csrfValue;
             }
         });
     }
@@ -430,6 +448,10 @@
 
         modalLastTrigger = document.activeElement;
         els.title.textContent = options.title || 'Detalle';
+
+        els.dialog.classList.remove('glass-modal--md', 'glass-modal--lg', 'glass-modal--xl');
+        var size = options.size === 'lg' ? 'lg' : (options.size === 'xl' ? 'xl' : 'md');
+        els.dialog.classList.add('glass-modal--' + size);
 
         if (options.subtitle) {
             els.subtitle.textContent = options.subtitle;
@@ -464,6 +486,9 @@
             els.footer.hidden = true;
         }
 
+        var csrfTokenVal = els.backdrop.getAttribute('data-csrf') || '';
+        injectModalCsrf(els.dialog, csrfTokenVal);
+
         els.backdrop.classList.add('is-open');
         els.backdrop.setAttribute('aria-hidden', 'false');
         document.body.classList.add('sgiel-modal-open');
@@ -486,6 +511,95 @@
         open: openGlobalModal,
         close: closeGlobalModal
     };
+
+    // =========================================================================
+    // 8B. MODAL UNIFICADO DE OPCIONES PDF (VER / IMPRIMIR / DESCARGAR)
+    // =========================================================================
+    function buildPdfVariantUrl(rawUrl, mode) {
+        try {
+            var u = new URL(rawUrl, window.location.origin);
+            if (mode === 'inline') {
+                u.searchParams.delete('download');
+                u.searchParams.set('inline', '1');
+            } else {
+                u.searchParams.delete('inline');
+                u.searchParams.set('download', '1');
+            }
+            return u.pathname + u.search + u.hash;
+        } catch (err) {
+            var sep = rawUrl.indexOf('?') === -1 ? '?' : '&';
+            return mode === 'inline' ? (rawUrl + sep + 'inline=1') : (rawUrl + sep + 'download=1');
+        }
+    }
+
+    window.openPdfOptionsModal = function(title, pdfUrl) {
+        if (!pdfUrl) return;
+        var inlineUrl = buildPdfVariantUrl(pdfUrl, 'inline');
+        var downloadUrl = buildPdfVariantUrl(pdfUrl, 'download');
+        var docTitle = title || 'Documento Oficial PDF';
+
+        var bodyHtml =
+            '<div style="display:flex;flex-direction:column;gap:0.75rem;">' +
+                '<iframe id="sgiel-pdf-preview-iframe" class="sgiel-pdf-preview-frame" src="' + escapeHtml(inlineUrl) + '" title="Vista previa PDF A4"></iframe>' +
+                '<p style="margin:0;font-size:0.8rem;color:var(--text-muted);text-align:center;">' +
+                    '<i class="fa-solid fa-circle-info"></i> Documento institucional A4 foliado. Puede abrirlo en una pestaña nueva, imprimirlo directamente o descargarlo.' +
+                '</p>' +
+            '</div>';
+
+        var footerHtml =
+            '<span class="audit-compliance-seal">' +
+                '<i class="fa-solid fa-shield-halved"></i> Resguardo Institucional · Ley N° 25.326' +
+            '</span>' +
+            '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">' +
+                '<a href="' + escapeHtml(inlineUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="margin:0;text-decoration:none;padding:0.48rem 0.9rem;font-size:0.84rem;">' +
+                    '<i class="fa-solid fa-up-right-from-square"></i> Ver en pestaña nueva' +
+                '</a>' +
+                '<button type="button" id="sgiel-pdf-print-btn" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#ffffff;padding:0.48rem 0.95rem;font-size:0.84rem;">' +
+                    '<i class="fa-solid fa-print"></i> Imprimir' +
+                '</button>' +
+                '<a href="' + escapeHtml(downloadUrl) + '" download class="btn btn-accent" style="margin:0;background:#4A235A;color:#ffffff;text-decoration:none;padding:0.48rem 0.95rem;font-size:0.84rem;">' +
+                    '<i class="fa-solid fa-file-arrow-down"></i> Descargar PDF' +
+                '</a>' +
+                '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;padding:0.48rem 0.85rem;font-size:0.84rem;">Cerrar</button>' +
+            '</div>';
+
+        openGlobalModal({
+            title: docTitle,
+            subtitle: 'Fundación "Esperanza de Luz" — Jardín Maternal "Rayito de Luz" · Formato A4',
+            badge: 'PDF Oficial A4',
+            size: 'xl',
+            bodyHtml: bodyHtml,
+            footerHtml: footerHtml
+        });
+
+        var printBtn = document.getElementById('sgiel-pdf-print-btn');
+        if (printBtn) {
+            printBtn.addEventListener('click', function() {
+                var iframe = document.getElementById('sgiel-pdf-preview-iframe');
+                try {
+                    if (iframe && iframe.contentWindow) {
+                        iframe.contentWindow.focus();
+                        iframe.contentWindow.print();
+                        return;
+                    }
+                } catch (err) {}
+                var w = window.open(inlineUrl, '_blank', 'noopener');
+                if (w) {
+                    w.addEventListener('load', function() { try { w.print(); } catch (ex) {} });
+                }
+            });
+        }
+    };
+
+    document.addEventListener('click', function(e) {
+        var trigger = e.target.closest('[data-pdf-modal]');
+        if (!trigger) return;
+        var url = trigger.getAttribute('data-pdf-url') || trigger.getAttribute('href');
+        if (!url) return;
+        e.preventDefault();
+        var title = trigger.getAttribute('data-pdf-title') || trigger.textContent.trim() || 'Documento Oficial PDF';
+        window.openPdfOptionsModal(title, url);
+    });
 
     // =========================================================================
     // 9. INICIALIZACIÓN GLOBAL AL CARGAR EL DOM

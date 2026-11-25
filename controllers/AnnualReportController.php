@@ -118,19 +118,44 @@ final class AnnualReportController
             http_response_code(404); echo 'Memoria aprobada no encontrada.'; return;
         }
 
-        $html = "<!doctype html><html lang='es'><head><meta charset='utf-8'><style>" .
-            "body { font-family: Helvetica, sans-serif; font-size: 13px; line-height: 1.6; padding: 25px; }" .
-            "h1 { color: #2c3e50; font-size: 20px; text-align: center; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; }" .
-            ".meta { font-size: 11px; color: #7f8c8d; text-align: center; margin-bottom: 30px; }" .
-            ".content { white-space: pre-wrap; margin-bottom: 40px; }" .
-            ".signatures { margin-top: 50px; text-align: right; border-top: 1px solid #333; width: 220px; float: right; padding-top: 5px; font-size: 11px; }" .
+        $traceCode = 'AUD-MEM-' . $year . '-' . strtoupper(substr(hash('sha256', $year . '|' . (string)$report['fecha_hora_aprobacion']), 0, 8));
+        $emittedAt = date('d/m/Y H:i:s');
+        $attachment = ($_GET['inline'] ?? '') !== '1';
+
+        $html = "<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Memoria Anual {$year} — SGIEL</title><style>" .
+            "@page { size: A4 portrait; margin: 3.1cm 1.5cm 2.3cm 1.5cm; }" .
+            "body { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #1e293b; margin: 0; padding: 0; }" .
+            ".pdf-header { position: fixed; top: -2.4cm; left: 0; right: 0; border-bottom: 2px solid #1e4d2b; padding-bottom: 8px; }" .
+            ".pdf-header-table { width: 100%; border-collapse: collapse; }" .
+            ".pdf-header-table td { vertical-align: top; border: none; padding: 0; }" .
+            ".brand-title { color: #1e4d2b; font-size: 12.5pt; font-weight: bold; margin: 0 0 2px 0; }" .
+            ".brand-sub { color: #475569; font-size: 7.5pt; margin: 0; line-height: 1.3; }" .
+            ".doc-badge { text-align: right; font-size: 7.5pt; color: #4a235a; font-weight: bold; line-height: 1.35; }" .
+            ".pdf-footer { position: fixed; bottom: -1.65cm; left: 0; right: 0; border-top: 1px solid #cbd5e1; padding-top: 6px; font-size: 7.2pt; color: #475569; }" .
+            "h1.doc-title { color: #1e4d2b; font-size: 14pt; text-align: center; border-bottom: 1.5px solid #4a235a; padding-bottom: 8px; margin: 0 0 8px 0; }" .
+            ".meta { font-size: 9pt; color: #475569; text-align: center; margin-bottom: 18px; }" .
+            ".content { white-space: pre-wrap; margin-bottom: 30px; }" .
+            ".signatures { margin-top: 40px; text-align: right; border-top: 1px solid #333; width: 230px; float: right; padding-top: 6px; font-size: 9pt; }" .
             "</style></head><body>" .
-            "<h1>FUNDACIÓN 'ESPERANZA DE LUZ'</h1>" .
-            "<div class='meta'>MEMORIA ANUAL INSTITUCIONAL — EJERCICIO " . $year . "<br>Aprobación con supervisión humana: " . htmlspecialchars((string)$report['fecha_hora_aprobacion'], ENT_QUOTES, 'UTF-8') . "</div>" .
+            "<div class='pdf-header'><table class='pdf-header-table'><tr><td>" .
+                "<div class='brand-title'>FUNDACIÓN &ldquo;ESPERANZA DE LUZ&rdquo;</div>" .
+                "<div class='brand-sub'>Jardín Maternal &ldquo;Rayito de Luz&rdquo; y Huerta Educativa &bull; Barrio A-4, Posadas, Misiones</div>" .
+                "<div class='brand-sub'>Personería Jurídica A-3288 &bull; Convenio Entidad Binacional Yacyretá (EBY)</div>" .
+            "</td><td class='doc-badge'>" .
+                "DOCUMENTO OFICIAL S.G.I.E.L.<br>" .
+                "Emisión: {$emittedAt}<br>" .
+                "Trazabilidad: {$traceCode}" .
+            "</td></tr></table></div>" .
+            "<div class='pdf-footer'>" .
+                "Documento resguardado bajo estricta confidencialidad institucional — <strong>Ley Nacional N&deg; 25.326 de Protección de Datos Personales</strong>.<br>" .
+                "Fundación &ldquo;Esperanza de Luz&rdquo; &bull; Código de Auditoría: {$traceCode}" .
+            "</div>" .
+            "<h1 class='doc-title'>MEMORIA ANUAL INSTITUCIONAL — EJERCICIO " . $year . "</h1>" .
+            "<div class='meta'>Aprobación con supervisión humana: " . htmlspecialchars((string)$report['fecha_hora_aprobacion'], ENT_QUOTES, 'UTF-8') . "</div>" .
             "<div class='content'>" . htmlspecialchars($report['texto_final_editado'], ENT_QUOTES, 'UTF-8') . "</div>" .
-            "<div class='signatures'>Dirección General<br>Fundación Esperanza de Luz</div>" .
+            "<div class='signatures'><strong>Dirección General</strong><br>Fundación Esperanza de Luz</div>" .
             "</body></html>";
 
-        PdfService::render($html, "memoria_anual_{$year}.pdf", true, true);
+        PdfService::render($html, "memoria_anual_{$year}.pdf", $attachment, true);
     }
 }

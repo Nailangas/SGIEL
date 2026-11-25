@@ -31,9 +31,9 @@ if ($hasLayout) {
                     <input type="text" name="compania_aseguradora" required maxlength="100" placeholder="Ej: Nación Seguros S.A." style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
                 </label>
                 <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; color: var(--text);">Tipo de Cobertura:
-                    <select name="tipo_cobertura" required style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
+                    <select name="tipo_cobertura" class="form-control" required style="padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: var(--surface); color: var(--text); font-weight: 600;">
                         <?php foreach ($coverages as $cov): ?>
-                            <option value="<?= escape($cov) ?>"><?= escape($cov) ?></option>
+                            <option value="<?= escape($cov) ?>"><?= escape($cov === 'Edilicio EBY' ? 'Edificio EBY' : $cov) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>

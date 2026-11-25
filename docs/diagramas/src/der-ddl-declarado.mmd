@@ -1,7 +1,20 @@
-%% SGIEL v1.0 — DDL DECLARADO, NO ESTADO VIVO
+%% SGIEL v1.0 — DER Físico Completo (MySQL 8.4 InnoDB 3FN)
 %%{init: {"themeVariables": {"primaryColor": "#E7F1EA", "primaryBorderColor": "#1E4D2B", "lineColor": "#4A235A", "tertiaryColor": "#EEE6F1"}}}%%
-%% Fuente exacta: database/schema.sql, resultado acumulado declarado de migraciones 001–027.
-%% 32 tablas físicas y 41 restricciones FK nombradas; no acredita aplicación en una base viva.
+%% Fuente exacta: Motor MySQL 8.4 (sgiel en vivo) y database/schema.sql acumulado (migraciones 001–030).
+%% 38 tablas (37 base + 1 vista) | 12 Triggers en Motor MySQL | 125 Restricciones de integridad (FK/CHECK/UK/PK)
+%% Triggers activos en motor:
+%%   1. trg_log_auditoria_no_delete (BEFORE DELETE ON log_auditoria) - Inmutabilidad Ley 25.326
+%%   2. trg_inmutabilidad_log_auditoria (BEFORE UPDATE ON log_auditoria) - Inmutabilidad Ley 25.326
+%%   3. trg_validar_y_congelar_liquidacion (BEFORE INSERT ON liquidacion) - Congela tarifa histórica
+%%   4. liquidacion_jornada_no_update (BEFORE UPDATE ON liquidacion_jornada) - Integridad contable
+%%   5. liquidacion_jornada_no_delete (BEFORE DELETE ON liquidacion_jornada) - Integridad contable
+%%   6. asignacion_version_no_update (BEFORE UPDATE ON asignacion_custodia_version) - Cadena custodia
+%%   7. asignacion_version_no_delete (BEFORE DELETE ON asignacion_custodia_version) - Cadena custodia
+%%   8. asistencia_evento_no_update (BEFORE UPDATE ON asistencia_evento) - Auditoría asistencia
+%%   9. asistencia_evento_no_delete (BEFORE DELETE ON asistencia_evento) - Auditoría asistencia
+%%  10. poliza_version_no_update (BEFORE UPDATE ON poliza_seguro_version) - Historial EBY inmutable
+%%  11. poliza_version_no_delete (BEFORE DELETE ON poliza_seguro_version) - Historial EBY inmutable
+%%  12. trg_impedir_delete_infante (BEFORE DELETE ON infante) - Blindaje baja lógica obligatoria
 erDiagram
   JORNADA o|--o| ALERTA_SISTEMA : "fk_alerta_jornada"
   FICHA_MEDICA ||--o{ ALERGIA_INFANTE : "fk_alergia_ficha"
@@ -378,4 +391,40 @@ erDiagram
     decimal(5_2) horas_trabajadas
     enum(_Cerrada_Regularizada_) estado_jornada
     string constraint_pk "PK(id_liquidacion,id_jornada)"
+  }
+  USUARIO ||--o{ PASSWORD_RECOVERY_STATE : "recovery_state_user"
+  PASSWORD_RECOVERY_QUOTA {
+    char(1) scope PK
+    char(64) quota_key PK
+    string constraint_pk "PK(scope,quota_key)"
+  }
+  PASSWORD_RECOVERY_STATE {
+    int id_usuario PK,FK
+    bigint revision
+    varchar(255) password_snapshot
+    int attempts
+  }
+  PASSWORD_RECOVERY_REQUEST {
+    bigint id PK
+    char(64) account_key
+    char(64) ip_key
+    bigint requested_at
+  }
+  SEED_OWNED {
+    string seed_id PK
+    string family PK
+    string entity_key PK
+    int row_id
+    string constraint_pk "PK(seed_id,family,entity_key)"
+    string constraint_unique_1 "UNIQUE(family,row_id)"
+  }
+  SEED_RUN {
+    string seed_id PK
+    string fingerprint
+  }
+  CERTIFICADO_APTO_FISICO {
+    int id_infante PK
+    varchar(100) nombre_completo
+    date fecha_vencimiento
+    tinyint(1) vigente
   }

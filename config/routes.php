@@ -1,5 +1,7 @@
 <?php
 return [
+    '/salud-preventiva' => ['GET' => ['preventiveHealth', ['Personal Pedagogico']]],
+    '/vista-rol' => ['POST' => ['rolePreview', ['SuperAdmin', 'Personal Pedagogico']]],
     '/terminal' => ['GET' => ['terminalShow', ['SuperAdmin', 'Personal Pedagogico']], 'POST' => ['terminalEnable', ['SuperAdmin', 'Personal Pedagogico']]],
     '/fichaje' => ['GET' => ['kioskShow', []], 'POST' => ['kioskPunch', []]],
     '/jornadas/inconclusas' => ['GET' => ['jornadasInconclusas', ['SuperAdmin']]],
@@ -40,6 +42,7 @@ return [
     '/asistencia/guardar' => ['POST' => ['attendanceSubmit', ['SuperAdmin', 'Personal Pedagogico']]],
     '/comedor' => ['GET' => ['kitchenOrder', ['SuperAdmin', 'Personal Pedagogico']]],
     '/comedor/emitir' => ['POST' => ['kitchenEmit', ['SuperAdmin', 'Personal Pedagogico']]],
+    '/comedor/pdf' => ['GET' => ['kitchenPdf', ['SuperAdmin', 'Personal Pedagogico']]],
     '/infantes/medica' => ['GET' => ['medicalShow', ['SuperAdmin', 'Personal Pedagogico']]],
     '/infantes/medica/basica' => ['POST' => ['medicalSaveBasic', ['SuperAdmin']]],
     '/infantes/medica/componente' => ['POST' => ['medicalAddComponent', ['SuperAdmin']]],
@@ -49,6 +52,8 @@ return [
     '/memoria-anual/guardar' => ['POST' => ['annualReportSaveDraft', ['SuperAdmin']]],
     '/memoria-anual/descartar' => ['POST' => ['annualReportDiscard', ['SuperAdmin']]],
     '/memoria-anual/pdf' => ['GET' => ['annualReportPdf', ['SuperAdmin']]],
+    '/alertas' => ['GET' => ['alertsInbox', ['SuperAdmin']]],
+    '/alertas/resolver' => ['POST' => ['alertResolve', ['SuperAdmin']]],
     '/alertas/aptos-vencidos' => ['GET' => ['expiredMedicalAlerts', ['SuperAdmin']]],
     '/alertas/asistencia-incompleta' => ['GET' => ['roomAttendanceOmissionAlerts', ['SuperAdmin']]],
     '/seguros' => ['GET' => ['insuranceList', ['SuperAdmin']]],

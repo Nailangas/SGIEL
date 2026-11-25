@@ -14,7 +14,7 @@
 CREATE TABLE `parametro_sistema` (
   `id` int NOT NULL PRIMARY KEY,
   `version` int NOT NULL DEFAULT 1,
-  `vacante_horas` int NOT NULL DEFAULT 72,
+  `vacante_horas` int NOT NULL DEFAULT 120,
   `disponibilidad_horas` int NOT NULL DEFAULT 12,
   `manana_inicio` varchar(5) DEFAULT NULL,
   `manana_fin` varchar(5) DEFAULT NULL,
@@ -22,11 +22,11 @@ CREATE TABLE `parametro_sistema` (
   `tarde_fin` varchar(5) DEFAULT NULL,
   `faltas_limite` int DEFAULT NULL,
   `tarifa_hora` decimal(10,2) DEFAULT NULL,
-  `alerta_seguro_dias` int NOT NULL DEFAULT 7,
+  `alerta_seguro_dias` int NOT NULL DEFAULT 15,
   `comedor_corte_turno_hora` varchar(5) NOT NULL DEFAULT '13:00',
   `kiosco_token_dias` int NOT NULL DEFAULT 30,
   `ia_modelo` varchar(100) NOT NULL DEFAULT 'llama3',
-  `ia_timeout_segundos` int NOT NULL DEFAULT 45,
+  `ia_timeout_segundos` int NOT NULL DEFAULT 15,
   `paginacion_filas` int NOT NULL DEFAULT 20,
   CHECK (`id` = 1), CHECK (`version` > 0),
   CHECK (`vacante_horas` BETWEEN 1 AND 9999),
@@ -390,6 +390,10 @@ DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_inmutabilidad_log_auditoria` BEFORE UPDATE ON `log_auditoria` FOR EACH ROW BEGIN
     SIGNAL SQLSTATE '45000'
     SET MESSAGE_TEXT = 'Violación RF-08 (Ley 25.326): Los registros de LogAuditoria son estrictamente inmutables.';
+END */;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_log_auditoria_no_delete` BEFORE DELETE ON `log_auditoria` FOR EACH ROW BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Violación RF-08 (Ley 25.326): Prohibido eliminar registros de auditoría.';
 END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;

@@ -46,6 +46,7 @@ final class AttendanceController
             }
         } else {
             $custody = $this->model->getActiveCustody((int)$user['id_usuario'], $role, $spaceId, is_string($shift) ? $shift : null);
+            if ($custody && (($spaceId !== null && (int)$custody['id_espacio'] !== $spaceId) || ($shift !== null && $custody['turno'] !== $shift))) $custody = null;
         }
 
         if (!$custody && $role !== 'SuperAdmin') {
@@ -88,8 +89,10 @@ final class AttendanceController
         }
 
         try {
-            $orden = $this->model->saveAttendance($idCustodia, $asistencias, (int)$user['id_usuario']);
-            $_SESSION['att_success'] = "¡Asistencia guardada exitosamente! Se notificó a cocina: {$orden['total_presentes']} presentes ({$orden['raciones_estandar']} menús comunes, {$orden['raciones_especiales']} menús especiales).";
+            $orden = $this->model->saveAttendance($idCustodia, $asistencias, (int)$user['id_usuario'], (string)$user['role']);
+            $_SESSION['att_success'] = ($user['role'] ?? '') === 'SuperAdmin'
+                ? "¡Asistencia guardada exitosamente! Se notificó a cocina: {$orden['total_presentes']} presentes ({$orden['raciones_estandar']} menús comunes, {$orden['raciones_especiales']} menús especiales)."
+                : 'Asistencia de la sala registrada.';
             redirectTo('/asistencia');
         } catch (DomainException $e) {
             http_response_code(409);
@@ -114,6 +117,11 @@ final class AttendanceController
 
         $orden = $this->model->previewKitchenOrder($date, $shift);
 
+        if (isset($_GET['pdf']) && $_GET['pdf'] === '1') {
+            $this->renderKitchenPdf($orden, $date, $shift);
+            return;
+        }
+
         $error = $_SESSION['kitchen_error'] ?? '';
         $success = $_SESSION['kitchen_success'] ?? '';
         unset($_SESSION['kitchen_error'], $_SESSION['kitchen_success']);
@@ -125,6 +133,35 @@ final class AttendanceController
             'error' => $error,
             'success' => $success,
         ]);
+    }
+
+    public function kitchenPdf(array $user): void
+    {
+        $now = $this->clock ? ($this->clock)() : new DateTimeImmutable();
+        $date = $_GET['fecha'] ?? $now->format('Y-m-d');
+        $shift = $_GET['turno'] ?? null;
+        if ($shift === null) {
+            $cutoff = (new ParametroSistema($this->db))->current()['comedor_corte_turno_hora'];
+            $shift = $now->format('H:i') < $cutoff ? 'Manana' : 'Tarde';
+        }
+        if (!is_string($date) || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $date) !== 1 || !in_array($shift, ['Manana', 'Tarde'], true)) {
+            http_response_code(400); echo 'Parámetros inválidos.'; return;
+        }
+        $orden = $this->model->previewKitchenOrder($date, $shift);
+        $this->renderKitchenPdf($orden, $date, $shift);
+    }
+
+    private function renderKitchenPdf(array $orden, string $date, string $shift): void
+    {
+        $breakdown = $this->model->kitchenBreakdownByRoom($date, $shift);
+        $attachment = ($_GET['inline'] ?? '') !== '1';
+        $filename = sprintf('instructivo_cocina_%s_%s.pdf', $date, strtolower($shift));
+        renderPdf('kitchen/pdf', [
+            'orden' => $orden,
+            'breakdown' => $breakdown,
+            'date' => $date,
+            'shift' => $shift,
+        ], $filename, 'portrait', $attachment, true);
     }
 
     public function emit(array $user): void

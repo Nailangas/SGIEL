@@ -11,6 +11,12 @@ if ($hasLayout) {
 <h1>Cancelaciones de inasistencia pendientes</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
+<div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+    <a href="<?= escape(BASE_PATH) ?>/asignaciones" class="btn btn-secondary" style="margin: 0; text-decoration: none;">
+        <i class="fa-solid fa-arrow-left"></i> Volver a Asignación de Salas
+    </a>
+</div>
+
 <?php if (!$notices): ?>
 <div class="card" style="padding: 2rem; text-align: center; color: var(--text-muted); background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border);">
     <p style="margin: 0; font-size: 1rem;"><i class="fa-solid fa-circle-check mr-1" style="color: var(--primary);"></i> No hay cancelaciones pendientes de revisión.</p>

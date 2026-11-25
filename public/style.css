@@ -77,6 +77,13 @@ html.dark-mode, body.dark-mode {
   box-sizing: border-box;
 }
 
+html, body, body.operational-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
 body {
   margin: 0;
   padding: 0;
@@ -91,6 +98,7 @@ body {
 
 /* Contenedor principal adaptable (translúcido para dejar ver partículas de fondo) */
 main, .sgiel-container {
+  flex: 1 0 auto;
   width: 96%;
   max-width: 1440px;
   margin: 1rem auto 2.5rem;
@@ -443,14 +451,16 @@ select.form-control {
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="hidden"]):focus,
 select:focus,
+select:focus-visible,
 textarea:focus,
 .form-control:focus,
 input.form-control:focus,
 select.form-control:focus,
+select.form-control:focus-visible,
 textarea.form-control:focus {
-  outline: none;
-  border-color: #6B21A8 !important;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16) !important;
+  outline: none !important;
+  border-color: #4A235A !important;
+  box-shadow: 0 0 0 3px rgba(74, 35, 90, 0.14) !important;
 }
 
 /* Asegurar estilo consistente en Modo Claro incluso sobre inputs/selects con var(--border) en línea */
@@ -706,9 +716,8 @@ table tbody tr:hover {
 }
 
 .card-green { background: linear-gradient(135deg, #1E4D2B 0%, #15391e 100%); }
-.card-blue { background: linear-gradient(135deg, #1E3A5F 0%, #0f172a 100%); }
-.card-orange { background: linear-gradient(135deg, #4A235A 0%, #30173b 100%); }
-.card-purple { background: linear-gradient(135deg, #4A235A 0%, #2A1536 100%); }
+.card-blue, .card-emerald { background: linear-gradient(135deg, #117A65 0%, #0E6251 100%); }
+.card-orange, .card-purple { background: linear-gradient(135deg, #4A235A 0%, #2A1536 100%); }
 
 .k-num {
   font-size: 2.25rem;
@@ -1031,8 +1040,9 @@ body.dark-mode .login-particle--lilac {
 }
 
 .operational-shell:not(.login-shell) > main {
-  padding-bottom: 5rem !important;
-  margin-bottom: 5.5rem;
+  flex: 1 0 auto;
+  padding-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
 }
 
 header, main, .login-card, .operational-shell main, .header-nav-shell, .institutional-header, .institutional-footer, nav, .op-navigation {
@@ -1212,6 +1222,7 @@ body.dark-mode .institutional-header__clock-inline {
   gap: 0.45rem;
   flex-wrap: nowrap;
   margin-left: auto;
+  padding-right: 0.25rem;
 }
 
 .header-utilities__quick {
@@ -1270,22 +1281,25 @@ body.dark-mode .institutional-header__clock-inline {
 
 .role-capsule-select {
   appearance: auto;
-  border: 1px solid rgba(74, 35, 90, 0.22);
-  background: rgba(243, 232, 255, 0.9);
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: #4A235A;
   font-size: 0.75rem;
   font-weight: 700;
   border-radius: 999px;
-  padding: 0.16rem 0.52rem;
+  padding: 0.14rem 0.35rem;
   cursor: pointer;
-  outline: none;
+  outline: none !important;
   margin: 0;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  transition: color 0.18s ease;
 }
 
+.role-capsule-select:focus,
 .role-capsule-select:focus-visible {
-  border-color: #4A235A;
-  box-shadow: 0 0 0 2px rgba(74, 35, 90, 0.2);
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .role-capsule-select option {
@@ -1461,9 +1475,10 @@ html.dark .role-capsule-select,
 html.dark-mode .role-capsule-select,
 body.dark .role-capsule-select,
 body.dark-mode .role-capsule-select {
-  background: rgba(74, 35, 90, 0.88);
+  background: transparent !important;
   color: #F8FAFC;
-  border-color: rgba(192, 132, 252, 0.4);
+  border: none !important;
+  box-shadow: none !important;
 }
 
 html.dark .role-capsule-select option,
@@ -1500,16 +1515,16 @@ body.dark-mode .role-capsule-select option {
   100% { opacity: 0.95; transform: rotate(26deg) translateX(16px); }
 }
 
-/* 4. Pie de Página Fijo Glassmorphism (.institutional-footer) */
+/* 4. Pie de Página Estructural Glassmorphism (.institutional-footer) */
 .institutional-footer {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  position: relative !important;
+  bottom: auto !important;
+  left: auto;
+  right: auto;
+  margin-top: auto;
   width: 100%;
-  z-index: 900;
-  padding: 0.48rem 1.25rem;
-  margin: 0;
+  z-index: 10;
+  padding: 0.65rem 1.25rem;
   border-left: none;
   border-right: none;
   border-bottom: none;
@@ -1971,12 +1986,12 @@ html.dark-mode .nav-item.active > .nav-subsystem-pill {
 
 /* Sistema Global de Glassmorphism para Desplegables (.glass-dropdown) */
 .glass-dropdown {
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
   border-radius: 14px;
   padding: 0.5rem;
   z-index: 1000;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.95) !important;
   border: 1px solid rgba(74, 35, 90, 0.18);
   box-shadow: 0 12px 32px rgba(30, 77, 43, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06);
 }
@@ -1985,7 +2000,7 @@ body.dark .glass-dropdown,
 body.dark-mode .glass-dropdown,
 html.dark .glass-dropdown,
 html.dark-mode .glass-dropdown {
-  background: rgba(24, 18, 38, 0.84);
+  background: rgba(24, 18, 38, 0.94) !important;
   border: 1px solid rgba(168, 85, 247, 0.28);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
@@ -2793,6 +2808,7 @@ body.dark .sgiel-tooltip-content::after {
 
 /* Tarjeta principal de login / auth optimizada Above the Fold (glassmorphism, sin barra superior de color) */
 body.login-shell main.login-card {
+  flex: 0 0 auto;
   width: min(94%, 440px);
   max-width: 440px;
   margin: 5vh auto 1.5rem;
@@ -3072,7 +3088,8 @@ body.sgiel-modal-open {
 
 .glass-modal {
   width: min(100%, 740px);
-  background: rgba(255, 255, 255, 0.94);
+  max-height: 92vh;
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1.5px solid rgba(74, 35, 90, 0.22);
@@ -3084,6 +3101,19 @@ body.sgiel-modal-open {
   overflow: hidden;
   transform: translateY(10px) scale(0.97);
   transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-modal--md { width: min(100%, 740px); }
+.glass-modal--lg { width: min(96vw, 960px); }
+.glass-modal--xl { width: min(96vw, 1180px); }
+
+.sgiel-pdf-preview-frame {
+  width: 100%;
+  height: 64vh;
+  min-height: 360px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: #ffffff;
 }
 
 .glass-modal-backdrop.is-open .glass-modal {

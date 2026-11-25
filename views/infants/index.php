@@ -1,7 +1,10 @@
 <?php
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
+$isMedicalContext = (($_GET['contexto'] ?? '') === 'medica');
 if ($hasLayout) {
-    $pageHeading = 'Padrón institucional de infantes (CU-18)';
+    $pageHeading = $isMedicalContext
+        ? 'Acceso Guiado a Fichas Médicas 3FN (Ley N° 25.326)'
+        : 'Padrón institucional de infantes (CU-18)';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
@@ -11,23 +14,47 @@ if ($hasLayout) {
 <h1>Padrón institucional de infantes</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
-<div style="display: flex; gap: 0.6rem; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center;">
+<?php if ($isMedicalContext): ?>
+<div style="background: linear-gradient(120deg, #117A65 0%, #0E6251 100%); color: #ffffff; border-radius: var(--radius-lg); padding: 1rem 1.35rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; box-shadow: var(--shadow);">
+    <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
+        <span style="width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.18); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.15rem;">
+            <i class="fa-solid fa-notes-medical"></i>
+        </span>
+        <div>
+            <div style="font-weight: 800; font-size: 1rem;">Modo Selección para Ficha Médica 3FN</div>
+            <div style="font-size: 0.85rem; opacity: 0.94;">Seleccioná el botón <strong>Médica</strong> en la fila del infante o usá el buscador rápido para ir directo a su expediente clínico.</div>
+        </div>
+    </div>
+    <button type="button" id="btn-quick-medical-jump" class="btn btn-secondary" style="margin: 0; background: #ffffff !important; color: #0E6251 !important; border: none !important; font-weight: 800;">
+        <i class="fa-solid fa-magnifying-glass"></i> Buscador rápido de Ficha Médica
+    </button>
+</div>
+<?php endif; ?>
+
+<!-- Barra superior única -->
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+        <?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
+            <a href="<?= escape(BASE_PATH) ?>/infantes/espera" class="btn btn-secondary" style="margin: 0; padding: 0.55rem 1.1rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px;"><i class="fa-solid fa-list-ol mr-1 text-purple-600"></i> Lista de Espera FIFO</a>
+            <a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="margin: 0; padding: 0.55rem 1.1rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px;"><i class="fa-solid fa-user-group mr-1 text-emerald-600"></i> Tutores Responsables</a>
+        <?php endif; ?>
+    </div>
     <?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
-        <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-accent" style="margin: 0; padding: 0.55rem 1.15rem; font-size: 0.85rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border-radius: 12px;"><i class="fa-solid fa-child-reaching mr-1 text-amber-300"></i> + Registrar Nuevo Infante</a>
-        <a href="<?= escape(BASE_PATH) ?>/infantes/espera" class="btn btn-secondary" style="margin: 0; padding: 0.55rem 1.15rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px;"><i class="fa-solid fa-list-ol mr-1 text-purple-600"></i> Lista de Espera FIFO</a>
-        <a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="margin: 0; padding: 0.55rem 1.15rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px;"><i class="fa-solid fa-user-group mr-1 text-emerald-600"></i> Tutores responsables</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-accent" style="margin: 0; padding: 0.58rem 1.2rem; font-size: 0.86rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border-radius: 12px;"><i class="fa-solid fa-child-reaching mr-1 text-amber-300"></i> + Registrar Nuevo Infante</a>
     <?php endif; ?>
-    <a href="<?= escape(BASE_PATH) ?>/infantes/lote" class="btn btn-secondary" style="margin: 0; padding: 0.55rem 1.15rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px;"><i class="fa-solid fa-layer-group mr-1 text-amber-500"></i> Gestión Múltiple en Lote</a>
 </div>
 
-    <?php if (($success ?? '') !== ''): ?>
-        <p role="status" class="alert alert-success" style="font-weight: 700;"><?= escape($success) ?></p>
-    <?php endif; ?>
+<?php if (($success ?? '') !== ''): ?>
+    <p role="status" class="alert alert-success" style="font-weight: 700;"><?= escape($success) ?></p>
+<?php endif; ?>
 
 <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
     <p id="infant-filter-help" style="margin: 0 0 1rem; color: var(--text-muted); font-size: 0.88rem; font-weight: 500;"><i class="fa-solid fa-filter mr-1"></i> El padrón se muestra al ingresar. Los filtros se aplican automáticamente al modificarlos; también puede presionar Buscar.</p>
-    <form id="infant-filters" method="get" action="<?= escape(BASE_PATH) ?>/infantes" aria-describedby="infant-filter-help">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+    <form id="infant-filters" method="get" action="<?= escape(BASE_PATH) ?>/infantes" aria-describedby="infant-filter-help" autocomplete="off">
+        <?php if ($isMedicalContext): ?>
+            <input type="hidden" name="contexto" value="medica">
+        <?php endif; ?>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
         <label style="font-weight: 700; font-size: 0.82rem; margin: 0;">DNI Infante:
             <input type="text" name="dni" value="<?= escape($filters['dni']) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
         </label>
@@ -38,7 +65,7 @@ if ($hasLayout) {
             <input type="text" name="dni_tutor" value="<?= escape($filters['dni_tutor']) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
         </label>
         <label style="font-weight: 700; font-size: 0.82rem; margin: 0;">Salita / Taller:
-            <select name="id_espacio" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
+            <select name="id_espacio" class="form-control" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
                 <option value="">Todas</option>
                 <?php foreach ($spaces as $s): ?>
                     <option value="<?= (int)$s['id_espacio'] ?>" <?= $filters['id_espacio'] === (string)$s['id_espacio'] ? 'selected' : '' ?>>
@@ -48,14 +75,14 @@ if ($hasLayout) {
             </select>
         </label>
         <label style="font-weight: 700; font-size: 0.82rem; margin: 0;">Turno:
-            <select name="turno" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
+            <select name="turno" class="form-control" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
                 <option value="">Todos</option>
                 <option value="Manana" <?= $filters['turno'] === 'Manana' ? 'selected' : '' ?>>Mañana</option>
                 <option value="Tarde" <?= $filters['turno'] === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
             </select>
         </label>
         <label style="font-weight: 700; font-size: 0.82rem; margin: 0;">Estado:
-            <select name="estado" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
+            <select name="estado" class="form-control" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
                 <option value="">Todos</option>
                 <?php foreach (InfantRegistry::STATES as $st): ?>
                     <option value="<?= escape($st) ?>" <?= $filters['estado'] === $st ? 'selected' : '' ?>><?= escape($st) ?></option>
@@ -64,28 +91,27 @@ if ($hasLayout) {
         </label>
         </div>
         <div style="display: flex; gap: 0.5rem; align-items: center;">
-            <button type="submit" class="btn btn-primary" style="background-color: #1E4D2B; color: #fff; padding: 0.55rem 1.35rem; border-radius: 12px;"><i class="fa-solid fa-search mr-1"></i> Buscar</button>
-            <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="padding: 0.55rem 1.15rem; border-radius: 12px;">Limpiar filtros</a>
+            <button type="submit" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #fff; padding: 0.55rem 1.35rem; border-radius: 12px;"><i class="fa-solid fa-search mr-1"></i> Buscar</button>
+            <a href="<?= escape(BASE_PATH) ?>/infantes<?= $isMedicalContext ? '?contexto=medica' : '' ?>" class="btn btn-secondary" style="margin: 0; padding: 0.55rem 1.15rem; border-radius: 12px;">Limpiar filtros</a>
         </div>
     </form>
 </div>
-    <script>
-    (() => {
-        const form = document.getElementById('infant-filters');
-        let timer;
-        const applyFilters = () => {
-            clearTimeout(timer);
-            if (form.checkValidity()) form.requestSubmit();
-        };
-        form.addEventListener('input', (event) => {
-            if (!event.target.matches('input[type="text"]')) return;
-            clearTimeout(timer);
-            timer = setTimeout(applyFilters, 800);
-        });
-        form.addEventListener('change', applyFilters);
-        form.addEventListener('submit', () => clearTimeout(timer));
-    })();
-    </script>
+
+<!-- Barra contextual de gestión en lote cuando hay 1 o más infantes marcados -->
+<div id="infant-batch-bar" style="display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; background: linear-gradient(135deg, rgba(74, 35, 90, 0.1) 0%, rgba(30, 77, 43, 0.08) 100%); border: 1.5px solid #4A235A; padding: 0.8rem 1.2rem; border-radius: var(--radius-lg); margin-bottom: 1rem;">
+    <div style="display: flex; align-items: center; gap: 0.55rem;">
+        <i class="fa-solid fa-layer-group" style="color: #4A235A; font-size: 1.1rem;"></i>
+        <span style="font-weight: 800; color: #4A235A;"><span id="infant-batch-count">0</span> infante(s) seleccionado(s)</span>
+    </div>
+    <div style="display: flex; gap: 0.55rem; align-items: center; flex-wrap: wrap;">
+        <button type="button" id="btn-open-infant-batch" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; padding: 0.48rem 1.1rem; font-size: 0.85rem;">
+            <i class="fa-solid fa-sliders"></i> Gestionar Lote Seleccionado (<span id="infant-batch-count-btn">0</span>)
+        </button>
+        <button type="button" id="btn-clear-infant-batch" class="btn btn-secondary" style="margin: 0; padding: 0.48rem 0.9rem; font-size: 0.85rem;">
+            Deseleccionar
+        </button>
+    </div>
+</div>
 
 <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
@@ -96,27 +122,69 @@ if ($hasLayout) {
     <?php if (empty($result['rows'])): ?>
         <p><em>No se encontraron infantes registrados con los criterios ingresados.</em></p>
     <?php else: ?>
+        <div style="overflow-x: auto;">
         <table>
             <thead>
                 <tr>
+                    <th style="width: 38px; text-align: center;">
+                        <input type="checkbox" id="check-all-infants" title="Seleccionar todos" aria-label="Seleccionar todos">
+                    </th>
                     <th>DNI</th>
                     <th>Apellido y nombre</th>
                     <th>Edad</th>
                     <th>Salita / Turno</th>
                     <th>Tutor Responsable</th>
                     <th>Teléfono Tutor</th>
-                    <th>Estado</th><th>Acciones</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($result['rows'] as $row): ?>
+                <?php foreach ($result['rows'] as $row):
+                    $idInf = (int)$row['id_infante'];
+                    $idMat = (int)($row['id_matricula_lote'] ?? $row['id_matricula'] ?? 0);
+                    $tutorWa = class_exists('WhatsAppContact') ? WhatsAppContact::url((string)($row['tutor_telefono'] ?? '')) : null;
+                    $turnoLabel = $row['turno'] === 'Manana' ? 'Mañana' : (string)($row['turno'] ?? '');
+                    $infantQuick = [
+                        'id' => $idInf,
+                        'dni' => (string)$row['dni'],
+                        'nombre_completo' => trim((string)$row['apellido'] . ', ' . (string)$row['nombre']),
+                        'edad' => (int)$row['edad'] . ' años',
+                        'salita' => $row['nombre_espacio'] ? ($row['nombre_espacio'] . ' (' . $turnoLabel . ')') : 'Sin salita asignada',
+                        'estado' => (string)$row['estado_expediente'],
+                        'tutor_nombre' => trim((string)$row['tutor_apellido'] . ', ' . (string)$row['tutor_nombre']),
+                        'tutor_parentesco' => (string)($row['tutor_parentesco'] ?? ''),
+                        'tutor_domicilio' => (string)($row['tutor_domicilio'] ?? ''),
+                        'tutor_telefono' => (string)($row['tutor_telefono'] ?? ''),
+                        'tutor_wa' => $tutorWa,
+                        'preventivo' => $row['preventivo'] ?? [],
+                        'legajo_url' => BASE_PATH . '/infantes/legajo?id=' . $idInf,
+                        'medica_url' => BASE_PATH . '/infantes/medica/' . $idInf,
+                        'edit_url' => BASE_PATH . '/infantes/editar?id=' . $idInf,
+                        'matricular_url' => BASE_PATH . '/infantes/matricular?id_infante=' . $idInf,
+                        'is_admin' => ($user['role'] ?? '') === 'SuperAdmin',
+                    ];
+                    $medStyle = $isMedicalContext
+                        ? 'margin: 0; padding: 0.3rem 0.65rem; font-size: 0.78rem; font-weight: 800; text-decoration: none; border-radius: 8px; background-color: #117A65 !important; color: #ffffff !important; border: none !important;'
+                        : 'margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 8px;';
+                ?>
                     <tr>
+                        <td style="text-align: center;">
+                            <input type="checkbox"
+                                   class="infant-batch-check"
+                                   value="<?= $idInf ?>:<?= $idMat ?>"
+                                   data-infant-id="<?= $idInf ?>"
+                                   data-matricula-id="<?= $idMat ?>"
+                                   data-label="<?= escape($row['apellido'] . ', ' . $row['nombre']) ?>"
+                                   <?= $idMat <= 0 ? 'disabled title="Sin matrícula asociada para operar en lote"' : '' ?>
+                                   aria-label="Seleccionar <?= escape($row['apellido'] . ', ' . $row['nombre']) ?>">
+                        </td>
                         <td><?= escape($row['dni']) ?></td>
                         <td><strong><?= escape($row['apellido'] . ', ' . $row['nombre']) ?></strong></td>
                         <td><?= (int)$row['edad'] ?> años</td>
                         <td>
                             <?php if ($row['nombre_espacio']): ?>
-                                <?= escape($row['nombre_espacio']) ?> (<span style="font-weight: 600;"><?= escape($row['turno'] === 'Manana' ? 'Mañana' : $row['turno']) ?></span>)
+                                <?= escape($row['nombre_espacio']) ?> (<span style="font-weight: 600;"><?= escape($turnoLabel) ?></span>)
                             <?php else: ?>
                                 <em style="color: #94a3b8;">Sin salita asignada</em>
                             <?php endif; ?>
@@ -125,36 +193,13 @@ if ($hasLayout) {
                         <td><?= escape($row['tutor_telefono'] ?? '-') ?></td>
                         <td><?= escape($row['estado_expediente']) ?></td>
                         <td style="white-space: nowrap;">
-                            <div style="display: inline-flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
-                                <?php
-                                $tutorWa = class_exists('WhatsAppContact') ? WhatsAppContact::url((string)($row['tutor_telefono'] ?? '')) : null;
-                                $turnoLabel = $row['turno'] === 'Manana' ? 'Mañana' : (string)($row['turno'] ?? '');
-                                $infantQuick = [
-                                    'id' => (int)$row['id_infante'],
-                                    'dni' => (string)$row['dni'],
-                                    'nombre_completo' => trim((string)$row['apellido'] . ', ' . (string)$row['nombre']),
-                                    'edad' => (int)$row['edad'] . ' años',
-                                    'salita' => $row['nombre_espacio'] ? ($row['nombre_espacio'] . ' (' . $turnoLabel . ')') : 'Sin salita asignada',
-                                    'estado' => (string)$row['estado_expediente'],
-                                    'tutor_nombre' => trim((string)$row['tutor_apellido'] . ', ' . (string)$row['tutor_nombre']),
-                                    'tutor_parentesco' => (string)($row['tutor_parentesco'] ?? ''),
-                                    'tutor_domicilio' => (string)($row['tutor_domicilio'] ?? ''),
-                                    'tutor_telefono' => (string)($row['tutor_telefono'] ?? ''),
-                                    'tutor_wa' => $tutorWa,
-                                    'preventivo' => $row['preventivo'] ?? [],
-                                    'legajo_url' => BASE_PATH . '/infantes/legajo?id=' . (int)$row['id_infante'],
-                                    'medica_url' => BASE_PATH . '/infantes/medica?id=' . (int)$row['id_infante'],
-                                ];
-                                ?>
-                                <button type="button" class="btn btn-primary btn-infant-quick" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; border-radius: 6px; background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-eye mr-1"></i> Ver ficha rápida</button>
-                                <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-folder-open mr-1 text-purple-600"></i> Legajo</a>
-                                <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-notes-medical mr-1 text-emerald-600"></i> Médica</a>
+                            <div style="display: inline-flex; gap: 0.32rem; align-items: center; flex-wrap: nowrap;">
+                                <button type="button" class="btn btn-primary btn-infant-quick" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-eye"></i> Ficha</button>
+                                <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-secondary" style="<?= $medStyle ?>"><i class="fa-solid fa-notes-medical"></i> Médica</a>
                                 <?php if ($canManageInfants ?? false): ?>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$row['id_infante'] ?>" class="btn btn-accent" style="padding: 0.28rem 0.55rem; font-size: 0.78rem; font-weight: 700; background-color: #4A235A; color: #ffffff; text-decoration: none; border-radius: 6px;"><i class="fa-solid fa-user-shield mr-1 text-amber-300"></i> Custodia</a>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.5rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 6px;" title="Editar"><i class="fa-solid fa-pen-to-square"></i></a>
-                                <?php endif; ?>
-                                <?php if (($user['role'] ?? '') === 'SuperAdmin'): ?>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$row['id_infante'] ?>" class="btn btn-secondary" style="padding: 0.28rem 0.5rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 6px;" title="Matricular"><i class="fa-solid fa-graduation-cap text-amber-500"></i></a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= $idInf ?>" class="btn btn-accent" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; background-color: #4A235A; color: #ffffff; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-user-shield"></i> Custodia</a>
+                                <?php else: ?>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= $idInf ?>" class="btn btn-secondary" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-folder-open"></i> Legajo</a>
                                 <?php endif; ?>
                             </div>
                         </td>
@@ -162,32 +207,239 @@ if ($hasLayout) {
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
 
         <nav aria-label="Paginación">
             <?php
             $totalPages = (int)ceil($result['total'] / $result['limit']);
+            $extraPage = $isMedicalContext ? ['contexto' => 'medica'] : [];
             if ($page > 1): ?>
-                <a href="<?= escape(BASE_PATH . '/infantes?' . http_build_query(array_merge($filters, ['pagina' => $page - 1]))) ?>">Anterior</a>
+                <a href="<?= escape(BASE_PATH . '/infantes?' . http_build_query(array_merge($filters, $extraPage, ['pagina' => $page - 1]))) ?>">Anterior</a>
             <?php endif; ?>
             <?php if ($page < $totalPages): ?>
-                <a href="<?= escape(BASE_PATH . '/infantes?' . http_build_query(array_merge($filters, ['pagina' => $page + 1]))) ?>">Siguiente</a>
+                <a href="<?= escape(BASE_PATH . '/infantes?' . http_build_query(array_merge($filters, $extraPage, ['pagina' => $page + 1]))) ?>">Siguiente</a>
             <?php endif; ?>
         </nav>
     <?php endif; ?>
 </div>
 
+<?php
+$activeSpacesForBatch = [];
+try {
+    if (class_exists('Database')) {
+        $activeSpacesForBatch = Database::getConexion()->query("SELECT id_espacio, nombre_espacio, turno, cupo_disponible FROM espacio_formativo WHERE activo = 1 ORDER BY id_espacio")->fetchAll(PDO::FETCH_ASSOC);
+    }
+} catch (Throwable) {}
+$infantQuickJumpList = array_map(static fn($r) => [
+    'id' => (int)$r['id_infante'],
+    'dni' => (string)$r['dni'],
+    'nombre' => trim((string)$r['apellido'] . ', ' . (string)$r['nombre']),
+    'salita' => $r['nombre_espacio'] ? (string)$r['nombre_espacio'] : 'Sin salita',
+], $result['rows']);
+?>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
+    var activeSpaces = <?= json_encode($activeSpacesForBatch, JSON_UNESCAPED_UNICODE) ?>;
+    var quickList = <?= json_encode($infantQuickJumpList, JSON_UNESCAPED_UNICODE) ?>;
+
+    function esc(s) {
+        return String(s === null || s === undefined ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // 1. Selección múltiple en lote + Modal SGIELModal
+    var checkAll = document.getElementById('check-all-infants');
+    var batchChecks = document.querySelectorAll('.infant-batch-check:not(:disabled)');
+    var batchBar = document.getElementById('infant-batch-bar');
+    var countSpan = document.getElementById('infant-batch-count');
+    var countBtnSpan = document.getElementById('infant-batch-count-btn');
+    var openBatchBtn = document.getElementById('btn-open-infant-batch');
+    var clearBatchBtn = document.getElementById('btn-clear-infant-batch');
+
+    function updateInfantBatchBar() {
+        var checked = document.querySelectorAll('.infant-batch-check:checked');
+        var n = checked.length;
+        if (countSpan) countSpan.textContent = n;
+        if (countBtnSpan) countBtnSpan.textContent = n;
+        if (batchBar) batchBar.style.display = n > 0 ? 'flex' : 'none';
+        if (checkAll && batchChecks.length) {
+            checkAll.checked = (n > 0 && n === batchChecks.length);
+            checkAll.indeterminate = (n > 0 && n < batchChecks.length);
+        }
+    }
+
+    if (checkAll) {
+        checkAll.addEventListener('change', function() {
+            batchChecks.forEach(function(chk) { chk.checked = checkAll.checked; });
+            updateInfantBatchBar();
+        });
+    }
+    batchChecks.forEach(function(chk) { chk.addEventListener('change', updateInfantBatchBar); });
+    if (clearBatchBtn) {
+        clearBatchBtn.addEventListener('click', function() {
+            batchChecks.forEach(function(chk) { chk.checked = false; });
+            if (checkAll) { checkAll.checked = false; checkAll.indeterminate = false; }
+            updateInfantBatchBar();
+        });
+    }
+
+    if (openBatchBtn) {
+        openBatchBtn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            var selected = [];
+            document.querySelectorAll('.infant-batch-check:checked').forEach(function(chk) {
+                selected.push({ val: chk.value, label: chk.getAttribute('data-label') || chk.value });
+            });
+            if (!selected.length) return;
+
+            var hiddenInputs = selected.map(function(item) {
+                return '<input type="hidden" name="miembros[]" value="' + esc(item.val) + '">';
+            }).join('');
+            var spaceOptions = activeSpaces.map(function(sp) {
+                var t = sp.turno === 'Manana' ? 'Mañana' : sp.turno;
+                return '<option value="' + esc(sp.id_espacio) + '" data-turno="' + esc(sp.turno) + '">' + esc(sp.nombre_espacio) + ' / ' + esc(t) + ' (disp: ' + esc(sp.cupo_disponible) + ')</option>';
+            }).join('');
+
+            var bodyHtml =
+                '<form id="infant-modal-batch-form" method="post" action="' + esc(basePath) + '/infantes/lote">' +
+                    hiddenInputs +
+                    '<div id="infant-batch-error" role="alert" style="display:none;margin-bottom:0.85rem;"></div>' +
+                    '<div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.95rem;margin-bottom:1rem;font-size:0.85rem;">' +
+                        '<strong>Infantes seleccionados (' + selected.length + '):</strong> ' + selected.map(function(s) { return esc(s.label); }).join(', ') +
+                    '</div>' +
+                    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.85rem;">' +
+                        '<label style="margin:0;font-weight:700;">Acción en lote' +
+                            '<select id="batch-accion" name="accion" class="form-control" required>' +
+                                '<option value="trasladar">Trasladar de Salita / Turno</option>' +
+                                '<option value="baja">Dar de Baja en Lote</option>' +
+                                '<option value="reactivar">Reactivar Matrícula</option>' +
+                            '</select>' +
+                        '</label>' +
+                        '<label id="batch-wrap-espacio" style="margin:0;font-weight:700;">Salita destino' +
+                            '<select id="batch-espacio" name="id_espacio" class="form-control"><option value="">Seleccione...</option>' + spaceOptions + '</select>' +
+                        '</label>' +
+                        '<label id="batch-wrap-turno" style="margin:0;font-weight:700;">Turno destino' +
+                            '<select id="batch-turno" name="turno" class="form-control"><option value="Manana">Mañana</option><option value="Tarde">Tarde</option></select>' +
+                        '</label>' +
+                        '<label id="batch-wrap-ciclo" style="margin:0;font-weight:700;display:none;">Ciclo lectivo (reactivación)' +
+                            '<input type="number" name="ciclo" min="1901" max="2155" value="' + (new Date().getFullYear()) + '">' +
+                        '</label>' +
+                    '</div>' +
+                    '<label id="batch-wrap-motivo" style="display:none;margin-top:0.75rem;font-weight:700;">Motivo de baja (obligatorio)' +
+                        '<input type="text" name="motivo" maxlength="255" placeholder="Motivo institucional (sin datos clínicos)">' +
+                    '</label>' +
+                    '<label style="display:flex;align-items:center;gap:0.5rem;margin-top:0.85rem;font-weight:700;color:var(--accent);cursor:pointer;">' +
+                        '<input type="checkbox" name="confirmar" value="1" required> Confirmo aplicar la operación al lote seleccionado' +
+                    '</label>' +
+                '</form>';
+
+            window.SGIELModal.open({
+                title: 'Gestión en Lote (' + selected.length + ' infantes)',
+                subtitle: 'Traslado de sala/turno, baja o reactivación atómica con auditoría',
+                badge: 'Lote',
+                size: 'lg',
+                bodyHtml: bodyHtml,
+                footerHtml: '<button type="submit" form="infant-modal-batch-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-check"></i> Aplicar Lote</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+            });
+
+            var accionSel = document.getElementById('batch-accion');
+            var espSel = document.getElementById('batch-espacio');
+            var turSel = document.getElementById('batch-turno');
+            var wrapEsp = document.getElementById('batch-wrap-espacio');
+            var wrapTur = document.getElementById('batch-wrap-turno');
+            var wrapCic = document.getElementById('batch-wrap-ciclo');
+            var wrapMot = document.getElementById('batch-wrap-motivo');
+
+            function syncBatchFields() {
+                var act = accionSel ? accionSel.value : 'trasladar';
+                var isBaja = act === 'baja';
+                var isReact = act === 'reactivar';
+                if (wrapEsp) wrapEsp.style.display = isBaja ? 'none' : '';
+                if (wrapTur) wrapTur.style.display = isBaja ? 'none' : '';
+                if (wrapCic) wrapCic.style.display = isReact ? '' : 'none';
+                if (wrapMot) wrapMot.style.display = isBaja ? 'block' : 'none';
+            }
+            if (accionSel) accionSel.addEventListener('change', syncBatchFields);
+            if (espSel && turSel) {
+                espSel.addEventListener('change', function() {
+                    var opt = espSel.options[espSel.selectedIndex];
+                    var t = opt ? opt.getAttribute('data-turno') : '';
+                    if (t) turSel.value = t;
+                });
+            }
+            syncBatchFields();
+
+            var bForm = document.getElementById('infant-modal-batch-form');
+            if (bForm) {
+                bForm.addEventListener('submit', function(ev) {
+                    ev.preventDefault();
+                    var errBox = document.getElementById('infant-batch-error');
+                    if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+                    fetch(bForm.action, { method: 'POST', body: new FormData(bForm) })
+                        .then(function(r) { return r.text().then(function(txt) { return { ok: r.ok, txt: txt }; }); })
+                        .then(function(res) {
+                            if (res.ok) {
+                                window.SGIELModal.close();
+                                if (typeof window.showToast === 'function') window.showToast(res.txt || 'Lote procesado.', 'success');
+                                setTimeout(function() { window.location.reload(); }, 650);
+                            } else if (errBox) {
+                                errBox.textContent = res.txt || 'No se pudo procesar el lote.';
+                                errBox.style.display = 'flex';
+                            }
+                        })
+                        .catch(function() {
+                            if (errBox) { errBox.textContent = 'Error de conexión al procesar el lote.'; errBox.style.display = 'flex'; }
+                        });
+                });
+            }
+        });
+    }
+
+    // 2. Buscador rápido de Ficha Médica (contexto=medica)
+    var quickMedBtn = document.getElementById('btn-quick-medical-jump');
+    if (quickMedBtn) {
+        quickMedBtn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            var renderRows = function(q) {
+                var term = (q || '').trim().toLowerCase();
+                var matches = quickList.filter(function(item) {
+                    return !term || item.nombre.toLowerCase().indexOf(term) !== -1 || item.dni.indexOf(term) !== -1;
+                }).slice(0, 12);
+                if (!matches.length) return '<p class="text-muted" style="margin:0.5rem 0;">Sin coincidencias en la página actual.</p>';
+                return matches.map(function(item) {
+                    return '<a href="' + esc(basePath) + '/infantes/medica/' + esc(item.id) + '" style="display:flex;justify-content:space-between;align-items:center;padding:0.6rem 0.85rem;border:1px solid var(--border);border-radius:10px;text-decoration:none;color:var(--text);background:var(--surface-alt);margin-bottom:0.45rem;">' +
+                        '<span><strong>' + esc(item.nombre) + '</strong> <small class="text-muted">(DNI ' + esc(item.dni) + ' · ' + esc(item.salita) + ')</small></span>' +
+                        '<span class="badge" style="background:#117A65;color:#fff;">Abrir Ficha →</span>' +
+                    '</a>';
+                }).join('');
+            };
+
+            window.SGIELModal.open({
+                title: 'Buscador Rápido de Ficha Médica 3FN',
+                subtitle: 'Salto directo al expediente clínico del infante (Ley N° 25.326)',
+                badge: 'Salud 3FN',
+                size: 'md',
+                bodyHtml: '<input type="text" id="quick-med-search-input" placeholder="Escribí DNI o apellido del infante..." autocomplete="off"><div id="quick-med-results">' + renderRows('') + '</div>',
+                footerHtml: '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>'
+            });
+            var inp = document.getElementById('quick-med-search-input');
+            var resBox = document.getElementById('quick-med-results');
+            if (inp && resBox) {
+                inp.focus();
+                inp.addEventListener('input', function() { resBox.innerHTML = renderRows(inp.value); });
+            }
+        });
+    }
+
+    // 3. Ficha rápida modal
     document.querySelectorAll('.btn-infant-quick').forEach(function(btn) {
         btn.addEventListener('click', function() {
             if (!window.SGIELModal) return;
             var d;
             try { d = JSON.parse(btn.getAttribute('data-quick-infant') || '{}'); } catch (e) { return; }
-            var esc = function(s) {
-                return String(s === null || s === undefined ? '' : s)
-                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            };
             var prev = d.preventivo || {};
             var alergias = Array.isArray(prev.alergias_activas) ? prev.alergias_activas : [];
             var alergiaHtml = alergias.length
@@ -196,9 +448,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 }).join('') + '</ul>'
                 : '<span style="color: var(--text-muted); font-size: 0.86rem;">Sin alergias alimentarias activas registradas.</span>';
             var waBtn = d.tutor_wa
-                ? '<a href="' + esc(d.tutor_wa) + '" target="_blank" rel="noopener noreferrer" class="btn" style="background: #25D366; color: #ffffff; padding: 0.3rem 0.7rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;"><i class="fa-brands fa-whatsapp"></i> ' + esc(d.tutor_telefono) + '</a>'
+                ? '<a href="' + esc(d.tutor_wa) + '" target="_blank" rel="noopener noreferrer" class="btn" style="margin:0;background: #25D366; color: #ffffff; padding: 0.3rem 0.7rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;"><i class="fa-brands fa-whatsapp"></i> ' + esc(d.tutor_telefono) + '</a>'
                 : (d.tutor_telefono ? esc(d.tutor_telefono) : '<span style="color: var(--text-muted);">No registrado</span>');
-            var bodyHtml = '' +
+            var bodyHtml =
                 '<div class="audit-modal-summary">' +
                     '<div><div class="audit-modal-kv__label">DNI Infante</div><div class="audit-modal-kv__value" style="font-family: monospace;">' + esc(d.dni) + '</div></div>' +
                     '<div><div class="audit-modal-kv__label">Edad Calculada</div><div class="audit-modal-kv__value">' + esc(d.edad) + '</div></div>' +
@@ -219,15 +471,21 @@ document.addEventListener('DOMContentLoaded', function() {
                     '<div><strong>Cardiograma (ECG):</strong> ' + esc(prev.cardio_estado || 'Sin registrar') + '</div>' +
                     '<div><strong>Alergias alimentarias activas:</strong> ' + alergiaHtml + '</div>' +
                 '</div>' +
-                '<div class="audit-compliance-seal"><i class="fa-solid fa-shield-halved mr-1"></i> Diagnósticos e historial clínico confidencial resguardados conforme Ley N° 25.326.</div>';
-            var footerHtml = '' +
-                '<a href="' + esc(d.legajo_url) + '" class="btn btn-primary" style="background-color: #4A235A; color: #fff; text-decoration: none;"><i class="fa-solid fa-folder-open mr-1"></i> Abrir Legajo</a>' +
-                '<a href="' + esc(d.medica_url) + '" class="btn btn-secondary" style="text-decoration: none;"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica</a>' +
-                '<button type="button" class="btn btn-secondary" data-modal-close>Cerrar</button>';
+                '<div class="audit-compliance-seal" style="margin-top:0.75rem;"><i class="fa-solid fa-shield-halved mr-1"></i> Diagnósticos e historial clínico confidencial resguardados conforme Ley N° 25.326.</div>';
+            var adminLinks = d.is_admin
+                ? '<a href="' + esc(d.edit_url) + '" class="btn btn-secondary" style="margin:0;text-decoration:none;"><i class="fa-solid fa-pen-to-square"></i> Editar</a>' +
+                  '<a href="' + esc(d.matricular_url) + '" class="btn btn-secondary" style="margin:0;text-decoration:none;"><i class="fa-solid fa-graduation-cap"></i> Matricular</a>'
+                : '';
+            var footerHtml =
+                '<a href="' + esc(d.legajo_url) + '" class="btn btn-primary" style="margin:0;background-color: #4A235A; color: #fff; text-decoration: none;"><i class="fa-solid fa-folder-open mr-1"></i> Abrir Legajo</a>' +
+                '<a href="' + esc(d.medica_url) + '" class="btn btn-secondary" style="margin:0;text-decoration: none;"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica</a>' +
+                adminLinks +
+                '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>';
             window.SGIELModal.open({
-                title: esc(d.nombre_completo),
-                subtitle: 'Ficha rápida preventiva · Padrón de Infantes (CU-18 / CU-28)',
-                badge: esc(d.estado),
+                title: d.nombre_completo,
+                subtitle: 'Ficha preventiva · Padrón de Infantes (CU-18 / CU-28)',
+                badge: d.estado,
+                size: 'lg',
                 bodyHtml: bodyHtml,
                 footerHtml: footerHtml
             });

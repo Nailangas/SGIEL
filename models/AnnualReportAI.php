@@ -97,7 +97,9 @@ final class AnnualReportAI
         if ($idMemoria) {
             $upd = $this->db->prepare(
                 'UPDATE memoria_anual_ia
-                 SET prompt_metricas_anonimas = ?, borrador_generado_ollama = ?, estado_documento = "Borrador Preliminar"
+                 SET prompt_metricas_anonimas = ?, borrador_generado_ollama = ?, texto_final_editado = NULL,
+                     estado_documento = "Borrador Preliminar", declaracion_revision_humana = 0,
+                     aprobado_por_directora = NULL, fecha_hora_aprobacion = NULL
                  WHERE id_memoria = ? AND estado_documento <> "Descartado"'
             );
             $upd->execute([$prompt, $draft, $idMemoria]);

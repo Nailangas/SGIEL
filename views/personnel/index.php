@@ -11,38 +11,55 @@ if ($hasLayout) {
 <h1>Personal voluntario</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
-<?php if($detail): ?>
+<?php if ($detail): ?>
 <div style="margin-bottom: 1.25rem;">
     <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary"><i class="fa-solid fa-arrow-left mr-1"></i> Volver a la nómina de personal</a>
 </div>
 <?php endif; ?>
 
-<?php if(!$detail): ?>
+<?php if (!$detail): ?>
+<?php
+$dayOptions = [
+    'Lunes' => 'Lunes',
+    'Martes' => 'Martes',
+    'Miercoles' => 'Miércoles',
+    'Jueves' => 'Jueves',
+    'Viernes' => 'Viernes',
+    'sin_carga' => 'Sin carga horaria',
+];
+$selectedDia = (string)($filters['dia'] ?? '');
+?>
 <div class="card" style="margin-bottom: 1.5rem; background: var(--surface); padding: 1.25rem 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow);">
 <h3 style="margin: 0 0 1rem; color: var(--primary); font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-filter"></i> Filtros de Búsqueda</h3>
-<form method="get" action="<?= escape(BASE_PATH) ?>/personal">
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+<form method="get" action="<?= escape(BASE_PATH) ?>/personal" autocomplete="off">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.9rem; margin-bottom: 1rem;">
 <?php foreach(['dni'=>'DNI exacto','nombre'=>'Nombre o apellido'] as $key=>$label): ?>
-<label style="font-size: 0.9rem; font-weight: 700; color: var(--text);"><?= $label ?><input type="text" name="<?= $key ?>" value="<?= escape($filters[$key]) ?>" <?= $key === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos."' : 'maxlength="100" list="personnel-names-list" autocomplete="off"' ?> placeholder="<?= $key === 'dni' ? '8 dígitos' : 'Nombre o apellido' ?>"></label>
+<label style="font-size: 0.88rem; font-weight: 700; color: var(--text); margin: 0;"><?= $label ?><input type="text" name="<?= $key ?>" value="<?= escape($filters[$key] ?? '') ?>" <?= $key === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos."' : 'maxlength="100"' ?> autocomplete="off" placeholder="<?= $key === 'dni' ? '8 dígitos' : 'Nombre o apellido' ?>"></label>
 <?php endforeach; ?>
-<datalist id="personnel-names-list">
-    <?php foreach($result['rows'] as $r): ?>
-        <option value="<?= escape($r['nombre'] . ' ' . $r['apellido']) ?>"></option>
-        <option value="<?= escape($r['apellido'] . ', ' . $r['nombre']) ?>"></option>
-        <option value="<?= escape($r['nombre']) ?>"></option>
-        <option value="<?= escape($r['apellido']) ?>"></option>
-    <?php endforeach; ?>
-</datalist>
-<?php foreach(['rol'=>array_combine(PersonalVoluntario::ROLES,PersonalVoluntario::ROLES),'turno'=>['Manana'=>'Mañana','Tarde'=>'Tarde'],'estado'=>['1'=>'Activo','0'=>'Inactivo']] as $key=>$options): ?>
-<label style="font-size: 0.9rem; font-weight: 700; color: var(--text);"><?= escape(ucfirst($key)) ?><select name="<?= $key ?>"><?php if($key!=='estado'): ?><option value="">Todos</option><?php endif; ?><?php foreach($options as $value=>$label): ?><option value="<?= escape((string)$value) ?>" <?= $filters[$key]===(string)$value?'selected':'' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label>
+<?php foreach(['rol'=>array_combine(PersonalVoluntario::ROLES,PersonalVoluntario::ROLES),'turno'=>['Manana'=>'Mañana','Tarde'=>'Tarde']] as $key=>$options): ?>
+<label style="font-size: 0.88rem; font-weight: 700; color: var(--text); margin: 0;"><?= escape(ucfirst($key)) ?><select name="<?= $key ?>" class="form-control"><option value="">Todos</option><?php foreach($options as $value=>$label): ?><option value="<?= escape((string)$value) ?>" <?= ($filters[$key] ?? '')===(string)$value?'selected':'' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label>
 <?php endforeach; ?>
+<label style="font-size: 0.88rem; font-weight: 700; color: var(--text); margin: 0;">Día disponible
+    <select name="dia" class="form-control">
+        <option value="">Todos</option>
+        <?php foreach ($dayOptions as $val => $lbl): ?>
+            <option value="<?= escape($val) ?>" <?= $selectedDia === $val ? 'selected' : '' ?>><?= escape($lbl) ?></option>
+        <?php endforeach; ?>
+    </select>
+</label>
+<label style="font-size: 0.88rem; font-weight: 700; color: var(--text); margin: 0;">Estado
+    <select name="estado" class="form-control">
+        <option value="1" <?= ($filters['estado'] ?? '1') === '1' ? 'selected' : '' ?>>Activo</option>
+        <option value="0" <?= ($filters['estado'] ?? '1') === '0' ? 'selected' : '' ?>>Inactivo</option>
+    </select>
+</label>
 </div>
 <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
-<button type="submit" class="btn btn-primary" style="background-color: var(--primary);"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar</button>
-<a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary">Limpiar filtros</a>
-<a href="<?= escape(BASE_PATH) ?>/personal/alta" class="btn btn-accent" style="margin-left: auto; background-color: var(--accent); color: #ffffff;"><i class="fa-solid fa-user-plus mr-1"></i> + Registrar personal</a>
-<a href="<?= escape(BASE_PATH . '/personal/exportar-pdf?' . http_build_query($filters)) ?>" class="btn btn-pdf" style="margin-right: 0.25rem;">📄 Descargar Reporte PDF (A4)</a>
-<a href="<?= escape(BASE_PATH . '/personal/exportar?' . http_build_query($filters)) ?>" class="text-muted" style="margin-left: 0.5rem; font-size: 0.85rem;"><i class="fa-solid fa-file-csv mr-1"></i> Exportar CSV</a>
+<button type="submit" class="btn btn-primary" style="margin: 0; background-color: var(--primary);"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar</button>
+<a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary" style="margin: 0;">Limpiar filtros</a>
+<a href="<?= escape(BASE_PATH) ?>/personal/alta" class="btn btn-accent" style="margin: 0; margin-left: auto; background-color: var(--accent); color: #ffffff;"><i class="fa-solid fa-user-plus mr-1"></i> + Registrar personal</a>
+<a href="<?= escape(BASE_PATH . '/personal/exportar-pdf?' . http_build_query($filters)) ?>" data-pdf-modal data-pdf-title="Nómina Oficial de Personal Voluntario (CU-06)" class="btn btn-pdf" style="margin: 0;"><i class="fa-solid fa-file-pdf"></i> Reporte PDF (A4)</a>
+<a href="<?= escape(BASE_PATH . '/personal/exportar?' . http_build_query($filters)) ?>" class="text-muted" style="margin-left: 0.35rem; font-size: 0.85rem;"><i class="fa-solid fa-file-csv mr-1"></i> Exportar CSV</a>
 </div>
 <p style="margin-top: 0.75rem; margin-bottom: 0; font-size: 0.82rem; color: var(--text-muted); font-weight: 500;"><i class="fa-solid fa-circle-info mr-1"></i> El reporte oficial PDF se emite en formato A4 con membrete institucional de la Fundación y código de auditoría.</p>
 </form>
@@ -71,19 +88,33 @@ if ($hasLayout) {
 </div>
 
 <?php if (!$detail): ?>
-<!-- Barra de acciones por lote cuando hay colaboradores seleccionados -->
 <div id="personnel-batch-bar" style="display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; background: linear-gradient(135deg, rgba(74, 35, 90, 0.08) 0%, rgba(30, 77, 43, 0.08) 100%); border: 1.5px solid var(--accent); padding: 0.75rem 1.15rem; border-radius: var(--radius); margin-bottom: 1rem;">
     <div style="display: flex; align-items: center; gap: 0.5rem;">
         <i class="fa-solid fa-square-check text-purple-700" style="font-size: 1.1rem;"></i>
         <span style="font-weight: 700; color: var(--accent); font-size: 0.92rem;"><span id="selected-personnel-count">0</span> colaboradores seleccionados</span>
     </div>
     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
-        <button type="button" id="btn-copy-selected-dnis" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.35rem 0.7rem;"><i class="fa-regular fa-copy mr-1"></i> Copiar DNIs</button>
-        <a href="<?= escape(BASE_PATH . '/personal/exportar-pdf?' . http_build_query($filters)) ?>" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.35rem 0.7rem;"><i class="fa-solid fa-file-pdf mr-1 text-red-600"></i> Reporte PDF</a>
-        <button type="button" id="btn-clear-selection" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.35rem 0.7rem; color: var(--danger);"><i class="fa-solid fa-xmark mr-1"></i> Deseleccionar</button>
+        <button type="button" id="btn-copy-selected-dnis" class="btn btn-secondary" style="margin: 0; font-size: 0.8rem; padding: 0.35rem 0.7rem;"><i class="fa-regular fa-copy mr-1"></i> Copiar DNIs</button>
+        <a href="<?= escape(BASE_PATH . '/personal/exportar-pdf?' . http_build_query($filters)) ?>" data-pdf-modal data-pdf-title="Nómina Oficial de Personal Voluntario (CU-06)" class="btn btn-secondary" style="margin: 0; font-size: 0.8rem; padding: 0.35rem 0.7rem;"><i class="fa-solid fa-file-pdf mr-1 text-red-600"></i> Reporte PDF</a>
+        <button type="button" id="btn-clear-selection" class="btn btn-secondary" style="margin: 0; font-size: 0.8rem; padding: 0.35rem 0.7rem; color: var(--danger);"><i class="fa-solid fa-xmark mr-1"></i> Deseleccionar</button>
     </div>
 </div>
 <?php endif; ?>
+
+<?php
+$pdoMeta = null;
+$editHelper = null;
+$deactHelper = null;
+$webHelper = null;
+try {
+    if (class_exists('Database')) {
+        $pdoMeta = Database::getConexion();
+        if (class_exists('PersonnelEditing')) $editHelper = new PersonnelEditing($pdoMeta);
+        if (class_exists('PersonnelDeactivation')) $deactHelper = new PersonnelDeactivation($pdoMeta);
+        if (class_exists('PersonnelWebAccountReset')) $webHelper = new PersonnelWebAccountReset($pdoMeta);
+    }
+} catch (Throwable) {}
+?>
 
 <div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow);">
 <table style="width: 100%; border-collapse: collapse; margin: 0;">
@@ -99,7 +130,7 @@ if ($hasLayout) {
 <th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Sala/turno hoy</th>
 <th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Disponibilidad semanal</th>
 <th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Estado</th>
-<th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Ficha y acciones</th>
+<th style="padding: 0.75rem 0.85rem; text-align: left; font-size: 0.82rem; font-weight: 700; color: #ffffff;">Acciones</th>
 </tr>
 </thead>
 <tbody>
@@ -113,7 +144,7 @@ if ($hasLayout) {
     <?php $contactUrl = $key === 'telefono_whatsapp' ? WhatsAppContact::url((string)$row[$key]) : null; ?>
     <td style="padding: 0.65rem 0.85rem; font-size: 0.85rem;">
     <?php if ($contactUrl !== null): ?>
-        <a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp" style="color: #25D366; font-weight: 700; text-decoration: none;"><i class="fa-brands fa-whatsapp mr-1"></i> <?= escape((string)$row[$key]) ?></a>
+        <a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp" style="color: #25D366; font-weight: 700; text-decoration: none; white-space: nowrap;"><i class="fa-brands fa-whatsapp mr-1"></i> <?= escape((string)$row[$key]) ?></a>
     <?php elseif ($key === 'asignaciones' && trim((string)$row[$key]) === ''): ?>
         <span class="badge" style="background: rgba(245, 238, 248, 0.9); color: #4A235A; font-size: 0.75rem; padding: 0.25rem 0.55rem; border-radius: 9999px; border: 1.5px dashed #d8b4fe; font-weight: 800;"><i class="fa-solid fa-clock-rotate-left mr-1 text-amber-500"></i> Sin asignar</span>
     <?php elseif ($key === 'disponibilidad' && trim((string)$row[$key]) === ''): ?>
@@ -132,31 +163,64 @@ if ($hasLayout) {
 </td>
 <td style="padding: 0.55rem 0.65rem; white-space: nowrap;">
     <?php
+    $idVol = (int)$row['id_voluntario'];
     $waUrl = class_exists('WhatsAppContact') ? WhatsAppContact::url((string)($row['telefono_whatsapp'] ?? '')) : null;
+    $editSnap = '';
+    $deactSnap = '';
+    $hasWebAccount = false;
+    $deactWarnings = [];
+    $deactJornadas = false;
+    try {
+        if ($editHelper) {
+            $eRow = $editHelper->find($idVol);
+            if ($eRow) $editSnap = PersonnelEditing::fingerprint($eRow);
+        }
+        if ($deactHelper && (int)$row['activo'] === 1) {
+            $dRow = $deactHelper->preview($idVol);
+            if ($dRow) {
+                $deactSnap = PersonnelDeactivation::snapshot($dRow);
+                $deactWarnings = $dRow['assignments'] ?? [];
+                $deactJornadas = !empty($dRow['jornadas']);
+            }
+        }
+        if ($webHelper) {
+            $wRow = $webHelper->find($idVol);
+            $hasWebAccount = $wRow && (int)($wRow['activo'] ?? 0) === 1 && !empty($wRow['id_usuario']) && (int)($wRow['usuario_activo'] ?? 0) === 1;
+        }
+    } catch (Throwable) {}
+
     $quickPayload = [
-        'id' => (int)$row['id_voluntario'],
+        'id' => $idVol,
         'dni' => (string)$row['dni'],
+        'nombre' => (string)$row['nombre'],
+        'apellido' => (string)$row['apellido'],
         'nombre_completo' => trim((string)$row['apellido'] . ', ' . (string)$row['nombre']),
         'rol' => (string)$row['funcion_operativa'],
         'telefono' => (string)($row['telefono_whatsapp'] ?? ''),
         'wa_url' => $waUrl,
         'valor_hora' => isset($row['valor_hora']) && $row['valor_hora'] !== null ? number_format((float)$row['valor_hora'], 2, ',', '.') : null,
+        'valor_hora_raw' => isset($row['valor_hora']) && $row['valor_hora'] !== null ? number_format((float)$row['valor_hora'], 2, '.', '') : '5000.00',
         'estado' => (int)$row['activo'] === 1 ? 'Activo' : 'Inactivo',
         'activo' => (int)$row['activo'] === 1,
         'disponibilidad' => trim((string)($row['disponibilidad'] ?? '')),
         'asignaciones' => trim((string)($row['asignaciones'] ?? '')),
-        'edit_url' => BASE_PATH . '/personal/editar?id=' . (int)$row['id_voluntario'],
-        'ficha_url' => BASE_PATH . '/personal/ficha?id=' . (int)$row['id_voluntario'],
+        'has_web_account' => $hasWebAccount,
+        'edit_snapshot' => $editSnap,
+        'deact_snapshot' => $deactSnap,
+        'deact_assignments' => array_map(static fn($a) => ($a['nombre_espacio'] ?? '') . ' (' . ($a['fecha_asignacion'] ?? '') . ' ' . ($a['turno'] ?? '') . ')', $deactWarnings),
+        'deact_jornadas' => $deactJornadas,
     ];
+    $payloadAttr = escape(json_encode($quickPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     ?>
-    <button type="button" class="btn btn-primary btn-personnel-quick" data-quick-personnel="<?= escape(json_encode($quickPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="padding: 0.35rem 0.6rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; margin-right: 0.25rem; background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-eye mr-1"></i> Ver ficha rápida</button>
-    <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-id-card mr-1 text-purple-600"></i> Ver ficha</a>
-    <a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; text-decoration: none; border-radius: 8px;" title="Editar colaborador"><i class="fa-solid fa-pen-to-square mr-1 text-blue-600"></i> Editar</a>
-    <?php if ((int)$row['activo'] === 1): ?>
-        <a href="<?= escape(BASE_PATH) ?>/personal/baja?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; text-decoration: none; border-radius: 8px; color: var(--danger);" title="Dar de baja"><i class="fa-solid fa-user-xmark mr-1"></i> Dar de baja</a>
-    <?php endif; ?>
-    <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-key mr-1 text-amber-500"></i> Reset PIN (CU-45)</a>
-    <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-accent" style="padding: 0.35rem 0.6rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; background-color: #4A235A; color: #ffffff; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-user-shield mr-1 text-amber-300"></i> Reset Cuenta Web (CU-56)</a>
+    <div style="display: inline-flex; gap: 0.3rem; align-items: center; flex-wrap: nowrap;">
+        <button type="button" class="btn btn-primary btn-personnel-ficha" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-id-card"></i> Ficha</button>
+        <?php if ((int)$row['activo'] === 1): ?>
+            <button type="button" class="btn btn-secondary btn-personnel-edit" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px;"><i class="fa-solid fa-pen-to-square"></i> Editar</button>
+            <button type="button" class="btn btn-secondary btn-personnel-baja" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; color: var(--danger);"><i class="fa-solid fa-user-xmark"></i> Baja</button>
+        <?php else: ?>
+            <span class="badge" style="font-size: 0.72rem; opacity: 0.7;">Inactivo</span>
+        <?php endif; ?>
+    </div>
 </td>
 </tr><?php endforeach; ?>
 </tbody>
@@ -189,6 +253,8 @@ if ($hasLayout) {
 
 <script type="text/javascript">
 document.addEventListener('DOMContentLoaded', function() {
+    var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
+    var roles = <?= json_encode(PersonalVoluntario::ROLES, JSON_UNESCAPED_UNICODE) ?>;
     var selectAll = document.getElementById('check-all-personnel');
     var rowChecks = document.querySelectorAll('.personnel-select-check');
     var batchBar = document.getElementById('personnel-batch-bar');
@@ -196,13 +262,17 @@ document.addEventListener('DOMContentLoaded', function() {
     var clearBtn = document.getElementById('btn-clear-selection');
     var copyDniBtn = document.getElementById('btn-copy-selected-dnis');
 
+    function esc(s) {
+        return String(s === null || s === undefined ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function updateBatchBar() {
         var checked = document.querySelectorAll('.personnel-select-check:checked');
         var count = checked.length;
         if (countSpan) countSpan.textContent = count;
-        if (batchBar) {
-            batchBar.style.display = count > 0 ? 'flex' : 'none';
-        }
+        if (batchBar) batchBar.style.display = count > 0 ? 'flex' : 'none';
         if (selectAll) {
             selectAll.checked = (count > 0 && count === rowChecks.length);
             selectAll.indeterminate = (count > 0 && count < rowChecks.length);
@@ -213,18 +283,12 @@ document.addEventListener('DOMContentLoaded', function() {
         selectAll.addEventListener('change', function() {
             rowChecks.forEach(function(chk) {
                 var tr = chk.closest('tr');
-                if (tr && tr.style.display !== 'none') {
-                    chk.checked = selectAll.checked;
-                }
+                if (tr && tr.style.display !== 'none') chk.checked = selectAll.checked;
             });
             updateBatchBar();
         });
     }
-
-    rowChecks.forEach(function(chk) {
-        chk.addEventListener('change', updateBatchBar);
-    });
-
+    rowChecks.forEach(function(chk) { chk.addEventListener('change', updateBatchBar); });
     if (clearBtn) {
         clearBtn.addEventListener('click', function() {
             rowChecks.forEach(function(chk) { chk.checked = false; });
@@ -232,69 +296,198 @@ document.addEventListener('DOMContentLoaded', function() {
             updateBatchBar();
         });
     }
-
     if (copyDniBtn) {
         copyDniBtn.addEventListener('click', function() {
             var dnis = [];
             document.querySelectorAll('.personnel-select-check:checked').forEach(function(chk) {
-                var d = chk.dataset.dni;
-                if (d) dnis.push(d);
+                if (chk.dataset.dni) dnis.push(chk.dataset.dni);
             });
             if (dnis.length > 0 && navigator.clipboard) {
                 navigator.clipboard.writeText(dnis.join(', ')).then(function() {
-                    var orig = copyDniBtn.innerHTML;
-                    copyDniBtn.innerHTML = '<i class="fa-solid fa-check mr-1"></i> ¡DNI Copiados!';
-                    setTimeout(function() { copyDniBtn.innerHTML = orig; }, 2000);
+                    if (typeof window.showToast === 'function') window.showToast(dnis.length + ' DNIs copiados al portapapeles.', 'success');
                 });
             }
         });
     }
 
-    document.querySelectorAll('.btn-personnel-quick').forEach(function(btn) {
+    function openPinModal(p) {
+        var bodyHtml =
+            '<form id="modal-pin-form" method="post" action="' + esc(basePath) + '/personal/pin">' +
+                '<input type="hidden" name="id" value="' + esc(p.id) + '">' +
+                '<div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:0.9rem 1rem;margin-bottom:1rem;">' +
+                    '<div style="font-weight:700;margin-bottom:0.6rem;">Modalidad de asignación de PIN (CU-45):</div>' +
+                    '<label style="display:flex;align-items:center;gap:0.5rem;margin:0.35rem 0;cursor:pointer;"><input type="radio" name="modo" value="generar" checked> Generar PIN aleatorio de 4 dígitos</label>' +
+                    '<label style="display:flex;align-items:center;gap:0.5rem;margin:0.35rem 0;cursor:pointer;"><input type="radio" name="modo" value="ingresar"> Ingresar PIN manual</label>' +
+                '</div>' +
+                '<label style="font-weight:600;">PIN manual (4 dígitos, solo si elige ingreso manual):' +
+                    '<input type="text" id="modal-pin-input" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="••••" disabled>' +
+                '</label>' +
+                '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--accent);cursor:pointer;">' +
+                    '<input type="checkbox" name="confirmar" value="1" required> Confirmo la regeneración del PIN de fichaje' +
+                '</label>' +
+            '</form>';
+        window.SGIELModal.open({
+            title: 'Regenerar PIN — ' + p.nombre_completo,
+            subtitle: 'Credenciales de terminal quiosco (CU-45)',
+            badge: 'Seguridad',
+            size: 'md',
+            bodyHtml: bodyHtml,
+            footerHtml: '<button type="submit" form="modal-pin-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-key"></i> Confirmar Regeneración</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+        });
+        var pinInp = document.getElementById('modal-pin-input');
+        document.querySelectorAll('#modal-pin-form input[name="modo"]').forEach(function(rad) {
+            rad.addEventListener('change', function() {
+                var manual = rad.value === 'ingresar' && rad.checked;
+                if (pinInp) {
+                    pinInp.disabled = !manual;
+                    pinInp.required = manual;
+                    if (!manual) pinInp.value = '';
+                }
+            });
+        });
+    }
+
+    function openWebResetModal(p) {
+        var bodyHtml =
+            '<form id="modal-web-reset-form" method="post" action="' + esc(basePath) + '/personal/restablecer-cuenta">' +
+                '<input type="hidden" name="id" value="' + esc(p.id) + '">' +
+                '<div style="background:var(--surface-alt);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:0.9rem 1rem;margin-bottom:1rem;">' +
+                    '<p style="margin:0;font-size:0.9rem;">Se generará una contraseña temporal de 8 dígitos (válida una sola vez) con cambio obligatorio al iniciar sesión. Las sesiones previas se invalidarán.</p>' +
+                '</div>' +
+                '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--accent);cursor:pointer;">' +
+                    '<input type="checkbox" name="confirmar" value="1" required> Confirmo el restablecimiento de la cuenta web' +
+                '</label>' +
+            '</form>';
+        window.SGIELModal.open({
+            title: 'Restablecer Cuenta Web — ' + p.nombre_completo,
+            subtitle: 'Acceso al sistema S.G.I.E.L. (CU-56)',
+            badge: 'Cuenta Web',
+            size: 'md',
+            bodyHtml: bodyHtml,
+            footerHtml: '<button type="submit" form="modal-web-reset-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-user-shield"></i> Emitir Contraseña Temporal</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+        });
+    }
+
+    document.querySelectorAll('.btn-personnel-ficha').forEach(function(btn) {
         btn.addEventListener('click', function() {
             if (!window.SGIELModal) return;
             var p;
-            try { p = JSON.parse(btn.getAttribute('data-quick-personnel') || '{}'); } catch (e) { return; }
-            var esc = function(s) {
-                return String(s === null || s === undefined ? '' : s)
-                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            };
+            try { p = JSON.parse(btn.getAttribute('data-personnel-payload') || '{}'); } catch (e) { return; }
             var waHtml = p.wa_url
-                ? '<a href="' + esc(p.wa_url) + '" target="_blank" rel="noopener noreferrer" style="color: #15803d; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;"><i class="fa-brands fa-whatsapp"></i> ' + esc(p.telefono) + '</a>'
+                ? '<a href="' + esc(p.wa_url) + '" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:700;text-decoration:none;"><i class="fa-brands fa-whatsapp"></i> ' + esc(p.telefono) + '</a>'
                 : (p.telefono ? esc(p.telefono) : '<span class="text-muted">No registrado</span>');
-            var bodyHtml = '' +
+            var bodyHtml =
                 '<div class="audit-modal-summary">' +
-                    '<div><div class="audit-modal-kv__label">DNI</div><div class="audit-modal-kv__value" style="font-family: monospace;">' + esc(p.dni) + '</div></div>' +
-                    '<div><div class="audit-modal-kv__label">Rol / Función</div><div class="audit-modal-kv__value">' + esc(p.rol) + '</div></div>' +
-                    '<div><div class="audit-modal-kv__label">WhatsApp Directo</div><div class="audit-modal-kv__value">' + waHtml + '</div></div>' +
-                    '<div><div class="audit-modal-kv__label">Valor Hora Vigente</div><div class="audit-modal-kv__value">' + (p.valor_hora ? '$ ' + esc(p.valor_hora) : 'No definido') + '</div></div>' +
-                    '<div><div class="audit-modal-kv__label">Estado Operativo</div><div class="audit-modal-kv__value">' +
-                        '<span class="badge ' + (p.activo ? 'badge-success' : 'badge-danger') + '">' + esc(p.estado) + '</span>' +
-                    '</div></div>' +
+                    '<div><span class="audit-modal-kv__label">DNI</span><span class="audit-modal-kv__value" style="font-family:monospace;">' + esc(p.dni) + '</span></div>' +
+                    '<div><span class="audit-modal-kv__label">Función Operativa</span><span class="audit-modal-kv__value">' + esc(p.rol) + '</span></div>' +
+                    '<div><span class="audit-modal-kv__label">WhatsApp</span><span class="audit-modal-kv__value">' + waHtml + '</span></div>' +
+                    '<div><span class="audit-modal-kv__label">Valor Hora</span><span class="audit-modal-kv__value">' + (p.valor_hora ? '$ ' + esc(p.valor_hora) : 'No definido') + '</span></div>' +
+                    '<div><span class="audit-modal-kv__label">Estado</span><span class="audit-modal-kv__value"><span class="badge ' + (p.activo ? 'badge-success' : 'badge-danger') + '">' + esc(p.estado) + '</span></span></div>' +
                 '</div>' +
-                '<div class="audit-modal-section-title"><i class="fa-regular fa-calendar-check mr-1"></i> Disponibilidad Semanal Declarada</div>' +
-                '<div style="padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 0.9rem; margin-bottom: 1rem;">' +
-                    (p.disponibilidad ? esc(p.disponibilidad) : '<em style="color: var(--text-muted);">Sin disponibilidad semanal cargada</em>') +
+                '<div class="audit-modal-section-title"><i class="fa-regular fa-calendar-check"></i> Disponibilidad Semanal</div>' +
+                '<div style="padding:0.7rem 0.9rem;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border);margin-bottom:0.9rem;">' +
+                    (p.disponibilidad ? esc(p.disponibilidad) : '<em class="text-muted">Sin disponibilidad semanal cargada</em>') +
                 '</div>' +
-                '<div class="audit-modal-section-title"><i class="fa-solid fa-chalkboard-user mr-1"></i> Salita / Turno Asignado Hoy</div>' +
-                '<div style="padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 0.9rem;">' +
-                    (p.asignaciones ? esc(p.asignaciones) : '<em style="color: var(--text-muted);">Sin asignación de custodia activa para hoy</em>') +
+                '<div class="audit-modal-section-title"><i class="fa-solid fa-chalkboard-user"></i> Sala / Turno Asignado Hoy</div>' +
+                '<div style="padding:0.7rem 0.9rem;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border);">' +
+                    (p.asignaciones ? esc(p.asignaciones) : '<em class="text-muted">Sin asignación activa para hoy</em>') +
                 '</div>';
-            var footerHtml = '' +
-                '<a href="' + esc(p.edit_url) + '" class="btn btn-primary" style="background-color: #1E4D2B; color: #fff; text-decoration: none;"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar ficha completa</a>' +
-                '<a href="' + esc(p.ficha_url) + '" class="btn btn-secondary" style="text-decoration: none;"><i class="fa-solid fa-id-card mr-1"></i> Ver legajo</a>' +
-                '<button type="button" class="btn btn-secondary" data-modal-close>Cerrar</button>';
+
+            var footerButtons = '';
+            if (p.activo) {
+                footerButtons += '<button type="button" id="ficha-btn-pin" class="btn btn-secondary" style="margin:0;"><i class="fa-solid fa-key"></i> Regenerar PIN</button>';
+                if (p.has_web_account) {
+                    footerButtons += '<button type="button" id="ficha-btn-web" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-user-shield"></i> Restablecer cuenta web</button>';
+                }
+            }
+            footerButtons += '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>';
+
             window.SGIELModal.open({
-                title: esc(p.nombre_completo),
-                subtitle: 'Ficha rápida de personal voluntario · CU-06',
-                badge: p.activo ? 'Voluntario Activo' : 'Baja / Inactivo',
+                title: p.nombre_completo,
+                subtitle: 'Ficha del Colaborador · CU-06',
+                badge: p.activo ? 'Activo' : 'Inactivo',
+                size: 'lg',
                 bodyHtml: bodyHtml,
-                footerHtml: footerHtml
+                footerHtml: footerButtons
+            });
+
+            var pinBtn = document.getElementById('ficha-btn-pin');
+            if (pinBtn) pinBtn.addEventListener('click', function() { openPinModal(p); });
+            var webBtn = document.getElementById('ficha-btn-web');
+            if (webBtn) webBtn.addEventListener('click', function() { openWebResetModal(p); });
+        });
+    });
+
+    document.querySelectorAll('.btn-personnel-edit').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            var p;
+            try { p = JSON.parse(btn.getAttribute('data-personnel-payload') || '{}'); } catch (e) { return; }
+            var roleOptions = roles.map(function(r) {
+                return '<option value="' + esc(r) + '"' + (p.rol === r ? ' selected' : '') + '>' + esc(r) + '</option>';
+            }).join('');
+            var bodyHtml =
+                '<form id="modal-personnel-edit-form" method="post" action="' + esc(basePath) + '/personal/editar">' +
+                    '<input type="hidden" name="id" value="' + esc(p.id) + '">' +
+                    '<input type="hidden" name="snapshot" value="' + esc(p.edit_snapshot) + '">' +
+                    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.85rem;">' +
+                        '<label style="margin:0;font-weight:600;">DNI <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" value="' + esc(p.dni) + '" required></label>' +
+                        '<label style="margin:0;font-weight:600;">Apellido <input type="text" name="apellido" maxlength="80" value="' + esc(p.apellido) + '" required></label>' +
+                        '<label style="margin:0;font-weight:600;">Nombre <input type="text" name="nombre" maxlength="80" value="' + esc(p.nombre) + '" required></label>' +
+                        '<label style="margin:0;font-weight:600;">WhatsApp <input type="text" name="telefono_whatsapp" maxlength="25" value="' + esc(p.telefono) + '" required></label>' +
+                        '<label style="margin:0;font-weight:600;">Función Operativa <select name="funcion_operativa" class="form-control">' + roleOptions + '</select></label>' +
+                        '<label style="margin:0;font-weight:600;">Valor Hora ($) <input type="text" name="valor_hora" inputmode="decimal" maxlength="11" value="' + esc(p.valor_hora_raw) + '" required></label>' +
+                    '</div>' +
+                    '<p style="margin:0.85rem 0 0;font-size:0.82rem;color:var(--text-muted);">No modifica el PIN ni la cuenta web. No permite quitar rol de auxiliar con asignaciones activas.</p>' +
+                '</form>';
+            window.SGIELModal.open({
+                title: 'Editar Colaborador — ' + p.nombre_completo,
+                subtitle: 'Actualización de datos filiatorios y operativos',
+                badge: 'Edición',
+                size: 'lg',
+                bodyHtml: bodyHtml,
+                footerHtml: '<button type="submit" form="modal-personnel-edit-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
             });
         });
     });
 
+    document.querySelectorAll('.btn-personnel-baja').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            var p;
+            try { p = JSON.parse(btn.getAttribute('data-personnel-payload') || '{}'); } catch (e) { return; }
+            var assignHtml = (p.deact_assignments && p.deact_assignments.length)
+                ? '<ul style="margin:0.35rem 0 0;padding-left:1.2rem;">' + p.deact_assignments.map(function(a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>'
+                : '<span class="text-muted">Sin salas asignadas pendientes.</span>';
+            var jorHtml = p.deact_jornadas
+                ? '<div class="alert alert-warning" style="margin:0.75rem 0;"><i class="fa-solid fa-triangle-exclamation"></i> Registra jornadas abiertas o pendientes de liquidación esta semana (las horas trabajadas se conservan).</div>'
+                : '';
+            var bodyHtml =
+                '<form id="modal-personnel-baja-form" method="post" action="' + esc(basePath) + '/personal/baja">' +
+                    '<input type="hidden" name="id" value="' + esc(p.id) + '">' +
+                    '<input type="hidden" name="snapshot" value="' + esc(p.deact_snapshot) + '">' +
+                    '<div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem;">' +
+                        '<div style="font-weight:700;margin-bottom:0.35rem;">Salas y turnos que requerirán suplente:</div>' +
+                        assignHtml +
+                    '</div>' +
+                    jorHtml +
+                    '<label style="font-weight:600;">Motivo de la baja lógica (obligatorio):' +
+                        '<input type="text" name="motivo" maxlength="500" placeholder="Motivo explícito del cese de actividades..." required>' +
+                    '</label>' +
+                    '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--danger);cursor:pointer;">' +
+                        '<input type="checkbox" name="confirmar" value="1" required> Confirmo la baja lógica conservando el historial' +
+                    '</label>' +
+                '</form>';
+            window.SGIELModal.open({
+                title: 'Dar de Baja — ' + p.nombre_completo,
+                subtitle: 'Baja lógica institucional (conserva historial y auditoría)',
+                badge: 'Baja Lógica',
+                size: 'md',
+                bodyHtml: bodyHtml,
+                footerHtml: '<button type="submit" form="modal-personnel-baja-form" class="btn btn-primary" style="margin:0;background:var(--danger);border-color:var(--danger);color:#fff;"><i class="fa-solid fa-user-xmark"></i> Confirmar Baja</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+            });
+        });
+    });
 });
 </script>
 

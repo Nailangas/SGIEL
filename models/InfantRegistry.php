@@ -60,7 +60,7 @@ final class InfantRegistry
         $offset = ($page - 1) * $limit;
         $sql = "SELECT i.id_infante, i.dni, i.nombre, i.apellido, i.fecha_nacimiento, i.estado_expediente,
                        t.id_tutor, t.dni AS tutor_dni, t.nombre AS tutor_nombre, t.apellido AS tutor_apellido, t.telefono_whatsapp AS tutor_telefono,
-                       e.id_espacio, e.nombre_espacio, e.turno
+                       m.id_matricula, e.id_espacio, e.nombre_espacio, e.turno
                 FROM infante i
                 LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
                 LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
@@ -192,8 +192,23 @@ final class InfantRegistry
             } catch (Throwable) {}
         }
 
+        $latestMatriculas = [];
+        try {
+            $phM = implode(',', array_fill(0, count($infantIds), '?'));
+            $qM = $this->db->prepare("SELECT id_infante, MAX(id_matricula) AS id_matricula FROM matricula WHERE id_infante IN ($phM) GROUP BY id_infante");
+            $qM->execute($infantIds);
+            foreach ($qM->fetchAll(PDO::FETCH_ASSOC) as $lm) {
+                $latestMatriculas[(int)$lm['id_infante']] = (int)$lm['id_matricula'];
+            }
+        } catch (Throwable) {}
+
         $todayIso = $today->format('Y-m-d');
         foreach ($rows as &$r) {
+            if (empty($r['id_matricula'])) {
+                $r['id_matricula_lote'] = $latestMatriculas[(int)$r['id_infante']] ?? 0;
+            } else {
+                $r['id_matricula_lote'] = (int)$r['id_matricula'];
+            }
             $tid = (int)($r['id_tutor'] ?? 0);
             $r['tutor_parentesco'] = $tutorMeta[$tid]['parentesco'] ?? '';
             $r['tutor_domicilio'] = $tutorMeta[$tid]['domicilio'] ?? '';

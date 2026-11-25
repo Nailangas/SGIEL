@@ -1,21 +1,177 @@
+<?php
+declare(strict_types=1);
+$emittedAt = date('d/m/Y H:i:s');
+$traceCode = 'AUD-LOG-' . date('YmdHis');
+?>
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Auditoría — SGIEL</title>
-<style>
-@page { size: A4 portrait; margin: 24px; }
-body { font-family: Helvetica, sans-serif; font-size: 8px; color: #222; }
-h1 { font-size: 16px; } table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-th, td { border: 1px solid #ccc; padding: 4px; overflow-wrap: break-word; }
-th { background: #eee; } thead { display: table-header-group; }
-</style></head><body>
-<h1>Historial de auditoría — SGIEL</h1>
-<p>Consulta confidencial de solo lectura. Total: <?= (int)$result['total'] ?>. Orden: fecha e identificador, más recientes primero.</p>
-<?php foreach (['usuario' => 'Usuario exacto', 'accion' => 'Acción exacta', 'entidad' => 'Entidad / Tabla', 'desde' => 'Desde', 'hasta' => 'Hasta'] as $key => $label): ?>
-<p><?= escape($label) ?>: <?= escape(($filters[$key] ?? '') === '' ? 'Sin filtro' : $filters[$key]) ?></p>
-<?php endforeach; ?>
-<table><thead><tr><?php foreach (['Fecha y hora','Usuario','Acción','Tabla','Registro','Detalle','IP origen'] as $label): ?><th><?= escape($label) ?></th><?php endforeach; ?></tr></thead><tbody>
-<?php foreach ($result['rows'] as $row): ?><tr>
-<?php foreach (['fecha_hora','username','accion','tabla_afectada','id_registro_afectado','detalle_cambio','ip_origen'] as $key): ?><td><?= escape((string)($row[$key] ?? '—')) ?></td><?php endforeach; ?>
-</tr><?php endforeach; ?>
-</tbody></table>
-<?php if (!$result['rows']): ?><p>No hay registros para estos filtros.</p><?php endif; ?>
-</body></html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <title>Historial de Auditoría Inmutable — SGIEL</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 3.1cm 1.2cm 2.3cm 1.2cm;
+        }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 7.5pt;
+            color: #1e293b;
+            margin: 0;
+            padding: 0;
+        }
+        .pdf-header {
+            position: fixed;
+            top: -2.4cm;
+            left: 0;
+            right: 0;
+            border-bottom: 2px solid #1e4d2b;
+            padding-bottom: 7px;
+        }
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .header-table td {
+            vertical-align: top;
+            border: none;
+            padding: 0;
+        }
+        .brand-title {
+            color: #1e4d2b;
+            font-size: 12pt;
+            font-weight: bold;
+            margin: 0 0 2px 0;
+        }
+        .brand-sub {
+            color: #475569;
+            font-size: 7.2pt;
+            margin: 0;
+        }
+        .doc-badge {
+            text-align: right;
+            font-size: 7.2pt;
+            color: #4a235a;
+            font-weight: bold;
+        }
+        .pdf-footer {
+            position: fixed;
+            bottom: -1.65cm;
+            left: 0;
+            right: 0;
+            border-top: 1px solid #cbd5e1;
+            padding-top: 5px;
+            font-size: 7pt;
+            color: #475569;
+        }
+        .title-box {
+            background: #f4f7f4;
+            border-left: 4px solid #1e4d2b;
+            padding: 6px 10px;
+            margin-bottom: 10px;
+        }
+        .title-box h1 {
+            margin: 0;
+            font-size: 11pt;
+            color: #1e4d2b;
+        }
+        .title-box p {
+            margin: 2px 0 0;
+            font-size: 7.5pt;
+            color: #475569;
+        }
+        table.audit-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        table.audit-table thead {
+            display: table-header-group;
+        }
+        table.audit-table th {
+            background: #1e4d2b;
+            color: #ffffff;
+            border: 1px solid #1e4d2b;
+            padding: 4px 5px;
+            text-align: left;
+            font-size: 7.4pt;
+        }
+        table.audit-table td {
+            border: 1px solid #cbd5e1;
+            padding: 3.5px 5px;
+            overflow-wrap: break-word;
+            vertical-align: top;
+        }
+        table.audit-table tr:nth-child(even) td {
+            background: #f8fafc;
+        }
+    </style>
+</head>
+<body>
+
+<div class="pdf-header">
+    <table class="header-table">
+        <tr>
+            <td>
+                <div class="brand-title">FUNDACIÓN &ldquo;ESPERANZA DE LUZ&rdquo;</div>
+                <div class="brand-sub">Jardín Maternal &ldquo;Rayito de Luz&rdquo; y Huerta Educativa &bull; Barrio A-4, Posadas, Misiones</div>
+                <div class="brand-sub">Personería Jurídica A-3288 &bull; Convenio Entidad Binacional Yacyretá (EBY)</div>
+            </td>
+            <td class="doc-badge">
+                DOCUMENTO OFICIAL S.G.I.E.L.<br>
+                Emisión: <?= escape($emittedAt) ?><br>
+                Trazabilidad: <?= escape($traceCode) ?>
+            </td>
+        </tr>
+    </table>
+</div>
+
+<div class="pdf-footer">
+    Consulta confidencial inmutable (Append-Only, RN-09) resguardada bajo la <strong>Ley Nacional N&deg; 25.326 de Protección de Datos Personales</strong>.<br>
+    Fundación &ldquo;Esperanza de Luz&rdquo; &bull; Código de Auditoría: <?= escape($traceCode) ?>
+</div>
+
+<div class="title-box">
+    <h1>HISTORIAL DE AUDITORÍA INMUTABLE (CU-05 / RN-09)</h1>
+    <p>
+        <strong>Total de asientos:</strong> <?= (int)$result['total'] ?> &bull;
+        <strong>Emisión:</strong> <?= escape($emittedAt) ?> &bull;
+        <?php
+        $fParts = [];
+        foreach (['usuario' => 'Usuario', 'accion' => 'Acción', 'entidad' => 'Entidad', 'desde' => 'Desde', 'hasta' => 'Hasta'] as $key => $label) {
+            $fParts[] = $label . ': ' . (($filters[$key] ?? '') === '' ? 'Todos' : $filters[$key]);
+        }
+        echo escape(implode(' | ', $fParts));
+        ?>
+    </p>
+</div>
+
+<table class="audit-table">
+    <thead>
+        <tr>
+            <th style="width: 13%;">Fecha y hora</th>
+            <th style="width: 11%;">Usuario</th>
+            <th style="width: 15%;">Acción</th>
+            <th style="width: 13%;">Tabla</th>
+            <th style="width: 7%;">Reg.</th>
+            <th style="width: 30%;">Detalle</th>
+            <th style="width: 11%;">IP origen</th>
+        </tr>
+    </thead>
+    <tbody>
+    <?php foreach ($result['rows'] as $row): ?>
+        <tr>
+            <?php foreach (['fecha_hora', 'username', 'accion', 'tabla_afectada', 'id_registro_afectado', 'detalle_cambio', 'ip_origen'] as $key): ?>
+                <td><?= escape((string)($row[$key] ?? '—')) ?></td>
+            <?php endforeach; ?>
+        </tr>
+    <?php endforeach; ?>
+    </tbody>
+</table>
+
+<?php if (!$result['rows']): ?>
+    <p style="margin-top: 12px; color: #64748b;">No hay registros para estos filtros.</p>
+<?php endif; ?>
+
+</body>
+</html>
