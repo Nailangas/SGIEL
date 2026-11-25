@@ -29,7 +29,8 @@ $isActiveGroup = function(array $routes) use ($currentPath): bool {
     return false;
 };
 
-$vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_simulada'] ?? null) : null;
+$isDirectoraNav = $u && (($u['role'] ?? '') === 'SuperAdmin' || ($u['username'] ?? '') === 'naila.lesiw');
+$vistaSimulada = $isDirectoraNav ? ($_SESSION['sgiel_simulada'] ?? null) : null;
 if ($vistaSimulada === 'Auxiliar') {
     $isAdmin = false;
     $isPedagogico = true;

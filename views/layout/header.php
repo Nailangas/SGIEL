@@ -22,8 +22,9 @@ if (!function_exists('format_datetime_ar')) {
 $u = $user ?? (function_exists('currentUser') ? currentUser() : null);
 $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión Esperanza de Luz');
 
-// Alternancia de vista simulada para naila.lesiw (sin select ni terminos restringidos)
-if (($u['username'] ?? '') === 'naila.lesiw' && isset($_GET['vista_rol'])) {
+$isDirectoraReal = $u && (($u['role'] ?? '') === 'SuperAdmin' || ($u['username'] ?? '') === 'naila.lesiw');
+// Alternancia de vista simulada autorizada únicamente para Directora (SuperAdmin)
+if ($isDirectoraReal && isset($_GET['vista_rol'])) {
     $vr = trim((string)$_GET['vista_rol']);
     if (in_array($vr, ['Directora', 'Auxiliar'], true)) {
         $_SESSION['sgiel_simulada'] = $vr;
@@ -31,7 +32,8 @@ if (($u['username'] ?? '') === 'naila.lesiw' && isset($_GET['vista_rol'])) {
         unset($_SESSION['sgiel_simulada']);
     }
 }
-$vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_simulada'] ?? null) : null;
+$vistaSimulada = $isDirectoraReal ? ($_SESSION['sgiel_simulada'] ?? null) : null;
+$isAuxPreview = $isDirectoraReal && $vistaSimulada === 'Auxiliar';
 ?>
 <!doctype html>
 <html lang="es">
@@ -74,6 +76,10 @@ $vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_
                         <span class="badge-online">
                             <span class="status-dot online"></span> Red LAN Activa
                         </span>
+                        <span class="institutional-header__clock-inline no-print" title="Hora oficial local">
+                            <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                            <span id="live-clock-time"><?= date('H:i:s') ?></span>
+                        </span>
                     </div>
                     <h1 class="institutional-header__title"><?= escape($pageHeading ?? $pageTitle) ?></h1>
                     <p class="institutional-header__subtitle">
@@ -82,48 +88,40 @@ $vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_
                 </div>
             </div>
 
-            <div class="institutional-header__controls">
-                <div class="institutional-header__actions">
-                    <!-- Reloj institucional 24 horas en vivo -->
-                    <div id="header-live-clock" class="no-print" title="Hora oficial local">
-                        <i class="fa-regular fa-clock"></i>
-                        <span id="live-clock-time"><?= date('H:i:s') ?></span>
-                    </div>
-                    <a href="<?= escape(BASE_PATH) ?>/" class="institutional-header__btn institutional-header__btn--home no-print" title="Ir a la pantalla de Inicio">
-                        <i class="fa-solid fa-house"></i> Inicio
+            <div class="header-utilities no-print">
+                <div class="header-utilities__quick">
+                    <a href="<?= escape(BASE_PATH) ?>/" class="institutional-header__btn institutional-header__btn--home" title="Ir a la pantalla de Inicio">
+                        <i class="fa-solid fa-house" aria-hidden="true"></i> Inicio
                     </a>
-                    <a href="<?= escape(BASE_PATH) ?>/terminal" class="institutional-header__btn institutional-header__btn--terminal no-print" title="Habilitar Terminal Única de Fichaje">
-                        <i class="fa-solid fa-desktop"></i> Terminal
+                    <a href="<?= escape(BASE_PATH) ?>/terminal" class="institutional-header__btn institutional-header__btn--terminal" title="Habilitar Terminal Única de Fichaje">
+                        <i class="fa-solid fa-desktop" aria-hidden="true"></i> Terminal
                     </a>
-                    <!-- Interruptor Modo Claro / Modo Oscuro funcional persistido -->
-                    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()" title="Alternar entre modo claro y modo oscuro">
-                        <i id="theme-icon" class="fa-solid fa-moon"></i> <span id="theme-label">Modo Oscuro</span>
-                    </button>
                 </div>
+
+                <button type="button" id="theme-toggle-btn" class="btn-theme-toggle" onclick="toggleTheme()" title="Alternar entre modo claro y modo oscuro">
+                    <i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span>
+                </button>
+
                 <?php if ($u): ?>
-                <div class="institutional-header__session">
-                    <?php if (($u['username'] ?? '') === 'naila.lesiw'): ?>
-                    <div class="role-view-toggle no-print">
-                        <span class="role-view-toggle__label"><i class="fa-solid fa-masks-theater mr-1"></i> Vista:</span>
-                        <a href="?vista_rol=Directora" class="btn-role-toggle <?= ($vistaSimulada === null || $vistaSimulada === 'Directora') ? 'active' : '' ?>" title="Simular vista de Directora">Directora</a>
-                        <a href="?vista_rol=Auxiliar" class="btn-role-toggle btn-role-toggle--aux <?= ($vistaSimulada === 'Auxiliar') ? 'active' : '' ?>" title="Simular vista de Auxiliar de Sala">Auxiliar</a>
-                    </div>
+                <div class="user-role-capsule<?= $isAuxPreview ? ' is-preview-role' : '' ?>" title="<?= $isAuxPreview ? 'Previsualización activa: Auxiliar de Sala' : 'Usuario autenticado en sesión' ?>">
+                    <i class="fa-solid fa-circle-user user-role-capsule__icon" aria-hidden="true"></i>
+                    <span class="user-role-capsule__name"><?= escape($u['username'] ?? $u['nombre_completo'] ?? $u['role'] ?? 'Usuario') ?></span>
+                    <?php if ($isDirectoraReal): ?>
+                        <select class="role-capsule-select" aria-label="Cambiar vista de rol" onchange="var u=new URL(window.location.href);u.searchParams.set('vista_rol',this.value);window.location.href=u.toString();">
+                            <option value="Directora" <?= !$isAuxPreview ? 'selected' : '' ?>>Directora (SuperAdmin)</option>
+                            <option value="Auxiliar" <?= $isAuxPreview ? 'selected' : '' ?>>Auxiliar de Sala</option>
+                        </select>
+                    <?php else: ?>
+                        <span class="user-role-capsule__role"><?= escape(($u['funcion_operativa'] ?? '') === 'Auxiliar de Sala' || ($u['role'] ?? '') === 'Personal Pedagogico' ? 'Auxiliar de Sala' : ($u['nombre_rol'] ?? $u['role'] ?? 'Usuario')) ?></span>
                     <?php endif; ?>
-                    <div class="institutional-header__userbox">
-                        <span class="institutional-header__userlabel">Usuario en sesión:</span>
-                        <strong class="institutional-header__username"><?= escape($u['username'] ?? $u['role'] ?? 'Usuario') ?></strong>
-                        <span class="badge institutional-header__rolebadge"><i class="fa-solid fa-user-shield mr-1"></i><?= escape($u['nombre_rol'] ?? $u['role'] ?? 'Usuario') ?></span>
-                        <?php if ($vistaSimulada !== null): ?>
-                        <span class="badge institutional-header__simbadge"><i class="fa-solid fa-eye mr-1"></i>Modo <?= escape($vistaSimulada) ?></span>
-                        <?php endif; ?>
-                    </div>
-                    <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
-                        <input type="hidden" name="csrf" value="<?= escape(function_exists('csrfToken') ? csrfToken() : (string)($_SESSION['csrf'] ?? '')) ?>">
-                        <button type="submit" class="institutional-header__btn institutional-header__btn--logout no-print" title="Cerrar sesión de forma segura">
-                            <i class="fa-solid fa-arrow-right-from-bracket"></i> Salir
-                        </button>
-                    </form>
                 </div>
+
+                <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
+                    <input type="hidden" name="csrf" value="<?= escape(function_exists('csrfToken') ? csrfToken() : (string)($_SESSION['csrf'] ?? '')) ?>">
+                    <button type="submit" class="institutional-header__btn institutional-header__btn--logout" title="Cerrar sesión de forma segura">
+                        <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Salir
+                    </button>
+                </form>
                 <?php endif; ?>
             </div>
         </div>

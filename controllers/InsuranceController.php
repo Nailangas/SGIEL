@@ -8,12 +8,14 @@ final class InsuranceController
     public function list(array $user): void
     {
         $policies = $this->model->list();
+        $versionsByPolicy = $this->model->allVersionsGrouped();
         $error = $_SESSION['ins_error'] ?? '';
         $success = $_SESSION['ins_success'] ?? '';
         unset($_SESSION['ins_error'], $_SESSION['ins_success']);
 
         renderView('insurance/index', [
             'policies' => $policies,
+            'versionsByPolicy' => $versionsByPolicy,
             'coverages' => InsurancePolicy::COVERAGES,
             'error' => $error,
             'success' => $success,

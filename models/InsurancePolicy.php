@@ -31,6 +31,33 @@ final class InsurancePolicy
         return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Load immutable contract versions grouped by policy ID, joining the actor username when available.
+     *
+     * @return array<int, list<array<string, mixed>>>
+     */
+    public function allVersionsGrouped(): array
+    {
+        try {
+            $sql = 'SELECT v.*, u.username AS usuario_nombre
+                    FROM poliza_seguro_version v
+                    LEFT JOIN usuario u ON u.id_usuario = v.id_usuario
+                    ORDER BY v.id_poliza ASC, v.version DESC';
+            $rows = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable) {
+            try {
+                $rows = $this->db->query('SELECT * FROM poliza_seguro_version ORDER BY id_poliza ASC, version DESC')->fetchAll(PDO::FETCH_ASSOC);
+            } catch (Throwable) {
+                return [];
+            }
+        }
+        $grouped = [];
+        foreach ($rows as $row) {
+            $grouped[(int)$row['id_poliza']][] = $row;
+        }
+        return $grouped;
+    }
+
     public function update(int $id, array $data, int $actor, string $expectedRevision): int
     {
         return $this->change($id, $data, $actor, $expectedRevision, false);

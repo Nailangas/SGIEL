@@ -58,19 +58,20 @@ require dirname(__DIR__) . '/layout/nav.php';
                             <td style="padding: 0.65rem 0.85rem;"><?= escape(substr($j['hora_entrada'], 0, 5)) ?> hs</td>
                             <td style="padding: 0.65rem 0.85rem;"><?= escape($j['turno_asignado'] ?? 'Desconocido (sin registro histórico vinculado)') ?></td>
                             <td style="padding: 0.65rem 0.85rem;">
-                                <form method="post" action="<?= escape(BASE_PATH) ?>/jornadas/regularizar" style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem;">
-                                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                                    <input type="hidden" name="id_jornada" value="<?= (int)$j['id_jornada'] ?>">
-                                    <label style="display:inline-block; font-size: 0.85em; font-weight: 500; margin: 0;">
-                                        Salida real:
-                                        <input type="time" name="hora_salida" style="padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-                                    </label>
-                                    <label style="display:inline-block; font-size: 0.85em; font-weight: 500; margin: 0;">
-                                        Justificación:
-                                        <input type="text" name="justificacion" placeholder="Motivo de ajuste/anulación" maxlength="255" required style="padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-                                    </label>
-                                    <button type="submit" class="btn btn-accent" style="padding: 5px 12px; font-size: 0.85rem; background-color: var(--accent); color: #ffffff; align-self: flex-start; margin-top: 0.25rem;">Regularizar</button>
-                                </form>
+                                <?php
+                                $resolvePayload = [
+                                    'id_jornada' => (int)$j['id_jornada'],
+                                    'colaborador' => trim((string)$j['apellido'] . ', ' . (string)$j['nombre']),
+                                    'dni' => (string)$j['dni'],
+                                    'funcion' => (string)$j['funcion_operativa'],
+                                    'fecha_ar' => format_date_ar($j['fecha']),
+                                    'hora_entrada' => substr((string)$j['hora_entrada'], 0, 5),
+                                    'turno_asignado' => (string)($j['turno_asignado'] ?? 'Desconocido (sin registro histórico vinculado)'),
+                                ];
+                                ?>
+                                <button type="button" class="btn btn-accent btn-resolve-jornada" data-resolve-jornada="<?= escape(json_encode($resolvePayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="padding: 0.4rem 0.85rem; font-size: 0.82rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border-radius: 8px; white-space: nowrap;">
+                                    <i class="fa-solid fa-gavel mr-1"></i> Resolver jornada
+                                </button>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -78,5 +79,113 @@ require dirname(__DIR__) . '/layout/nav.php';
             </table>
         </div>
     <?php endif; ?>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var csrfToken = <?= json_encode(csrfToken(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
+    var postUrl = <?= json_encode(BASE_PATH . '/jornadas/regularizar', JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
+
+    document.querySelectorAll('.btn-resolve-jornada').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            var j;
+            try { j = JSON.parse(btn.getAttribute('data-resolve-jornada') || '{}'); } catch (e) { return; }
+            var esc = function(s) {
+                return String(s === null || s === undefined ? '' : s)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            };
+            var bodyHtml = '' +
+                '<div class="audit-modal-summary">' +
+                    '<div><div class="audit-modal-kv__label">Voluntario</div><div class="audit-modal-kv__value">' + esc(j.colaborador) + ' (' + esc(j.dni) + ')</div></div>' +
+                    '<div><div class="audit-modal-kv__label">Fecha</div><div class="audit-modal-kv__value">' + esc(j.fecha_ar) + '</div></div>' +
+                    '<div><div class="audit-modal-kv__label">Entrada Fichada</div><div class="audit-modal-kv__value" style="font-weight: 800; color: #1E4D2B;">' + esc(j.hora_entrada) + ' hs</div></div>' +
+                    '<div><div class="audit-modal-kv__label">Sala / Turno</div><div class="audit-modal-kv__value">' + esc(j.turno_asignado) + '</div></div>' +
+                '</div>' +
+                '<form id="jornada-resolve-form" method="post" action="' + esc(postUrl) + '" style="display: flex; flex-direction: column; gap: 0.9rem;">' +
+                    '<input type="hidden" name="csrf" value="' + esc(csrfToken) + '">' +
+                    '<input type="hidden" name="id_jornada" value="' + esc(j.id_jornada) + '">' +
+                    '<div id="jornada-modal-error" role="alert" style="display: none; padding: 0.65rem 0.85rem; border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); font-size: 0.86rem; font-weight: 600;"></div>' +
+                    '<label style="display: flex; flex-direction: column; gap: 0.35rem; font-weight: 700; font-size: 0.88rem;">Acción directiva a aplicar:' +
+                        '<select name="accion_resolucion" id="jornada-accion-select" style="padding: 0.55rem 0.75rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600;">' +
+                            '<option value="regularizar">Regularizar hora de salida</option>' +
+                            '<option value="anular">Anular fichaje por error (computa 0 horas)</option>' +
+                        '</select>' +
+                    '</label>' +
+                    '<label id="jornada-hora-salida-wrap" style="display: flex; flex-direction: column; gap: 0.35rem; font-weight: 700; font-size: 0.88rem;">Hora de salida real (posterior a ' + esc(j.hora_entrada) + ' hs):' +
+                        '<input type="time" name="hora_salida" id="jornada-hora-salida" required style="padding: 0.55rem 0.75rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text);">' +
+                    '</label>' +
+                    '<label style="display: flex; flex-direction: column; gap: 0.35rem; font-weight: 700; font-size: 0.88rem;">Justificación directiva obligatoria (Auditoría Ley N° 25.326):' +
+                        '<textarea name="motivo" id="jornada-motivo" rows="3" maxlength="255" required placeholder="Indicá el motivo de regularización o anulación del fichaje..." style="padding: 0.55rem 0.75rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); resize: vertical;"></textarea>' +
+                    '</label>' +
+                '</form>';
+
+            var footerHtml = '' +
+                '<button type="submit" form="jornada-resolve-form" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff;"><i class="fa-solid fa-check mr-1"></i> Confirmar Resolución</button>' +
+                '<button type="button" class="btn btn-secondary" data-modal-close>Cancelar</button>';
+
+            window.SGIELModal.open({
+                title: 'Resolver Jornada Inconclusa (CU-15)',
+                subtitle: 'Regulación directiva con asiento inmutable en log_auditoria',
+                badge: 'INCONCLUSA',
+                bodyHtml: bodyHtml,
+                footerHtml: footerHtml
+            });
+
+            var form = document.getElementById('jornada-resolve-form');
+            var accionEl = document.getElementById('jornada-accion-select');
+            var horaEl = document.getElementById('jornada-hora-salida');
+            var horaWrap = document.getElementById('jornada-hora-salida-wrap');
+            var motivoEl = document.getElementById('jornada-motivo');
+            var errEl = document.getElementById('jornada-modal-error');
+
+            var syncActionState = function() {
+                var isAnular = accionEl && accionEl.value === 'anular';
+                if (horaEl) {
+                    horaEl.disabled = isAnular;
+                    horaEl.required = !isAnular;
+                    if (isAnular) horaEl.value = '';
+                }
+                if (horaWrap) {
+                    horaWrap.style.opacity = isAnular ? '0.5' : '1';
+                }
+                if (errEl) errEl.style.display = 'none';
+            };
+            if (accionEl) accionEl.addEventListener('change', syncActionState);
+            syncActionState();
+
+            if (form) {
+                form.addEventListener('submit', function(ev) {
+                    var isAnular = accionEl && accionEl.value === 'anular';
+                    var motivo = motivoEl ? motivoEl.value.trim() : '';
+                    var horaSalida = horaEl ? horaEl.value.trim() : '';
+                    var msg = '';
+                    if (!isAnular) {
+                        if (!horaSalida) {
+                            msg = 'Debe indicar la hora de salida real.';
+                        } else if (horaSalida <= j.hora_entrada) {
+                            msg = 'La hora de salida (' + horaSalida + ' hs) debe ser estrictamente posterior a la hora de entrada (' + j.hora_entrada + ' hs).';
+                        }
+                    }
+                    if (!msg && !motivo) {
+                        msg = 'La justificación directiva es obligatoria para auditoría.';
+                    }
+                    if (msg) {
+                        ev.preventDefault();
+                        if (errEl) {
+                            errEl.textContent = msg;
+                            errEl.style.display = 'block';
+                        }
+                        return;
+                    }
+                    if (window.SGIELModal && typeof window.SGIELModal.close === 'function') {
+                        window.SGIELModal.close();
+                    }
+                });
+            }
+        });
+    });
+});
+</script>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

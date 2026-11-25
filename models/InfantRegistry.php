@@ -80,12 +80,156 @@ final class InfantRegistry
         }
         unset($r);
 
+        $rows = $this->enrichQuickViewData($rows, $today);
+
         return [
             'total' => $total,
             'page' => $page,
             'limit' => $limit,
             'rows' => $rows,
         ];
+    }
+
+    /**
+     * Enrich infant listing rows with 3FN tutor contact metadata and a strict
+     * Ley N° 25.326 preventive-only clinical summary (never confidential diagnoses).
+     */
+    private function enrichQuickViewData(array $rows, DateTimeImmutable $today): array
+    {
+        if ($rows === []) {
+            return $rows;
+        }
+
+        $tutorIds = array_values(array_unique(array_filter(array_map(
+            static fn(array $r): int => (int)($r['id_tutor'] ?? 0),
+            $rows
+        ))));
+        $tutorMeta = [];
+        if ($tutorIds !== []) {
+            try {
+                $ph = implode(',', array_fill(0, count($tutorIds), '?'));
+                $qT = $this->db->prepare("SELECT id_tutor, parentesco, domicilio_barrio FROM tutor_responsable WHERE id_tutor IN ($ph)");
+                $qT->execute($tutorIds);
+                foreach ($qT->fetchAll(PDO::FETCH_ASSOC) as $t) {
+                    $tutorMeta[(int)$t['id_tutor']] = [
+                        'parentesco' => (string)($t['parentesco'] ?? ''),
+                        'domicilio' => (string)($t['domicilio_barrio'] ?? ''),
+                    ];
+                }
+            } catch (Throwable) {
+                $tutorMeta = [];
+            }
+        }
+
+        $infantIds = array_values(array_unique(array_map(
+            static fn(array $r): int => (int)$r['id_infante'],
+            $rows
+        )));
+        $fichasByInfante = [];
+        try {
+            $phI = implode(',', array_fill(0, count($infantIds), '?'));
+            $qF = $this->db->prepare("SELECT id_ficha, id_infante FROM ficha_medica WHERE id_infante IN ($phI)");
+            $qF->execute($infantIds);
+            foreach ($qF->fetchAll(PDO::FETCH_ASSOC) as $f) {
+                $fichasByInfante[(int)$f['id_infante']] = (int)$f['id_ficha'];
+            }
+        } catch (Throwable) {
+            $fichasByInfante = [];
+        }
+
+        $vaccinesByFicha = [];
+        $allergiesByFicha = [];
+        $aptoByFicha = [];
+        $cardioByFicha = [];
+
+        $fichaIds = array_values(array_unique(array_values($fichasByInfante)));
+        if ($fichaIds !== []) {
+            $phF = implode(',', array_fill(0, count($fichaIds), '?'));
+
+            try {
+                $qV = $this->db->prepare("SELECT * FROM vacuna_infante WHERE id_ficha IN ($phF)");
+                $qV->execute($fichaIds);
+                foreach ($qV->fetchAll(PDO::FETCH_ASSOC) as $v) {
+                    $fid = (int)$v['id_ficha'];
+                    if (!isset($vaccinesByFicha[$fid])) {
+                        $vaccinesByFicha[$fid] = ['aplicadas' => 0, 'pendientes' => 0];
+                    }
+                    $st = (string)($v['estado_vacunacion'] ?? $v['estado_dosis'] ?? '');
+                    if ($st === 'Aplicada') {
+                        $vaccinesByFicha[$fid]['aplicadas']++;
+                    } elseif ($st === 'Pendiente') {
+                        $vaccinesByFicha[$fid]['pendientes']++;
+                    }
+                }
+            } catch (Throwable) {}
+
+            try {
+                $qAl = $this->db->prepare("SELECT id_ficha, alergeno, severidad, menu_sustituto_indicado FROM alergia_infante WHERE id_ficha IN ($phF) AND activa = 1 ORDER BY id_alergia ASC");
+                $qAl->execute($fichaIds);
+                foreach ($qAl->fetchAll(PDO::FETCH_ASSOC) as $a) {
+                    $allergiesByFicha[(int)$a['id_ficha']][] = [
+                        'alergeno' => (string)$a['alergeno'],
+                        'severidad' => (string)$a['severidad'],
+                        'menu_sustituto' => (string)$a['menu_sustituto_indicado'],
+                    ];
+                }
+            } catch (Throwable) {}
+
+            try {
+                $qAp = $this->db->prepare("SELECT id_ficha, MAX(fecha_vencimiento) AS fecha_vencimiento FROM apto_fisico WHERE id_ficha IN ($phF) GROUP BY id_ficha");
+                $qAp->execute($fichaIds);
+                foreach ($qAp->fetchAll(PDO::FETCH_ASSOC) as $ap) {
+                    $aptoByFicha[(int)$ap['id_ficha']] = (string)$ap['fecha_vencimiento'];
+                }
+            } catch (Throwable) {}
+
+            try {
+                $qCa = $this->db->prepare("SELECT id_ficha, MAX(fecha_estudio) AS fecha_estudio FROM estudio_cardiograma WHERE id_ficha IN ($phF) GROUP BY id_ficha");
+                $qCa->execute($fichaIds);
+                foreach ($qCa->fetchAll(PDO::FETCH_ASSOC) as $ca) {
+                    $cardioByFicha[(int)$ca['id_ficha']] = (string)$ca['fecha_estudio'];
+                }
+            } catch (Throwable) {}
+        }
+
+        $todayIso = $today->format('Y-m-d');
+        foreach ($rows as &$r) {
+            $tid = (int)($r['id_tutor'] ?? 0);
+            $r['tutor_parentesco'] = $tutorMeta[$tid]['parentesco'] ?? '';
+            $r['tutor_domicilio'] = $tutorMeta[$tid]['domicilio'] ?? '';
+
+            $fid = $fichasByInfante[(int)$r['id_infante']] ?? null;
+            $vac = $fid !== null ? ($vaccinesByFicha[$fid] ?? ['aplicadas' => 0, 'pendientes' => 0]) : ['aplicadas' => 0, 'pendientes' => 0];
+            $vacEstado = ($vac['aplicadas'] === 0 && $vac['pendientes'] === 0)
+                ? 'Sin registros'
+                : ($vac['pendientes'] > 0 ? $vac['pendientes'] . ' dosis pendiente(s)' : 'Al día (' . $vac['aplicadas'] . ' aplicadas)');
+
+            $aptoVenc = $fid !== null ? ($aptoByFicha[$fid] ?? null) : null;
+            $aptoEstado = 'Sin registrar';
+            $aptoVigente = null;
+            if ($aptoVenc !== null && $aptoVenc !== '') {
+                $aptoVigente = $aptoVenc >= $todayIso;
+                $aptoEstado = ($aptoVigente ? 'Vigente' : 'Vencido') . ' (' . date('d/m/Y', strtotime($aptoVenc)) . ')';
+            }
+
+            $cardioFecha = $fid !== null ? ($cardioByFicha[$fid] ?? null) : null;
+            $cardioEstado = ($cardioFecha !== null && $cardioFecha !== '')
+                ? 'Registrado (' . date('d/m/Y', strtotime($cardioFecha)) . ')'
+                : 'Sin registrar';
+
+            $r['preventivo'] = [
+                'vacunas_aplicadas' => $vac['aplicadas'],
+                'vacunas_pendientes' => $vac['pendientes'],
+                'vacunas_estado' => $vacEstado,
+                'alergias_activas' => $fid !== null ? ($allergiesByFicha[$fid] ?? []) : [],
+                'apto_estado' => $aptoEstado,
+                'apto_vigente' => $aptoVigente,
+                'cardio_estado' => $cardioEstado,
+            ];
+        }
+        unset($r);
+
+        return $rows;
     }
 
     public function listWaitlist(?int $idEspacio = null, ?string $turno = null): array

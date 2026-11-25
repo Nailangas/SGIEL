@@ -48,20 +48,51 @@ $classifyAction = static function (string $action): array {
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.85rem; align-items: end;">
             <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
                 Usuario exacto
-                <input type="text" name="usuario" value="<?= escape($filters['usuario'] ?? '') ?>" maxlength="100" class="form-control sgiel-combo" list="audit-users-list" placeholder="Todos los usuarios..." style="margin: 0;">
+                <?php
+                $selectedUser = (string)($filters['usuario'] ?? '');
+                $userOptions = $filterOptions['usuarios'] ?? [];
+                if ($selectedUser !== '' && !in_array($selectedUser, $userOptions, true)) {
+                    $userOptions[] = $selectedUser;
+                }
+                ?>
+                <select name="usuario" class="form-control" style="margin: 0;">
+                    <option value="">Todos los usuarios</option>
+                    <?php foreach ($userOptions as $uOpt): ?>
+                    <option value="<?= escape((string)$uOpt) ?>" <?= $selectedUser === (string)$uOpt ? 'selected' : '' ?>><?= escape((string)$uOpt) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </label>
 
             <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
                 Acción exacta
-                <input type="text" name="accion" value="<?= escape($filters['accion'] ?? '') ?>" maxlength="100" class="form-control sgiel-combo" list="audit-actions-list" placeholder="Todas las acciones..." style="margin: 0;">
+                <?php
+                $selectedAction = (string)($filters['accion'] ?? '');
+                $actionOptions = $filterOptions['acciones'] ?? [];
+                if ($selectedAction !== '' && !in_array($selectedAction, $actionOptions, true)) {
+                    $actionOptions[] = $selectedAction;
+                }
+                ?>
+                <select name="accion" class="form-control" style="margin: 0;">
+                    <option value="">Todas las acciones</option>
+                    <?php foreach ($actionOptions as $aOpt): ?>
+                    <option value="<?= escape((string)$aOpt) ?>" <?= $selectedAction === (string)$aOpt ? 'selected' : '' ?>><?= escape((string)$aOpt) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </label>
 
             <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
                 Entidad afectada
+                <?php
+                $selectedEntity = (string)($filters['entidad'] ?? '');
+                $entityOptions = $filterOptions['entidades'] ?? [];
+                if ($selectedEntity !== '' && !in_array($selectedEntity, $entityOptions, true)) {
+                    $entityOptions[] = $selectedEntity;
+                }
+                ?>
                 <select name="entidad" class="form-control" style="margin: 0;">
                     <option value="">Todas las entidades</option>
-                    <?php foreach ($filterOptions['entidades'] as $entityName): ?>
-                    <option value="<?= escape((string)$entityName) ?>" <?= ($filters['entidad'] ?? '') === $entityName ? 'selected' : '' ?>><?= escape((string)$entityName) ?></option>
+                    <?php foreach ($entityOptions as $entityName): ?>
+                    <option value="<?= escape((string)$entityName) ?>" <?= $selectedEntity === (string)$entityName ? 'selected' : '' ?>><?= escape((string)$entityName) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
@@ -86,17 +117,6 @@ $classifyAction = static function (string $action): array {
                 </a>
             </div>
         </div>
-
-        <datalist id="audit-users-list">
-            <?php foreach ($filterOptions['usuarios'] as $uOpt): ?>
-            <option value="<?= escape((string)$uOpt) ?>">
-            <?php endforeach; ?>
-        </datalist>
-        <datalist id="audit-actions-list">
-            <?php foreach ($filterOptions['acciones'] as $aOpt): ?>
-            <option value="<?= escape((string)$aOpt) ?>">
-            <?php endforeach; ?>
-        </datalist>
     </form>
 </div>
 

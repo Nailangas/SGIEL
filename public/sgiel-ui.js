@@ -158,149 +158,7 @@
     }
 
     // =========================================================================
-    // 3. BUSCADORES Y DESPLEGABLES UNIFICADOS (.sgiel-combo)
-    // =========================================================================
-    function normalizeStr(str) {
-        if (!str) return '';
-        return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    }
-
-    function initCombos() {
-        var comboInputs = document.querySelectorAll('input.sgiel-combo, input[data-sgiel-combo]');
-        comboInputs.forEach(function(input) {
-            if (input.dataset.sgielComboReady === 'true') return;
-
-            var listId = input.getAttribute('list');
-            var options = [];
-
-            if (listId) {
-                var datalist = document.getElementById(listId);
-                if (datalist) {
-                    var opts = datalist.querySelectorAll('option');
-                    opts.forEach(function(opt) {
-                        var val = (opt.value || opt.textContent || '').trim();
-                        if (val && !options.includes(val)) {
-                            options.push(val);
-                        }
-                    });
-                }
-            }
-
-            var customData = input.dataset.options;
-            if (customData) {
-                try {
-                    var parsed = JSON.parse(customData);
-                    parsed.forEach(function(p) {
-                        if (p && !options.includes(p)) options.push(p);
-                    });
-                } catch(e) {}
-            }
-
-            // Ordenar alfabéticamente A-Z
-            options.sort(function(a, b) {
-                return a.localeCompare(b, 'es', { sensitivity: 'base' });
-            });
-
-            // Crear contenedor dropdown
-            var wrapper = document.createElement('div');
-            wrapper.className = 'sgiel-combo-container';
-            input.parentNode.insertBefore(wrapper, input);
-            wrapper.appendChild(input);
-
-            var dropdown = document.createElement('div');
-            dropdown.className = 'sgiel-combo-dropdown glass-dropdown';
-            dropdown.style.display = 'none';
-            wrapper.appendChild(dropdown);
-
-            function renderDropdown(items) {
-                dropdown.innerHTML = '';
-                if (!items.length) {
-                    dropdown.style.display = 'none';
-                    return;
-                }
-
-                items.forEach(function(itemText, idx) {
-                    var item = document.createElement('div');
-                    item.className = 'sgiel-combo-item glass-dropdown-item';
-                    item.textContent = itemText;
-                    item.setAttribute('role', 'option');
-                    item.dataset.index = idx;
-
-                    item.addEventListener('mousedown', function(e) {
-                        e.preventDefault();
-                        input.value = itemText;
-                        dropdown.style.display = 'none';
-                        input.dispatchEvent(new Event('change', { bubbles: true }));
-                        input.focus();
-                    });
-
-                    dropdown.appendChild(item);
-                });
-
-                dropdown.style.display = 'block';
-            }
-
-            function filterItems() {
-                var val = normalizeStr(input.value);
-                var filtered = options.filter(function(item) {
-                    return !val || normalizeStr(item).includes(val);
-                });
-                renderDropdown(filtered);
-            }
-
-            input.addEventListener('focus', function() {
-                filterItems();
-            });
-
-            input.addEventListener('input', function() {
-                filterItems();
-            });
-
-            input.addEventListener('keydown', function(e) {
-                var items = dropdown.querySelectorAll('.sgiel-combo-item');
-                if (!items.length || dropdown.style.display === 'none') return;
-
-                var highlighted = dropdown.querySelector('.sgiel-combo-item.highlighted');
-                var currentIndex = highlighted ? parseInt(highlighted.dataset.index, 10) : -1;
-
-                if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    var nextIndex = (currentIndex + 1) % items.length;
-                    items.forEach(function(it, i) {
-                        it.classList.toggle('highlighted', i === nextIndex);
-                        if (i === nextIndex) it.scrollIntoView({ block: 'nearest' });
-                    });
-                } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    var prevIndex = (currentIndex - 1 + items.length) % items.length;
-                    items.forEach(function(it, i) {
-                        it.classList.toggle('highlighted', i === prevIndex);
-                        if (i === prevIndex) it.scrollIntoView({ block: 'nearest' });
-                    });
-                } else if (e.key === 'Enter') {
-                    if (highlighted) {
-                        e.preventDefault();
-                        input.value = highlighted.textContent;
-                        dropdown.style.display = 'none';
-                        input.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-                } else if (e.key === 'Escape') {
-                    dropdown.style.display = 'none';
-                }
-            });
-
-            document.addEventListener('click', function(e) {
-                if (!wrapper.contains(e.target)) {
-                    dropdown.style.display = 'none';
-                }
-            });
-
-            input.dataset.sgielComboReady = 'true';
-        });
-    }
-
-    // =========================================================================
-    // 4. TABLAS: PAGINACIÓN LOCAL Y ACCIONES EN LOTE
+    // 3. TABLAS: PAGINACIÓN LOCAL Y ACCIONES EN LOTE
     // =========================================================================
     window.SgielTables = {
         applyPageSize: function(tableSelector, size) {
@@ -634,7 +492,6 @@
     // =========================================================================
     document.addEventListener('DOMContentLoaded', function() {
         initEyeToggles();
-        initCombos();
         initFooterQuotes();
         initNavDropdowns();
         initTooltips();
@@ -644,7 +501,6 @@
     // Exponer API global
     window.SgielUI = {
         initEyeToggles: initEyeToggles,
-        initCombos: initCombos,
         initFooterQuotes: initFooterQuotes,
         initNavDropdowns: initNavDropdowns,
         initTooltips: initTooltips,

@@ -36,6 +36,14 @@ final class PersonalVoluntario
     }
     private function enrich(array $row): array
     {
+        try {
+            $vh = $this->db->prepare('SELECT valor_hora FROM personal_voluntario WHERE id_voluntario = ?');
+            $vh->execute([$row['id_voluntario']]);
+            $val = $vh->fetchColumn();
+            $row['valor_hora'] = $val !== false && $val !== null ? (float)$val : null;
+        } catch (Throwable) {
+            $row['valor_hora'] = null;
+        }
         $query=$this->db->prepare('SELECT d.dia_semana,d.turno FROM auxiliar_sala a JOIN disponibilidad_auxiliar d ON d.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=? AND d.disponible=1 ORDER BY d.dia_semana,d.turno');
         $query->execute([$row['id_voluntario']]);
         $row['disponibilidad']=implode(', ',array_map(fn($r)=>$r['dia_semana'].' '.$r['turno'],$query->fetchAll(PDO::FETCH_ASSOC)));

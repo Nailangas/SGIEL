@@ -32,15 +32,25 @@ final class JornadaController
         }
 
         $idJornada = filter_input(INPUT_POST, 'id_jornada', FILTER_VALIDATE_INT);
+        $accionResolucion = $_POST['accion_resolucion'] ?? null;
         $horaSalida = $_POST['hora_salida'] ?? null;
-        $justificacion = $_POST['justificacion'] ?? '';
+        $justificacion = array_key_exists('motivo', $_POST) ? $_POST['motivo'] : ($_POST['justificacion'] ?? '');
 
         if (!$idJornada || !is_string($justificacion)) {
             http_response_code(400); echo 'Datos incompletos.'; return;
         }
+        if ($accionResolucion === 'anular') {
+            $horaSalida = null;
+        } elseif ($accionResolucion === 'regularizar' && (!is_string($horaSalida) || trim($horaSalida) === '')) {
+            http_response_code(422);
+            $_SESSION['jornada_error'] = 'Debe indicar la hora de salida real para regularizar la jornada.';
+            redirectTo('/jornadas/inconclusas');
+            return;
+        }
 
         try {
-            $this->model->regularize($idJornada, is_string($horaSalida) && trim($horaSalida) !== '' ? $horaSalida : null, $justificacion, (int)$user['id_usuario']);
+            $horaFinal = is_string($horaSalida) && trim($horaSalida) !== '' ? $horaSalida : null;
+            $this->model->regularize($idJornada, $horaFinal, $justificacion, (int)$user['id_usuario']);
             $_SESSION['jornada_success'] = 'Jornada regularizada correctamente.';
         } catch (UnexpectedValueException $e) {
             http_response_code(403); echo $e->getMessage(); return;

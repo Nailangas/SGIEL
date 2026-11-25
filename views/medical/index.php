@@ -111,9 +111,14 @@ if ($hasLayout) {
     <?php if ($r['ficha']): ?>
         <!-- CU-32: Carnet de Vacunación -->
         <div class="med-section">
-            <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">2. Carnet de Vacunación Digital (CU-32)</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">2. Carnet de Vacunación Digital (CU-32)</h3>
+                <?php if (!empty($canAddApto) || !empty($canAddVaccine)): ?>
+                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="vacuna" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-syringe mr-1"></i> + Registrar Vacuna</button>
+                <?php endif; ?>
+            </div>
             <?php if (!empty($r['vacunas'])): ?>
-                <ul style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.5rem;">
+                <ul style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.5rem; margin: 0;">
                     <?php foreach ($r['vacunas'] as $v): ?>
                         <li style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;">
                             <strong><?= escape($v['nombre_vacuna']) ?></strong> (<?= escape($v['dosis']) ?>):
@@ -127,52 +132,70 @@ if ($hasLayout) {
                     <?php endforeach; ?>
                 </ul>
             <?php else: ?>
-                <p><em>Sin vacunas registradas en el carnet digital.</em></p>
+                <p style="margin: 0;"><em>Sin vacunas registradas en el carnet digital.</em></p>
             <?php endif; ?>
 
             <?php if (!empty($canAddApto) || !empty($canAddVaccine)): ?>
-                <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente" style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem;">
-                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                    <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
-                    <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
-                    <input type="hidden" name="component_type" value="vacuna">
-                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                        <input type="text" name="nombre_vacuna" list="vaccine-names" maxlength="100" placeholder="Ej: Triple Viral" required style="flex: 2; min-width: 180px; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        <datalist id="vaccine-names">
-                            <?php // Local, editable suggestions; never a clinical schedule or an input allowlist.
-                            foreach (['Neumococo conjugada', 'Poliomielitis (IPV o Salk)', 'Quíntuple (o pentavalente)', 'Rotavirus', 'Meningococo', 'Antigripal', 'Hepatitis A', 'Triple viral'] as $name): ?>
-                                <option value="<?= escape($name) ?>"></option>
-                            <?php endforeach; ?>
-                        </datalist>
-                        <input type="text" name="dosis" list="vaccine-doses" maxlength="50" placeholder="Ej: 1ra Dosis" required style="flex: 1; min-width: 140px; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        <datalist id="vaccine-doses">
-                            <?php foreach (['1ra', '2da', '3ra', 'Refuerzo', 'Única'] as $dose): ?>
-                                <option value="<?= escape($dose) ?>"></option>
-                            <?php endforeach; ?>
-                        </datalist>
-                        <select name="estado_vacunacion" style="flex: 1; min-width: 130px; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                            <option value="Aplicada">Aplicada</option>
-                            <option value="Pendiente">Pendiente</option>
-                        </select>
-                    </div>
-                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                        <input type="date" name="fecha_aplicacion" style="flex: 1; min-width: 140px; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        <input type="text" name="lote" maxlength="40" placeholder="Lote (opcional)" style="flex: 1; min-width: 140px; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        <input type="text" name="centro_salud_efector" maxlength="100" placeholder="Centro de salud efector (opcional)" style="flex: 2; min-width: 180px; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                    </div>
-                    <p style="font-size: 0.85rem; color: #64748b; margin: 0.25rem 0;">Las sugerencias no reemplazan la indicación del equipo de salud. Podés ingresar otra denominación según el carnet.
-                        Referencia: <a href="https://www.argentina.gob.ar/salud/vacunas/vacunacion-lactantes" target="_blank" rel="noopener">Ministerio de Salud — vacunas hasta un año</a>.</p>
-                    <button type="submit" class="btn btn-accent" style="align-self: flex-start; background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.25rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;"><i class="fa-solid fa-syringe mr-1"></i> + Agregar Vacuna</button>
-                </form>
+                <datalist id="vaccine-names">
+                    <?php // Local, editable suggestions; never a clinical schedule or an input allowlist.
+                    foreach (['Neumococo conjugada', 'Poliomielitis (IPV o Salk)', 'Quíntuple (o pentavalente)', 'Rotavirus', 'Meningococo', 'Antigripal', 'Hepatitis A', 'Triple viral'] as $name): ?>
+                        <option value="<?= escape($name) ?>"></option>
+                    <?php endforeach; ?>
+                </datalist>
+                <datalist id="vaccine-doses">
+                    <?php foreach (['1ra', '2da', '3ra', 'Refuerzo', 'Única'] as $dose): ?>
+                        <option value="<?= escape($dose) ?>"></option>
+                    <?php endforeach; ?>
+                </datalist>
+                <template id="med-tpl-vacuna">
+                    <form id="med-modal-form-vacuna" method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente" style="display: flex; flex-direction: column; gap: 0.85rem;">
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
+                        <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
+                        <input type="hidden" name="component_type" value="vacuna">
+                        <div class="med-modal-error" role="alert" style="display: none; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); font-size: 0.85rem; font-weight: 600;"></div>
+                        <label style="display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.88rem;">Vacuna (Calendario Nacional):
+                            <input type="text" name="nombre_vacuna" list="vaccine-names" maxlength="100" placeholder="Ej: Triple Viral" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                        </label>
+                        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                            <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.88rem;">Dosis:
+                                <input type="text" name="dosis" list="vaccine-doses" maxlength="50" placeholder="Ej: 1ra" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                            </label>
+                            <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.88rem;">Estado:
+                                <select name="estado_vacunacion" id="vac-estado-select" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                                    <option value="Aplicada">Aplicada</option>
+                                    <option value="Pendiente">Pendiente</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                            <label style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.88rem;">Fecha de aplicación:
+                                <input type="date" name="fecha_aplicacion" id="vac-fecha-input" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                            </label>
+                            <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.88rem;">Lote (opcional):
+                                <input type="text" name="lote" maxlength="40" placeholder="Nro de lote" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                            </label>
+                        </div>
+                        <label style="display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.88rem;">Centro de salud efector (opcional):
+                            <input type="text" name="centro_salud_efector" maxlength="100" placeholder="Ej: CAPS N° 23" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                        </label>
+                        <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">Referencia: <a href="https://www.argentina.gob.ar/salud/vacunas/vacunacion-lactantes" target="_blank" rel="noopener">Ministerio de Salud — Calendario Nacional</a>.</p>
+                    </form>
+                </template>
             <?php endif; ?>
         </div>
 
         <!-- CU-33: Alergias Alimentarias -->
         <div class="med-section">
-            <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">3. Alergias e Intolerancias Alimentarias (CU-33)</h3>
-            <p style="font-size: 0.88rem; color: var(--text-muted);"><em>Sincronizado en tiempo real con las alertas de comedor (CU-36).</em></p>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">3. Alergias e Intolerancias Alimentarias (CU-33)</h3>
+                <?php if (!empty($canAddApto)): ?>
+                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="alergia" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-utensils mr-1"></i> + Registrar Alergia Alimentaria</button>
+                <?php endif; ?>
+            </div>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0;"><em>Sincronizado en tiempo real con las alertas de comedor (CU-36).</em></p>
             <?php if (!empty($r['alergias'])): ?>
-                <ul style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.5rem;">
+                <ul style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.5rem; margin: 0;">
                     <?php foreach ($r['alergias'] as $al): ?>
                         <li style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;">
                             <strong>Alérgeno:</strong> <?= escape($al['alergeno_prohibido']) ?> |
@@ -182,34 +205,45 @@ if ($hasLayout) {
                     <?php endforeach; ?>
                 </ul>
             <?php else: ?>
-                <p><em>Sin restricciones alimentarias registradas.</em></p>
+                <p style="margin: 0;"><em>Sin restricciones alimentarias registradas.</em></p>
             <?php endif; ?>
 
             <?php if (!empty($canAddApto)): ?>
-                <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente" style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem;">
-                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                    <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
-                    <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
-                    <input type="hidden" name="component_type" value="alergia">
-                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                        <input type="text" name="alergeno_prohibido" maxlength="100" placeholder="Alérgeno (ej: APLV, Maní, Celíaco)" required style="flex: 2; min-width: 180px; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        <input type="text" name="dieta_sustituta" maxlength="255" placeholder="Dieta sustituta obligatoria" required style="flex: 2; min-width: 180px; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        <select name="nivel_gravedad" style="flex: 1; min-width: 130px; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                            <?php foreach (MedicalRecord::NIVELES_ALERGIA as $niv): ?>
-                                <option value="<?= escape($niv) ?>" <?= $niv === 'Moderada' ? 'selected' : '' ?>><?= escape($niv) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn btn-accent" style="align-self: flex-start; background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.25rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;"><i class="fa-solid fa-utensils mr-1"></i> + Registrar Alergia Comedor</button>
-                </form>
+                <template id="med-tpl-alergia">
+                    <form id="med-modal-form-alergia" method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente" style="display: flex; flex-direction: column; gap: 0.85rem;">
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
+                        <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
+                        <input type="hidden" name="component_type" value="alergia">
+                        <div class="med-modal-error" role="alert" style="display: none; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); font-size: 0.85rem; font-weight: 600;"></div>
+                        <label style="display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.88rem;">Alérgeno Prohibido:
+                            <input type="text" name="alergeno_prohibido" maxlength="100" placeholder="Ej: APLV, Maní, Gluten / TACC" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                        </label>
+                        <label style="display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.88rem;">Severidad:
+                            <select name="nivel_gravedad" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                                <?php foreach (MedicalRecord::NIVELES_ALERGIA as $niv): ?>
+                                    <option value="<?= escape($niv) ?>" <?= $niv === 'Moderada' ? 'selected' : '' ?>><?= escape($niv) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <label style="display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.88rem;">Menú / Dieta Sustituta Obligatoria:
+                            <input type="text" name="dieta_sustituta" maxlength="255" placeholder="Ej: Menú sin TACC / leche de soja" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                        </label>
+                    </form>
+                </template>
             <?php endif; ?>
         </div>
 
         <!-- CU-34: Apto Físico Anual -->
         <div class="med-section">
-            <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">4. Certificados de Apto Físico (CU-34)</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">4. Certificados de Apto Físico (CU-34)</h3>
+                <?php if (!empty($canAddApto)): ?>
+                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="apto" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-file-medical mr-1"></i> + Registrar Apto Físico</button>
+                <?php endif; ?>
+            </div>
             <?php if (!empty($r['aptos'])): ?>
-                <ul style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.5rem;">
+                <ul style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.5rem; margin: 0;">
                     <?php foreach ($r['aptos'] as $ap): ?>
                         <li style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;">
                             <strong>Profesional:</strong> <?= escape($ap['profesional_firmante']) ?> (MP <?= escape($ap['matricula_profesional']) ?>) |
@@ -222,87 +256,178 @@ if ($hasLayout) {
                     <?php endforeach; ?>
                 </ul>
             <?php else: ?>
-                <p><em>Sin certificados de apto físico registrados.</em></p>
+                <p style="margin: 0;"><em>Sin certificados de apto físico registrados.</em></p>
             <?php endif; ?>
 
             <?php if (!empty($canAddApto)): ?>
-                <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente" style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem;">
-                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                    <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
-                    <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
-                    <input type="hidden" name="component_type" value="apto">
-                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                        <label style="flex: 2; min-width: 180px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Profesional Firmante:
-                            <input type="text" name="profesional_firmante" maxlength="100" placeholder="Ej: Dra. Juana Manso" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                <template id="med-tpl-apto">
+                    <form id="med-modal-form-apto" method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente" style="display: flex; flex-direction: column; gap: 0.85rem;">
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
+                        <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
+                        <input type="hidden" name="component_type" value="apto">
+                        <div class="med-modal-error" role="alert" style="display: none; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); font-size: 0.85rem; font-weight: 600;"></div>
+                        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                            <label style="flex: 2; min-width: 180px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem;">Profesional Firmante:
+                                <input type="text" name="profesional_firmante" maxlength="100" placeholder="Ej: Dra. Juana Manso" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                            </label>
+                            <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem;">Matrícula Profesional:
+                                <input type="text" name="matricula_profesional" maxlength="40" placeholder="Ej: MP-7788" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                            </label>
+                        </div>
+                        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                            <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem;">Fecha de Emisión:
+                                <input type="date" name="fecha_emision" id="apto-fecha-emision" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                            </label>
+                            <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem;">Fecha de Vencimiento:
+                                <input type="date" name="fecha_vencimiento" id="apto-fecha-vencimiento" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                            </label>
+                        </div>
+                        <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem;">Observaciones Clínicas:
+                            <input type="text" name="observaciones" maxlength="255" placeholder="Observaciones opcionales" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
                         </label>
-                        <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Matrícula Profesional:
-                            <input type="text" name="matricula_profesional" maxlength="40" placeholder="Ej: MP-7788" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        </label>
-                    </div>
-                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                        <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Fecha de Emisión:
-                            <input type="date" name="fecha_emision" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        </label>
-                        <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Fecha de Vencimiento:
-                            <input type="date" name="fecha_vencimiento" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        </label>
-                    </div>
-                    <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Observaciones Clínicas:
-                        <input type="text" name="observaciones" maxlength="255" placeholder="Observaciones opcionales" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                    </label>
-                    <button type="submit" class="btn btn-accent" style="align-self: flex-start; background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.25rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;"><i class="fa-solid fa-file-medical mr-1"></i> + Registrar Apto Físico</button>
-                </form>
+                    </form>
+                </template>
             <?php endif; ?>
         </div>
 
         <!-- CU-35: Estudio de Cardiograma -->
         <div class="med-section">
-            <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">5. Estudio de Cardiograma (ECG Obligatorio — CU-35)</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">5. Estudio de Cardiograma (ECG Obligatorio — CU-35)</h3>
+                <?php if (!empty($canAddApto)): ?>
+                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="cardio" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-heart-pulse mr-1"></i> + Registrar Cardiograma / ECG</button>
+                <?php endif; ?>
+            </div>
             <?php if (!empty($r['cardio'])): ?>
                 <?php foreach ($r['cardio'] as $c): ?>
-                    <p style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;">
+                    <p style="padding: 0.5rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 0.5rem;">
                         Fecha: <span data-iso="<?= escape($c['fecha_estudio'] ?? '') ?>" title="<?= escape($c['fecha_estudio'] ?? '') ?>"><?= escape(format_date_ar($c['fecha_estudio'] ?? '')) ?></span> | Cardiólogo/a: <?= escape($c['cardiologo_firmante'] ?? '') ?> (MP <?= escape($c['matricula_profesional'] ?? '') ?>) |
                         <strong>Resultado:</strong> <span class="med-badge <?= ($c['resultado_diagnostico'] ?? '') === 'Normal' ? 'badge-green' : 'badge-red' ?>"><?= escape($c['resultado_diagnostico'] ?? '') ?></span>
                         <?= !empty($c['indicaciones_cuidado']) ? '<br><em style="color: var(--text-muted);">Indicaciones:</em> ' . escape($c['indicaciones_cuidado']) : '' ?>
                     </p>
                 <?php endforeach; ?>
             <?php else: ?>
-                <p><em>Sin estudio cardiológico registrado.</em></p>
+                <p style="margin: 0;"><em>Sin estudio cardiológico registrado.</em></p>
             <?php endif; ?>
 
             <?php if (!empty($canAddApto)): ?>
-                <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente" style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem;">
-                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                    <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
-                    <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
-                    <input type="hidden" name="component_type" value="cardio">
-                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                        <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Fecha de Estudio:
-                            <input type="date" name="fecha_estudio" value="<?= date('Y-m-d') ?>" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                <template id="med-tpl-cardio">
+                    <form id="med-modal-form-cardio" method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/componente" style="display: flex; flex-direction: column; gap: 0.85rem;">
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <input type="hidden" name="id_ficha" value="<?= (int)$r['ficha']['id_ficha'] ?>">
+                        <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
+                        <input type="hidden" name="component_type" value="cardio">
+                        <div class="med-modal-error" role="alert" style="display: none; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); font-size: 0.85rem; font-weight: 600;"></div>
+                        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                            <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem;">Fecha de Estudio:
+                                <input type="date" name="fecha_estudio" value="<?= date('Y-m-d') ?>" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                            </label>
+                            <label style="flex: 2; min-width: 180px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem;">Cardiólogo/a Firmante:
+                                <input type="text" name="cardiologo_firmante" maxlength="100" placeholder="Médico/a Cardiólogo/a" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                            </label>
+                        </div>
+                        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                            <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem;">Matrícula Profesional:
+                                <input type="text" name="matricula_profesional" maxlength="40" placeholder="Matrícula Profesional" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                            </label>
+                            <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem;">Resultado Diagnóstico:
+                                <select name="resultado_diagnostico" id="cardio-resultado-select" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
+                                    <?php foreach (MedicalRecord::RESULTADOS_CARDIO as $res): ?>
+                                        <option value="<?= escape($res) ?>"><?= escape($res) ?><?= $res !== 'Normal' ? ' (Exige indicaciones)' : '' ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                        </div>
+                        <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem;">Indicaciones Médicas de Cuidado <span id="cardio-indicaciones-tag" style="color: var(--text-muted); font-weight: 500;">(opcional si es Normal)</span>:
+                            <input type="text" name="indicaciones_cuidado" id="cardio-indicaciones-input" maxlength="255" placeholder="Indicaciones médicas de cuidado" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
                         </label>
-                        <label style="flex: 2; min-width: 180px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Cardiólogo/a Firmante:
-                            <input type="text" name="cardiologo_firmante" maxlength="100" placeholder="Médico/a Cardiólogo/a" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        </label>
-                    </div>
-                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                        <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Matrícula Profesional:
-                            <input type="text" name="matricula_profesional" maxlength="40" placeholder="Matrícula Profesional" required style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                        </label>
-                        <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Resultado Diagnóstico:
-                            <select name="resultado_diagnostico" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                                <?php foreach (MedicalRecord::RESULTADOS_CARDIO as $res): ?>
-                                    <option value="<?= escape($res) ?>"><?= escape($res) ?><?= $res !== 'Normal' ? ' (Exige indicaciones)' : '' ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </label>
-                    </div>
-                    <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Indicaciones Médicas de Cuidado:
-                        <input type="text" name="indicaciones_cuidado" maxlength="255" placeholder="Indicaciones médicas de cuidado" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
-                    </label>
-                    <button type="submit" class="btn btn-accent" style="align-self: flex-start; background-color: #4A235A; color: #ffffff; padding: 0.65rem 1.25rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer;"><i class="fa-solid fa-heart-pulse mr-1"></i> + Registrar Estudio Cardiológico</button>
-                </form>
+                    </form>
+                </template>
             <?php endif; ?>
         </div>
+
+        <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var meta = {
+                vacuna: { title: 'Registrar Vacuna (CU-32)', subtitle: 'Carnet Nacional Digital 3FN', badge: 'Vacunación', formId: 'med-modal-form-vacuna', submitLabel: 'Guardar Vacuna' },
+                alergia: { title: 'Registrar Alergia Alimentaria (CU-33)', subtitle: 'Sincronización automática con Comedor (CU-36)', badge: 'Comedor', formId: 'med-modal-form-alergia', submitLabel: 'Guardar Alergia' },
+                apto: { title: 'Registrar Apto Físico (CU-34)', subtitle: 'Certificado médico anual habilitante', badge: 'Apto Físico', formId: 'med-modal-form-apto', submitLabel: 'Guardar Apto Físico' },
+                cardio: { title: 'Registrar Cardiograma / ECG (CU-35)', subtitle: 'Estudio cardiológico 3FN', badge: 'Cardiología', formId: 'med-modal-form-cardio', submitLabel: 'Guardar Cardiograma' }
+            };
+            document.querySelectorAll('.btn-med-modal').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    if (!window.SGIELModal) return;
+                    var key = btn.getAttribute('data-med-modal');
+                    var tpl = document.getElementById('med-tpl-' + key);
+                    var cfg = meta[key];
+                    if (!tpl || !cfg) return;
+                    window.SGIELModal.open({
+                        title: cfg.title,
+                        subtitle: cfg.subtitle,
+                        badge: cfg.badge,
+                        bodyHtml: tpl.innerHTML,
+                        footerHtml: '<button type="submit" form="' + cfg.formId + '" class="btn btn-accent" style="background-color: #4A235A; color: #fff;"><i class="fa-solid fa-floppy-disk mr-1"></i> ' + cfg.submitLabel + '</button><button type="button" class="btn btn-secondary" data-modal-close>Cancelar</button>'
+                    });
+
+                    var form = document.getElementById(cfg.formId);
+                    if (!form) return;
+                    var errEl = form.querySelector('.med-modal-error');
+                    var showErr = function(msg) {
+                        if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
+                    };
+
+                    if (key === 'vacuna') {
+                        var est = document.getElementById('vac-estado-select');
+                        var fec = document.getElementById('vac-fecha-input');
+                        var syncVac = function() {
+                            var pend = est && est.value === 'Pendiente';
+                            if (fec) {
+                                fec.disabled = pend;
+                                fec.required = !pend;
+                                if (pend) fec.value = '';
+                            }
+                        };
+                        if (est) est.addEventListener('change', syncVac);
+                        syncVac();
+                    }
+
+                    if (key === 'apto') {
+                        form.addEventListener('submit', function(ev) {
+                            var em = document.getElementById('apto-fecha-emision');
+                            var ve = document.getElementById('apto-fecha-vencimiento');
+                            if (em && ve && em.value && ve.value && ve.value <= em.value) {
+                                ev.preventDefault();
+                                showErr('La fecha de vencimiento debe ser posterior a la fecha de emisión.');
+                            }
+                        });
+                    }
+
+                    if (key === 'cardio') {
+                        var resSel = document.getElementById('cardio-resultado-select');
+                        var indInp = document.getElementById('cardio-indicaciones-input');
+                        var indTag = document.getElementById('cardio-indicaciones-tag');
+                        var syncCardio = function() {
+                            var nonNormal = resSel && resSel.value !== 'Normal';
+                            if (indInp) indInp.required = !!nonNormal;
+                            if (indTag) {
+                                indTag.textContent = nonNormal ? '(Obligatorio para este resultado)' : '(opcional si es Normal)';
+                                indTag.style.color = nonNormal ? 'var(--danger-text)' : 'var(--text-muted)';
+                            }
+                        };
+                        if (resSel) resSel.addEventListener('change', syncCardio);
+                        syncCardio();
+                        form.addEventListener('submit', function(ev) {
+                            if (resSel && resSel.value !== 'Normal' && indInp && !indInp.value.trim()) {
+                                ev.preventDefault();
+                                showErr('Ante un resultado no normal es obligatorio ingresar indicaciones médicas de cuidado.');
+                            }
+                        });
+                    }
+                });
+            });
+        });
+        </script>
     <?php endif; ?>
 
 <?php if ($hasLayout): ?>

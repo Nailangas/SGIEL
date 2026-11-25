@@ -131,6 +131,25 @@ if ($hasLayout) {
     <?php endif; ?>
 </td>
 <td style="padding: 0.55rem 0.65rem; white-space: nowrap;">
+    <?php
+    $waUrl = class_exists('WhatsAppContact') ? WhatsAppContact::url((string)($row['telefono_whatsapp'] ?? '')) : null;
+    $quickPayload = [
+        'id' => (int)$row['id_voluntario'],
+        'dni' => (string)$row['dni'],
+        'nombre_completo' => trim((string)$row['apellido'] . ', ' . (string)$row['nombre']),
+        'rol' => (string)$row['funcion_operativa'],
+        'telefono' => (string)($row['telefono_whatsapp'] ?? ''),
+        'wa_url' => $waUrl,
+        'valor_hora' => isset($row['valor_hora']) && $row['valor_hora'] !== null ? number_format((float)$row['valor_hora'], 2, ',', '.') : null,
+        'estado' => (int)$row['activo'] === 1 ? 'Activo' : 'Inactivo',
+        'activo' => (int)$row['activo'] === 1,
+        'disponibilidad' => trim((string)($row['disponibilidad'] ?? '')),
+        'asignaciones' => trim((string)($row['asignaciones'] ?? '')),
+        'edit_url' => BASE_PATH . '/personal/editar?id=' . (int)$row['id_voluntario'],
+        'ficha_url' => BASE_PATH . '/personal/ficha?id=' . (int)$row['id_voluntario'],
+    ];
+    ?>
+    <button type="button" class="btn btn-primary btn-personnel-quick" data-quick-personnel="<?= escape(json_encode($quickPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="padding: 0.35rem 0.6rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; margin-right: 0.25rem; background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-eye mr-1"></i> Ver ficha rápida</button>
     <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-id-card mr-1 text-purple-600"></i> Ver ficha</a>
     <a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.78rem; font-weight: 700; margin-left: 0.25rem; text-decoration: none; border-radius: 8px;" title="Editar colaborador"><i class="fa-solid fa-pen-to-square mr-1 text-blue-600"></i> Editar</a>
     <?php if ((int)$row['activo'] === 1): ?>
@@ -230,6 +249,51 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+
+    document.querySelectorAll('.btn-personnel-quick').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            var p;
+            try { p = JSON.parse(btn.getAttribute('data-quick-personnel') || '{}'); } catch (e) { return; }
+            var esc = function(s) {
+                return String(s === null || s === undefined ? '' : s)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            };
+            var waHtml = p.wa_url
+                ? '<a href="' + esc(p.wa_url) + '" target="_blank" rel="noopener noreferrer" style="color: #15803d; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;"><i class="fa-brands fa-whatsapp"></i> ' + esc(p.telefono) + '</a>'
+                : (p.telefono ? esc(p.telefono) : '<span class="text-muted">No registrado</span>');
+            var bodyHtml = '' +
+                '<div class="audit-modal-summary">' +
+                    '<div><div class="audit-modal-kv__label">DNI</div><div class="audit-modal-kv__value" style="font-family: monospace;">' + esc(p.dni) + '</div></div>' +
+                    '<div><div class="audit-modal-kv__label">Rol / Función</div><div class="audit-modal-kv__value">' + esc(p.rol) + '</div></div>' +
+                    '<div><div class="audit-modal-kv__label">WhatsApp Directo</div><div class="audit-modal-kv__value">' + waHtml + '</div></div>' +
+                    '<div><div class="audit-modal-kv__label">Valor Hora Vigente</div><div class="audit-modal-kv__value">' + (p.valor_hora ? '$ ' + esc(p.valor_hora) : 'No definido') + '</div></div>' +
+                    '<div><div class="audit-modal-kv__label">Estado Operativo</div><div class="audit-modal-kv__value">' +
+                        '<span class="badge ' + (p.activo ? 'badge-success' : 'badge-danger') + '">' + esc(p.estado) + '</span>' +
+                    '</div></div>' +
+                '</div>' +
+                '<div class="audit-modal-section-title"><i class="fa-regular fa-calendar-check mr-1"></i> Disponibilidad Semanal Declarada</div>' +
+                '<div style="padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 0.9rem; margin-bottom: 1rem;">' +
+                    (p.disponibilidad ? esc(p.disponibilidad) : '<em style="color: var(--text-muted);">Sin disponibilidad semanal cargada</em>') +
+                '</div>' +
+                '<div class="audit-modal-section-title"><i class="fa-solid fa-chalkboard-user mr-1"></i> Salita / Turno Asignado Hoy</div>' +
+                '<div style="padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 0.9rem;">' +
+                    (p.asignaciones ? esc(p.asignaciones) : '<em style="color: var(--text-muted);">Sin asignación de custodia activa para hoy</em>') +
+                '</div>';
+            var footerHtml = '' +
+                '<a href="' + esc(p.edit_url) + '" class="btn btn-primary" style="background-color: #1E4D2B; color: #fff; text-decoration: none;"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar ficha completa</a>' +
+                '<a href="' + esc(p.ficha_url) + '" class="btn btn-secondary" style="text-decoration: none;"><i class="fa-solid fa-id-card mr-1"></i> Ver legajo</a>' +
+                '<button type="button" class="btn btn-secondary" data-modal-close>Cerrar</button>';
+            window.SGIELModal.open({
+                title: esc(p.nombre_completo),
+                subtitle: 'Ficha rápida de personal voluntario · CU-06',
+                badge: p.activo ? 'Voluntario Activo' : 'Baja / Inactivo',
+                bodyHtml: bodyHtml,
+                footerHtml: footerHtml
+            });
+        });
+    });
 
 });
 </script>
