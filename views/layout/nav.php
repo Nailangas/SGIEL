@@ -48,9 +48,9 @@ if ($isAdmin && class_exists('Database')) {
     } catch (Throwable) {}
 }
 ?>
-<nav class="op-navigation op-nav-system w-full flex items-center justify-between" aria-label="Navegación principal">
+<nav class="op-navigation op-nav-system nav-subsystems-bar w-full flex items-center justify-between no-print" aria-label="Navegación principal">
     <!-- 0. Inicio (Solo Ícono) -->
-    <div class="nav-item<?= $currentPath === '/' ? ' active' : '' ?>">
+    <div class="nav-item nav-item--home<?= $currentPath === '/' ? ' active' : '' ?>">
         <a href="<?= escape(BASE_PATH) ?>/" class="nav-item-btn nav-item-btn--home nav-subsystem-pill<?= $currentPath === '/' ? ' active' : '' ?>"<?= $currentPath === '/' ? ' aria-current="page"' : '' ?> title="Inicio" aria-label="Inicio">
             <i class="fa-solid fa-house" style="color: #FDE047; font-size: 1.05rem; filter: drop-shadow(0 0 6px rgba(253,224,71,0.6));"></i>
         </a>
@@ -160,3 +160,6 @@ if ($isAdmin && class_exists('Database')) {
         </div>
     <?php endif; ?>
 </nav>
+</div>
+
+<main id="main-content" style="position: relative; z-index: 10;">

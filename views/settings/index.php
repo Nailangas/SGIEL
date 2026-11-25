@@ -2,6 +2,7 @@
 $pageHeading = 'Parámetros del Sistema (Configuración Operativa)';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
+$disponibilidadTimeValue = (string) ($settings['disponibilidad_horas_time'] ?? ParametroSistema::formatHoursAsTime($settings['disponibilidad_horas'] ?? null));
 ?>
 
 <div style="background: var(--surface-alt); padding: 1.15rem 1.35rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border); border-left: 5px solid var(--primary);">
@@ -24,14 +25,14 @@ require dirname(__DIR__) . '/layout/nav.php';
 <div style="display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 1.75rem;">
 
     <!-- Tarjeta 1: Ollama IA y Timeout -->
-    <div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
-        <div style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between;">
+    <div class="sgiel-settings-card form-card" style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
+        <div style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; border-top-left-radius: calc(var(--radius-lg) - 1px); border-top-right-radius: calc(var(--radius-lg) - 1px);">
             <span style="font-weight: 800; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fa-solid fa-brain text-amber-300"></i> 1. Inteligencia Artificial Local (Ollama) y Rendimiento
             </span>
             <span style="font-size: 0.75rem; background: rgba(255,255,255,0.2); padding: 0.2rem 0.5rem; border-radius: 999px;">Offline / LAN</span>
         </div>
-        <div style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+        <div class="sgiel-settings-grid" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
             <div>
                 <?php
                 $currentModel = (string) ($settings['ia_modelo'] ?? 'llama3');
@@ -49,7 +50,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <span class="sgiel-tooltip-content">Motor LLM ejecutado de forma 100% local en Ollama sin conexión externa (Ley 25.326). Se sugiere <strong>llama3</strong> para redacción asistida óptima o <strong>llama3.2:3b</strong> si el servidor cuenta con pocos recursos de memoria RAM.</span>
                     </span>
                 </label>
-                <select id="ia_modelo" name="ia_modelo" required style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <select id="ia_modelo" name="ia_modelo" class="form-control" required style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
                     <?php if ($currentModel !== '' && !array_key_exists($currentModel, $knownModels)): ?>
                         <option value="<?= escape($currentModel) ?>" selected><?= escape($currentModel) ?> (Personalizado)</option>
                     <?php endif; ?>
@@ -77,7 +78,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <span class="sgiel-tooltip-content">Tiempo límite de espera en segundos antes de abortar la consulta asistida a Ollama si el equipo está ocupado. Evita que la interfaz se congele. Opción sugerida: <strong>45s</strong>.</span>
                     </span>
                 </label>
-                <select id="ia_timeout_segundos" name="ia_timeout_segundos" required style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <select id="ia_timeout_segundos" name="ia_timeout_segundos" class="form-control" required style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
                     <?php if ($currentTimeout > 0 && !array_key_exists($currentTimeout, $knownTimeouts)): ?>
                         <option value="<?= $currentTimeout ?>" selected><?= $currentTimeout ?>s (Personalizado)</option>
                     <?php endif; ?>
@@ -95,12 +96,12 @@ require dirname(__DIR__) . '/layout/nav.php';
                 ?>
                 <label for="paginacion_filas" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-list-ol text-purple-600 mr-1"></i> Filas por página (10–100)
-                    <span class="sgiel-tooltip-wrapper">
+                    <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right">
                         <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
                         <span class="sgiel-tooltip-content">Cantidad de registros desplegados por defecto en las tablas de auditoría inmutable y padrón de colaboradores. Opción sugerida: <strong>20 filas</strong>.</span>
                     </span>
                 </label>
-                <select id="paginacion_filas" name="paginacion_filas" required style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <select id="paginacion_filas" name="paginacion_filas" class="form-control" required style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
                     <?php if ($currentPaginacion > 0 && !in_array($currentPaginacion, $knownPagination, true)): ?>
                         <option value="<?= $currentPaginacion ?>" selected><?= $currentPaginacion ?> filas (Personalizado)</option>
                     <?php endif; ?>
@@ -114,14 +115,14 @@ require dirname(__DIR__) . '/layout/nav.php';
     </div>
 
     <!-- Tarjeta 2: Capacidad de Salas / FIFO / Seguros -->
-    <div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
-        <div style="background: linear-gradient(120deg, #1E4D2B 0%, #2B3A42 50%, #4A235A 100%); color: #ffffff; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between;">
+    <div class="sgiel-settings-card form-card" style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
+        <div style="background: linear-gradient(120deg, #1E4D2B 0%, #2B3A42 50%, #4A235A 100%); color: #ffffff; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; border-top-left-radius: calc(var(--radius-lg) - 1px); border-top-right-radius: calc(var(--radius-lg) - 1px);">
             <span style="font-weight: 800; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fa-solid fa-children text-amber-300"></i> 2. Salas, Cupos, Vacantes y Seguros EBY
             </span>
             <span style="font-size: 0.75rem; background: rgba(255,255,255,0.2); padding: 0.2rem 0.5rem; border-radius: 999px;">Protección Integral</span>
         </div>
-        <div style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+        <div class="sgiel-settings-grid" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
             <div>
                 <label for="vacante_horas" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-clock-rotate-left text-green-700 mr-1"></i> Confirmación de vacantes (horas)
@@ -130,7 +131,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <span class="sgiel-tooltip-content">Plazo en horas otorgado a los tutores para confirmar la vacante antes de avanzar en la lista de espera FIFO. Predeterminado: <strong>72 horas</strong>.</span>
                     </span>
                 </label>
-                <input id="vacante_horas" type="number" name="vacante_horas" value="<?= escape((string) ($settings['vacante_horas'] ?? '')) ?>" required min="1" max="9999" step="1" placeholder="72" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="vacante_horas" type="number" name="vacante_horas" class="form-control" value="<?= escape((string) ($settings['vacante_horas'] ?? '')) ?>" required min="1" max="9999" step="1" placeholder="72" style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Tiempo máximo otorgado a tutores para aceptar o rechazar la vacante.</small>
             </div>
 
@@ -142,45 +143,45 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <span class="sgiel-tooltip-content">Días de anticipación previa con que el sistema emite alerta a la Directora antes del vencimiento de la póliza de la EBY. Predeterminado: <strong>30 días</strong>.</span>
                     </span>
                 </label>
-                <input id="alerta_seguro_dias" type="number" name="alerta_seguro_dias" value="<?= escape((string) ($settings['alerta_seguro_dias'] ?? '')) ?>" required min="1" max="365" step="1" placeholder="30" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="alerta_seguro_dias" type="number" name="alerta_seguro_dias" class="form-control" value="<?= escape((string) ($settings['alerta_seguro_dias'] ?? '')) ?>" required min="1" max="365" step="1" placeholder="30" style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Anticipación preventiva para la renovación de póliza colectiva EBY.</small>
             </div>
 
             <div>
                 <label for="kiosco_token_dias" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-desktop text-green-700 mr-1"></i> Duración habilitación de terminal (días)
-                    <span class="sgiel-tooltip-wrapper">
+                    <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right">
                         <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
                         <span class="sgiel-tooltip-content">Cantidad de días que permanece autorizada una terminal física de fichaje sin pedir reautenticación criptográfica. Predeterminado: <strong>30 días</strong>.</span>
                     </span>
                 </label>
-                <input id="kiosco_token_dias" type="number" name="kiosco_token_dias" value="<?= escape((string) ($settings['kiosco_token_dias'] ?? '')) ?>" required min="1" max="365" step="1" placeholder="30" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="kiosco_token_dias" type="number" name="kiosco_token_dias" class="form-control" value="<?= escape((string) ($settings['kiosco_token_dias'] ?? '')) ?>" required min="1" max="365" step="1" placeholder="30" style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Vigencia del token criptográfico seguro en la terminal de fichaje.</small>
             </div>
 
             <div>
                 <label for="disponibilidad_horas" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
-                    <i class="fa-solid fa-calendar-check text-green-700 mr-1"></i> Anticipación de disponibilidad (horas, 1–9999)
-                    <span class="sgiel-tooltip-wrapper">
+                    <i class="fa-regular fa-clock text-green-700 mr-1"></i> Anticipación de disponibilidad
+                    <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right">
                         <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
-                        <span class="sgiel-tooltip-content">Horas de anticipación requeridas al personal voluntario para modificar su disponibilidad semanal, asegurando cobertura de salas. Predeterminado: <strong>24 horas</strong>.</span>
+                        <span class="sgiel-tooltip-content">Horas de anticipación requeridas al personal voluntario para modificar su disponibilidad semanal, asegurando cobertura de salas (formato HH:MM, ej. <strong>12:00</strong> equivale a 12 horas).</span>
                     </span>
                 </label>
-                <input id="disponibilidad_horas" type="number" name="disponibilidad_horas" value="<?= escape((string) ($settings['disponibilidad_horas'] ?? '')) ?>" required min="1" max="9999" step="1" placeholder="24" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="disponibilidad_horas" type="time" name="disponibilidad_horas" class="form-control" step="3600" value="<?= escape($disponibilidadTimeValue) ?>" required style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Plazo preventivo para reorganizar la cobertura de salas y suplencias.</small>
             </div>
         </div>
     </div>
 
     <!-- Tarjeta 3: Turnos, Cocina y Tarifa -->
-    <div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
-        <div style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between;">
+    <div class="sgiel-settings-card form-card" style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
+        <div style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; border-top-left-radius: calc(var(--radius-lg) - 1px); border-top-right-radius: calc(var(--radius-lg) - 1px);">
             <span style="font-weight: 800; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fa-solid fa-utensils text-amber-300"></i> 3. Turnos de Atención, Cocina y Tarifa Horaria
             </span>
             <span style="font-size: 0.75rem; background: rgba(255,255,255,0.2); padding: 0.2rem 0.5rem; border-radius: 999px;">Jornada Operativa</span>
         </div>
-        <div style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+        <div class="sgiel-settings-grid" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
             <div>
                 <label for="comedor_corte_turno_hora" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-bell-concierge text-amber-600 mr-1"></i> Comedor: inicio del turno tarde
@@ -189,7 +190,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <span class="sgiel-tooltip-content">Horario de corte para separar las comandas de almuerzo de las meriendas del turno tarde. Predeterminado: <strong>13:00 hs</strong>.</span>
                     </span>
                 </label>
-                <input id="comedor_corte_turno_hora" type="time" name="comedor_corte_turno_hora" value="<?= escape((string) ($settings['comedor_corte_turno_hora'] ?? '')) ?>" required style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="comedor_corte_turno_hora" type="time" name="comedor_corte_turno_hora" class="form-control" value="<?= escape((string) ($settings['comedor_corte_turno_hora'] ?? '')) ?>" required style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Límite para la confirmación de raciones de almuerzo y merienda.</small>
             </div>
 
@@ -197,51 +198,51 @@ require dirname(__DIR__) . '/layout/nav.php';
                 <label for="manana_inicio" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-sun text-amber-500 mr-1"></i> Mañana: inicio
                 </label>
-                <input id="manana_inicio" type="time" name="manana_inicio" value="<?= escape((string) ($settings['manana_inicio'] ?? '')) ?>" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="manana_inicio" type="time" name="manana_inicio" class="form-control" value="<?= escape((string) ($settings['manana_inicio'] ?? '')) ?>" style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
             </div>
 
             <div>
                 <label for="manana_fin" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-sun text-amber-500 mr-1"></i> Mañana: fin
                 </label>
-                <input id="manana_fin" type="time" name="manana_fin" value="<?= escape((string) ($settings['manana_fin'] ?? '')) ?>" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="manana_fin" type="time" name="manana_fin" class="form-control" value="<?= escape((string) ($settings['manana_fin'] ?? '')) ?>" style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
             </div>
 
             <div>
                 <label for="tarde_inicio" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-cloud-sun text-orange-500 mr-1"></i> Tarde: inicio
                 </label>
-                <input id="tarde_inicio" type="time" name="tarde_inicio" value="<?= escape((string) ($settings['tarde_inicio'] ?? '')) ?>" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="tarde_inicio" type="time" name="tarde_inicio" class="form-control" value="<?= escape((string) ($settings['tarde_inicio'] ?? '')) ?>" style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
             </div>
 
             <div>
                 <label for="tarde_fin" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: block; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-cloud-sun text-orange-500 mr-1"></i> Tarde: fin
                 </label>
-                <input id="tarde_fin" type="time" name="tarde_fin" value="<?= escape((string) ($settings['tarde_fin'] ?? '')) ?>" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="tarde_fin" type="time" name="tarde_fin" class="form-control" value="<?= escape((string) ($settings['tarde_fin'] ?? '')) ?>" style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
             </div>
 
             <div>
                 <label for="faltas_limite" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i> Inasistencias consecutivas para alerta
-                    <span class="sgiel-tooltip-wrapper">
+                    <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right">
                         <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
                         <span class="sgiel-tooltip-content">Cantidad de inasistencias consecutivas sin justificar que activan la alerta no punitiva a Dirección para seguimiento pedagógico y social en el barrio. Predeterminado: <strong>3</strong>.</span>
                     </span>
                 </label>
-                <input id="faltas_limite" type="text" name="faltas_limite" value="<?= escape((string) ($settings['faltas_limite'] ?? '')) ?>" placeholder="3" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="faltas_limite" type="text" name="faltas_limite" class="form-control" value="<?= escape((string) ($settings['faltas_limite'] ?? '')) ?>" placeholder="3" style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Dispara el seguimiento pedagógico y social sin penalizar al niño.</small>
             </div>
 
             <div>
                 <label for="tarifa_hora" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-coins text-amber-600 mr-1"></i> Tarifa horaria general ($)
-                    <span class="sgiel-tooltip-wrapper">
+                    <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right">
                         <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
                         <span class="sgiel-tooltip-content">Valor base por hora de referencia para liquidación no fiscal de apoyo al voluntariado. Congela el valor vigente al emitir la orden. Predeterminado: <strong>$1500.00</strong>.</span>
                     </span>
                 </label>
-                <input id="tarifa_hora" type="text" name="tarifa_hora" value="<?= escape((string) ($settings['tarifa_hora'] ?? '')) ?>" placeholder="1500.00" style="width: 100%; padding: 0.6rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input id="tarifa_hora" type="text" name="tarifa_hora" class="form-control" value="<?= escape((string) ($settings['tarifa_hora'] ?? '')) ?>" placeholder="1500.00" style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Base de cálculo de la liquidación semanal del personal voluntario.</small>
             </div>
         </div>

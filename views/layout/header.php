@@ -54,7 +54,8 @@ $vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_
 
 <a class="op-skip" href="#main-content">Ir al contenido</a>
 
-<!-- Encabezado Maestro Institucional -->
+<!-- Encabezado Maestro Institucional y Navegación Acoplada -->
+<div class="header-nav-shell">
 <header class="institutional-header">
     <div class="institutional-header__inner">
         <div class="institutional-header__row">
@@ -117,7 +118,7 @@ $vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_
                         <?php endif; ?>
                     </div>
                     <form method="post" action="<?= escape(BASE_PATH) ?>/logout" style="margin: 0;">
-                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <input type="hidden" name="csrf" value="<?= escape(function_exists('csrfToken') ? csrfToken() : (string)($_SESSION['csrf'] ?? '')) ?>">
                         <button type="submit" class="institutional-header__btn institutional-header__btn--logout no-print" title="Cerrar sesión de forma segura">
                             <i class="fa-solid fa-arrow-right-from-bracket"></i> Salir
                         </button>
@@ -128,5 +129,3 @@ $vistaSimulada = (($u['username'] ?? '') === 'naila.lesiw') ? ($_SESSION['sgiel_
         </div>
     </div>
 </header>
-
-<main id="main-content" style="position: relative; z-index: 10;">

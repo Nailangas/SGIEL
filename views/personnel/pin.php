@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
 </head>
-<body><?php require __DIR__ . '/../layout/particles.php'; ?><main style="max-width: 520px; margin: 6vh auto 2rem; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem;">
+<body><?php require __DIR__ . '/../layout/particles.php'; ?><main style="max-width: 520px; margin: 6vh auto 2rem; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem;">
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-light);">
     <div style="display: inline-flex; align-items: center; gap: 0.6rem;">
         <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">

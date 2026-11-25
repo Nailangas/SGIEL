@@ -1,18 +1,11 @@
-<!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Asistencia incompleta — SGIEL</title>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-    <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
-</head>
-<body style="background: var(--bg); color: var(--text); min-height: 100vh; margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-<?php require __DIR__ . '/../layout/particles.php'; ?>
-<?php require __DIR__ . '/../layout/nav.php'; ?>
-<main id="contenido" style="max-width: 900px; margin: 2rem auto; padding: 0 1rem;">
-    <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid var(--primary); box-shadow: var(--shadow); padding: 2rem;">
-        <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin-top: 0; margin-bottom: 0.75rem;">Asistencia de sala incompleta</h1>
+<?php
+$pageHeading = 'Asistencia de sala incompleta';
+require dirname(__DIR__) . '/layout/header.php';
+require dirname(__DIR__) . '/layout/nav.php';
+?>
+<div id="contenido">
+    <div class="card" style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid var(--primary); box-shadow: var(--shadow); padding: 2rem;">
+        <h2 style="color: var(--primary); font-size: 1.4rem; font-weight: 800; margin-top: 0; margin-bottom: 0.75rem;">Asistencia de sala incompleta</h2>
         <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem; line-height: 1.5; font-weight: 500;">Dirección: la carga de asistencia no está completa al finalizar el turno. No se generaron ausencias automáticamente.</p>
         <?php if (!$rows): ?>
             <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; color: var(--text-muted); font-size: 0.95rem;">
@@ -44,6 +37,5 @@
             <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-accent" style="display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #ffffff; padding: 0.65rem 1.35rem; font-weight: 700; font-size: 0.9rem; border-radius: 12px; text-decoration: none;">Volver al inicio</a>
         </div>
     </div>
-</main>
-</body>
-</html>
+</div>
+<?php require dirname(__DIR__) . '/layout/footer.php'; ?>

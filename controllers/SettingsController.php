@@ -6,7 +6,9 @@ final class SettingsController
     public function __construct(private ParametroSistema $settings) {}
     public function show(): void
     {
-        renderView('settings/index', ['settings' => $this->settings->current()]);
+        $settings = $this->settings->current();
+        $settings['disponibilidad_horas_time'] = ParametroSistema::formatHoursAsTime($settings['disponibilidad_horas'] ?? null);
+        renderView('settings/index', ['settings' => $settings]);
     }
     public function save(array $user): void
     {

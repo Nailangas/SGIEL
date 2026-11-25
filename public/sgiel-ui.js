@@ -509,13 +509,136 @@
     }
 
     // =========================================================================
-    // 7. INICIALIZACIÓN GLOBAL AL CARGAR EL DOM
+    // 7. POSICIONAMIENTO AUTOMÁTICO DE TOOLTIPS (.sgiel-tooltip-wrapper)
+    // =========================================================================
+    function initTooltips() {
+        var wrappers = document.querySelectorAll('.sgiel-tooltip-wrapper');
+        if (!wrappers.length) return;
+        wrappers.forEach(function(wrapper) {
+            var content = wrapper.querySelector('.sgiel-tooltip-content');
+            if (!content) return;
+            wrapper.addEventListener('mouseenter', function() {
+                var rect = wrapper.getBoundingClientRect();
+                var vw = window.innerWidth || document.documentElement.clientWidth;
+                if (rect.left + 150 > vw - 16) {
+                    wrapper.classList.add('sgiel-tooltip-wrapper--right');
+                }
+            });
+        });
+    }
+
+    // =========================================================================
+    // 8. MODAL GLOBAL REUTILIZABLE (window.SGIELModal)
+    // =========================================================================
+    var modalLastTrigger = null;
+    var modalBound = false;
+
+    function getModalEls() {
+        return {
+            backdrop: document.getElementById('sgiel-global-modal-backdrop'),
+            dialog: document.getElementById('sgiel-global-modal'),
+            title: document.getElementById('sgiel-modal-title'),
+            subtitle: document.getElementById('sgiel-modal-subtitle'),
+            badge: document.getElementById('sgiel-modal-badge'),
+            body: document.getElementById('sgiel-modal-body'),
+            footer: document.getElementById('sgiel-modal-footer')
+        };
+    }
+
+    function bindModalEvents() {
+        if (modalBound) return;
+        var els = getModalEls();
+        if (!els.backdrop || !els.dialog) return;
+        modalBound = true;
+
+        els.backdrop.addEventListener('click', function(e) {
+            if (e.target === els.backdrop || e.target.closest('[data-sgiel-modal-close]')) {
+                closeGlobalModal();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if ((e.key === 'Escape' || e.key === 'Esc') && els.backdrop.classList.contains('is-open')) {
+                closeGlobalModal();
+            }
+        });
+    }
+
+    function openGlobalModal(options) {
+        options = options || {};
+        bindModalEvents();
+        var els = getModalEls();
+        if (!els.backdrop || !els.dialog) return;
+
+        modalLastTrigger = document.activeElement;
+        els.title.textContent = options.title || 'Detalle';
+
+        if (options.subtitle) {
+            els.subtitle.textContent = options.subtitle;
+            els.subtitle.hidden = false;
+        } else {
+            els.subtitle.textContent = '';
+            els.subtitle.hidden = true;
+        }
+
+        if (options.badge) {
+            if (typeof options.badge === 'string') {
+                els.badge.className = 'glass-modal__badge';
+                els.badge.textContent = options.badge;
+            } else {
+                els.badge.className = options.badge.className || 'glass-modal__badge';
+                els.badge.textContent = options.badge.text || '';
+            }
+            els.badge.hidden = !els.badge.textContent;
+        } else {
+            els.badge.textContent = '';
+            els.badge.className = 'glass-modal__badge';
+            els.badge.hidden = true;
+        }
+
+        els.body.innerHTML = options.bodyHtml || '';
+
+        if (options.footerHtml) {
+            els.footer.innerHTML = options.footerHtml;
+            els.footer.hidden = false;
+        } else {
+            els.footer.innerHTML = '';
+            els.footer.hidden = true;
+        }
+
+        els.backdrop.classList.add('is-open');
+        els.backdrop.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('sgiel-modal-open');
+        els.dialog.focus();
+    }
+
+    function closeGlobalModal() {
+        var els = getModalEls();
+        if (!els.backdrop) return;
+        els.backdrop.classList.remove('is-open');
+        els.backdrop.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('sgiel-modal-open');
+        if (modalLastTrigger && typeof modalLastTrigger.focus === 'function') {
+            modalLastTrigger.focus();
+        }
+        modalLastTrigger = null;
+    }
+
+    window.SGIELModal = {
+        open: openGlobalModal,
+        close: closeGlobalModal
+    };
+
+    // =========================================================================
+    // 9. INICIALIZACIÓN GLOBAL AL CARGAR EL DOM
     // =========================================================================
     document.addEventListener('DOMContentLoaded', function() {
         initEyeToggles();
         initCombos();
         initFooterQuotes();
         initNavDropdowns();
+        initTooltips();
+        bindModalEvents();
     });
 
     // Exponer API global
@@ -524,6 +647,8 @@
         initCombos: initCombos,
         initFooterQuotes: initFooterQuotes,
         initNavDropdowns: initNavDropdowns,
-        showToast: window.showToast
+        initTooltips: initTooltips,
+        showToast: window.showToast,
+        modal: window.SGIELModal
     };
 })();

@@ -9,7 +9,7 @@
 </head>
 <body>
 <?php require __DIR__ . '/../layout/particles.php'; ?>
-<main style="max-width: 580px; margin: 3rem auto; background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
+<main style="max-width: 580px; margin: 3rem auto; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
     <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin-top: 0;">Modificar tutor responsable</h1>
     <nav style="margin-bottom: 1.5rem;"><a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Tutores</a></nav>
     <form method="post" action="<?= escape(BASE_PATH) ?>/tutores/editar">

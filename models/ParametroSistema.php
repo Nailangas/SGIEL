@@ -21,6 +21,46 @@ final class ParametroSistema
         return $row;
     }
 
+    /**
+     * Convierte horas enteras almacenadas en base de datos al formato HH:MM para <input type="time">.
+     */
+    public static function formatHoursAsTime(int|string|null $hours): string
+    {
+        if ($hours === null || $hours === '') {
+            return '';
+        }
+        $intHours = (int) $hours;
+        if ($intHours < 1) {
+            return '';
+        }
+        if ($intHours > 23) {
+            return '23:00';
+        }
+        return sprintf('%02d:00', $intHours);
+    }
+
+    /**
+     * Convierte un valor HH:MM (ej. 12:00 / 09:00) o entero positivo a horas enteras para BD.
+     */
+    public static function parseDisponibilidadHoras(string $value): int
+    {
+        $trimmed = trim($value);
+        if (preg_match('/^([01][0-9]|2[0-3]):([0-5][0-9])$/D', $trimmed, $matches)) {
+            if ($matches[2] !== '00') {
+                throw new InvalidArgumentException();
+            }
+            $hours = (int) $matches[1];
+            if ($hours < 1) {
+                throw new InvalidArgumentException();
+            }
+            return $hours;
+        }
+        if (preg_match('/^[1-9][0-9]{0,3}$/D', $trimmed)) {
+            return (int) $trimmed;
+        }
+        throw new InvalidArgumentException();
+    }
+
     public static function validate(array $input): array
     {
         $values = [];
@@ -41,6 +81,10 @@ final class ParametroSistema
         }
         foreach (['vacante_horas', 'disponibilidad_horas', 'faltas_limite'] as $key) {
             if ($key === 'faltas_limite' && $values[$key] === null) continue;
+            if ($key === 'disponibilidad_horas') {
+                $values[$key] = self::parseDisponibilidadHoras($values[$key] ?? '');
+                continue;
+            }
             if (!preg_match('/^[1-9][0-9]{0,3}$/D', $values[$key] ?? '')) throw new InvalidArgumentException();
             $values[$key] = (int) $values[$key];
         }
