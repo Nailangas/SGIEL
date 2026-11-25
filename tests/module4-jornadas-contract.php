@@ -220,16 +220,38 @@ try {
     foreach (['entry','exit'] as $scenario) {
         $before = snapshot($scenario);
         check(request('POST',"$scenario/fichaje",['dni'=>'00100010','pin'=>'4826']) === [303,'','/fichaje'], "$scenario ordinary punch PRG");
-        $after = snapshot($scenario); $expected = $before;
+        $after = snapshot($scenario); $snapshotAfter = $after; $expected = $before;
         if ($scenario === 'entry') {
             $expected['jornada'][] = ['id_jornada'=>4,'id_voluntario'=>10,'fecha'=>'2026-11-16','hora_entrada'=>'08:00:00',
                 'hora_salida'=>null,'estado_jornada'=>'Abierta','horas_trabajadas'=>null,'justificacion_directora'=>null];
             foreach ($expected['sqlite_sequence'] as &$counter) if ($counter['name'] === 'jornada') $counter['seq'] = 4;
             unset($counter);
+            $expectedPunchAction = 'Fichaje Entrada';
+            $expectedPunchRecord = 4;
         } else {
             $expected['jornada'][0]['hora_salida'] = '12:30:00';
             $expected['jornada'][0]['estado_jornada'] = 'Cerrada';
             $expected['jornada'][0]['horas_trabajadas'] = 4.5;
+            $expectedPunchAction = 'Fichaje Salida';
+            $expectedPunchRecord = 4;
+        }
+        $punchAudit = array_pop($after['log_auditoria']);
+        check(is_array($punchAudit) && $punchAudit['accion'] === $expectedPunchAction
+            && $punchAudit['tabla_afectada'] === 'jornada'
+            && (int)$punchAudit['id_registro_afectado'] === $expectedPunchRecord
+            && $punchAudit['ip_origen'] === '127.0.0.1'
+            && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', (string)$punchAudit['fecha_hora']) === 1,
+            "$scenario exact punch audit");
+        $foundAuditSeq = false;
+        foreach ($expected['sqlite_sequence'] as &$counter) {
+            if ($counter['name'] === 'log_auditoria') {
+                $counter['seq']++;
+                $foundAuditSeq = true;
+            }
+        }
+        unset($counter);
+        if (!$foundAuditSeq) {
+            $expected['sqlite_sequence'][] = ['name' => 'log_auditoria', 'seq' => 1];
         }
         check($after === $expected, "$scenario exact punch effects with unrelated rows preserved");
         $page = json_decode(request('GET',"$scenario/fichaje")[1],true);
@@ -240,7 +262,7 @@ try {
             : '¡Hasta luego Prueba! Salida registrada a las 12:30 hs. Horas computadas: 4.5 hs.';
         check($page['data']['message'] === $message && $page['data']['error'] === null, "$scenario exact server confirmation");
         if ($scenario === 'exit') check(request('POST','exit/fichaje',['dni'=>'00100010','pin'=>'4826']) === [409,'Su jornada ya está cerrada.',null]
-            && snapshot('exit') === $after, 'Cerrada refuses reopening without effects');
+            && snapshot('exit') === $snapshotAfter, 'Cerrada refuses reopening without effects');
     }
     check(!preg_match('/PHP (?:Warning|Fatal|Deprecated|Notice)/', file_get_contents($tmp . '/server.err')), 'server has no PHP diagnostics');
 } catch (Throwable $e) {

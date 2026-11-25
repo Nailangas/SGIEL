@@ -21,7 +21,9 @@ foreach ([['ia_modelo'=>'invalid model'],['ia_modelo'=>''],['ia_modelo'=>str_rep
 foreach (['1','300'] as $n) checkAI(ParametroSistema::validate($input+['ia_timeout_segundos'=>$n])['ia_timeout_segundos']===(int)$n,'timeout boundary');
 $values=ParametroSistema::validate($input+['ia_modelo'=>'llama3:latest','ia_timeout_segundos'=>'120']);
 checkAI($settings->save($values,1,1) && $settings->current()['ia_modelo']==='llama3:latest' && (int)$settings->current()['ia_timeout_segundos']===120, 'new values saved and audited');
-checkAI((int)$db->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()===1, 'audit recorded');
+checkAI((int)$db->query("SELECT COUNT(*) FROM log_auditoria WHERE accion='Modificar Parametros'")->fetchColumn()===1
+    && (int)$db->query("SELECT COUNT(*) FROM log_auditoria WHERE accion='Generar Borrador Memoria IA'")->fetchColumn()===2
+    && (int)$db->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()===3, 'audit recorded');
 $legacy=new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $legacy->exec("CREATE TABLE parametro_sistema (id INTEGER, version INTEGER, vacante_horas INTEGER, disponibilidad_horas INTEGER, manana_inicio TEXT, manana_fin TEXT, tarde_inicio TEXT, tarde_fin TEXT, faltas_limite INTEGER, tarifa_hora TEXT); INSERT INTO parametro_sistema (id,version,vacante_horas,disponibilidad_horas) VALUES (1,1,72,12)");
 $old=new ParametroSistema($legacy); $row=$old->current();

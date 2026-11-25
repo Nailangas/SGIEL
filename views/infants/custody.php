@@ -1,3 +1,24 @@
+<?php
+if (!function_exists('format_date_ar')) {
+    function format_date_ar(?string $date): string {
+        if ($date === null || trim($date) === '' || $date === '0000-00-00') return '-';
+        $t = trim($date);
+        if (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $t)) return $t;
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $t, $m)) return $m[3] . '/' . $m[2] . '/' . $m[1];
+        $ts = strtotime($t);
+        return $ts !== false ? date('d/m/Y', $ts) : $t;
+    }
+}
+if (!function_exists('format_datetime_ar')) {
+    function format_datetime_ar(?string $datetime): string {
+        if ($datetime === null || trim($datetime) === '' || $datetime === '0000-00-00 00:00:00') return '-';
+        $t = trim($datetime);
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)/', $t, $m)) return $m[3] . '/' . $m[2] . '/' . $m[1] . ' ' . $m[4];
+        $ts = strtotime($t);
+        return $ts !== false ? date('d/m/Y H:i:s', $ts) : $t;
+    }
+}
+?>
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Consultar custodia</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>

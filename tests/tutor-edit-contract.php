@@ -172,7 +172,7 @@ try {
     $original = snapshot($db);
     $before = $original['tutor_responsable'][0];
     [$status, $location, $html] = request('GET', '/tutores/editar?id=1');
-    $form = $status === 200 && $location === '' && str_contains($html, '<h1>Modificar tutor responsable</h1>')
+    $form = $status === 200 && $location === '' && preg_match('~<h1\b[^>]*>Modificar tutor responsable</h1>~', $html) === 1
         && str_contains($html, 'method="post" action="/tutores/editar"') && str_contains($html, 'name="id" value="1"')
         && str_contains($html, 'name="csrf" value="fixture-csrf"');
     foreach ($before as $field => $value) {

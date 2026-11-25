@@ -112,15 +112,14 @@ foreach (['custody','availability','notice','restore','deactivation'] as $owner)
         checkEvents($db,$before,$ids,$actor,$status,$owner);
         $after=rows($db);
         // All tables not intentionally changed are identical, including old audit/alert rows.
-        $changed=['asignacion_sala_turno','asignacion_custodia_version','sqlite_sequence'];
-        if ($owner !== 'custody') $changed[]='log_auditoria';
+        $changed=['asignacion_sala_turno','asignacion_custodia_version','sqlite_sequence','log_auditoria'];
         if (in_array($owner,['availability','notice','deactivation'],true)) $changed[]='alerta_sistema';
         if ($owner==='availability') $changed[]='disponibilidad_auxiliar';
         if (in_array($owner,['notice','restore'],true)) $changed[]='aviso_inasistencia';
         if ($owner==='deactivation') array_push($changed,'personal_voluntario','usuario');
         foreach ($before as $table=>$data) if (!in_array($table,$changed,true)) verify($after[$table]===$data,"$owner preserves $table");
         verify($after['log_auditoria'][0]===$before['log_auditoria'][0] && $after['alerta_sistema'][0]===$before['alerta_sistema'][0],"$owner preserves prior audit and unrelated alert");
-        $expectedAudits=match($owner){'custody'=>[], 'availability'=>['Modificar Disponibilidad'],'notice'=>['Registrar Aviso de Inasistencia','Requiere Suplente'],'restore'=>['Restaurar cobertura original','Confirmar cancelación de aviso'],'deactivation'=>['Baja Personal']};
+        $expectedAudits=match($owner){'custody'=>['Asignacion Automatica Custodia'], 'availability'=>['Modificar Disponibilidad'],'notice'=>['Registrar Aviso de Inasistencia','Requiere Suplente'],'restore'=>['Restaurar cobertura original','Confirmar cancelación de aviso'],'deactivation'=>['Baja Personal']};
         verify(array_column(array_slice($after['log_auditoria'],1),'accion')===$expectedAudits && count($after['alerta_sistema'])===1+match($owner){'availability','deactivation'=>2,'notice'=>1,default=>0},"$owner preserves audit actions and alert totals");
         // Exact changed assignment rows and counter deltas; no silent first-row-only capture.
         $expectedAssignments=$before['asignacion_sala_turno'];

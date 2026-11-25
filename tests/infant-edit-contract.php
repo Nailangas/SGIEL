@@ -188,7 +188,7 @@ try {
     $original = snapshot($db);
     $before = $original['infante'][0];
     [$status, $location, $html] = request('GET', '/infantes/editar?id=1');
-    $form = $status === 200 && $location === '' && str_contains($html, '<h1>Modificar datos de infante</h1>')
+    $form = $status === 200 && $location === '' && preg_match('~<h1\b[^>]*>Modificar datos de infante</h1>~', $html) === 1
         && str_contains($html, 'method="post" action="/infantes/editar"') && str_contains($html, 'name="id" value="1"')
         && str_contains($html, 'name="csrf" value="fixture-csrf"');
     foreach (['dni', 'nombre', 'apellido', 'fecha_nacimiento', 'escuela_contra_turno'] as $field) {

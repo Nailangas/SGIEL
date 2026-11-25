@@ -211,7 +211,7 @@ try {
             check($tutor === [['id_tutor' => 2, 'dni' => '08765432', 'nombre' => 'Nueva', 'apellido' => 'Responsable', 'parentesco' => 'Madre', 'telefono_whatsapp' => '+5491134567891', 'domicilio_barrio' => 'Barrio sintético']], 'new valid eight-digit tutor and WhatsApp persisted through public tutor search');
         }
         [$status, $location, $html] = request('GET', '/infantes?dni=' . $data['dni']);
-        check($status === 200 && $location === '' && str_contains($html, '<p role="status" style="color: green; font-weight: bold;">' . htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>')
+        check($status === 200 && $location === '' && preg_match('~<p\b[^>]*role="status"[^>]*>' . preg_quote(htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), '~') . '</p>~', $html) === 1
             && preg_match('~<tbody>.*?<td>' . $data['dni'] . '</td>.*?<strong>Sintética, ' . $data['nombre'] . '</strong>.*?</tbody>~s', $html) === 1
             && !isset(sessionState()['mat_success']), $case . ' real padrón shows green confirmation and new child row, consumes flash');
         $again = request('GET', '/infantes?dni=' . $data['dni']);

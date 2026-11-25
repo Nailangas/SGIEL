@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Complete static public manifest. No bootstrap, vendor, private config or original runtime.
 $manifest = ['models/InfantCustody.php', 'models/AssignmentHistory.php', 'models/Usuario.php',
     'middleware/AuthMiddleware.php', 'controllers/InfantCustodyController.php',
-    'config/routes.php', 'views/infants/custody.php',
+    'config/routes.php', 'views/layout/particles.php', 'views/infants/custody.php',
     'tests/fixtures/infant-custody-history-router.php'];
 $tmp = sys_get_temp_dir() . '/sgiel-custody-history-' . bin2hex(random_bytes(8));
 mkdir($tmp, 0700);
