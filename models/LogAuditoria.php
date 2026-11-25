@@ -18,37 +18,66 @@ final class LogAuditoria
         }
     }
 
+    private function hasRolTable(): bool
+    {
+        try {
+            $this->db->query('SELECT 1 FROM rol LIMIT 1');
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
     public function history(array $filters, int $page, ?int $limit = null): array
     {
         $limit ??= $this->defaultPageSize();
         $where = []; $params = [];
-        foreach (['usuario' => 'u.username', 'accion' => 'l.accion'] as $key => $column) {
-            if ($filters[$key] !== '') { $where[] = "$column = :$key"; $params[$key] = $filters[$key]; }
+        foreach (['usuario' => 'u.username', 'accion' => 'l.accion', 'entidad' => 'l.tabla_afectada'] as $key => $column) {
+            if (($filters[$key] ?? '') !== '') { $where[] = "$column = :$key"; $params[$key] = $filters[$key]; }
         }
-        if ($filters['desde'] !== '') { $where[] = 'l.fecha_hora >= :desde'; $params['desde'] = $filters['desde'] . ' 00:00:00'; }
-        if ($filters['hasta'] !== '') {
+        if (($filters['desde'] ?? '') !== '') { $where[] = 'l.fecha_hora >= :desde'; $params['desde'] = $filters['desde'] . ' 00:00:00'; }
+        if (($filters['hasta'] ?? '') !== '') {
             $where[] = 'l.fecha_hora < :hasta';
             $params['hasta'] = (new DateTimeImmutable($filters['hasta']))->modify('+1 day')->format('Y-m-d') . ' 00:00:00';
         }
-        $from = ' FROM log_auditoria l LEFT JOIN usuario u ON u.id_usuario = l.id_usuario';
+        $withRole = $this->hasRolTable();
+        $from = ' FROM log_auditoria l LEFT JOIN usuario u ON u.id_usuario = l.id_usuario'
+            . ($withRole ? ' LEFT JOIN rol r ON r.id_rol = u.id_rol' : '');
         if ($where) $from .= ' WHERE ' . implode(' AND ', $where);
         $count = $this->db->prepare('SELECT COUNT(*)' . $from);
         $count->execute($params);
         $total = (int) $count->fetchColumn();
         $offset = ($page - 1) * $limit;
-        $query = $this->db->prepare('SELECT l.*, u.username' . $from . ' ORDER BY l.fecha_hora DESC, l.id_log DESC LIMIT ' . $limit . ' OFFSET ' . $offset);
+        $select = 'SELECT l.*, u.username' . ($withRole ? ', r.nombre_rol' : ', NULL AS nombre_rol');
+        $query = $this->db->prepare($select . $from . ' ORDER BY l.fecha_hora DESC, l.id_log DESC LIMIT ' . $limit . ' OFFSET ' . $offset);
         $query->execute($params);
         return ['total' => $total, 'limit' => $limit, 'rows' => $query->fetchAll(PDO::FETCH_ASSOC)];
     }
 
-    public function record(int $userId, string $action): void
+    public function filterOptions(): array
+    {
+        $users = $this->db->query("SELECT DISTINCT u.username FROM log_auditoria l JOIN usuario u ON u.id_usuario = l.id_usuario WHERE u.username IS NOT NULL AND u.username <> '' ORDER BY u.username ASC")->fetchAll(PDO::FETCH_COLUMN);
+        $actions = $this->db->query("SELECT DISTINCT accion FROM log_auditoria WHERE accion <> '' ORDER BY accion ASC")->fetchAll(PDO::FETCH_COLUMN);
+        $entities = $this->db->query("SELECT DISTINCT tabla_afectada FROM log_auditoria WHERE tabla_afectada <> '' ORDER BY tabla_afectada ASC")->fetchAll(PDO::FETCH_COLUMN);
+        return [
+            'usuarios' => $users ?: [],
+            'acciones' => $actions ?: [],
+            'entidades' => $entities ?: [],
+        ];
+    }
+
+    public function record(?int $userId, string $action, string $entity = 'usuario', ?int $recordId = null, ?string $detail = null): void
     {
         $query = $this->db->prepare('INSERT INTO log_auditoria
             (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
             VALUES (:user, :action, :entity, :record, :detail, :ip)');
         $query->execute([
-            'user' => $userId, 'action' => $action, 'entity' => 'usuario', 'record' => $userId,
-            'detail' => 'Evento de sesión web.', 'ip' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+            'user' => $userId,
+            'action' => $action,
+            'entity' => $entity,
+            'record' => $recordId ?? ($entity === 'usuario' ? $userId : null),
+            'detail' => $detail ?? 'Evento de sesión web.',
+            'ip' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
         ]);
     }
 }

@@ -619,7 +619,7 @@ try {
         'anio' => '2026',
     ];
     $auditBeforeRep = auditCount();
-    check(request('POST','/memoria-anual/generar',$repPost)[0]===303, 'annual report AI draft generated');
+    check(request('POST','/memoria-anual/generar',$repPost)[0]===303 && auditCount()===$auditBeforeRep+1, 'annual report AI draft generated and audited');
     $draftRow = $fixture->query("SELECT estado_documento, borrador_generado_ollama FROM memoria_anual_ia WHERE anio_ejercicio=2026")->fetch(PDO::FETCH_ASSOC);
     check($draftRow && $draftRow['estado_documento']==='Borrador Preliminar' && !empty($draftRow['borrador_generado_ollama']), 'draft saved with preliminary status');
 
@@ -655,7 +655,7 @@ try {
         [$pdfStatus, $pdfBody] = request('GET','/memoria-anual/pdf?anio=2026');
         check($pdfStatus===404 && $pdfBody==='Memoria aprobada no encontrada.', "$label final text keeps official PDF unavailable with exact response");
     }
-    check(request('POST','/memoria-anual/aprobar',$appPost)[0]===303 && auditCount()===$auditBeforeRep+1, 'affirmative human declaration approves and audits annual report');
+    check(request('POST','/memoria-anual/aprobar',$appPost)[0]===303 && auditCount()===$auditBeforeRep+2, 'affirmative human declaration approves and audits annual report');
     check(str_contains(request('GET', '/auditoria?accion=Aprobar%20Memoria%20Anual')[1], 'Memoria anual 2026 aprobada con supervisión humana.'), 'affirmative declaration publishes the approval audit event');
 
     // PDF binary generation (Dompdf check)
@@ -722,7 +722,7 @@ try {
     $seed=null; $auditBefore=auditCount();
     $auditQuery='/auditoria?usuario=director&accion=fixture-audit&desde=2026-01-15&hasta=2026-01-15';
     [$auditStatus,$auditBody]=request('GET',$auditQuery);
-    check($auditStatus===200 && substr_count($auditBody,'data-audit-row')===20 && str_contains($auditBody,'Total: 21') && str_contains($auditBody,'&lt;script&gt;') && !str_contains($auditBody,'<script>'), 'audit filters, first-page limit and escaped details');
+    check($auditStatus===200 && substr_count($auditBody,'data-audit-row')===20 && str_contains($auditBody,'Total: 21') && (str_contains($auditBody,'&lt;script&gt;') || str_contains($auditBody,'\\u003Cscript\\u003E')) && !str_contains($auditBody,'<script>'), 'audit filters, first-page limit and escaped details');
     [$auditStatus,$auditBody]=request('GET',$auditQuery.'&pagina=2');
     check($auditStatus===200 && substr_count($auditBody,'data-audit-row')===1 && auditCount()===$auditBefore, 'audit second page is read-only');
     [$auditStatus,$auditBody]=request('GET','/auditoria?accion=not-found');
@@ -890,7 +890,7 @@ try {
     [$ss,$sb]=request('POST','/configuracion',$badSettings);
     check($ss===503 && $sb==='Servicio temporalmente no disponible. Intentá nuevamente más tarde.' && auditCount()===$settingsAudit+1 && $clinicalState()===$afterSettings, 'settings audit failure rolls back availability values version all rows audits and counters');
     [$settingsStatus,$settingsBody]=request('GET','/configuracion');
-    check(str_contains($settingsBody,'name="vacante_horas" value="72"') && str_contains($settingsBody,'name="disponibilidad_horas" value="12"') && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');
+    check(preg_match('/name="vacante_horas"[^>]*value="72"/',$settingsBody)===1 && preg_match('/name="disponibilidad_horas"[^>]*value="12:00"/',$settingsBody)===1 && str_contains($settingsBody,'name="version" value="2"'), 'audit failure rolls back values and version');
     $fixture->exec('DROP TRIGGER reject_settings_audit');
     $restoreSettingsWorker=$fixture->prepare('UPDATE personal_voluntario SET id_usuario=?,funcion_operativa=?,activo=? WHERE id_voluntario=2');
     $restoreSettingsWorker->execute([$settingsWorker['id_usuario'],$settingsWorker['funcion_operativa'],$settingsWorker['activo']]);

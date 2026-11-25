@@ -199,8 +199,10 @@ try {
     $r=resetRequest('POST','/cambiar-contrasena',$voluntary,$input);
     $after=resetSnapshot($db); $expected=$before;
     $expected['usuario'][0]['password_hash']=$after['usuario'][0]['password_hash'];
+    $expected['log_auditoria'][]=['id_log'=>count($before['log_auditoria'])+1,'id_usuario'=>7,'accion'=>'Cambiar Contraseña','tabla_afectada'=>'usuario','id_registro_afectado'=>7,'detalle_cambio'=>'{"forzado":false}','ip_origen'=>'127.0.0.1'];
+    $expected['sqlite_sequence'][0]['seq']=$before['sqlite_sequence'][0]['seq']+1;
     resetCheck(array_slice($r,0,3)===[303,'/',''] && $after===$expected && password_verify($new,$after['usuario'][0]['password_hash'])
-        && !password_verify($old,$after['usuario'][0]['password_hash']),'direct voluntary POST updates only password atomically');
+        && !password_verify($old,$after['usuario'][0]['password_hash']),'direct voluntary POST updates password and logs audit atomically');
     resetCheck($voluntary['id']!==$oldSession && !is_file($dir.'/sessions/sess_'.$oldSession),'voluntary change rotates initiating session');
     $r=resetRequest('GET','/cambiar-contrasena',$voluntary);
     resetCheck($r[0]===200,'new binding remains authenticated');
@@ -278,9 +280,11 @@ try {
     $r = resetRequest('POST','/cambiar-contrasena',$self,['csrf'=>$csrf,'actual'=>$temporary,'nueva'=>$new,'confirmar'=>$new]);
     $after = resetSnapshot($db); $expected = $before;
     $expected['usuario'][0]['password_hash'] = $after['usuario'][0]['password_hash']; $expected['usuario'][0]['debe_cambiar_password'] = 0;
+    $expected['log_auditoria'][] = ['id_log'=>count($before['log_auditoria'])+1,'id_usuario'=>7,'accion'=>'Cambiar Contraseña','tabla_afectada'=>'usuario','id_registro_afectado'=>7,'detalle_cambio'=>'{"forzado":true}','ip_origen'=>'127.0.0.1'];
+    $expected['sqlite_sequence'][0]['seq'] = $before['sqlite_sequence'][0]['seq'] + 1;
     resetCheck(array_slice($r,0,3) === [303,'/',''] && $after === $expected
         && password_verify($new,$after['usuario'][0]['password_hash']) && !password_verify($temporary,$after['usuario'][0]['password_hash']),
-        'public mandatory change clears flag/rotates hash and preserves all other rows/counters');
+        'public mandatory change clears flag, rotates hash, and logs audit atomically');
     $page = resetRequest('GET','/personal/restablecer-cuenta?id=11',$self);
     resetCheck($page[0] === 200 && !str_contains($page[2],$temporary) && !str_contains($page[2],'<strong>'), 'new session binding admits protected form without redisplaying credential');
     $fresh = []; $before = resetSnapshot($db); $r = resetLogin($fresh,$temporary);

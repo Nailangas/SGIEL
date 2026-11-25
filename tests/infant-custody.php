@@ -6,7 +6,7 @@ $tmp = sys_get_temp_dir() . '/sgiel-custody-' . bin2hex(random_bytes(6));
 mkdir($tmp, 0700, true);
 // Explicit public source manifest: bootstrap stays real, including its eager loads.
 $files = ['index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css',
-    'views/auth/login.php', 'views/infants/index.php', 'views/infants/dossier.php',
+    'views/layout/particles.php', 'views/auth/login.php', 'views/infants/index.php', 'views/infants/dossier.php',
     'views/infants/custody.php', 'views/audit/index.php', 'middleware/AuthMiddleware.php',
     'tests/fixtures/assignment-history-schema.sql'];
 foreach ([
@@ -133,7 +133,7 @@ try {
     check(auditTotal() === $beforeDenied + 2, 'auxiliary denial adds no audit beyond the two subsequent logins');
     login('auxiliar');
     [$status, $body] = request('GET', '/infantes?dni=55555555');
-    check($status === 200 && str_contains($body, 'Nino, Nina') && str_contains($body, 'Ver legajo') && !str_contains($body, '/infantes/custodia'), 'existing CU18 search remains accessible to auxiliary without forensic link');
+    check($status === 200 && str_contains($body, 'Nino, Nina') && str_contains($body, '/infantes/legajo?id=') && !str_contains($body, '/infantes/custodia'), 'existing CU18 search remains accessible to auxiliary without forensic link');
     [$status, $body] = request('GET', '/infantes/legajo?id=1');
     check($status === 200 && str_contains($body, 'Legajo Integral de Infante'), 'existing dossier remains accessible to auxiliary');
     login('directora');

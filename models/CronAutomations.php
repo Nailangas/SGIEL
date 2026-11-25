@@ -29,7 +29,25 @@ final class CronAutomations
                 'cu39_inasistencias_alertas' => $r39,
                 'cu41_vacantes_expiradas' => $r41,
             ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-            $audit->execute([1, 'Ejecutar Cronjob Nocturno', 'sistema', 0, $detail, '127.0.0.1']);
+            $actorId = 1;
+            try {
+                $foundActor = $this->db->query(
+                    'SELECT u.id_usuario FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE u.activo = 1 ORDER BY r.id_rol ASC, u.id_usuario ASC LIMIT 1'
+                )->fetchColumn();
+                if ($foundActor !== false) {
+                    $actorId = (int)$foundActor;
+                }
+            } catch (Throwable) {
+                $actorId = 1;
+            }
+            $audit->execute([
+                $actorId,
+                'Ejecutar Cronjob Nocturno',
+                'sistema',
+                0,
+                $detail,
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+            ]);
 
             $this->db->commit();
             return [
@@ -157,17 +175,33 @@ final class CronAutomations
     {
         $qParam = $this->db->query('SELECT faltas_limite FROM parametro_sistema WHERE id=1');
         $limite = (int)($qParam->fetchColumn() ?: 3);
+        $hasTutor = $this->hasTutorTable();
 
         // Find infants with consecutive unexcused absences
-        $qInf = $this->db->query(
-            "SELECT i.id_infante, i.nombre, i.apellido, COUNT(a.id_asistencia) AS total_faltas
-             FROM asistencia_infante a
-             JOIN matricula m ON m.id_matricula = a.id_matricula
-             JOIN infante i ON i.id_infante = m.id_infante
-             WHERE a.estado_presentismo = 'Ausente'
-             GROUP BY i.id_infante, i.nombre, i.apellido
-             HAVING total_faltas >= $limite"
-        );
+        if ($hasTutor) {
+            $qInf = $this->db->prepare(
+                "SELECT i.id_infante, i.nombre, i.apellido, t.telefono_whatsapp, t.nombre AS tutor_nombre, COUNT(a.id_asistencia) AS total_faltas
+                 FROM asistencia_infante a
+                 JOIN matricula m ON m.id_matricula = a.id_matricula
+                 JOIN infante i ON i.id_infante = m.id_infante
+                 LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
+                 WHERE a.estado_presentismo = 'Ausente'
+                 GROUP BY i.id_infante, i.nombre, i.apellido, t.telefono_whatsapp, t.nombre
+                 HAVING total_faltas >= :limite"
+            );
+        } else {
+            $qInf = $this->db->prepare(
+                "SELECT i.id_infante, i.nombre, i.apellido, COUNT(a.id_asistencia) AS total_faltas
+                 FROM asistencia_infante a
+                 JOIN matricula m ON m.id_matricula = a.id_matricula
+                 JOIN infante i ON i.id_infante = m.id_infante
+                 WHERE a.estado_presentismo = 'Ausente'
+                 GROUP BY i.id_infante, i.nombre, i.apellido
+                 HAVING total_faltas >= :limite"
+            );
+        }
+        $qInf->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $qInf->execute();
         $infants = $qInf->fetchAll(PDO::FETCH_ASSOC);
 
         $alerts = 0;
@@ -176,8 +210,17 @@ final class CronAutomations
             $qCheck = $this->db->prepare('SELECT COUNT(*) FROM alerta_sistema WHERE tipo_alerta = "Inasistencia Reiterada Infante" AND mensaje = ? AND leida = 0');
             $qCheck->execute([$msg]);
             if ((int)$qCheck->fetchColumn() === 0) {
-                $ins = $this->db->prepare('INSERT INTO alerta_sistema (tipo_alerta, prioridad, mensaje) VALUES ("Inasistencia Reiterada Infante", "Media", ?)');
-                $ins->execute([$msg]);
+                $whatsappUri = null;
+                if (!empty($inf['telefono_whatsapp']) && class_exists('WhatsAppContact')) {
+                    $waBase = WhatsAppContact::url((string)$inf['telefono_whatsapp']);
+                    if ($waBase !== null) {
+                        $tutorNombre = !empty($inf['tutor_nombre']) ? ' ' . trim($inf['tutor_nombre']) : '';
+                        $waMsg = "Hola{$tutorNombre}, te escribimos desde la Fundación Esperanza de Luz por las inasistencias recientes de {$inf['nombre']}. Queremos recordarte que su vacante y el servicio de comedor continúan 100% garantizados. ¿Podemos ayudarte en algo?";
+                        $whatsappUri = $waBase . '?text=' . rawurlencode($waMsg);
+                    }
+                }
+                $ins = $this->db->prepare('INSERT INTO alerta_sistema (tipo_alerta, prioridad, mensaje, enlace_whatsapp_uri) VALUES ("Inasistencia Reiterada Infante", "Media", ?, ?)');
+                $ins->execute([$msg, $whatsappUri]);
                 $alerts++;
             }
         }
@@ -246,6 +289,16 @@ final class CronAutomations
             if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite'
                 && str_contains($e->getMessage(), 'no such column:')) return false;
             throw $e;
+        }
+    }
+
+    private function hasTutorTable(): bool
+    {
+        try {
+            $this->db->query('SELECT telefono_whatsapp FROM tutor_responsable WHERE 1 = 0');
+            return true;
+        } catch (Throwable) {
+            return false;
         }
     }
 }

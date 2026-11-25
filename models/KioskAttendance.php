@@ -26,7 +26,7 @@ final class KioskAttendance
 
             // 1. Fetch volunteer by DNI with lock
             $q = $this->db->prepare(
-                'SELECT id_voluntario, nombre, apellido, pin_fichaje, activo
+                'SELECT id_voluntario, id_usuario, nombre, apellido, pin_fichaje, activo
                  FROM personal_voluntario
                  WHERE dni = ?' . ($mysql ? ' FOR UPDATE' : '')
             );
@@ -45,6 +45,7 @@ final class KioskAttendance
             $today = $now->format('Y-m-d');
             $currentTime = $now->format('H:i:s');
             $idVol = (int)$vol['id_voluntario'];
+            $actorUserId = $vol['id_usuario'] !== null ? (int)$vol['id_usuario'] : null;
 
             // 2. Check current open or existing jornada for today
             $qJornada = $this->db->prepare(
@@ -67,6 +68,24 @@ final class KioskAttendance
                      VALUES (?, ?, ?, 'Abierta')"
                 );
                 $ins->execute([$idVol, $today, $currentTime]);
+                $idJornada = (int)$this->db->lastInsertId();
+                $audit = $this->db->prepare(
+                    'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                     VALUES (?, ?, ?, ?, ?, ?)'
+                );
+                $audit->execute([
+                    $actorUserId,
+                    'Fichaje Entrada',
+                    'jornada',
+                    $idJornada,
+                    json_encode([
+                        'id_voluntario' => $idVol,
+                        'colaborador' => "{$vol['apellido']}, {$vol['nombre']}",
+                        'fecha' => $today,
+                        'hora_entrada' => $currentTime,
+                    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+                ]);
                 $this->db->commit();
 
                 return [
@@ -95,6 +114,25 @@ final class KioskAttendance
                      WHERE id_jornada = ?"
                 );
                 $upd->execute([$currentTime, $horasTrabajadas, (int)$jornada['id_jornada']]);
+                $audit = $this->db->prepare(
+                    'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                     VALUES (?, ?, ?, ?, ?, ?)'
+                );
+                $audit->execute([
+                    $actorUserId,
+                    'Fichaje Salida',
+                    'jornada',
+                    (int)$jornada['id_jornada'],
+                    json_encode([
+                        'id_voluntario' => $idVol,
+                        'colaborador' => "{$vol['apellido']}, {$vol['nombre']}",
+                        'fecha' => $today,
+                        'hora_entrada' => $jornada['hora_entrada'],
+                        'hora_salida' => $currentTime,
+                        'horas_trabajadas' => $horasTrabajadas,
+                    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+                ]);
                 $this->db->commit();
 
                 return [

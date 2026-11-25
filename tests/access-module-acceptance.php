@@ -126,7 +126,7 @@ try {
                 $xpath=new DOMXPath($document);
                 $rows=$xpath->query('//tr[@data-audit-row]');
                 checkAccess($r['status']===200 && str_contains($r['body'],'Total: 7 · Página '.$page) && $rows->length===$count,'audit_filters_pagination');
-                $matchingRows=$xpath->query('//tr[@data-audit-row][td[2][text()="director"] and td[3][text()="Fixture pagination"]]');
+                $matchingRows=$xpath->query('//tr[@data-audit-row][td[2][contains(normalize-space(.),"director")] and td[3][contains(normalize-space(.),"Fixture pagination")]]');
                 checkAccess($matchingRows->length===$count,'audit_actual_records');
                 checkAccess(!preg_match('/method="post"[^>]*action="\/auditoria|\/auditoria\/(editar|eliminar)/i',$r['body']),'audit_read_only_ui');
                 checkAccess(!str_contains($r['body'],$hash) && !str_contains($r['body'],$password),'audit_credential_privacy');

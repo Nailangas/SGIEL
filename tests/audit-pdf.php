@@ -46,7 +46,11 @@ try {
         [$status,$html]=auditHttp($port,'/auditoria?'.http_build_query($filters+['per_page'=>$size,'pagina'=>2]));
         $doc=new DOMDocument();@$doc->loadHTML($html);$xp=new DOMXPath($doc);$rows=$xp->query('//tr[@data-audit-row]');
         auditCheck($status===200 && $rows->length===min($size,max(0,55-$size)) && str_contains($html,'Total: 55 · Página 2'),'server rows/count '.$size);
-        if($rows->length) auditCheck(str_contains($rows->item(0)->textContent,'MARKER'.str_pad((string)(55-$size),4,'0',STR_PAD_LEFT)),'newest stable '.$size);
+        if($rows->length){
+            $detailBtn=$xp->query('.//button[@data-audit-detail]',$rows->item(0));
+            $detailAttr=$detailBtn->length ? $detailBtn->item(0)->getAttribute('data-audit-detail') : '';
+            auditCheck(str_contains($detailAttr,'MARKER'.str_pad((string)(55-$size),4,'0',STR_PAD_LEFT)),'newest stable '.$size);
+        }
         auditCheck(!str_contains($html,'applyAuditPageSize') && !str_contains($html,'<script>alert(1)</script>'),'no hiding and escaped HTML '.$size);
         foreach($xp->query('//a[contains(@href,"auditoria?") and contains(@href,"usuario=") or contains(@href,"auditoria/pdf?")]') as $link){
             parse_str((string)parse_url($link->getAttribute('href'),PHP_URL_QUERY),$query);

@@ -11,7 +11,8 @@ final class AuditController
         if ($parsed === null) return;
         [$filters, $page] = $parsed;
         $result = $this->audit->history($filters, $page, (int)$filters['per_page']);
-        renderView('audit/index', compact('user', 'filters', 'page', 'result'));
+        $filterOptions = $this->audit->filterOptions();
+        renderView('audit/index', compact('user', 'filters', 'page', 'result', 'filterOptions'));
     }
 
     public function exportPdf(array $user): void
@@ -32,7 +33,7 @@ final class AuditController
     private function parseFilters(): ?array
     {
         $filters = [];
-        foreach (['usuario', 'accion', 'desde', 'hasta', 'pagina', 'per_page'] as $key) {
+        foreach (['usuario', 'accion', 'entidad', 'desde', 'hasta', 'pagina', 'per_page'] as $key) {
             $value = $_GET[$key] ?? '';
             if (!is_string($value) || strlen($value) > 100) { $this->invalid(); return null; }
             $filters[$key] = trim($value);

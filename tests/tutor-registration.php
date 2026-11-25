@@ -22,7 +22,7 @@ $files = [
     'models/CronAutomations.php', 'models/AnnualReportAI.php', 'controllers/AnnualReportController.php',
     'models/InfantAttendance.php', 'controllers/AttendanceController.php', 'controllers/PersonnelDeactivationController.php',
     'controllers/PersonnelEditingController.php', 'controllers/PersonnelRegistrationController.php',
-    'views/personnel/index.php', 'views/auth/login.php', 'views/audit/index.php', 'views/infants/index.php', 'views/infants/dossier.php', 'views/infants/waitlist.php',
+    'views/personnel/index.php', 'views/layout/particles.php', 'views/auth/login.php', 'views/audit/index.php', 'views/infants/index.php', 'views/infants/dossier.php', 'views/infants/waitlist.php',
 ];
 foreach ([
     'models/KioskTerminal.php',
@@ -546,9 +546,10 @@ function verifyPinReset(): void
         && auditTotal() === $before && request('POST', '/fichaje', ['dni'=>'10000012','pin'=>'0007']) === [409,'Credenciales de fichaje incorrectas.']
         && request('POST', '/fichaje', ['dni'=>'10000012','pin'=>'4826'])[0] === 303, 'audit failure rolls back PIN');
     $valid['id'] = '10';
+    $beforePin = auditTotal();
     $response = request('POST', '/personal/pin', $valid);
     $headers = implode('', $responseHeaders); $url = $effectiveUrl;
-    check($response[0] === 200 && str_contains($response[1], '0007') && auditTotal() === $before + 1
+    check($response[0] === 200 && str_contains($response[1], '0007') && auditTotal() === $beforePin + 1
         && stripos($headers, 'Cache-Control: no-store') !== false && !str_contains($url, '0007')
         && !preg_match('/^Location:/mi', $headers), 'entered PIN success no-store and audit');
     $audit = request('GET', '/auditoria?accion=Regenerar%20PIN');
@@ -782,7 +783,8 @@ try {
     $obsBefore = auditTotal();
     check(request('POST', '/infantes/observaciones', $observation) === [303, ''], 'director creates observation');
     $obsPage = request('GET', '/infantes/observaciones?id=1&pagina=2');
-    check($obsPage[0] === 200 && preg_match('~<p>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} — directora</p>\s*<p>Párrafo &lt;script&gt;<br\s*/?>\n\tSegundo</p>~u', $obsPage[1]) === 1
+    check($obsPage[0] === 200 && preg_match('~data-iso="\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"[^>]*>.*?</strong></p>\s*<p>Párrafo &lt;script&gt;<br\s*/?>\n\tSegundo</p>~su', $obsPage[1]) === 1
+        && str_contains($obsPage[1], '<strong>directora</strong>')
         && !str_contains($obsPage[1], 'Párrafo <script>') && !str_contains($obsPage[1], '1900-01-01'),
         'archived infant creation preserves escaped paragraphs and server author and timestamp');
     $obsAudit = request('GET', '/auditoria?accion=Registrar%20Observaci%C3%B3n%20Pedag%C3%B3gica');
@@ -840,7 +842,7 @@ try {
     check($auxStatus === 200 && str_contains($auxPage, 'Historia 01') && preg_match('/name="csrf" value="([a-f0-9]+)"/', $auxPage, $auxToken) === 1, 'actual auxiliary reads archived infant history');
     $observation['csrf'] = $auxToken[1]; $observation['observacion'] = 'Escrito por auxiliar';
     check(request('POST', '/infantes/observaciones', $observation) === [303, '']
-        && preg_match('~<p>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} — auxiliar</p>\s*<p>Escrito por auxiliar</p>~u', request('GET', '/infantes/observaciones?id=1&pagina=2')[1]) === 1,
+        && preg_match('~data-iso="\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"[^>]*>.*?<strong>auxiliar</strong></p>\s*<p>Escrito por auxiliar</p>~su', request('GET', '/infantes/observaciones?id=1&pagina=2')[1]) === 1,
         'actual auxiliary creates archived infant observation with session author');
     $cookies = $directorObs;
     $beforeObs = $obsSnapshot();
@@ -896,8 +898,13 @@ try {
         'telefono_whatsapp' => ['before' => '+5491134567890', 'after' => '+5491134567891'],
         'domicilio_barrio' => ['before' => 'Centro', 'after' => 'Norte'],
     ];
-    $expectedDetail = htmlspecialchars(json_encode($expectedChanges, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    check(str_contains($audit[1], $expectedDetail) && str_contains($audit[1], 'tutor_responsable'),
+    $expectedDetailJson = json_encode($expectedChanges, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    $detailDecoded = '';
+    if (preg_match('/data-audit-detail="([^"]+)"/', $audit[1], $dm)) {
+        $modalEntry = json_decode(html_entity_decode($dm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true);
+        $detailDecoded = (string)($modalEntry['detalle_cambio'] ?? '');
+    }
+    check($detailDecoded === $expectedDetailJson && str_contains($audit[1], 'tutor_responsable'),
         'audit contains exact before and after for all changed fields');
     check(str_contains($listing[1], 'Familia, Nueva') && str_contains($listing[1], 'Padre')
         && str_contains($listing[1], '+5491134567891') && str_contains($listing[1], 'Norte')

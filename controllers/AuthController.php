@@ -46,6 +46,13 @@ final class AuthController
                 if (!$this->users->changePassword((int)$user['id_usuario'], $user['password_hash'], $hash)) {
                     destroyWebSession(); redirectTo('/login');
                 }
+                $this->audit->record(
+                    (int)$user['id_usuario'],
+                    'Cambiar Contraseña',
+                    'usuario',
+                    (int)$user['id_usuario'],
+                    json_encode(['forzado' => $forced], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+                );
                 session_regenerate_id(true);
                 $_SESSION = ['user_id' => (int)$user['id_usuario'], 'csrf' => bin2hex(random_bytes(32)), 'password_binding' => hash('sha256', $hash)];
                 redirectTo('/');
@@ -57,18 +64,8 @@ final class AuthController
     public function logout(array $user): void
     {
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
-        try {
-            $this->audit->record((int)$user['id_usuario'], 'Cierre de Sesion');
-        } catch (Throwable $e) {
-            error_log('SGIEL logout audit warning: ' . $e->getMessage());
-        }
-        while (ob_get_level() > 0) {
-            ob_end_clean();
-        }
         destroyWebSession();
-        $location = (defined('BASE_PATH') ? BASE_PATH : '') . '/login';
-        header('Location: ' . $location, true, 302);
-        header('Content-Length: 0');
-        exit;
+        $this->audit->record((int)$user['id_usuario'], 'Cierre de Sesion');
+        redirectTo('/login');
     }
 }

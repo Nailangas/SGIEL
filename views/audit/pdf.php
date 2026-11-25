@@ -9,8 +9,8 @@ th { background: #eee; } thead { display: table-header-group; }
 </style></head><body>
 <h1>Historial de auditoría — SGIEL</h1>
 <p>Consulta confidencial de solo lectura. Total: <?= (int)$result['total'] ?>. Orden: fecha e identificador, más recientes primero.</p>
-<?php foreach (['usuario' => 'Usuario exacto', 'accion' => 'Acción exacta', 'desde' => 'Desde', 'hasta' => 'Hasta'] as $key => $label): ?>
-<p><?= escape($label) ?>: <?= escape($filters[$key] === '' ? 'Sin filtro' : $filters[$key]) ?></p>
+<?php foreach (['usuario' => 'Usuario exacto', 'accion' => 'Acción exacta', 'entidad' => 'Entidad / Tabla', 'desde' => 'Desde', 'hasta' => 'Hasta'] as $key => $label): ?>
+<p><?= escape($label) ?>: <?= escape(($filters[$key] ?? '') === '' ? 'Sin filtro' : $filters[$key]) ?></p>
 <?php endforeach; ?>
 <table><thead><tr><?php foreach (['Fecha y hora','Usuario','Acción','Tabla','Registro','Detalle','IP origen'] as $label): ?><th><?= escape($label) ?></th><?php endforeach; ?></tr></thead><tbody>
 <?php foreach ($result['rows'] as $row): ?><tr>

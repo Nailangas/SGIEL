@@ -36,7 +36,7 @@ final class AnnualReportAI
         ];
     }
 
-    public function generateDraftWithOllama(int $year, ?string $model = null): string
+    public function generateDraftWithOllama(int $year, ?string $model = null, ?int $actorUserId = null): string
     {
         $this->assertNoDiscardedReport($year);
         $settings = (new ParametroSistema($this->db))->current();
@@ -109,7 +109,25 @@ final class AnnualReportAI
                  VALUES (?, ?, ?, "Borrador Preliminar")'
             );
             $ins->execute([$year, $prompt, $draft]);
+            $idMemoria = (int)$this->db->lastInsertId();
         }
+
+        $audit = $this->db->prepare(
+            'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $audit->execute([
+            $actorUserId,
+            'Generar Borrador Memoria IA',
+            'memoria_anual_ia',
+            (int)$idMemoria,
+            json_encode([
+                'anio_ejercicio' => $year,
+                'modelo' => $model,
+                'metricas' => $metrics,
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+        ]);
 
         return $draft;
     }

@@ -96,6 +96,24 @@ final class InfantAttendance
             $snapshot = $this->db->prepare('SELECT * FROM asignacion_sala_turno WHERE id_asignacion = ?');
             $snapshot->execute([$newId]);
             (new AssignmentHistory($this->db))->append(null, $snapshot->fetch(PDO::FETCH_ASSOC), $userId);
+            $audit = $this->db->prepare(
+                'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $audit->execute([
+                $userId,
+                'Asignacion Automatica Custodia',
+                'asignacion_sala_turno',
+                $newId,
+                json_encode([
+                    'id_espacio' => (int)$sp['id_espacio'],
+                    'nombre_espacio' => $sp['nombre_espacio'],
+                    'id_auxiliar' => (int)$qAux,
+                    'fecha' => $today,
+                    'turno' => $shift,
+                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+            ]);
             return [
                 'id_asignacion' => $newId,
                 'id_espacio' => (int)$sp['id_espacio'],

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $root=dirname(__DIR__);
-$files=['tests/password-reset-fixture.php','tests/password-reset-fixture.sql','config/bootstrap.php','config/routes.php','models/Usuario.php','models/LogAuditoria.php','models/DirectorPolicy.php','models/PersonnelWebAccountReset.php','middleware/AuthMiddleware.php','controllers/AuthController.php','controllers/PersonnelWebAccountResetController.php','views/auth/login.php','views/auth/change_password.php','views/personnel/reset_web.php'];
+$files=['tests/password-reset-fixture.php','tests/password-reset-fixture.sql','config/bootstrap.php','config/routes.php','models/Usuario.php','models/LogAuditoria.php','models/DirectorPolicy.php','models/PersonnelWebAccountReset.php','middleware/AuthMiddleware.php','controllers/AuthController.php','controllers/PersonnelWebAccountResetController.php','views/layout/particles.php','views/auth/login.php','views/auth/change_password.php','views/personnel/reset_web.php'];
 $bytes=0; foreach($files as $file) { if(!is_file($root.'/'.$file)) throw new RuntimeException('Missing '.$file); $bytes+=filesize($root.'/'.$file); } $free=disk_free_space(sys_get_temp_dir()); if($free===false || $free<$bytes+10485760) throw new RuntimeException('Insufficient scratch');
 $tmp=sys_get_temp_dir().'/sgiel-reset-'.bin2hex(random_bytes(6)); mkdir($tmp,0700); $server=null; $pipes=[]; $cookies=[]; $checks=0;
 function cleanFixture(string $dir):void { foreach(scandir($dir) as $name) { if($name==='.' || $name==='..') continue; $p=$dir.'/'.$name; if(is_dir($p)) cleanFixture($p); else unlink($p); } rmdir($dir); }

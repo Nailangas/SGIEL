@@ -7,7 +7,7 @@ mkdir($tmp, 0700, true);
 // Bootstrap requires these application classes even when a route does not use them.
 $bootstrap = file_get_contents($root . '/config/bootstrap.php');
 preg_match_all("~require_once dirname\\(__DIR__\\) \\. '/((?:models|controllers|middleware|services)/[^']+)'~", $bootstrap, $matches);
-$files = array_merge($matches[1], ['models/AssignmentHistory.php', 'models/InfantBirthDate.php', 'models/ExpiredMedicalAlert.php', 'models/RoomAttendanceOmissionAlert.php', 'index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css', 'views/auth/login.php', 'views/absences/form.php', 'views/absences/review.php', 'views/assignments/index.php', 'views/audit/index.php']);
+$files = array_merge($matches[1], ['models/AssignmentHistory.php', 'models/InfantBirthDate.php', 'models/ExpiredMedicalAlert.php', 'models/RoomAttendanceOmissionAlert.php', 'index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css', 'views/layout/particles.php', 'views/auth/login.php', 'views/absences/form.php', 'views/absences/review.php', 'views/assignments/index.php', 'views/audit/index.php']);
 foreach (array_unique($files) as $file) {
     $target = $tmp . '/' . $file;
     if (!is_file($root . '/' . $file)) throw new RuntimeException("Missing fixture dependency: $file; zero tests run.");

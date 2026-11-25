@@ -6,7 +6,7 @@ $files = ['tests/kiosk-fixture.php', 'tests/kiosk-fixture.sql', 'config/bootstra
     'models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php', 'models/ParametroSistema.php',
     'models/Dni.php', 'models/KioskAttendance.php', 'models/KioskTerminal.php', 'middleware/AuthMiddleware.php',
     'controllers/AuthController.php', 'controllers/KioskController.php', 'controllers/JornadaController.php',
-    'views/auth/login.php', 'views/kiosk/index.php', 'views/kiosk/terminal.php', 'views/jornadas/inconclusas.php'];
+    'views/layout/particles.php', 'views/auth/login.php', 'views/kiosk/index.php', 'views/kiosk/terminal.php', 'views/jornadas/inconclusas.php'];
 $bytes = 0;
 foreach ($files as $file) {
     if (!is_file($root . '/' . $file)) throw new RuntimeException('Missing dependency: ' . $file);
@@ -208,20 +208,52 @@ try {
     foreach (['open','midnight','nextday'] as $scenario) {
         $before = json_decode(request('GET', "/$scenario/snapshot")[1], true, 512, JSON_THROW_ON_ERROR);
         $response = request('POST', "/$scenario/fichaje", $punch);
+        $after = json_decode(request('GET', "/$scenario/snapshot")[1], true, 512, JSON_THROW_ON_ERROR);
         $expected = $before;
         if ($scenario === 'open') {
             $expected['jornada'][0]['hora_salida'] = '12:30:00';
             $expected['jornada'][0]['estado_jornada'] = 'Cerrada';
             $expected['jornada'][0]['horas_trabajadas'] = 4.5;
+            $expectedAuditAction = 'Fichaje Salida';
+            $expectedRecordId = 1;
+            $expectedDetail = json_encode([
+                'id_voluntario' => 10,
+                'colaborador' => 'Voluntaria, Prueba',
+                'fecha' => '2026-11-16',
+                'hora_entrada' => '08:00:00',
+                'hora_salida' => '12:30:00',
+                'horas_trabajadas' => 4.5,
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         } else {
             $expected['sqlite_sequence'][0]['seq'] = 2;
             $expected['jornada'][] = ['fixture_rowid'=>2, 'id_jornada'=>2, 'id_voluntario'=>10,
                 'fecha'=>'2026-11-17', 'hora_entrada'=>$scenario === 'midnight' ? '00:00:00' : '08:00:00',
                 'hora_salida'=>null, 'estado_jornada'=>'Abierta', 'horas_trabajadas'=>null];
+            $expectedAuditAction = 'Fichaje Entrada';
+            $expectedRecordId = 2;
+            $expectedDetail = json_encode([
+                'id_voluntario' => 10,
+                'colaborador' => 'Voluntaria, Prueba',
+                'fecha' => '2026-11-17',
+                'hora_entrada' => $scenario === 'midnight' ? '00:00:00' : '08:00:00',
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         }
-        $after = json_decode(request('GET', "/$scenario/snapshot")[1], true, 512, JSON_THROW_ON_ERROR);
+        $lastLog = $after['log_auditoria'][count($after['log_auditoria']) - 1] ?? null;
+        check(is_array($lastLog) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', (string)($lastLog['fecha_hora'] ?? '')) === 1,
+            "$scenario audit row has valid timestamp");
+        $expected['log_auditoria'][] = [
+            'fixture_rowid' => count($before['log_auditoria']) + 1,
+            'id_log' => count($before['log_auditoria']) + 1,
+            'id_usuario' => 4,
+            'accion' => $expectedAuditAction,
+            'tabla_afectada' => 'jornada',
+            'id_registro_afectado' => $expectedRecordId,
+            'detalle_cambio' => $expectedDetail,
+            'ip_origen' => '127.0.0.1',
+            'fecha_hora' => $lastLog['fecha_hora'],
+        ];
         check($response[0] === 303 && $response[1] === '' && $after === $expected,
-            "$scenario preserves exact successful transition and unrelated full state");
+            "$scenario preserves exact successful transition, audit, and unrelated full state");
     }
     echo "CHECKS $checks\n";
 } finally {

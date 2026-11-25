@@ -37,7 +37,7 @@ final class AnnualReportController
         $year = (int)($_POST['anio'] ?? date('Y'));
 
         try {
-            $this->model->generateDraftWithOllama($year);
+            $this->model->generateDraftWithOllama($year, null, (int)$user['id_usuario']);
             $_SESSION['rep_success'] = "Borrador de memoria anual $year generado exitosamente.";
         } catch (Exception $e) {
             $_SESSION['rep_error'] = $e->getMessage();
