@@ -129,6 +129,8 @@ No instalar navegadores ni dependencias como sustituto de evidencia; declarar cu
 
 ## Log
 
+L32. Solicitud humana exacta: 'deja esto para despues. sigue con la tarea siguiente. y luego vuelve a intentarlo estos y el del comedor'. T6 y T9 quedan pausadas por la persona para retomarse después; volver no reinicia autoridad nativa ni presupuestos agotados. T7/S3: reconciliación documental en `docs/evidencias/ux-current-checkpoint.md`, sin ejecución nueva; permanece parcial por discrepancia de contraseña e integración real pendiente. El explorador `mwy73lpu` no encontró otros estados concretos no intentados.
+
 L31. Nueva autorización humana para autocompletado de aspirantes y retiro anticipado reales, anteriormente de alcance solo visual: especificaciones, decisiones y cuatro unidades pendientes en `odd/tasks/aspirant-lookup-departures.md`. Este enlace no cierra el plan UX ni reinicia ciclos agotados; comedor permanece diferido al final. Corte exclusivamente documental, sin implementación ni migración aplicada.
 
 L30. T9/S3: presentación local del conteo Justificados por tarjeta usando el entero ya suministrado por el modelo; contrato sintético RED exit 1 y GREEN 6/6 exit 0, sin bootstrap completo ni base real. Evidencia y límites en `docs/evidencias/attendance-summary-justified-contract.md`. No acredita autorización ni navegador; T9 sigue parcial y no se reinician presupuestos anteriores.
