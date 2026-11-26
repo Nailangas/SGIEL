@@ -51,7 +51,9 @@ try {
     checkAudit((bool)preg_match('/^Content-Type: application\/pdf\s*$/mi',$headers) && (bool)preg_match('/^Content-Disposition: attachment; filename="auditoria.pdf"\s*$/mi',$headers) && (bool)preg_match('/^Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0\s*$/mi',$headers),'attachment and cache headers');
     checkAudit((bool)preg_match('~/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+595\.\d+\s+841\.\d+~',$pdf),'A4 portrait');
     $text=pdfTextStreams($pdf);
-    checkAudit(str_contains($text,'MARKER0001') && str_contains($text,'MARKER0055') && !str_contains($text,'MARKER0056'),'filtered full export independent of page');
+    $allMarkers=true;
+    for ($i=1;$i<=55;$i++) $allMarkers=$allMarkers && str_contains($text,'MARKER'.str_pad((string)$i,4,'0',STR_PAD_LEFT));
+    checkAudit($allMarkers && !str_contains($text,'MARKER0056'),'filtered full export independent of page');
     [$status,$headers,$empty]=requestAudit($address,'accion=Absent&per_page=10'); file_put_contents($dir.'/empty.pdf',$empty);
     checkAudit($status===200 && str_starts_with($empty,'%PDF-') && str_contains(pdfTextStreams($empty),'No hay registros para estos filtros.'),'empty filtered PDF');
     [$status,$headers,$inline]=requestAudit($address,'accion=Match&inline=1&per_page=10'); file_put_contents($dir.'/inline.pdf',$inline);
@@ -60,7 +62,15 @@ try {
     $filters=['usuario'=>'Actor & <tag>','accion'=>'Match','entidad'=>'','desde'=>'','hasta'=>''];
     ob_start(); renderView('audit/pdf',['filters'=>$filters,'result'=>(new LogAuditoria($db))->history($filters,1,10)]); $markup=ob_get_clean();
     checkAudit(str_contains($markup,'&lt;script&gt;alert(1)&lt;/script&gt;') && str_contains($markup,'Actor &amp; &lt;tag&gt;') && !str_contains($markup,'<script>alert(1)</script>'),'template escapes synthetic values');
-    for ($i=57;$i<=1001;$i++) $insert->execute(['Cap',$i,'Bounded synthetic']);
+    for ($i=57;$i<=1000;$i++) $insert->execute(['Cap',$i,'Bounded synthetic']);
+    $snapshot=static function() use ($db): array {
+        return [$db->query('SELECT * FROM log_auditoria ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC),
+            $db->query('SELECT * FROM sqlite_sequence ORDER BY name')->fetchAll(PDO::FETCH_ASSOC)];
+    };
+    $beforeCap=$snapshot();
+    [$status,$headers,$atCap]=requestAudit($address,'per_page=10'); file_put_contents($dir.'/cap-1000.pdf',$atCap);
+    checkAudit($status===200 && str_starts_with($atCap,'%PDF-') && str_contains($atCap,'%%EOF') && $snapshot()===$beforeCap,'1000 records allowed and read-only');
+    $insert->execute(['Cap',1001,'Bounded synthetic']);
     $before=$db->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn();
     [$status,$headers,$body]=requestAudit($address,'per_page=10'); file_put_contents($dir.'/cap-response.txt',$body);
     $after=$db->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn();

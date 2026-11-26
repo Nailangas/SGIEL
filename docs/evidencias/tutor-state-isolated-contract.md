@@ -8,7 +8,9 @@ Alcance S3, inspección de fuente únicamente; sin ejecución funcional ni cierr
 - `models/TutorEditing.php` contiene transacción y auditoría para cambios efectivos; su conservación y rollback no se ejecutaron aquí. `views/tutors/edit.php` contiene formulario precargado y botón Guardar; no acredita navegador, carga, aviso de cambios sin guardar ni visualización responsive.
 - La política de Directora activa y roles de ruta requiere analizarse por capas; no se concluye defecto ni se propone cambiar autorización.
 
-## Ejecución sintética acotada posterior
+## Ejecución sintética acotada posterior (histórica, solo bytes anteriores)
+
+La modificación posterior del harness agrega `finally` para cerrar pipes aún abiertos y el proceso CGI también ante excepción; conserva fixtures y logs. No se ejecutó funcionalmente la versión modificada: GREEN no observado, falta prueba runtime autorizada y no se reinicia el límite de una ejecución. La salida y lint siguientes corresponden solo a los bytes anteriores. Referencias contextuales: https://www.php.net/manual/en/function.proc-open.php y https://playwright.dev/docs/test-isolation (sin invocar herramientas nuevas).
 
 `php -l tests/tutor-state-isolated-contract.php`: exit 0, stdout `No syntax errors detected in tests/tutor-state-isolated-contract.php`, stderr vacío.
 

@@ -2,6 +2,8 @@
 
 Alcance S3; T7 continúa parcial. `tests/availability.php` prueba parseo y umbral del modelo, y `tests/assignment-history-consumers.php` cubre persistencia de modelo; no se repitieron. `tests/http.php` contiene cobertura histórica de disponibilidad, pero no se ejecutó; esta ejecución acota estados del controlador y vista con fixture sintético.
 
+La modificación posterior del harness agrega `finally` para cerrar pipes aún abiertos y el proceso CGI también ante excepción; conserva fixtures y logs. No se ejecutó funcionalmente la versión modificada: GREEN no observado, falta prueba runtime autorizada y no se reinicia el límite de una ejecución. El 10/10 y lint siguientes son históricos y corresponden solo a los bytes anteriores. Referencias contextuales: https://www.php.net/manual/en/function.proc-open.php y https://playwright.dev/docs/test-isolation (sin invocar herramientas nuevas).
+
 `php -l tests/availability-state-isolated-contract.php`: exit 0, sin errores de sintaxis.
 
 `php tests/availability-state-isolated-contract.php`: una ejecución, exit 0, 10/10, stderr vacío:

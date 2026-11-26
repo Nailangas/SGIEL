@@ -47,10 +47,14 @@ function request(string $method, string $query = '', array $data = []): array {
         'SystemRoot' => (string)getenv('SystemRoot')];
     $p = proc_open([$cgi, '-d', 'display_errors=stderr', '-d', 'log_errors=0'], [0 => ['pipe','r'], 1 => ['pipe','w'], 2 => ['pipe','w']], $pipes, $root, $env);
     if (!is_resource($p)) throw new RuntimeException('Cannot start CGI');
-    fwrite($pipes[0], $body); fclose($pipes[0]);
-    $out = stream_get_contents($pipes[1]); fclose($pipes[1]);
-    $err = stream_get_contents($pipes[2]); fclose($pipes[2]);
-    $exit = proc_close($p);
+    try {
+        fwrite($pipes[0], $body); fclose($pipes[0]);
+        $out = stream_get_contents($pipes[1]); fclose($pipes[1]);
+        $err = stream_get_contents($pipes[2]); fclose($pipes[2]);
+    } finally {
+        foreach ($pipes as $pipe) if (is_resource($pipe)) fclose($pipe);
+        $exit = proc_close($p);
+    }
     static $n = 0; $n++;
     file_put_contents($dir . '/request-' . $n . '.log', "exit=$exit\nstderr:\n$err\nstdout:\n$out");
     if (!preg_match('/\r?\n\r?\n/', $out, $m, PREG_OFFSET_CAPTURE)) throw new RuntimeException('CGI headers missing; see request log');

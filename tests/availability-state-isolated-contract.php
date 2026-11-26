@@ -21,7 +21,13 @@ function request(string $method,array $data=[]):array {
     global $dir,$root,$cgi; $body=http_build_query($data);
     $env=['AV_STATE_CHILD'=>'1','AV_STATE_DB'=>$dir.'/fixture.sqlite','REDIRECT_STATUS'=>'1','GATEWAY_INTERFACE'=>'CGI/1.1','SCRIPT_FILENAME'=>__FILE__,'SCRIPT_NAME'=>'/isolated.php','REQUEST_METHOD'=>$method,'QUERY_STRING'=>'','CONTENT_TYPE'=>'application/x-www-form-urlencoded','CONTENT_LENGTH'=>(string)strlen($body),'SERVER_PROTOCOL'=>'HTTP/1.1','REMOTE_ADDR'=>'127.0.0.1','SystemRoot'=>(string)getenv('SystemRoot')];
     $p=proc_open([$cgi,'-d','display_errors=stderr','-d','log_errors=0'],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,$root,$env);if(!is_resource($p))throw new RuntimeException('CGI unavailable');
-    fwrite($pipes[0],$body);fclose($pipes[0]);$out=stream_get_contents($pipes[1]);fclose($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[2]);$exit=proc_close($p);static $n=0;$n++;file_put_contents($dir.'/request-'.$n.'.log',"exit=$exit\nstderr:\n$err\nstdout:\n$out");
+    try {
+        fwrite($pipes[0],$body);fclose($pipes[0]);$out=stream_get_contents($pipes[1]);fclose($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[2]);
+    } finally {
+        foreach($pipes as $pipe) if(is_resource($pipe)) fclose($pipe);
+        $exit=proc_close($p);
+    }
+    static $n=0;$n++;file_put_contents($dir.'/request-'.$n.'.log',"exit=$exit\nstderr:\n$err\nstdout:\n$out");
     if(!preg_match('/\r?\n\r?\n/',$out,$m,PREG_OFFSET_CAPTURE))throw new RuntimeException('CGI headers missing');$headers=substr($out,0,$m[0][1]);$response=substr($out,$m[0][1]+strlen($m[0][0]));$status=preg_match('/^Status: (\d+)/mi',$headers,$s)?(int)$s[1]:200;$location=preg_match('/^Location: ([^\r\n]+)/mi',$headers,$s)?$s[1]:'';return [$exit,$err,$status,$location,$response];
 }
 function token(array $response):string {if(!preg_match('/name="snapshot" value="([a-f0-9]{64})"/',$response[4],$m))throw new RuntimeException('Snapshot missing');return $m[1];}
