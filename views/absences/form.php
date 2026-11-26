@@ -27,31 +27,31 @@ if ($hasLayout) {
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
             <label style="font-weight: 600; font-size: 0.9rem;">Tipo de novedad
                 <select name="tipo_novedad" required>
-                    <option value="Inasistencia Total">Inasistencia Total</option>
-                    <option value="Llegada Tardía">Llegada Tardía</option>
+                    <option value="Inasistencia Total"<?= ($old['tipo_novedad'] ?? '') === 'Inasistencia Total' ? ' selected' : '' ?>>Inasistencia Total</option>
+                    <option value="Llegada Tardía"<?= ($old['tipo_novedad'] ?? '') === 'Llegada Tardía' ? ' selected' : '' ?>>Llegada Tardía</option>
                 </select>
             </label>
             <label style="font-weight: 600; font-size: 0.9rem;">Fecha
-                <input type="date" name="fecha" min="<?= date('Y-m-d') ?>" required>
+                <input type="date" name="fecha" min="<?= date('Y-m-d') ?>" value="<?= escape($old['fecha'] ?? '') ?>" required>
             </label>
             <label style="font-weight: 600; font-size: 0.9rem;">Turno
                 <select name="turno" required>
-                    <option value="Manana">Mañana</option>
-                    <option value="Tarde">Tarde</option>
+                    <option value="Manana"<?= ($old['turno'] ?? '') === 'Manana' ? ' selected' : '' ?>>Mañana</option>
+                    <option value="Tarde"<?= ($old['turno'] ?? '') === 'Tarde' ? ' selected' : '' ?>>Tarde</option>
                 </select>
             </label>
             <label style="font-weight: 600; font-size: 0.9rem;">Motivo
                 <select name="motivo" required>
-                    <option value="Salud">Salud</option>
-                    <option value="Estudio">Estudio</option>
-                    <option value="Trámite personal">Trámite personal</option>
-                    <option value="Fuerza mayor">Fuerza mayor</option>
+                    <option value="Salud"<?= ($old['motivo'] ?? '') === 'Salud' ? ' selected' : '' ?>>Salud</option>
+                    <option value="Estudio"<?= ($old['motivo'] ?? '') === 'Estudio' ? ' selected' : '' ?>>Estudio</option>
+                    <option value="Trámite personal"<?= ($old['motivo'] ?? '') === 'Trámite personal' ? ' selected' : '' ?>>Trámite personal</option>
+                    <option value="Fuerza mayor"<?= ($old['motivo'] ?? '') === 'Fuerza mayor' ? ' selected' : '' ?>>Fuerza mayor</option>
                 </select>
             </label>
         </div>
 
         <label style="font-weight: 600; font-size: 0.9rem; margin-bottom: 1rem;">Observación breve
-            <textarea name="observacion" maxlength="255" rows="2" placeholder="Detalle aclaratorio breve sobre la inasistencia..."></textarea>
+            <textarea name="observacion" maxlength="255" rows="2" placeholder="Detalle aclaratorio breve sobre la inasistencia..."><?= escape($old['observacion'] ?? '') ?></textarea>
         </label>
 
         <div style="margin: 1.25rem 0;">

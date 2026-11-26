@@ -18,6 +18,7 @@ final class NoticeOfAbsenceController
         $success = $_SESSION['absence_success'] ?? '';
         unset($_SESSION['absence_error'], $_SESSION['absence_success']);
 
+        $old = [];
         if ($save) {
             if (!validCsrf()) {
                 http_response_code(403);
@@ -33,6 +34,9 @@ final class NoticeOfAbsenceController
             } catch (InvalidArgumentException) {
                 http_response_code(422);
                 $error = 'Completá los campos obligatorios con una fecha actual o futura.';
+                foreach (['fecha', 'turno', 'tipo_novedad', 'motivo', 'observacion'] as $field) {
+                    if (is_string($_POST[$field] ?? null)) $old[$field] = $_POST[$field];
+                }
             } catch (OutOfBoundsException) {
                 http_response_code(403);
                 echo 'El legajo ya no está habilitado.';
@@ -45,6 +49,7 @@ final class NoticeOfAbsenceController
             'notices' => $this->model->noticesFor((int) $user['id_usuario']),
             'error' => $error,
             'success' => $success,
+            'old' => $old,
         ]);
     }
 
