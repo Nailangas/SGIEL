@@ -32,7 +32,7 @@ $disponibilidadTimeValue = (string) ($settings['disponibilidad_horas_time'] ?? P
             </span>
             <span style="font-size: 0.75rem; background: rgba(255,255,255,0.2); padding: 0.2rem 0.5rem; border-radius: 999px;">Offline / LAN</span>
         </div>
-        <div class="sgiel-settings-grid" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+        <div class="sgiel-settings-grid" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.25rem;">
             <div>
                 <?php
                 $currentModel = (string) ($settings['ia_modelo'] ?? 'llama3');
@@ -122,7 +122,7 @@ $disponibilidadTimeValue = (string) ($settings['disponibilidad_horas_time'] ?? P
             </span>
             <span style="font-size: 0.75rem; background: rgba(255,255,255,0.2); padding: 0.2rem 0.5rem; border-radius: 999px;">Protección Integral</span>
         </div>
-        <div class="sgiel-settings-grid" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+        <div class="sgiel-settings-grid" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.25rem;">
             <div>
                 <label for="vacante_horas" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-clock-rotate-left text-green-700 mr-1"></i> Confirmación de vacantes (horas)
@@ -181,7 +181,7 @@ $disponibilidadTimeValue = (string) ($settings['disponibilidad_horas_time'] ?? P
             </span>
             <span style="font-size: 0.75rem; background: rgba(255,255,255,0.2); padding: 0.2rem 0.5rem; border-radius: 999px;">Jornada Operativa</span>
         </div>
-        <div class="sgiel-settings-grid" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+        <div class="sgiel-settings-grid" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.25rem;">
             <div>
                 <label for="comedor_corte_turno_hora" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
                     <i class="fa-solid fa-bell-concierge text-amber-600 mr-1"></i> Comedor: inicio del turno tarde

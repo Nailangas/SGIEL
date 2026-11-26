@@ -19,6 +19,10 @@ Son 18 mediciones raíz, no 56 aprobaciones. En settings 320 diez o más campos 
 
 La muestra de settings vacío conserva defaults de plantilla y modelo sintético; no representa configuración real vacía. El recorrido tiene tope 65 tabs y puede repetir controles al llegar al final; no se afirma cobertura completa. Los límites de borde se midieron geométricamente y por estilo, no mediante inspección de píxeles ni oclusión. Sin conclusión causal de los desbordes.
 
+## Corrección local posterior — UNVERIFIED
+
+En los bytes nuevos de `views/settings/index.php` se sustituyeron únicamente las tres declaraciones `repeat(auto-fit, minmax(280px, 1fr))` por `repeat(auto-fit, minmax(min(100%, 280px), 1fr))`. Esto elimina el mínimo estructural fijo de 280px cuando el ancho disponible es menor, conservándolo hasta ese ancho; no demuestra la causa ni la resolución de los desbordes 447/848. Sin nueva ejecución de navegador, render ni suite responsive; GREEN funcional no observado. Los 9 fallos históricos y sus límites permanecen vigentes para los bytes anteriores; T8 no está cerrada.
+
 ## Inventario estático (55 rutas; no implica verificación visual)
 
 La lista corresponde al inventario rastreado T5 cotejado con `git ls-files`; únicamente las tres vistas indicadas se midieron bajo las limitaciones anteriores. Todo lo demás permanece pendiente, incluidos los parciales del layout.
