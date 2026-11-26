@@ -291,7 +291,7 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     <!-- KPI 2: Lista de Espera FIFO -->
     <article class="kpi-card kpi-card--purple">
         <div class="kpi-card-top">
-            <span class="kpi-card-title">Espera FIFO (120h)</span>
+            <span class="kpi-card-title">Espera FIFO</span>
             <div class="kpi-card-icon"><i class="fa-solid fa-hourglass-half"></i></div>
         </div>
         <div class="kpi-val"><?= (int)$kpis['espera_fifo'] ?></div>
@@ -492,9 +492,9 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                 <?php
                     $totEst = (int)($comedorD2['total_estandar'] ?? 0);
                     $totEsp = (int)($comedorD2['total_especiales'] ?? 0);
-                    $totRac = max(1, $totEst + $totEsp);
-                    $pctEst = round(($totEst / $totRac) * 100);
-                    $pctEsp = 100 - $pctEst;
+                    $totRac = $totEst + $totEsp;
+                    $pctEst = $totRac > 0 ? round(($totEst / $totRac) * 100) : 0;
+                    $pctEsp = $totRac > 0 ? 100 - $pctEst : 0;
                     // Cálculo de arcos SVG para donut (circunferencia = 2 * PI * 40 = 251.32)
                     $circ = 251.32;
                     $dashEst = ($pctEst / 100) * $circ;
@@ -512,23 +512,23 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                                     stroke-dasharray="<?= $dashEsp ?> <?= $circ ?>" stroke-dashoffset="-<?= $dashEst ?>"></circle>
                         </svg>
                         <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; color: var(--text);">
-                            <span style="font-size: 1.15rem; font-weight: 800;"><?= $totRac === 1 && $totEst === 0 && $totEsp === 0 ? '0' : ($totEst + $totEsp) ?></span>
+                            <span style="font-size: 1.15rem; font-weight: 800;"><?= $totRac ?></span>
                             <span style="font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase;">Raciones</span>
                         </div>
                     </div>
 
                     <div style="display: flex; flex-direction: column; gap: 0.5rem; flex: 1; min-width: 140px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--surface); padding: 0.45rem 0.65rem; border-radius: 8px; border: 1px solid var(--border); font-size: 0.78rem;">
+                        <?php if ($totRac === 0): ?><span>Sin raciones registradas</span><?php endif; ?><div style="display: flex; align-items: center; justify-content: space-between; background: var(--surface); padding: 0.45rem 0.65rem; border-radius: 8px; border: 1px solid var(--border); font-size: 0.78rem;">
                             <span style="display: flex; align-items: center; gap: 0.35rem; font-weight: 600;">
                                 <span style="width: 10px; height: 10px; border-radius: 50%; background: #16a34a;"></span> Estándar:
                             </span>
-                            <strong><?= $totEst ?> (<?= $pctEst ?>%)</strong>
+                            <strong><?= $totEst ?><?= $totRac > 0 ? ' (' . $pctEst . '%)' : '' ?></strong>
                         </div>
                         <div style="display: flex; align-items: center; justify-content: space-between; background: var(--surface); padding: 0.45rem 0.65rem; border-radius: 8px; border: 1px solid var(--border); font-size: 0.78rem;">
                             <span style="display: flex; align-items: center; gap: 0.35rem; font-weight: 600;">
                                 <span style="width: 10px; height: 10px; border-radius: 50%; background: #d97706;"></span> Dietas Esp.:
                             </span>
-                            <strong><?= $totEsp ?> (<?= $pctEsp ?>%)</strong>
+                            <strong><?= $totEsp ?><?= $totRac > 0 ? ' (' . $pctEsp . '%)' : '' ?></strong>
                         </div>
                     </div>
                 </div>
@@ -717,7 +717,7 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                 <i class="fa-solid fa-clock text-amber-300"></i> 3. Cuidado y Fichaje
             </div>
             <h3>Control Horario y Pagos</h3>
-            <p class="card-desc">Turnos, cobertura de salas, fichaje biométrico en terminal única y liquidación de haberes docentes.</p>
+            <p class="card-desc">Turnos, cobertura de salas, fichaje con DNI y PIN en terminal única y liquidación de haberes docentes.</p>
             <div class="card-metrics-box">
                 <div class="card-metric-row">
                     <span class="card-metric-label">Ocupación Plazas:</span>
