@@ -56,5 +56,23 @@ try {
         try { $m->register(1,1,2); } catch(PDOException $e) { $error=$e->getMessage(); }
         check(str_contains($error,'forced') && state($db)===$before && !$db->inTransaction(),$table.' rollback');
     }
+    $db=fixture(); $m=new InfantDeparture($db); $original=$m->register(1,1,2); $id=(int)$original['id_retiro']; $saved=state($db);
+    foreach ([[2,'motivo','Acceso denegado.'],[4,'motivo','Acceso denegado.'],[5,'motivo','Acceso denegado.'],[6,'motivo','Acceso denegado.'],[99,'motivo','Acceso denegado.'],[1,'','Motivo requerido.'],[1,'   ','Motivo requerido.']] as [$actor,$reason,$expected]) {
+        $actual=''; try { $m->annul($id,$actor,$reason); } catch(DomainException $e) { $actual=$e->getMessage(); }
+        check($actual===$expected && state($db)===$saved && !$db->inTransaction(),'annul rejection '.$expected);
+    }
+    $actual=''; try { $m->annul(999,1,'motivo'); } catch(DomainException $e) { $actual=$e->getMessage(); }
+    check($actual==='Retiro inexistente.' && state($db)===$saved && !$db->inTransaction(),'missing departure');
+    $db->exec("CREATE TRIGGER fail_annul_audit BEFORE INSERT ON log_auditoria BEGIN SELECT RAISE(ABORT,'forced'); END");
+    $error=''; try { $m->annul($id,1,'error'); } catch(PDOException $e) { $error=$e->getMessage(); }
+    check(str_contains($error,'forced') && state($db)===$saved && !$db->inTransaction(),'annul audit rollback');
+    $db->exec('DROP TRIGGER fail_annul_audit');
+    $before=date('Y-m-d H:i:s'); $annul=$m->annul($id,1,' error '); $after=date('Y-m-d H:i:s'); $corrected=state($db);
+    check($annul['motivo']==='error' && (int)$annul['id_usuario']===1 && $annul['registrado_en'] >= $before && $annul['registrado_en'] <= $after,'annul actor reason server time');
+    check($corrected['retiro_evento'][0]===$saved['retiro_evento'][0] && count($corrected['retiro_evento'])===2 && count($corrected['log_auditoria'])===3 && $m->presentNow(1)===[1],'correction retains event and fixes presence');
+    check($m->annul($id,1,'different')===$annul && state($db)===$corrected,'repeat stable without reason overwrite');
+    $second=$m->register(1,1,2); $final=state($db);
+    check((int)$second['id_retiro']!==$id && count($final['retiro_infante'])===2 && $final['retiro_evento'][1]===$corrected['retiro_evento'][1] && count($final['retiro_evento'])===3 && $m->presentNow(1)===[],'later departure and history');
+    check($final['asistencia_infante']===$saved['asistencia_infante'] && $final['orden_comedor']===$saved['orden_comedor'] && $final['pdf_sentinel']===$saved['pdf_sentinel'] && $m->register(1,1,2)===$second && state($db)===$final,'sentinels and unique active preserved');
     echo "OK: $checks checks; synthetic SQLite.\n";
 } catch(Throwable $e) { fwrite(STDERR,get_class($e).': '.$e->getMessage()."\n"); exit(1); }

@@ -23,7 +23,7 @@ S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro err
 | Unidad | Specs | Trabajo | Estado | Commit |
 |---|---|---|---|---|
 | T1 | S1 | Una unidad de comportamiento: modelo, controlador, interfaz y prueba del buscador/autocompletado. | done_scoped | e4213f7 |
-| T2a | S2–S6 | Registro, presencia y esquema/migración preparada, sin aplicación real. | implemented_verification_partial_review_due | pendiente |
+| T2a | S2–S6 | Registro, presencia y esquema/migración preparada, sin aplicación real. | done_scoped | d65b236 |
 | T2b | S4, S7 | Anulación auditada y salida posterior con historial. | pendiente | pendiente |
 | T3 | S2–S5 | Controlador, interfaz y prueba pública de retiros; depende de T2a y T2b. | pendiente | pendiente |
 | T4 | S1–S7 | Verificación y cierre con evidencia, sujeto a resultados y revisión correspondientes; depende de T1–T3. | pendiente | pendiente |
@@ -36,6 +36,8 @@ S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro err
 - La autorización real sustituye el alcance solo visual únicamente para estas dos funciones. Comedor permanece diferido al final y no constituye alcance nuevo.
 
 ## Log
+
+L6. T2a: commit acotado `d65b236`, revisión nativa `review-6115eace4007a607` APPROVED ACK, autoridad consumida. El verificador `mwxx5a9r` aclaró S3 MET/FIXED por unión canónica estática y GREEN 24 observado; el RED adicional no solicitado falló al preparar por Python ausente (255), preservado en L5 pero sin brecha S3 restante. Sin rerun para esta conciliación; corrección T2a 1/1 agotada. No implica cierre global.
 
 L5. T2a: seguimiento independiente observó GREEN 24 PASS, stderr vacío y salida 0, y verificó estáticamente la unión de custodia canónica; no pudo certificar S3 porque la preparación de su RED adicional falló por Python ausente (salida 255). El padre observó el runner 24 PASS/salida 0 y diff check satisfactorio. Corrección agrupada agotada 1/1; revisión pendiente, sin nuevo intento. T2b y T3 pendientes. DDL nativo y concurrencia sin probar; evidencia y límites en `docs/evidencias/infant-departure-contract.md`.
 
