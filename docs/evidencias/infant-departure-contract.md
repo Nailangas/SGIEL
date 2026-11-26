@@ -1,0 +1,12 @@
+# T2a — núcleo de registro de retiros
+
+- S2: consulta de presencia actual por sala, basada en asistencia diaria Presente menos retiros vigentes; interfaz y controlador pendientes en T3. No reconstruye historia antigua.
+- S3: actor y usuario activos; Directora o auxiliar titular de custodia activa de hoy en la sala de matrícula vigente. Validación y escritura en transacción.
+- S4: fecha y hora del servidor PHP en la zona horaria configurada, y doble envío idempotente. Anulación auditada y su motivo pertenecen a T2b; S4 no está completo.
+- S5: el registro no altera asistencia diaria ni orden de comedor; sentinelas sintéticos de comedor, PDF y auditoría previa permanecen iguales.
+- S6: migración 033 y esquema preparados exclusivamente; no se aplicaron ni hubo acceso a base real.
+- S7: la clave nullable prevé una sola salida vigente; anulación y salida posterior pertenecen a T2b, aún no implementadas ni probadas.
+
+`php tests/infant-departure-contract.php`: RED inicial por modelo inexistente (salida 255); GREEN inicial con 23 comprobaciones SQLite. Corrección agrupada 1/1 agotada: RED de custodia no canónica salida 1, stdout vacío, stderr `RuntimeException: rejection Asistencia o custodia no vigente.`; GREEN salida 0, stdout `OK: 24 checks; synthetic SQLite.`, stderr vacío. La regresión usa dos asignaciones activas de la misma sala y comprueba excepción exacta, estado, contadores y fin de transacción. `presentNow` no acepta actor ni asignación: calcula presencia desde asistencia diaria y no autoriza registros; no se introdujo un filtro de custodia que altere ese cálculo. Incluye negativas de actor, custodia, sala, estado y fecha, repetición, hora y rollback por errores de evento y auditoría. No se probó DDL nativo MySQL, bloqueo concurrente real, despliegue, rutas ni navegador. La inmutabilidad de triggers preparados no está ejecutada en SQLite. La salida no demuestra presencia histórica desconocida; revisión de la corrección pendiente.
+
+Seguimiento independiente: GREEN 24 PASS, stderr vacío y salida 0; unión canónica verificada estáticamente. No certificó S3: la preparación de un RED adicional falló por Python ausente, con salida 255. El padre observó `php tests/infant-departure-contract.php` 24 PASS/salida 0 y `git diff --check` satisfactorio. Estado T2a `implemented_verification_partial_review_due`; corrección 1/1 agotada, T2b y T3 pendientes. No se reintentó ni se eliminaron los fixtures del verificador; DDL nativo y concurrencia siguen sin prueba.

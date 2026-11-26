@@ -16,14 +16,17 @@ S5. «Solo presencia actual — recomendado» / «Conservar el presentismo diari
 
 S6. «Preparar migración — recomendado» / «Implementar persistencia y pruebas sintéticas; la aplicación real queda pendiente de una operación separada autorizada.»
 
+S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro erróneo, su anulación y la salida posterior como registros auditados; solo una salida vigente a la vez.»
+
 ## Tasks
 
 | Unidad | Specs | Trabajo | Estado | Commit |
 |---|---|---|---|---|
-| T1 | S1 | Una unidad de comportamiento: modelo, controlador, interfaz y prueba del buscador/autocompletado. | verified_independent_review_due | pendiente |
-| T2 | S2–S6 | Núcleo de retiros y esquema/migración preparada, sin aplicación real. | pendiente | pendiente |
-| T3 | S2–S5 | Controlador, interfaz y prueba pública de retiros; depende de T2. | pendiente | pendiente |
-| T4 | S1–S6 | Verificación y cierre con evidencia, sujeto a resultados y revisión correspondientes; depende de T1–T3. | pendiente | pendiente |
+| T1 | S1 | Una unidad de comportamiento: modelo, controlador, interfaz y prueba del buscador/autocompletado. | done_scoped | e4213f7 |
+| T2a | S2–S6 | Registro, presencia y esquema/migración preparada, sin aplicación real. | implemented_verification_partial_review_due | pendiente |
+| T2b | S4, S7 | Anulación auditada y salida posterior con historial. | pendiente | pendiente |
+| T3 | S2–S5 | Controlador, interfaz y prueba pública de retiros; depende de T2a y T2b. | pendiente | pendiente |
+| T4 | S1–S7 | Verificación y cierre con evidencia, sujeto a resultados y revisión correspondientes; depende de T1–T3. | pendiente | pendiente |
 
 ### Restricciones técnicas
 
@@ -33,6 +36,12 @@ S6. «Preparar migración — recomendado» / «Implementar persistencia y prueb
 - La autorización real sustituye el alcance solo visual únicamente para estas dos funciones. Comedor permanece diferido al final y no constituye alcance nuevo.
 
 ## Log
+
+L5. T2a: seguimiento independiente observó GREEN 24 PASS, stderr vacío y salida 0, y verificó estáticamente la unión de custodia canónica; no pudo certificar S3 porque la preparación de su RED adicional falló por Python ausente (salida 255). El padre observó el runner 24 PASS/salida 0 y diff check satisfactorio. Corrección agrupada agotada 1/1; revisión pendiente, sin nuevo intento. T2b y T3 pendientes. DDL nativo y concurrencia sin probar; evidencia y límites en `docs/evidencias/infant-departure-contract.md`.
+
+L4. Decisión humana: «Permitir la salida posterior — recomendado» / «Conservar el retiro erróneo, su anulación y la salida posterior como registros auditados; solo una salida vigente a la vez.» La anulación corrige un error y no representa un reingreso físico.
+
+L3. T1/S1: commit acotado `e4213f7`; revisión nativa `review-440b5e375928156a` APPROVED ACK CLOSED (autoridad consumida). Verificación independiente y del padre: 15 PASS. Se mantienen los límites de L2; no implica cierre global.
 
 L2. T1/S1: verificación independiente `mwxteo5o` informa S1 cumplida, runner 15 PASS con stderr vacío, lints y prueba compuesta aislada de capacidad, FIFO y duplicado sin cambios; el padre confirma runner 15 PASS/OK/salida 0 y diff check satisfactorio. Evidencia y límites en `docs/evidencias/aspirant-lookup-contract.md`. Revisión nativa y commit pendientes; siguiente unidad T2 pendiente. Sin prueba de navegador, sustitución directa de ID oculto, autenticación/index reales ni MySQL. Temporal del verificador retenido: `/tmp/tmp.jUf2N5fR1a`.
 
