@@ -1,0 +1,22 @@
+# Revisión nativa de unidades aisladas UX
+
+Corte documental del workspace primario `83b571e`; no es aceptación final. La persona seleccionó `prepare_small_review_units`. Ambos worktrees están registrados en el mismo clon y se preservan; no eliminarlos. Base común `4c3758cffe4b1b51f9f674fba167640f69679122`.
+
+| Unidad | Worktree y rama | Commit y alcance | Resultado |
+|---|---|---|---|
+| T6 apellido de tutor | `C:/laragon/www/SGIEL-review-tutor`, `review/ux-tutor-surname` | `1d28f25`, 5 archivos, 125 adiciones | Revisión cerrada, ACK y aprobación solo del candidato aislado. |
+| T9 autorización de comedor | `C:/laragon/www/SGIEL-review-kitchen`, `review/ux-kitchen-authorization` | `b532918`, 5 archivos, 243 adiciones y 4 eliminaciones, 247 líneas autoradas | Revisión en `reviewing`, sin aprobación: admisión bloqueada por el proveedor. |
+
+T6 usa los cinco blobs exactos de `50bca78`. T9 conserva los archivos propios del checkpoint y solo tres ediciones de rol en configuración; se verificó la diferencia por hash. Excluye las adiciones de ruta de memoria anual y preserva el checkpoint. La aprobación T6 no se transfiere al checkpoint primario completo ni cierra T6.
+
+## Linajes y límite actual
+
+- T6 `review-b3189e901e37220a`: objetivo `sha256:3568504c4aaab2bee9a6984aa6db54025c149a0f0076bdfd5e9a74e271ec576c`, lentes riesgo y fiabilidad, sin hallazgos consultivos devueltos. Autoridad de esa ejecución consumida.
+- T9 `review-3c53e46fc5832858`: tres lentes riesgo, legibilidad y fiabilidad. Riesgo admitido 1/3; legibilidad rechazada por `subject_hash_binding_mismatch`. STATUS fresco ofreció exactamente legibilidad y fiabilidad restantes; la continuación produjo resultados nuevos una vez, pero legibilidad volvió a rechazarse por la misma causa, con cero admisiones nuevas y total 1/3. Hash de sujeto esperado: `sha256:153bb4040f916f3bab8bea462c9414609ab2949d0c73239ba4f5d3fe73df364b`.
+- El rechazo es fallo de transporte/admisión del proveedor, no hallazgo de código ni defecto grave de fuente demostrado. No hubo ACK, recuperación, reset ni abandono de T9. Preservar artefactos rechazados en metadata Git nativa sin leerlos, reescribir hashes ni reproducir bytes.
+
+## Continuidad
+
+Diagnosticar el defecto del proveedor; no realizar reintento automático, contacto ni publicación remota. Una sesión posterior del parent solo puede reanudar STATUS nativo ante nueva acción humana o del proveedor, no por reintento especulativo. La disponibilidad nativa existe: el antiguo bloqueo de ruta `odd` fue resuelto y permanece como historia, no explica el rechazo actual.
+
+T4 sigue parcial y bloqueada por dependencias. No se repitieron pruebas funcionales ni se reiniciaron presupuestos: permanecen los límites agotados y las pruebas faltantes S5, S6 y demás unidades. Este corte no modifica fuente, pruebas, ramas, commits, base real ni migraciones; no implica push ni entrega certificada.
