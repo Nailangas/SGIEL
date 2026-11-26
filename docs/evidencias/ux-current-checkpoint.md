@@ -2,6 +2,10 @@
 
 Corte documental S3/S4, **parcial; no aceptación final**. No se ejecutaron pruebas en esta consolidación. Índice y matriz histórica: [ux-session-reconciliation.md](ux-session-reconciliation.md), [ux-view-trace.md](ux-view-trace.md). La evidencia citada distingue fuente, render, HTTP sintético, binario y navegador; ninguna los hace equivalentes.
 
+## Unidad aislada posterior
+
+Según evidencia comunicada por el parent, el commit `245a1d757dcb9e3f508ea932c8acd0c81151e0dc`, base `f3e0cfb92399a957b606fb834d6a88c74332136a`, contiene 9 archivos, 313 adiciones y 8 eliminaciones, incluidas las pruebas aisladas de auditoría 8/8, tutores 13/13 y disponibilidad 10/10 y su documentación. La revisión nativa cerrada aprobó **solo esa unidad**; no aprueba el checkpoint original, T7 o T10 completos ni comedor. El assessment anteriormente no disponible es histórico para esa unidad nueva, no una limitación vigente de ella; las limitaciones de otras fuentes y unidades permanecen. El verifier independiente hizo inspección estática/lint, no runtime; no hubo repetición. Detalles y salvedades en [revisión aislada](ux-isolated-review-checkpoint.md).
+
 ## Base y estado de unidades
 
 Checkpoint local de fuente, pruebas y documentación `50bca78` (`chore(checkpoint): preserve pending UX work and verification evidence`), anterior a esta actualización documental: guardado, **no certificado ni aprobado para producción**. El árbol conserva exclusiones no rastreadas; no fueron eliminadas. Slices anteriores confirmados: `e837b50` T5 inventario, `1f56c59` T1 PDF HTML, `aee3162` T2 teclado, `8a69e62` selección T6, `27a6c10` dashboard T7 y `cf06bcd` borrador de ausencias T7. El checkpoint preserva todo el trabajo pendiente de fuente, pruebas y documentación, sin convertirlo en verificación ni aprobación.

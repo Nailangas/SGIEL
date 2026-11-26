@@ -9,6 +9,12 @@ Corte documental del workspace primario `83b571e`; no es aceptación final. La p
 
 T6 usa los cinco blobs exactos de `50bca78`. T9 conserva los archivos propios del checkpoint y solo tres ediciones de rol en configuración; se verificó la diferencia por hash. Excluye las adiciones de ruta de memoria anual y preserva el checkpoint. La aprobación T6 no se transfiere al checkpoint primario completo ni cierra T6.
 
+## Unidad posterior de evidencia aislada
+
+Procedencia comunicada por el parent, sin nueva ejecución en esta consolidación: commit `245a1d757dcb9e3f508ea932c8acd0c81151e0dc`, base `f3e0cfb92399a957b606fb834d6a88c74332136a`, 9 archivos, 313 adiciones y 8 eliminaciones; incluye documentación y pruebas aisladas de auditoría 8/8, tutores 13/13 y disponibilidad 10/10. La revisión nativa `review-a1892cf06662159f` terminó CLOSED con ACK exacto exitoso y autoridad consumida; objetivo `sha256:b8769cec1000fc87ec4e3edc59f8b7a61f65b092d1307c6b417001fd60e68c69`, dos ejecuciones de modelo host, lentes de riesgo y fiabilidad. Su aprobación alcanza exclusivamente esta unidad, no el checkpoint original, T7/T10 completos ni comedor. El antiguo assessment no disponible no describe esta unidad posterior; permanece la historia y los límites de otras fuentes.
+
+El riesgo nativo fue alto por proceso/sink del harness. El verifier independiente `mwxh0juv`, mediante inspección estática/lint, no encontró brecha concreta de bootstrap privado ni base real; señaló limpieza excepcional CGI sin finally, cobertura de auditoría solo de los extremos 0001/0055 y no de los 55 marcadores, límite 1001 en lugar de 1000, y `proc_close` sin comprobar. No hubo runtime independiente ni repetición; estas observaciones no amplían la cobertura de las pruebas aisladas.
+
 ## Linajes y límite actual
 
 - T6 `review-b3189e901e37220a`: objetivo `sha256:3568504c4aaab2bee9a6984aa6db54025c149a0f0076bdfd5e9a74e271ec576c`, lentes riesgo y fiabilidad, sin hallazgos consultivos devueltos. Autoridad de esa ejecución consumida.
