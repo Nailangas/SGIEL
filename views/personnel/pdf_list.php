@@ -166,8 +166,9 @@ $traceCode = 'AUD-NOM-' . date('YmdHis');
     <div class="meta-info">
         <strong>Fecha de emisión:</strong> <?= escape($emittedAt) ?> &bull;
         <strong>Total de registros:</strong> <?= count($result['rows']) ?> colaborador(es) &bull;
-        <strong>Filtros aplicados:</strong> <?= !empty($filters['rol']) ? escape($filters['rol']) : 'Todos los roles' ?>,
-        <?= !empty($filters['estado']) && $filters['estado'] === '0' ? 'Inactivos' : 'Activos' ?>
+        <strong>Filtros aplicados:</strong> <?= ($filters['rol'] ?? '') !== '' ? escape($filters['rol']) : 'Todos los roles' ?>,
+        <?= ($filters['estado'] ?? '1') === '0' ? 'Inactivos' : 'Activos' ?><?php foreach (['dni' => 'DNI', 'nombre' => 'Nombre', 'dia' => 'Día', 'turno' => 'Turno'] as $key => $label): ?><?php if (($filters[$key] ?? '') !== '' && !($key === 'turno' && ($filters['dia'] ?? '') === 'sin_carga')): ?>,
+        <?= $label ?>: <?= escape($filters[$key]) ?><?php endif; ?><?php endforeach; ?>
     </div>
 </div>
 
