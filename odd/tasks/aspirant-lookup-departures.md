@@ -24,9 +24,10 @@ S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro err
 |---|---|---|---|---|
 | T1 | S1 | Una unidad de comportamiento: modelo, controlador, interfaz y prueba del buscador/autocompletado. | done_scoped | e4213f7 |
 | T2a | S2–S6 | Registro, presencia y esquema/migración preparada, sin aplicación real. | done_scoped | d65b236 |
-| T2b | S4, S7 | Anulación auditada y salida posterior con historial. | pendiente | pendiente |
-| T3 | S2–S5 | Controlador, interfaz y prueba pública de retiros; depende de T2a y T2b. | pendiente | pendiente |
-| T4 | S1–S7 | Verificación y cierre con evidencia, sujeto a resultados y revisión correspondientes; depende de T1–T3. | pendiente | pendiente |
+| T2b | S4, S7 | Anulación auditada y salida posterior con historial. | done_scoped | e4d3d20 |
+| T3a | S2–S7 | Controlador, rutas, despacho y contrato público; depende de T2a y T2b. | implemented_verification_blocked | pendiente |
+| T3b | S2–S7 | Interfaz de asistencia implementada; aceptación pendiente sobre el candidato T3a parcial. | implemented_verified_subset_PARTIAL | pendiente |
+| T4 | S1–S7 | Verificación y cierre con evidencia, sujeto a resultados y revisión correspondientes; depende de T1–T3b. | PARTIAL | pendiente |
 
 ### Restricciones técnicas
 
@@ -36,6 +37,14 @@ S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro err
 - La autorización real sustituye el alcance solo visual únicamente para estas dos funciones. Comedor permanece diferido al final y no constituye alcance nuevo.
 
 ## Log
+
+L10. T3b implementado, aceptación parcial: `mwxydrnm` observó `php tests/infant-departure-view-contract.php` 4 PASS/salida 0 y lints PASS, sin nuevo defecto severo; el padre observó el mismo runner 4 PASS y diff check PASS. Corrección T3b 1/1 agotada. Persisten brechas de actores, fechas, matrícula, GET real con migración ausente, preservación de conteos y navegador. T3a conserva timeout independiente de 30 s sin salida ni PASS, sin reintento. T3a+T3b suman aproximadamente 209 líneas de fuente/pruebas/documentación más estas actualizaciones, menos de 400; se planea un commit parcial de integración sujeto a revisión nativa, aún no realizado. T4 permanece PARTIAL; sin prueba MySQL nativo ni concurrencia y sin aplicar DDL. La evidencia previa T2b de L7 permanece válida.
+
+L9. El padre dispuso T3a PARTIAL: verificación detenida sin reintento; se conserva el timeout independiente sin salida y las 24 comprobaciones del escritor, sin PASS funcional independiente. Autoriza continuar T3b sobre el candidato existente; la funcionalidad completa permanece PARTIAL y no se reabren correcciones T3a.
+
+L8. T3a: candidato sin commit, revisión nativa aún pendiente; corrección 1/1 agotada. Verificador independiente `mwxxkyvk` informa análisis estático y lints PASS acotados a S3/S4/S5/S7; su intento de `php tests/infant-departure-http-contract.php` agotó 30 segundos sin salida capturada, por lo que no hay PASS funcional independiente. Las 24 comprobaciones PASS son evidencia del escritor únicamente. Falta prueba de preservación del guardado exitoso de asistencia; `submit` no cambió y no se demostró regresión. T3b sigue pendiente y depende de T3a. Sin reintento; conservar `/tmp/tmp.p9HkSo95pX`.
+
+L7. T2b: commit acotado `e4d3d20`; revisión nativa `review-67b9f6ecd07ca4d7` APPROVED ACK, autoridad consumida, target SHA-256 `8076bd5628b2f9abf3255b868fce89ec15d93255f621e111bcb1da901b397aba`. Verificador `mwxxb89y` informó S4/S7 MET acotado, 38 PASS, stderr vacío y salida 0; el padre confirmó 38 PASS y diff check. Sin certificación MySQL o concurrencia ni aplicación de migración; no implica cierre global.
 
 L6. T2a: commit acotado `d65b236`, revisión nativa `review-6115eace4007a607` APPROVED ACK, autoridad consumida. El verificador `mwxx5a9r` aclaró S3 MET/FIXED por unión canónica estática y GREEN 24 observado; el RED adicional no solicitado falló al preparar por Python ausente (255), preservado en L5 pero sin brecha S3 restante. Sin rerun para esta conciliación; corrección T2a 1/1 agotada. No implica cierre global.
 

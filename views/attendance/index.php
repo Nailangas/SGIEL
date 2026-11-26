@@ -119,6 +119,14 @@ require dirname(__DIR__) . '/layout/nav.php';
     </div>
     <?php endif; ?>
 
+    <?php if ($rosterSpace): ?>
+        <?php if (!($departure['available'] ?? false)): ?>
+            <p role="status">Retiros no disponibles.</p>
+        <?php else: ?>
+            <p>Presencia física actual: <strong><?= (int)$departure['count'] ?></strong> (el presentismo diario no cambia).</p>
+        <?php endif; ?>
+    <?php endif; ?>
+
     <?php if (!$rosterSpace): ?>
         <p><em>No hay salitas activas disponibles para el turno seleccionado.</em></p>
     <?php elseif (empty($infants)): ?>
@@ -183,6 +191,39 @@ require dirname(__DIR__) . '/layout/nav.php';
             </button>
         </form>
         <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (($departure['available'] ?? false) && !empty($departure['rows'])): ?>
+    <section aria-label="Retiros y presencia física">
+        <h2>Retiros y presencia física</h2>
+        <?php foreach ($infants as $inf): $id=(int)($inf['id_asistencia'] ?? 0); $row=$departure['rows'][$id] ?? null; if (!$row) continue; ?>
+            <div>
+                <strong><?= escape($inf['apellido'] . ', ' . $inf['nombre']) ?></strong>:
+                <?= $row['present'] ? 'Presente físicamente' : 'Retirado' ?>
+                <?php if ($row['can_register']): ?>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/asistencia/retiro">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="id_asistencia" value="<?= $id ?>">
+                    <input type="hidden" name="id_asignacion" value="<?= (int)$custody['id_asignacion'] ?>">
+                    <button type="submit">Registrar Retiro / Salida anticipada</button>
+                </form>
+                <?php endif; ?>
+                <?php foreach ($row['history'] as $item): ?>
+                <p>Retiro: <?= escape((string)$item['registrado_en']) ?><?= $item['activo'] === null ? ' (anulado)' : '' ?></p>
+                <?php foreach ($item['eventos'] as $event): ?>
+                    <p><?= escape((string)$event['tipo']) ?> — <?= escape((string)$event['registrado_en']) ?> — Actor <?= escape((string)$event['id_usuario']) ?> <?= escape((string)($event['motivo'] ?? '')) ?></p>
+                <?php endforeach; ?>
+                <?php if ($departure['director'] && $item['activo'] !== null): ?>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/asistencia/retiro/anular">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="id_retiro" value="<?= (int)$item['id_retiro'] ?>">
+                    <label>Motivo <input name="motivo" required></label><button type="submit">Anular retiro</button>
+                </form>
+                <?php endif; ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endforeach; ?>
+    </section>
     <?php endif; ?>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

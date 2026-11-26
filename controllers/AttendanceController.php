@@ -72,7 +72,41 @@ final class AttendanceController
             'userRole' => $role,
             'error' => $error,
             'success' => $success,
+            'departure' => $this->departureView($user, $custody, $rosterSpace, $infants),
         ]);
+    }
+
+    private function departureView(array $user, ?array $custody, ?array $space, array $infants): array
+    {
+        $result=['available'=>false,'rows'=>[]];
+        if (!$space || !$custody || !empty($user['preview_role']) || (int)($user['activo'] ?? 0)!==1) return $result;
+        $actor=$this->db->prepare("SELECT p.id_voluntario,p.funcion_operativa FROM personal_voluntario p JOIN usuario u ON u.id_usuario=p.id_usuario WHERE p.id_usuario=? AND p.activo=1 AND u.activo=1");
+        $actor->execute([(int)$user['id_usuario']]); $person=$actor->fetch(PDO::FETCH_ASSOC);
+        if (!$person || !in_array($person['funcion_operativa'],['Directora','Auxiliar de Sala'],true)) return $result;
+        if ($person['funcion_operativa']==='Auxiliar de Sala') {
+            $owner=$this->db->prepare('SELECT 1 FROM auxiliar_sala WHERE id_auxiliar=? AND id_voluntario=?');
+            $owner->execute([(int)$custody['id_auxiliar'],(int)$person['id_voluntario']]);
+            if (!$owner->fetchColumn()) return $result;
+        }
+        try {
+            require_once __DIR__ . '/../models/InfantDeparture.php';
+            $present=(new InfantDeparture($this->db))->presentNow((int)$space['id_espacio']);
+            $q=$this->db->prepare("SELECT a.id_asistencia,a.id_asignacion_custodia FROM asistencia_infante a WHERE a.id_asistencia=? AND a.fecha=? AND a.estado_presentismo='Presente'");
+            $history=$this->db->prepare('SELECT id_retiro,activo,registrado_en FROM retiro_infante WHERE id_asistencia=? ORDER BY id_retiro');
+            $events=$this->db->prepare('SELECT tipo,id_usuario,registrado_en,motivo FROM retiro_evento WHERE id_retiro=? ORDER BY id_evento');
+            $rows=[];
+            foreach ($infants as $infant) {
+                $id=(int)($infant['id_asistencia'] ?? 0); if (!$id) continue;
+                $q->execute([$id,date('Y-m-d')]); $attendance=$q->fetch(PDO::FETCH_ASSOC); if (!$attendance) continue;
+                if ($person['funcion_operativa']!=='Directora' && (int)$attendance['id_asignacion_custodia']!==(int)$custody['id_asignacion']) continue;
+                $history->execute([$id]); $items=$history->fetchAll(PDO::FETCH_ASSOC); $active=false;
+                foreach ($items as &$item) { $events->execute([(int)$item['id_retiro']]); $item['eventos']=$events->fetchAll(PDO::FETCH_ASSOC); if ($item['activo']!==null) $active=true; } unset($item);
+                $rows[$id]=['present'=>in_array($id,$present,true),'can_register'=>!$active && (int)$attendance['id_asignacion_custodia']===(int)$custody['id_asignacion'],'history'=>$items];
+            }
+            return ['available'=>true,'count'=>count(array_filter($rows,fn($r)=>$r['present'])),'director'=>$person['funcion_operativa']==='Directora','rows'=>$rows];
+        } catch (PDOException $error) {
+            return $result;
+        }
     }
 
     public function submit(array $user): void
@@ -98,6 +132,40 @@ final class AttendanceController
             http_response_code(409);
             echo escape($e->getMessage());
             return;
+        }
+    }
+
+    public function departure(array $user): void
+    {
+        $this->departureAction($user, false);
+    }
+
+    public function departureAnnul(array $user): void
+    {
+        $this->departureAction($user, true);
+    }
+
+    private function departureAction(array $user, bool $annul): void
+    {
+        if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        if ((int)($user['activo'] ?? 0) !== 1 || (int)($user['id_usuario'] ?? 0) <= 0) {
+            http_response_code(403); echo 'Acceso denegado.'; return;
+        }
+        $id = filter_var($_POST[$annul ? 'id_retiro' : 'id_asistencia'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        $assignment = $annul ? null : filter_var($_POST['id_asignacion'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        $reason = $_POST['motivo'] ?? '';
+        if (!$id || (!$annul && !$assignment) || !is_string($reason)) { http_response_code(400); echo 'Datos incompletos.'; return; }
+        require_once __DIR__ . '/../models/InfantDeparture.php';
+        try {
+            $departure = new InfantDeparture($this->db);
+            if ($annul) $departure->annul($id, (int)$user['id_usuario'], $reason);
+            else $departure->register($id, $assignment, (int)$user['id_usuario']);
+            $_SESSION['att_success'] = $annul ? 'Retiro anulado.' : 'Retiro registrado.';
+            redirectTo('/asistencia');
+        } catch (DomainException $error) {
+            http_response_code(409); echo escape($error->getMessage());
+        } catch (Throwable $error) {
+            http_response_code(503); echo 'Servicio de retiros no disponible.';
         }
     }
 

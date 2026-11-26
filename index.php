@@ -189,6 +189,8 @@ try {
         'annualReportHistoricalPdf' => (new AnnualReportController(new AnnualReportAI($db), $db))->historicalPdf($user),
         'attendanceForm' => (new AttendanceController(new InfantAttendance($db), $db))->form($user),
         'attendanceSubmit' => (new AttendanceController(new InfantAttendance($db), $db))->submit($user),
+        'attendanceDeparture' => (new AttendanceController(new InfantAttendance($db), $db))->departure($user),
+        'attendanceDepartureAnnul' => (new AttendanceController(new InfantAttendance($db), $db))->departureAnnul($user),
         'kitchenOrder' => (new AttendanceController(new InfantAttendance($db), $db))->kitchen($user),
         'kitchenEmit' => (new AttendanceController(new InfantAttendance($db), $db))->emit($user),
         'kitchenPdf' => (new AttendanceController(new InfantAttendance($db), $db))->kitchenPdf($user),

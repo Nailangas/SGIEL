@@ -40,6 +40,8 @@ return [
     '/infantes/custodia' => ['GET' => ['infantCustody', ['SuperAdmin']]],
     '/asistencia' => ['GET' => ['attendanceForm', ['SuperAdmin', 'Personal Pedagogico']]],
     '/asistencia/guardar' => ['POST' => ['attendanceSubmit', ['SuperAdmin', 'Personal Pedagogico']]],
+    '/asistencia/retiro' => ['POST' => ['attendanceDeparture', ['SuperAdmin', 'Personal Pedagogico']]],
+    '/asistencia/retiro/anular' => ['POST' => ['attendanceDepartureAnnul', ['SuperAdmin', 'Personal Pedagogico']]],
     '/comedor' => ['GET' => ['kitchenOrder', ['SuperAdmin']]],
     '/comedor/emitir' => ['POST' => ['kitchenEmit', ['SuperAdmin']]],
     '/comedor/pdf' => ['GET' => ['kitchenPdf', ['SuperAdmin']]],
