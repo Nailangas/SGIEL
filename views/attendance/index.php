@@ -72,6 +72,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                             <div>Matrícula: <strong><?= $sp['total_matriculados'] ?></strong></div>
                             <div>Presentes: <strong style="color: var(--success);"><?= $sp['presentes'] ?></strong></div>
                             <div>Ausentes: <strong style="color: var(--danger);"><?= $sp['ausentes'] ?></strong></div>
+                            <div>Justificados: <strong><?= (int)$sp['justificados'] ?></strong></div>
                             <?php if ($sp['alergicos'] > 0): ?>
                                 <div style="color: var(--danger); font-weight: 700;"><i class="fa-solid fa-shield-virus mr-1"></i> Alergias: <?= $sp['alergicos'] ?></div>
                             <?php else: ?>
