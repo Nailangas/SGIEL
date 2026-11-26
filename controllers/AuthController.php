@@ -41,6 +41,11 @@ final class AuthController
             if (!is_string($current) || strlen($current) > 4096 || !password_verify($current, $user['password_hash'])
                 || !is_string($new) || $new === '' || strlen($new) > 72 || $new !== $confirm || $new === $current) {
                 http_response_code(422); $error = 'Contraseña inválida o confirmación incorrecta.';
+                if (is_string($new) && $new !== '' && (mb_strlen($new, 'UTF-8') < 8 || strlen($new) > 72)) {
+                    $error = 'La nueva contraseña debe tener al menos 8 caracteres y no superar los 72 bytes.';
+                }
+            } elseif (mb_strlen($new, 'UTF-8') < 8) {
+                http_response_code(422); $error = 'La nueva contraseña debe tener al menos 8 caracteres y no superar los 72 bytes.';
             } else {
                 $hash = password_hash($new, PASSWORD_DEFAULT);
                 if (!$this->users->changePassword((int)$user['id_usuario'], $user['password_hash'], $hash)) {

@@ -39,6 +39,10 @@ final class AnnualReportAI
     public function generateDraftWithOllama(int $year, ?string $model = null, ?int $actorUserId = null): string
     {
         $this->assertNoDiscardedReport($year);
+        $initialReport = $this->getReport($year);
+        if ($initialReport && $initialReport['estado_documento'] === 'Aprobado Oficial') {
+            throw new DomainException('La memoria oficial requiere reapertura auditada.');
+        }
         $settings = (new ParametroSistema($this->db))->current();
         $model ??= $settings['ia_modelo'];
         $metrics = $this->getMetrics($year);
@@ -89,6 +93,15 @@ final class AnnualReportAI
             $draft = $json['response'] ?? 'Borrador generado por Ollama.';
         }
 
+        // Lock and compare the complete pre-transport row before writing.
+        $this->db->beginTransaction();
+        try {
+        $lock = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE anio_ejercicio = ?' . $this->lockSuffix());
+        $lock->execute([$year]);
+        $current = $lock->fetch(PDO::FETCH_ASSOC) ?: null;
+        if ($current !== $initialReport) {
+            throw new DomainException('La memoria cambió durante la generación.');
+        }
         // Upsert into memoria_anual_ia
         $qCheck = $this->db->prepare('SELECT id_memoria FROM memoria_anual_ia WHERE anio_ejercicio = ?');
         $qCheck->execute([$year]);
@@ -131,7 +144,12 @@ final class AnnualReportAI
             $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
         ]);
 
+        $this->db->commit();
         return $draft;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
     }
 
     public function approve(int $year, string $editedText, int $directoraUserId, bool $humanReviewDeclared): void
@@ -143,6 +161,10 @@ final class AnnualReportAI
         $this->db->beginTransaction();
         try {
             $this->assertNoDiscardedReport($year, true);
+            $report = $this->getReport($year);
+            if ($report && $report['estado_documento'] === 'Aprobado Oficial') {
+                throw new DomainException('La memoria oficial requiere reapertura auditada.');
+            }
             $now = date('Y-m-d H:i:s');
             $upd = $this->db->prepare(
                 'UPDATE memoria_anual_ia
@@ -261,6 +283,59 @@ final class AnnualReportAI
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }
+    }
+
+    public function reopen(int $id, int $year, int $actorId, bool $confirmed, string $reason, string $snapshot): void
+    {
+        $reason = trim($reason);
+        $length = preg_match_all('/./us', $reason);
+        if (!$confirmed || $length === false || $length < 1 || $length > 255) {
+            throw new InvalidArgumentException('Confirmá la reapertura e ingresá un motivo de 1 a 255 caracteres.');
+        }
+        $this->db->beginTransaction();
+        try {
+            $this->lockDirectorActor($actorId, 'Solo Dirección activa puede reabrir memorias.');
+            $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE id_memoria = ? AND anio_ejercicio = ?' . $this->lockSuffix());
+            $q->execute([$id, $year]);
+            $report = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$report || $report['estado_documento'] !== 'Aprobado Oficial' || !hash_equals(self::discardSnapshot($report), $snapshot)) {
+                throw new DomainException('La memoria cambió o no está disponible para reapertura.');
+            }
+            $q = $this->db->prepare('SELECT COALESCE(MAX(version), 0) FROM annual_report_reopenings WHERE year = ?');
+            $q->execute([$year]);
+            $version = (int)$q->fetchColumn() + 1;
+            $q = $this->db->prepare('INSERT INTO annual_report_reopenings (report_id, year, version, report_json, reason, actor_id, reopened_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            $q->execute([$id, $year, $version, json_encode($report, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $reason, $actorId, date('Y-m-d H:i:s')]);
+            $q = $this->db->prepare('UPDATE memoria_anual_ia SET estado_documento = ?, declaracion_revision_humana = 0, aprobado_por_directora = NULL, fecha_hora_aprobacion = NULL WHERE id_memoria = ? AND anio_ejercicio = ? AND estado_documento = ?');
+            $q->execute(['Borrador Preliminar', $id, $year, 'Aprobado Oficial']);
+            if ($q->rowCount() !== 1) throw new DomainException('La memoria cambió o no está disponible para reapertura.');
+            (new LogAuditoria($this->db))->record($actorId, 'Reabrir Memoria Anual', 'memoria_anual_ia', $id, "Memoria anual $year reabierta. Motivo: $reason");
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function listReopenings(int $year): array
+    {
+        $q = $this->db->prepare('SELECT * FROM annual_report_reopenings WHERE year = ? ORDER BY version');
+        $q->execute([$year]);
+        return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getReopening(int $year, int $version): ?array
+    {
+        $q = $this->db->prepare('SELECT * FROM annual_report_reopenings WHERE year = ? AND version = ?');
+        $q->execute([$year, $version]);
+        return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function getReopeningById(int $id): ?array
+    {
+        $q = $this->db->prepare('SELECT * FROM annual_report_reopenings WHERE id = ?');
+        $q->execute([$id]);
+        return $q->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
     public function getReport(int $year): ?array

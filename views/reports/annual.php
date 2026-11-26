@@ -57,15 +57,12 @@ if ($hasLayout) {
         </div>
     </div>
 
-    <!-- Generación asistida por IA (disponible incluso si ya existía aprobación previa, conservando historial en auditoría) -->
-    <?php if (!$report || $report['estado_documento'] !== 'Descartado'): ?>
+    <!-- Generación disponible solamente antes de aprobación oficial. -->
+    <?php if (!$report || !in_array($report['estado_documento'], ['Descartado', 'Aprobado Oficial'], true)): ?>
         <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow-sm); padding: 1.5rem 2rem; margin-bottom: 2rem;">
             <h2 style="color: var(--primary); font-size: 1.2rem; font-weight: 700; margin-top: 0; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-wand-magic-sparkles"></i> Generar Borrador Asistido por IA (CU-42)</h2>
             <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1.25rem;">
                 El sistema sintetiza un informe formal basado exclusivamente en las 4 métricas agregadas anónimas vigentes del ciclo <?= (int)$year ?>, sin exponer datos de infantes ni del personal.
-                <?php if ($report && $report['estado_documento'] === 'Aprobado Oficial'): ?>
-                    Regenerar el borrador recalcula las métricas reales actuales para una nueva revisión y aprobación, conservando el registro histórico inmutable en <code>log_auditoria</code>.
-                <?php endif; ?>
             </p>
             <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/generar" style="margin-bottom: 0;">
                 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
@@ -178,6 +175,31 @@ if ($hasLayout) {
                 </div>
             <?php endif; ?>
         </div>
+    <?php endif; ?>
+
+    <?php if ($canDiscard): ?>
+        <section>
+            <h2>Copias oficiales anteriores</h2>
+            <?php if (($historyError ?? '') !== ''): ?><p role="alert"><?= escape($historyError) ?></p>
+            <?php elseif (empty($history)): ?><p>No hay copias oficiales anteriores.</p>
+            <?php else: ?><ul><?php foreach ($history as $version): ?>
+                <li>Versión <?= (int)$version['version'] ?> — reapertura <?= escape($version['reopened_at']) ?> por usuario #<?= (int)$version['actor_id'] ?>. Motivo: <?= escape($version['reason']) ?>
+                    <a href="<?= escape(BASE_PATH . '/memoria-anual/version/pdf?id=' . (int)$version['id']) ?>">Descargar copia oficial anterior PDF</a>
+                </li>
+            <?php endforeach; ?></ul><?php endif; ?>
+            <?php if ($report && $report['estado_documento'] === 'Aprobado Oficial' && ($historyError ?? '') === ''): ?>
+                <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/reabrir">
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <input type="hidden" name="anio" value="<?= (int)$year ?>">
+                    <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
+                    <input type="hidden" name="snapshot" value="<?= escape(AnnualReportAI::discardSnapshot($report)) ?>">
+                    <p>Se conservará una copia oficial anterior y el informe volverá a borrador para nueva revisión.</p>
+                    <label>Motivo de reapertura <textarea name="motivo" maxlength="255" required></textarea></label>
+                    <label><input type="checkbox" name="confirmar" value="1" required> Confirmo la reapertura auditada.</label>
+                    <button type="submit">Reabrir memoria</button>
+                </form>
+            <?php endif; ?>
+        </section>
     <?php endif; ?>
 
     <!-- Secretaría Inteligente S.G.I.E.L. (Módulos en Planificación / TO-DO) -->

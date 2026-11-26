@@ -46,7 +46,7 @@
         <i class="fa-solid fa-eye"></i>
     </button>
 </div>
-<small style="display: block; color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1rem;">Mínimo 8 caracteres</small>
+<small style="display: block; color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1rem;">Mínimo 8 caracteres; máximo 72 bytes.</small>
 
 <label for="confirmar" style="font-weight: 600; color: var(--text); font-size: 0.9rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-check-double mr-1" style="color: var(--primary);"></i> Confirmar nueva contraseña</label>
 <div style="position: relative; margin-bottom: 1.25rem;">

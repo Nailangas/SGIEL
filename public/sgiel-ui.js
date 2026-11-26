@@ -416,8 +416,24 @@
         });
 
         document.addEventListener('keydown', function(e) {
-            if ((e.key === 'Escape' || e.key === 'Esc') && els.backdrop.classList.contains('is-open')) {
+            if (!els.backdrop.classList.contains('is-open')) return;
+            if (e.key === 'Escape' || e.key === 'Esc') {
                 closeGlobalModal();
+            } else if (e.key === 'Tab') {
+                var controls = Array.prototype.filter.call(els.dialog.querySelectorAll('a[href], area[href], button, input, select, textarea, iframe, [tabindex], [contenteditable="true"]'), function(el) {
+                    return el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length && window.getComputedStyle(el).visibility === 'visible';
+                });
+                var first = controls[0], last = controls[controls.length - 1];
+                if (!first) {
+                    e.preventDefault();
+                    els.dialog.focus();
+                } else if (e.shiftKey && (document.activeElement === first || !els.dialog.contains(document.activeElement) || document.activeElement === els.dialog)) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && (document.activeElement === last || !els.dialog.contains(document.activeElement))) {
+                    e.preventDefault();
+                    first.focus();
+                }
             }
         });
     }
@@ -489,10 +505,13 @@
         var csrfTokenVal = els.backdrop.getAttribute('data-csrf') || '';
         injectModalCsrf(els.dialog, csrfTokenVal);
 
+        els.backdrop.style.transition = 'none';
         els.backdrop.classList.add('is-open');
         els.backdrop.setAttribute('aria-hidden', 'false');
         document.body.classList.add('sgiel-modal-open');
         els.dialog.focus();
+        els.backdrop.offsetWidth; // Commit visible state before restoring the transition.
+        els.backdrop.style.transition = '';
     }
 
     function closeGlobalModal() {

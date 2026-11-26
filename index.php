@@ -185,6 +185,8 @@ try {
         'annualReportSaveDraft' => (new AnnualReportController(new AnnualReportAI($db), $db))->saveDraft($user),
         'annualReportDiscard' => (new AnnualReportController(new AnnualReportAI($db), $db))->discard($user),
         'annualReportPdf' => (new AnnualReportController(new AnnualReportAI($db), $db))->downloadPdf($user),
+        'annualReportReopen' => (new AnnualReportController(new AnnualReportAI($db), $db))->reopen($user),
+        'annualReportHistoricalPdf' => (new AnnualReportController(new AnnualReportAI($db), $db))->historicalPdf($user),
         'attendanceForm' => (new AttendanceController(new InfantAttendance($db), $db))->form($user),
         'attendanceSubmit' => (new AttendanceController(new InfantAttendance($db), $db))->submit($user),
         'kitchenOrder' => (new AttendanceController(new InfantAttendance($db), $db))->kitchen($user),

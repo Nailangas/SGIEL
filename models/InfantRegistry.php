@@ -32,6 +32,10 @@ final class InfantRegistry
             $where[] = 't.dni = :dni_tutor';
             $params['dni_tutor'] = trim($filters['dni_tutor']);
         }
+        if (!empty($filters['apellido_tutor'])) {
+            $where[] = "t.apellido LIKE :apellido_tutor ESCAPE '!'";
+            $params['apellido_tutor'] = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($filters['apellido_tutor'])) . '%';
+        }
         if (!empty($filters['id_espacio'])) {
             $where[] = 'm.id_espacio = :id_espacio';
             $params['id_espacio'] = (int)$filters['id_espacio'];

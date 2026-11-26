@@ -19,15 +19,21 @@ final class AnnualReportController
         $success = $_SESSION['rep_success'] ?? '';
         unset($_SESSION['rep_error'], $_SESSION['rep_success']);
 
+        $canDiscard = $this->isActiveDirector($user);
+        $history = []; $historyError = '';
+        if ($canDiscard) {
+            try { $history = $this->model->listReopenings($year); }
+            catch (Throwable $e) { $historyError = 'Historial no disponible; se requiere la migración de reapertura antes de utilizar esta función.'; }
+        }
         renderView('reports/annual', [
             'year' => $year,
             'report' => $report,
             'metrics' => $metrics,
             'error' => $error,
             'success' => $success,
-            'canDiscard' => ($user['role'] ?? null) === 'SuperAdmin'
-                && (int)($user['activo'] ?? 0) === 1
-                && (new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario']),
+            'canDiscard' => $canDiscard,
+            'history' => $history,
+            'historyError' => $historyError,
         ]);
     }
 
@@ -107,6 +113,46 @@ final class AnnualReportController
         redirectTo('/memoria-anual?anio=' . $year);
     }
 
+    private function isActiveDirector(array $user): bool
+    {
+        if (($user['role'] ?? null) !== 'SuperAdmin') return false;
+        $actor = (new Usuario($this->db))->byId((int)($user['id_usuario'] ?? 0));
+        return $actor && (int)$actor['activo'] === 1 && $actor['role'] === 'SuperAdmin'
+            && (new DirectorPolicy($this->db))->isDirector((int)$actor['id_usuario']);
+    }
+
+    public function reopen(array $user): void
+    {
+        if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        if (!$this->isActiveDirector($user)) { http_response_code(403); echo 'Acceso denegado.'; return; }
+        $year = is_scalar($_POST['anio'] ?? null) ? (int)$_POST['anio'] : 0;
+        $id = is_scalar($_POST['id_memoria'] ?? null) ? (int)$_POST['id_memoria'] : 0;
+        $reason = is_string($_POST['motivo'] ?? null) ? $_POST['motivo'] : '';
+        $snapshot = is_string($_POST['snapshot'] ?? null) ? $_POST['snapshot'] : '';
+        try {
+            $this->model->reopen($id, $year, (int)$user['id_usuario'], ($_POST['confirmar'] ?? null) === '1', $reason, $snapshot);
+            $_SESSION['rep_success'] = "Memoria anual $year reabierta; se conservó la copia oficial anterior.";
+        } catch (DomainException | InvalidArgumentException $e) {
+            $_SESSION['rep_error'] = $e->getMessage();
+        } catch (Throwable $e) {
+            $_SESSION['rep_error'] = 'No se pudo reabrir la memoria. Verificá que el historial esté disponible e intentá nuevamente.';
+        }
+        redirectTo('/memoria-anual?anio=' . $year);
+    }
+
+    public function historicalPdf(array $user): void
+    {
+        if (!$this->isActiveDirector($user)) { http_response_code(403); echo 'Acceso denegado.'; return; }
+        $id = $_GET['id'] ?? null;
+        if (!is_string($id) || !preg_match('/^[1-9][0-9]*$/D', $id)) { http_response_code(404); echo 'Versión histórica no encontrada.'; return; }
+        try { $history = $this->model->getReopeningById((int)$id); }
+        catch (Throwable $e) { http_response_code(503); echo 'Historial no disponible.'; return; }
+        if (!$history) { http_response_code(404); echo 'Versión histórica no encontrada.'; return; }
+        $report = json_decode($history['report_json'], true);
+        if (!is_array($report) || ($report['estado_documento'] ?? null) !== 'Aprobado Oficial') { http_response_code(503); echo 'Historial no disponible.'; return; }
+        $this->renderPdf((int)$history['year'], $report, true);
+    }
+
     public function downloadPdf(array $user): void
     {
         $year = (int)($_GET['anio'] ?? date('Y'));
@@ -118,6 +164,11 @@ final class AnnualReportController
             http_response_code(404); echo 'Memoria aprobada no encontrada.'; return;
         }
 
+        $this->renderPdf($year, $report, false);
+    }
+
+    private function renderPdf(int $year, array $report, bool $historical): void
+    {
         $traceCode = 'AUD-MEM-' . $year . '-' . strtoupper(substr(hash('sha256', $year . '|' . (string)$report['fecha_hora_aprobacion']), 0, 8));
         $emittedAt = date('d/m/Y H:i:s');
         $attachment = ($_GET['inline'] ?? '') !== '1';
@@ -151,6 +202,7 @@ final class AnnualReportController
                 "Fundación &ldquo;Esperanza de Luz&rdquo; &bull; Código de Auditoría: {$traceCode}" .
             "</div>" .
             "<h1 class='doc-title'>MEMORIA ANUAL INSTITUCIONAL — EJERCICIO " . $year . "</h1>" .
+            ($historical ? "<div class='meta'>COPIA OFICIAL ANTERIOR</div>" : '') .
             "<div class='meta'>Aprobación con supervisión humana: " . htmlspecialchars((string)$report['fecha_hora_aprobacion'], ENT_QUOTES, 'UTF-8') . "</div>" .
             "<div class='content'>" . htmlspecialchars($report['texto_final_editado'], ENT_QUOTES, 'UTF-8') . "</div>" .
             "<div class='signatures'><strong>Dirección General</strong><br>Fundación Esperanza de Luz</div>" .

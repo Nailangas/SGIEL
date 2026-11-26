@@ -31,6 +31,8 @@ $isActiveGroup = function(array $routes) use ($currentPath): bool {
 
 $isAdmin = $u && in_array($u['role'] ?? '', ['SuperAdmin', 'Directora'], true);
 $isPedagogico = $u && in_array($u['role'] ?? '', ['Personal Pedagogico', 'Auxiliar de Sala'], true);
+$canAccessKitchen = $isAdmin && (int)($u['activo'] ?? 0) === 1 && class_exists('Database')
+    && (new DirectorPolicy(Database::getConexion()))->isDirector((int)($u['id_usuario'] ?? 0));
 
 $pendingAbsencesCount = 0;
 if ($isAdmin && class_exists('Database')) {
@@ -101,7 +103,7 @@ if ($isAdmin && class_exists('Database')) {
                 <i class="fa-solid fa-heart-pulse"></i> 4. Salud y Comedor (M8–M9) <i class="fa-solid fa-chevron-down"></i>
             </button>
             <div class="nav-dropdown-content glass-dropdown">
-                <a href="<?= escape(BASE_PATH) ?>/comedor"<?= $dropdownAttrs('/comedor') ?>><i class="fa-solid fa-utensils"></i> Tablero Comedor UI-04</a>
+                <?php if ($canAccessKitchen): ?><a href="<?= escape(BASE_PATH) ?>/comedor"<?= $dropdownAttrs('/comedor') ?>><i class="fa-solid fa-utensils"></i> Tablero Comedor UI-04</a><?php endif; ?>
                 <a href="<?= escape(BASE_PATH) ?>/infantes?contexto=medica"<?= $dropdownAttrs('/infantes/medica') ?> title="Seleccione un infante del padrón para abrir su expediente clínico 3FN"><i class="fa-solid fa-notes-medical"></i> Fichas Médicas 3FN</a>
             </div>
         </div>

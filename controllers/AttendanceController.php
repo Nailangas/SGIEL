@@ -103,6 +103,7 @@ final class AttendanceController
 
     public function kitchen(array $user): void
     {
+        if (!$this->canAccessKitchen($user)) { http_response_code(403); echo 'Acceso denegado.'; return; }
         $now = $this->clock ? ($this->clock)() : new DateTimeImmutable();
         $date = $_GET['fecha'] ?? $now->format('Y-m-d');
         $shift = $_GET['turno'] ?? null;
@@ -137,6 +138,7 @@ final class AttendanceController
 
     public function kitchenPdf(array $user): void
     {
+        if (!$this->canAccessKitchen($user)) { http_response_code(403); echo 'Acceso denegado.'; return; }
         $now = $this->clock ? ($this->clock)() : new DateTimeImmutable();
         $date = $_GET['fecha'] ?? $now->format('Y-m-d');
         $shift = $_GET['turno'] ?? null;
@@ -164,8 +166,15 @@ final class AttendanceController
         ], $filename, 'portrait', $attachment, true);
     }
 
+    private function canAccessKitchen(array $user): bool
+    {
+        return ($user['role'] ?? '') === 'SuperAdmin' && (int)($user['activo'] ?? 0) === 1
+            && (new DirectorPolicy($this->db))->isDirector((int)($user['id_usuario'] ?? 0));
+    }
+
     public function emit(array $user): void
     {
+        if (!$this->canAccessKitchen($user)) { http_response_code(403); echo 'Acceso denegado.'; return; }
         if (!validCsrf()) {
             http_response_code(403);
             echo 'Solicitud inválida.';

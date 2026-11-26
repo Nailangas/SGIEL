@@ -64,6 +64,9 @@ if ($hasLayout) {
         <label style="font-weight: 700; font-size: 0.82rem; margin: 0;">DNI Tutor:
             <input type="text" name="dni_tutor" value="<?= escape($filters['dni_tutor']) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
         </label>
+        <label style="font-weight: 700; font-size: 0.82rem; margin: 0;">Apellido del tutor:
+            <input type="text" name="apellido_tutor" value="<?= escape($filters['apellido_tutor'] ?? '') ?>" maxlength="80" placeholder="Apellido del tutor" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
+        </label>
         <label style="font-weight: 700; font-size: 0.82rem; margin: 0;">Salita / Taller:
             <select name="id_espacio" class="form-control" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
                 <option value="">Todas</option>
