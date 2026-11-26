@@ -505,13 +505,10 @@
         var csrfTokenVal = els.backdrop.getAttribute('data-csrf') || '';
         injectModalCsrf(els.dialog, csrfTokenVal);
 
-        els.backdrop.style.transition = 'none';
         els.backdrop.classList.add('is-open');
         els.backdrop.setAttribute('aria-hidden', 'false');
         document.body.classList.add('sgiel-modal-open');
         els.dialog.focus();
-        els.backdrop.offsetWidth; // Commit visible state before restoring the transition.
-        els.backdrop.style.transition = '';
     }
 
     function closeGlobalModal() {
