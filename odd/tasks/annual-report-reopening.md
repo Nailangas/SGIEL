@@ -1,7 +1,7 @@
 # Reapertura auditada de memoria anual
 
 Unidad nueva derivada de T11 de `odd/tasks/ux-findings-closure.md` (S3–S4, decisión S6).
-Implementación local parcial, sin entrega ni commit de fuente; migración real no aplicada. La evidencia y los límites figuran en `docs/evidencias/annual-report-reopening-contract.md`.
+Implementación parcial guardada en checkpoint `50bca78`, sin certificación ni entrega aprobada; migración real no aplicada. La evidencia y los límites figuran en `docs/evidencias/annual-report-reopening-contract.md`.
 
 ## Specs
 
@@ -20,8 +20,8 @@ S2. Restricciones técnicas y criterios de aceptación derivados por el parent, 
 
 | Unidad | Alcance y dependencia | Estado | Commit |
 |---|---|---|---|
-| T1core | Núcleo de dominio y persistencia: transacción, autorización, historial inmutable, CAS y guardias, con contrato SQLite sintético y evidencia. | verified_independent_native_unavailable — núcleo 31/31 y diferencial 3/3; verifier independiente MET | pending, fuente sin commit |
-| T2public | Consumidor público: rutas, interfaz, CSRF y PDF histórico; depende de prueba GREEN de T1core. | partial_verifiedsubset_blocked_missingproof — HTTP 18/18 independiente, cuatro casos obligatorios sin prueba; corrección agotada | pending, fuente sin commit |
+| T1core | Núcleo de dominio y persistencia: transacción, autorización, historial inmutable, CAS y guardias, con contrato SQLite sintético y evidencia. | verified_independent_native_unavailable — núcleo 31/31 y diferencial 3/3; verifier independiente MET | 50bca78, fuente sin certificar |
+| T2public | Consumidor público: rutas, interfaz, CSRF y PDF histórico; depende de prueba GREEN de T1core. | partial_verifiedsubset_blocked_missingproof — HTTP 18/18 independiente, cuatro casos obligatorios sin prueba; corrección agotada | 50bca78, fuente sin certificar |
 
 Si supera el presupuesto, T1 pasa a ser el núcleo de dominio y persistencia con pruebas y documentación; T2 es el consumidor público de ruta e interfaz, solo después de que T1 pase. Sin writers concurrentes sobre el modelo compartido. No son una agenda adicional para T11: son subunidades internas de esta implementación.
 
@@ -29,7 +29,7 @@ Si supera el presupuesto, T1 pasa a ser el núcleo de dominio y persistencia con
 
 **T2 consumidor, si se divide:** tras GREEN T1, conectar ruta y UI y verificar HTTP público real con Directora activa, CSRF, confirmación y motivo, solicitud obsoleta, 404 histórico y PDF histórico con texto anterior tras nueva aprobación. Sin IA real; preservar permisos y comportamiento existentes. Documentar y verificar independientemente.
 
-Superficies candidatas para delegación futura, no autorización de edición en esta unidad documental: T1 `models/AnnualReportAI.php`, migración nueva `database/migrations/032_*.sql` (031 es el mayor número observado en inventario; writer debe volver a confirmar el próximo libre y elegir nombre exacto), pruebas nuevas `tests/annual-report-reopening-core-contract.php` y documentación de evidencia nueva `docs/evidencias/annual-report-reopening-contract.md`. T2 `controllers/AnnualReportController.php`, `views/reports/annual.php`, `config/routes.php`, `index.php`, pruebas nuevas `tests/annual-report-reopening-http-contract.php` y fixture nuevo `tests/fixtures/annual-report-reopening-router.php`, además de la evidencia anterior. El parent debe autorizar rutas exactas y comandos antes de cada delegación; adaptar la lista solo con su aprobación. T1 no edita rutas. `config/routes.php` ya contiene cambios T9 ajenos sin commit: preservarlos, sin checkout ni sobrescritura indiscriminada. El diseño exacto de tabla, JSON, plantilla y SQL corresponde al writer dentro del contrato, no queda congelado aquí.
+Superficies candidatas para delegación futura, no autorización de edición en esta unidad documental: T1 `models/AnnualReportAI.php`, migración nueva `database/migrations/032_*.sql` (031 es el mayor número observado en inventario; writer debe volver a confirmar el próximo libre y elegir nombre exacto), pruebas nuevas `tests/annual-report-reopening-core-contract.php` y documentación de evidencia nueva `docs/evidencias/annual-report-reopening-contract.md`. T2 `controllers/AnnualReportController.php`, `views/reports/annual.php`, `config/routes.php`, `index.php`, pruebas nuevas `tests/annual-report-reopening-http-contract.php` y fixture nuevo `tests/fixtures/annual-report-reopening-router.php`, además de la evidencia anterior. El parent debe autorizar rutas exactas y comandos antes de cada delegación; adaptar la lista solo con su aprobación. T1 no edita rutas. `config/routes.php` comparte cambios T9 y memoria anual guardados en `50bca78`, sin certificar: preservarlos, sin checkout ni sobrescritura indiscriminada. El diseño exacto de tabla, JSON, plantilla y SQL corresponde al writer dentro del contrato, no queda congelado aquí.
 
 ## Log
 
