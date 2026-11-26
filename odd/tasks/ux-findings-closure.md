@@ -23,11 +23,11 @@ S4. Solicitud humana exacta: 'bien. has una ultima revision de todas las sesione
 | Unidad | Specs | Ruta | Estado | Commit |
 |---|---|---|---|---|
 | T1 PDF: estado y resumen completo | S1, S2 | writer + parent spot-check | done_render_scoped — evidencia en `docs/evidencias/personnel-pdf-filter-contract.md`; binario pendiente T10 | 1f56c59 |
-| T2 Historial de seguros accesible | S1, S2 | writer + parent spot-check | done_keyboard_scoped — evidencia `docs/evidencias/insurance-history-keyboard-contract.md`; zoom nativo pendiente T8 | pending |
-| T3 Foco en modal global | S1, S2 | writer + verifier independiente; Risk 3 | pending | pending |
+| T2 Historial de seguros accesible | S1, S2 | writer + parent spot-check | done_keyboard_scoped — evidencia `docs/evidencias/insurance-history-keyboard-contract.md`; zoom nativo pendiente T8 | aee3162 |
+| T3 Foco en modal global | S1, S2 | writer + verifier independiente; Risk 3 | await_parent — PRESERVE diferencial parcial; aserción compuesta fallida y verifier independiente pendientes, ver `docs/evidencias/modal-focus-contract.md` | pending |
 | T4 Integración final y evidencia | S1, S2, S3 | writer + verifier; parent spot-check | pending | pending |
 | T5 Inventario y trazabilidad | S3, S4 | writer + verifier | done_static_verified — evidencia independiente del parent `mwwsq64v-15-tygu`: 55/55, sin duplicados, faltantes ni pendientes; muestra de 8 familias concordante, solo fuente | e837b50 |
-| T6 Fichas y selección de registros | S3 | writer + verifier | pending | pending |
+| T6 Fichas y selección de registros | S3, S4 | writer + verifier | partial — contratos 210/210 y selección aislada 29/29 verificada por parent; CU-18 exige apellido de tutor, control y ruta de consulta faltan en fuente; modal pendiente T3 y verifier pendiente. Evidencia `docs/evidencias/person-dossiers-current-contract.md` | pending |
 | T7 Estados y acciones | S3 | writer + verifier | pending | pending |
 | T8 Responsive y accesibilidad transversal | S3 | writer + verifier independiente si Risk 3 | pending | pending |
 | T9 Asistencia, asignaciones y comedor | S3 | writer + verifier; Risk 2 privacidad | pending | pending |
@@ -91,7 +91,7 @@ S4. Solicitud humana exacta: 'bien. has una ultima revision de todas las sesione
 ### T5–T12 — Unidades de reconciliación
 
 - **T5:** Las 55 plantillas tienen traza estática en `docs/evidencias/ux-view-trace.md`; la muestra independiente del parent verificó 8 familias solo en fuente. Referencias específicas no localizadas quedan identificadas para triage, no bloquean por sí solas el inventario estático. T6–T12 conservan cotejos funcionales, visuales y de permisos; nombres de archivos no son inspección sustantiva.
-- **T6:** Contrastar fichas de personal, infantes y tutores con datos guardados y visibles; selección de registros, no solo desplegables, teclado y alternativas mediante acciones GET existentes, sin inventar operaciones masivas.
+- **T6:** Contrastar fichas de personal, infantes y tutores con datos guardados y visibles; selección de registros, no solo desplegables, teclado y alternativas mediante acciones GET existentes, sin inventar operaciones masivas. Cuatro contratos sintéticos pasaron (47/47, 33/33, 60/60, 70/70), edición infantes spot parent 60/60 y selección navegador aislada 29/29 tanto writer como parent; son contratos acotados, no cierre integral. CU-18 requiere filtro por apellido de tutor ausente en fuente; su prueba y corrección delimitada son la siguiente unidad antes de T7. Resto de flujos y verifier siguen pendientes. T3 no certificado bloquea pruebas dependientes del modal; PRESERVE 9/10 y transición requieren resolución separada sin reiniciar presupuesto agotado. Detalle y prueba finita pendiente: `docs/evidencias/person-dossiers-current-contract.md`.
 - **T7:** Revisar estados y acciones de autenticación, settings, disponibilidad, ausencias y tutores; ubicación superior donde corresponda sin promover acciones destructivas a ciegas. Comprobar guardado, error, carga y aviso de cambios sin guardar solo donde exista esa función.
 - **T8:** Matriz transversal para todas las familias: 320, 768 y 1440 px, zoom 200%, texto largo, tablas, botones y teclado; distinguir zoom nativo de CSS. No repetir ciclos históricos agotados sin hipótesis nueva y presupuesto autorizado. CSS compartido, si cambia, es Risk 3; T2 y T3 conservan sus temas específicos.
 - **T9:** Asistencia, asignaciones y cocina: sala, turno, sin registrar, feedback y privacidad; no inventar asignaciones ni filtrar estadísticas globales a roles no autorizados. Risk 2.
