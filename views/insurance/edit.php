@@ -65,7 +65,8 @@ if ($hasLayout) {
     <section style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.25rem;">
         <h3 style="color: #1E4D2B; font-size: 1.05rem; font-weight: 700; margin-top: 0; margin-bottom: 0.35rem;">Versión <?= escape((string)$version['version']) ?> — <?= escape($version['operacion']) ?></h3>
         <p style="color: #64748b; font-size: 0.85rem; margin-top: 0; margin-bottom: 1rem;">Operación capturada: <?= escape($version['capturado_en']) ?>. Usuario del cambio: <?= escape((string)$version['id_usuario']) ?>. Origen anterior: <?= escape($version['origen_anterior']) ?>.</p>
-        <div style="overflow-x: auto;">
+        <p id="history-hint-<?= escape((string)$version['version']) ?>" style="color: var(--text-muted); font-size: 0.85rem;">Use las flechas izquierda y derecha para desplazarse por la tabla cuando sea necesario.</p>
+        <div style="overflow-x: auto;" tabindex="0" role="region" aria-label="Historial de la versión <?= escape((string)$version['version']) ?>" aria-describedby="history-hint-<?= escape((string)$version['version']) ?>">
             <table style="width: 100%; border-collapse: collapse; background: #ffffff; border-radius: 4px; overflow: hidden; border: 1px solid #e2e8f0;">
                 <thead>
                     <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1;">

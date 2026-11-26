@@ -22,8 +22,8 @@ S4. Solicitud humana exacta: 'bien. has una ultima revision de todas las sesione
 
 | Unidad | Specs | Ruta | Estado | Commit |
 |---|---|---|---|---|
-| T1 PDF: estado y resumen completo | S1, S2 | writer + parent spot-check | done_render_scoped — evidencia en `docs/evidencias/personnel-pdf-filter-contract.md`; binario pendiente T10 | pending |
-| T2 Historial de seguros accesible | S1, S2 | writer + verifier | pending | pending |
+| T1 PDF: estado y resumen completo | S1, S2 | writer + parent spot-check | done_render_scoped — evidencia en `docs/evidencias/personnel-pdf-filter-contract.md`; binario pendiente T10 | 1f56c59 |
+| T2 Historial de seguros accesible | S1, S2 | writer + parent spot-check | done_keyboard_scoped — evidencia `docs/evidencias/insurance-history-keyboard-contract.md`; zoom nativo pendiente T8 | pending |
 | T3 Foco en modal global | S1, S2 | writer + verifier independiente; Risk 3 | pending | pending |
 | T4 Integración final y evidencia | S1, S2, S3 | writer + verifier; parent spot-check | pending | pending |
 | T5 Inventario y trazabilidad | S3, S4 | writer + verifier | done_static_verified — evidencia independiente del parent `mwwsq64v-15-tygu`: 55/55, sin duplicados, faltantes ni pendientes; muestra de 8 familias concordante, solo fuente | e837b50 |
