@@ -17,6 +17,6 @@ T6 usa los cinco blobs exactos de `50bca78`. T9 conserva los archivos propios de
 
 ## Continuidad
 
-Diagnosticar el defecto del proveedor; no realizar reintento automático, contacto ni publicación remota. Una sesión posterior del parent solo puede reanudar STATUS nativo ante nueva acción humana o del proveedor, no por reintento especulativo. La disponibilidad nativa existe: el antiguo bloqueo de ruta `odd` fue resuelto y permanece como historia, no explica el rechazo actual.
+Síntoma público relacionado: tracker #6001 y corrección integrada #6295; la versión estable 5.0.0 precede esa corrección, según consulta pública previa de solo lectura. Esto no demuestra por sí solo que resuelva este caso. La persona difirió comedor para el final; no se publicó reporte, ni se hizo reintento o reset de revisión. No realizar reintento automático, contacto ni publicación remota. Una sesión posterior del parent solo puede reanudar STATUS nativo ante nueva acción humana o del proveedor, no por reintento especulativo. La disponibilidad nativa existe: el antiguo bloqueo de ruta `odd` fue resuelto y permanece como historia, no explica el rechazo actual.
 
 T4 sigue parcial y bloqueada por dependencias. No se repitieron pruebas funcionales ni se reiniciaron presupuestos: permanecen los límites agotados y las pruebas faltantes S5, S6 y demás unidades. Este corte no modifica fuente, pruebas, ramas, commits, base real ni migraciones; no implica push ni entrega certificada.
