@@ -129,6 +129,8 @@ No instalar navegadores ni dependencias como sustituto de evidencia; declarar cu
 
 ## Log
 
+L25. Decisión humana S5 `preserve_password_requirement` («Conservar el mínimo de 8 caracteres»): conservar la implementación existente min8Unicode/max72bytes sin reversión; no certificada, sin repetir pruebas agotadas ni cerrar T7. Cocina/comedor permanece al final.
+
 L24. Solicitud humana exacta: 'continua reaolviwndo la mayor cantidad de tareas y al final dime una lista de laa tareaa pendientes.' El explorador `mwxkgm9k` cotejó estáticamente navegación y header actuales: todos los `href` internos enumerados y destinos de roles y formulario logout coinciden con rutas, excluido comedor; `infantes?context=medica` usa la ruta base `infantes`. Sin aceptación de integración, autenticación ni JS. Checklist restante canónico en `docs/evidencias/ux-current-checkpoint.md`; T4 no cerrada. La aprobación nativa de `245a1d7` alcanza solo esa unidad NEWTEST; no traslada aprobación a otros alcances. Comedor permanece al final, sin cambiar linaje ni repetir intentos.
 
 L23. Solicitud humana exacta: 'continua'. T11: una ejecución aislada de filtros exit 1, cero PASS, aviso del arnés por salida previa a `http_response_code()` (test líneas 32/56) y fallo compuesto de estado/orden, sin defecto de producto demostrado; fixture conservado, sin repetición ni lint. Detalle en `docs/evidencias/alert-filters-isolated-contract.md`. T12: el explorador `mwxk1y96` cotejó estáticamente enlaces de dashboard y dashboard auxiliar con rutas y normalización, no navegación ni header completos; sin destinos rotos confirmados ni runtime. T4 sigue parcial, sin cierre ni presupuestos nuevos; cocina/comedor al final.
