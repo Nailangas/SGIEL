@@ -285,8 +285,22 @@ final class InfantRegistry
         return $rows;
     }
 
+    public function findAspirant(mixed $dni): ?array
+    {
+        $dni = Dni::validate($dni);
+        $q = $this->db->prepare("SELECT i.id_infante, i.dni, i.nombre, i.apellido, i.fecha_nacimiento, t.dni AS tutor_dni, t.nombre AS tutor_nombre, t.apellido AS tutor_apellido FROM infante i JOIN tutor_responsable t ON t.id_tutor=i.id_tutor WHERE i.dni=? AND i.estado_expediente='Aspirante'");
+        $q->execute([$dni]);
+        return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
     public function enqueue(array $input, int $directoraUserId): array
     {
+        $selected = $input['id_infante_aspirante'] ?? null;
+        if ($selected !== null && (!is_string($selected) || !preg_match('/^[1-9][0-9]*$/D', $selected))) throw new InvalidArgumentException('Aspirante inválido.');
+        if ($selected !== null) {
+            // Identity is loaded and locked inside the transaction below, never from the client.
+            $input = ['dni_infante'=>'00000000', 'nombre_infante'=>'-', 'apellido_infante'=>'-', 'fecha_nacimiento'=>'2000-01-01', 'dni_tutor'=>'00000000', 'id_espacio'=>$input['id_espacio'] ?? 0];
+        }
         $dniInfante = Dni::validate($input['dni_infante'] ?? null);
         $nombreInfante = trim($input['nombre_infante'] ?? '');
         $apellidoInfante = trim($input['apellido_infante'] ?? '');
@@ -316,6 +330,14 @@ final class InfantRegistry
                 throw new DomainException('La salita seleccionada cuenta con vacantes disponibles. Puede matricular al infante directamente sin lista de espera.');
             }
 
+            if ($selected !== null) {
+                $qSelected = $this->db->prepare("SELECT i.id_infante, i.dni, i.nombre, i.apellido, i.estado_expediente FROM infante i WHERE i.id_infante=?" . ($mysql ? ' FOR UPDATE' : ''));
+                $qSelected->execute([$selected]);
+                $chosen = $qSelected->fetch(PDO::FETCH_ASSOC);
+                if (!$chosen || $chosen['estado_expediente'] !== 'Aspirante') throw new DomainException('El aspirante ya no está disponible.');
+                $idInfante = (int)$chosen['id_infante'];
+                $dniInfante = $chosen['dni']; $nombreInfante = $chosen['nombre']; $apellidoInfante = $chosen['apellido'];
+            } else {
             // 2. Fetch or create TutorResponsable
             $qTut = $this->db->prepare('SELECT id_tutor, nombre, apellido FROM tutor_responsable WHERE dni = ?' . ($mysql ? ' FOR UPDATE' : ''));
             $qTut->execute([$dniTutor]);
@@ -354,6 +376,7 @@ final class InfantRegistry
                 $idInfante = (int)$inf['id_infante'];
             }
 
+            }
             $qEnrolled = $this->db->prepare("SELECT id_matricula FROM matricula WHERE id_infante=? AND id_espacio=? AND estado_matricula='Vigente'" . ($mysql ? ' FOR UPDATE' : ''));
             $qEnrolled->execute([$idInfante,$idEspacio]);
             if ($qEnrolled->fetchColumn()) throw new DomainException('El infante ya posee una matrícula vigente para esta salita.');

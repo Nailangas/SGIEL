@@ -48,6 +48,15 @@ final class InfantController
         if (!(new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario'])) {
             http_response_code(403); echo 'Acceso denegado.'; return;
         }
+        $aspirant = null;
+        if (array_key_exists('aspirant_dni', $_GET)) {
+            try {
+                $aspirant = $this->model->findAspirant($_GET['aspirant_dni']);
+                if ($aspirant === null) { http_response_code(404); echo 'Aspirante no encontrado.'; return; }
+            } catch (InvalidArgumentException $e) {
+                http_response_code(422); echo escape($e->getMessage()); return;
+            }
+        }
         $idEspacio = filter_input(INPUT_GET, 'id_espacio', FILTER_VALIDATE_INT) ?: null;
         $waitlist = $this->model->listWaitlist($idEspacio);
         $spaces = $this->db->query('SELECT id_espacio, nombre_espacio, cupo_disponible FROM espacio_formativo ORDER BY id_espacio')->fetchAll(PDO::FETCH_ASSOC);
@@ -58,6 +67,7 @@ final class InfantController
 
         renderView('infants/waitlist', [
             'waitlist' => $waitlist,
+            'aspirant' => $aspirant,
             'offers' => (new VacancyReservations($this->db))->listPending($idEspacio),
             'spaces' => $spaces,
             'idEspacio' => $idEspacio,

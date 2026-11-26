@@ -18,6 +18,28 @@ require dirname(__DIR__) . '/layout/nav.php';
         <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
+    <section class="card" aria-labelledby="aspirant-lookup-heading">
+        <h2 id="aspirant-lookup-heading">Buscar aspirante existente</h2>
+        <form method="get" action="<?= escape(BASE_PATH) ?>/infantes/espera">
+            <label>DNI del infante <input name="aspirant_dni" type="text" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" required></label>
+            <button type="submit">Buscar</button>
+        </form>
+        <?php if (!empty($aspirant)): ?>
+            <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/encolar">
+                <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                <input type="hidden" name="id_infante_aspirante" value="<?= (int)$aspirant['id_infante'] ?>">
+                <p>Datos registrados; no se modificarán al encolar.</p>
+                <?php foreach (['dni'=>'DNI infante', 'nombre'=>'Nombre infante', 'apellido'=>'Apellido infante', 'fecha_nacimiento'=>'Fecha nacimiento', 'tutor_dni'=>'DNI tutor', 'tutor_nombre'=>'Nombre tutor', 'tutor_apellido'=>'Apellido tutor'] as $key=>$label): ?>
+                    <label><?= escape($label) ?> <input value="<?= escape($aspirant[$key]) ?>" readonly></label>
+                <?php endforeach; ?>
+                <label>Salita solicitada <select name="id_espacio" required><option value="">Seleccione salita...</option>
+                    <?php foreach ($spaces as $s): ?><option value="<?= (int)$s['id_espacio'] ?>"><?= escape($s['nombre_espacio']) ?> (Libre: <?= (int)$s['cupo_disponible'] ?>)</option><?php endforeach; ?>
+                </select></label>
+                <button type="submit">Encolar aspirante</button>
+            </form>
+        <?php endif; ?>
+    </section>
+
     <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
     <h2 style="color: var(--primary); margin: 0 0 0.5rem; font-size: 1.25rem;"><i class="fa-solid fa-bell mr-1"></i> Ofertas de vacante — CU-23</h2>
     <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;">La Directora registra manualmente la respuesta del tutor. Aceptar reserva el lugar pendiente de matrícula; rechazar promueve automáticamente al siguiente aspirante FIFO elegible.</p>
