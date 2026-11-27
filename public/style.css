@@ -1508,6 +1508,7 @@ body.dark-mode .role-capsule-select option {
     flex-wrap: wrap;
     border-radius: 14px;
   }
+  .user-role-capsule__name { white-space: normal; }
 }
 
 @keyframes sunPulse {

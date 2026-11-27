@@ -33,6 +33,26 @@ Una preparación y una ejecución del nuevo `tests/diagnose-responsive-320.cjs` 
 
 Los artefactos anteriores se escribieron en temporales del proceso, pero el parent informó que ya no los encuentra; no se afirma su disponibilidad actual. Lint PHP y versión tuvieron exit 0. El intento previo de copiar el repositorio completo agotó el tiempo y no produjo mediciones válidas. Por error propio de ejecución, los canales del navegador no se conservaron separados; no es un defecto de producto. El runner fue endurecido para guardar futuros artefactos y canales bajo `odd/scratch/verification-artifacts/responsive-320/`, con manifest; este cambio no se verificó en runtime. No repetir la ejecución autorizada: el límite original de un intento permanece.
 
+## Episodio causal aislado 320
+
+Una preparación y una ejecución nuevas autorizadas, exit 0; Chromium 158.0.8127.18, páginas sintéticas llenas, 320×900. En ambas, raíz/body 375 px. Único candidato exterior no recortado: `html:nth-of-type(1) > body:nth-of-type(1) > div:nth-of-type(2)` (`.header-nav-shell`), rectángulo/ancho computado 320 px, min-width auto, padding 0, border-box, overflow-x visible, scrollWidth 375 y clientWidth 320; sus pseudoelementos tienen content none. Al pausar animaciones la raíz siguió en 375; al aplicar temporalmente `display:none` a ese contenedor bajó a 320 y, al restaurarlo y reanudar animaciones, volvió a 375 en ambas vistas. La perturbación también oculta íntegramente encabezado y navegación: localiza la contribución al subárbol, no identifica el descendiente ni justifica ocultarlo como corrección. No se alteró CSS de producto ni se probó una solución; causa específica y corrección siguen pendientes de revisión.
+
+Artefactos de ejecución: `odd/scratch/verification-artifacts/responsive-320/run-IlwevK/` (JSON completo, capturas, logs separados y manifest exit 0); preparación `odd/scratch/verification-artifacts/responsive-320/run-da98Fg/`. El fixture incluye encabezado dinámico con roles sintéticos distintos; no se omitió. Tablas conservadas sin cambios, modal y UI JS no ejecutados. No se repitió suite anterior ni se probó zoom.
+
+## Contrafactual específico del nombre
+
+Una ejecución autorizada adicional, Chromium 158.0.8127.18, salas y ausencias llenas a 320×900: `.user-role-capsule__name` (`views/layout/header.php:100`) inicialmente mide 340.0625 px, x=34.578125..374.640625, white-space nowrap; su padre mide 269.625 px y scrollWidth 350. El nowrap del padre está en `public/style.css:1240-1253`; la regla del nombre en 1267 y la adaptación móvil del padre en 1501-1510. Solo se aplicó temporalmente `white-space: normal !important` al nombre: raíz 375→320→375 al restaurar en ambas páginas; nombre candidato 246.84375 px, dos rectángulos de texto visibles dentro del viewport, mismo texto, padre 269.625 px y scrollWidth 268. El padre creció de 81 a 100.1875 px de alto. Anchos/scrollWidth observados de navegación (320/320) y tabla (salas 229.59375/1651; ausencias 229.59375/1123) no cambiaron; no se afirma prueba interactiva ni ausencia de otros efectos.
+
+Evidencia `odd/scratch/verification-artifacts/responsive-320/run-XGxwRZ/`: manifest y etapas exit 0, stderr navegador vacío, JSON y capturas. Propuesta para revisión, no cambio aplicado: evaluar `white-space: normal` limitado a `.user-role-capsule__name` en la regla móvil; el experimento usó `!important`, por lo que la cascada de una regla final aún requiere comprobación. CSS compartido Risk 3 y presupuesto de fuente previo no reabierto; parent decide ruta y verificación independiente.
+
+## Nueva unidad acotada — causa previa a implementación
+
+El contrafactual anterior identifica el nombre largo con nowrap heredado como contribuyente al ancho raíz 375 en ambos fixtures a 320; normalizar únicamente su espacio redujo la raíz a 320 y restaurar devolvió 375. Se autoriza una unidad móvil nueva con prueba propia; no reinicia la corrección de settings ni cierra T8. CSS compartido Risk 3 requiere verificación independiente.
+
+## Unidad móvil del nombre — evidencia local
+
+`node --check tests/header-name-reflow-contract.cjs` exit 0. RED `node tests/header-name-reflow-contract.cjs before`: exit 1, 6/12 fallos esperados (raíz, límites y texto en dos vistas); lint y ambos renders exit 0. Se añadió únicamente `white-space: normal` al nombre en el media max-width 640 de `public/style.css`. GREEN `node tests/header-name-reflow-contract.cjs after`: exit 0, 12/12, stderr navegador vacío; raíz y texto a 320, geometría de navegación y tablas, nowrap a 768/1280 para ambas vistas. Artefactos, logs separados y capturas before/after: `odd/scratch/verification-artifacts/header-reflow/before-xu9LYC/` y `odd/scratch/verification-artifacts/header-reflow/after-pGnqcC/`. Datos sintéticos, sin UI JS ni modal; preservación limitada a las observaciones declaradas. Risk 3: verificación independiente y disposición del parent pendientes; no cierra T8 ni invalida los nueve fallos históricos.
+
 ## Inventario estático (55 rutas; no implica verificación visual)
 
 La lista corresponde al inventario rastreado T5 cotejado con `git ls-files`; únicamente las tres vistas indicadas se midieron bajo las limitaciones anteriores. Todo lo demás permanece pendiente, incluidos los parciales del layout.

@@ -95,19 +95,42 @@ async function main() {
       html = renders[view];
       await page.goto('http://fixture.invalid/', { waitUntil: 'load' });
       await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const geometry = await page.evaluate(() => {
+        const selector = e => { const parts = []; for (; e && e.nodeType === 1; e = e.parentElement) { let n = 1; for (let p = e.previousElementSibling; p; p = p.previousElementSibling) if (p.tagName === e.tagName) n++; parts.unshift(`${e.tagName.toLowerCase()}:nth-of-type(${n})`); } return parts.join(' > '); };
         const describe = e => {
           const r = e.getBoundingClientRect(), s = getComputedStyle(e);
-          return { tag: e.tagName, id: e.id, class: typeof e.className === 'string' ? e.className : '', rect: { x: r.x, y: r.y, width: r.width, height: r.height, left: r.left, right: r.right, top: r.top, bottom: r.bottom }, width: s.width, minWidth: s.minWidth, padding: s.padding, boxSizing: s.boxSizing, gridColumns: s.gridTemplateColumns, overflowX: s.overflowX, scrollWidth: e.scrollWidth, clientWidth: e.clientWidth };
+          const pseudo = Object.fromEntries(['::before', '::after'].map(p => { const x = getComputedStyle(e, p); return [p, { content: x.content, position: x.position, transform: x.transform, width: x.width, left: x.left, right: x.right }]; }));
+          return { selector: selector(e), tag: e.tagName, id: e.id, class: typeof e.className === 'string' ? e.className : '', rect: { x: r.x, y: r.y, width: r.width, height: r.height, left: r.left, right: r.right, top: r.top, bottom: r.bottom }, width: s.width, minWidth: s.minWidth, padding: s.padding, boxSizing: s.boxSizing, gridColumns: s.gridTemplateColumns, overflowX: s.overflowX, scrollWidth: e.scrollWidth, clientWidth: e.clientWidth, pseudo };
         };
-        const elements = [...document.querySelectorAll('*')].filter(e => {
-          const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > innerWidth + 1 || e.scrollWidth > e.clientWidth + 1);
-        }).map(e => { const ancestors = []; for (let p = e.parentElement; p; p = p.parentElement) ancestors.push(describe(p)); return { element: describe(e), ancestors }; });
-        return { viewport: innerWidth, rootWidth: document.documentElement.scrollWidth, bodyWidth: document.body.scrollWidth, elements };
+        const all = [...document.querySelectorAll('*')];
+        const raw = all.map(describe);
+        const unclipped = e => { for (let p = e.parentElement; p && p !== document.documentElement && p !== document.body; p = p.parentElement) if (/^(auto|scroll|hidden|clip)$/.test(getComputedStyle(p).overflowX)) return false; return true; };
+        const candidates = all.filter(e => e !== document.body && e !== document.documentElement && unclipped(e) && (() => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && (r.left < -1 || r.right > innerWidth + 1 || (s.overflowX === 'visible' && e.scrollWidth > e.clientWidth + 1)); })());
+        const outer = candidates.filter(e => !candidates.some(p => p !== e && p.contains(e)));
+        return { viewport: innerWidth, rootWidth: document.documentElement.scrollWidth, bodyWidth: document.body.scrollWidth, raw, outer: outer.map(describe) };
       });
+      const experiments = await page.evaluate(() => {
+        const e = document.querySelector('.user-role-capsule__name');
+        if (!e) throw new Error('Missing username');
+        const snapshot = () => {
+          const describe = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return { left: r.left, right: r.right, width: r.width, height: r.height, computedWidth: s.width, minWidth: s.minWidth, whiteSpace: s.whiteSpace, overflowWrap: s.overflowWrap, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, visibility: s.visibility, display: s.display }; };
+          const range = document.createRange(); range.selectNodeContents(e);
+          return { root: document.documentElement.scrollWidth, name: describe(e), parent: describe(e.parentElement), text: e.textContent, textRects: [...range.getClientRects()].map(r => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })), nav: describe(document.querySelector('nav')), table: describe(document.querySelector('table')) };
+        };
+        const original = e.getAttribute('style'), animations = document.getAnimations().filter(a => a.playState === 'running');
+        const before = snapshot(); animations.forEach(a => a.pause());
+        let candidate;
+        try { e.style.setProperty('white-space', 'normal', 'important'); candidate = snapshot(); }
+        finally { if (original === null) e.removeAttribute('style'); else e.setAttribute('style', original); animations.forEach(a => a.play()); }
+        const restored = snapshot();
+        if (restored.root !== before.root) throw new Error('Baseline root not restored');
+        return [{ selector: '.user-role-capsule__name', variant: 'white-space: normal !important', before, candidate, restored }];
+      });
+      geometry.experiments = experiments;
       await page.screenshot({ path: path.join(artifacts, `${view}.png`), fullPage: true });
       fs.writeFileSync(path.join(artifacts, `${view}.json`), JSON.stringify(geometry, null, 2));
-      console.log(`OBS ${view} root=${geometry.rootWidth} body=${geometry.bodyWidth}; JSON and screenshot retained`);
+      console.log(`OBS ${view} root=${geometry.rootWidth} body=${geometry.bodyWidth} outer=${JSON.stringify(geometry.outer)} experiments=${JSON.stringify(experiments)}`);
     }
     await context.close();
   } finally { if (browser) await browser.close(); }
