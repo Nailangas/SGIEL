@@ -27,7 +27,7 @@ S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro err
 | T2b | S4, S7 | Anulación auditada y salida posterior con historial. | done_scoped | e4d3d20 |
 | T3a | S2–S7 | Controlador, rutas, despacho y contrato público; S3–S7 MET acotado al controlador. | verified_scoped_controller | d2678d9 |
 | T3b | S2–S7 | Interfaz de asistencia implementada; aceptación pendiente sobre T3a parcial. | implemented_verified_subset_PARTIAL | d2678d9 |
-| T4 | S1–S7 | Verificación y cierre con evidencia, sujeto a resultados y revisión correspondientes; depende de T1–T3b. | PARTIAL | pendiente |
+| T4 | S1–S7 | Verificación y cierre con evidencia, sujeto a resultados y revisión correspondientes; depende de T1–T3b. Subconjunto sintético guardado→formulario→retiro→formulario verificado; pendientes integración real, navegador, MySQL y concurrencia. | PARTIAL | pendiente |
 
 ### Restricciones técnicas
 
@@ -37,6 +37,8 @@ S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro err
 - La autorización real sustituye el alcance solo visual únicamente para estas dos funciones. Comedor permanece diferido al final y no constituye alcance nuevo.
 
 ## Log
+
+L14. Continuación solicitada «continua»; antecedente «googlea. busca la causa las.soluciones pruebalas. y reportate a mi. cuandonya esté resuelto todas las T». Contrato observacional nuevo: `php -l tests/attendance-departure-integration-contract.php` exit 0, stdout `No syntax errors detected in tests/attendance-departure-integration-contract.php`, stderr vacío; una ejecución `php tests/attendance-departure-integration-contract.php` exit 0, stdout `OK: 8 checks; synthetic attendance-departure integration.`, stderr vacío. CGI sintético de un proceso, POST real para `filter_input`, controladores y modelos públicos reales, SQLite en memoria y helpers sintéticos: guardado Presente y auditoría, formulario, retiro, segundo formulario y preservación de asistencia, eventos y orden de comedor posteriores al guardado. Esquema sintético adaptado de fixtures existentes; inspección explícita de tablas para eventos, órdenes y auditorías sin API pública de lectura. Sin RED significativo por cobertura observacional sin cambio de producto; no se repitieron los contratos históricos. No prueba dispatcher, middleware, autenticación real, navegador, MySQL ni concurrencia; T4 sigue PARTIAL y UX T9 no cierra.
 
 L13. Ampliación persistente autorizada de aceptación GET sintético: lint `php -l tests/infant-departure-get-contract.php` salida 0, stdout `No syntax errors detected in tests/infant-departure-get-contract.php`, stderr vacío; una ejecución `php tests/infant-departure-get-contract.php` salida 0, stderr vacío, 10 PASS: auxiliar titular, Directora activa, auxiliar de otra custodia, actor inactivo, vista previa, hoy/pasado/futuro, matrícula inactiva, presencia física frente a asistencia diaria, datos sin cambios y tablas de retiro ausentes sin conteo falso. Helper `departureView` por reflexión con modelos públicos y SQLite en memoria, no HTTP completo; sin navegador, MySQL ni concurrencia. El fallo histórico de parseo ejecutó cero casos; el temporal ya no existe y no se afirma reparar sus bytes originales. Sin RED significativo por ampliación de pruebas sin producto; sin reiniciar correcciones T3a/T3b 1/1. T4 permanece PARTIAL: falta guardado exitoso previo e integración completa.
 
