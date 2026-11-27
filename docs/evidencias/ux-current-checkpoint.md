@@ -2,6 +2,10 @@
 
 Corte documental S3/S4, **parcial; no aceptación final**. No se ejecutaron pruebas en esta consolidación. Índice y matriz histórica: [ux-session-reconciliation.md](ux-session-reconciliation.md), [ux-view-trace.md](ux-view-trace.md). La evidencia citada distingue fuente, render, HTTP sintético, binario y navegador; ninguna los hace equivalentes.
 
+## Asignación conectada sintética, alcance local T9
+
+Chromium ejercitó una vez formulario real → POST de controlador/modelo reales → 303 → vista real, con SQLite sintético persistente: 7/7 etapas, exit 0; ambos chequeos de sintaxis exit 0. Tablero público, historial y auditoría muestran la asignación y actor sintético, y el GET posterior no cambia el snapshot. No prueba autenticación, dispatcher, concurrencia, visual ni reasignación forzada. Detalle y artefactos en [evidencia T9](attendance-kitchen-role-contract.md). T9 global y revisión nativa de comedor siguen pendientes; no se alteró fuente productiva.
+
 ## Matrícula: turno visible, alcance local T6
 
 El formulario CU24 muestra el turno configurado junto al nombre y las vacantes de cada sala; mantiene `id_espacio` como única selección y muestra «Turno no disponible» si falta o no se reconoce. Contrato `php tests/matriculation-shift-view-contract.php`: RED exit 1 con tres etiquetas ausentes y GREEN exit 0; controlador y vista reales con SQLite en memoria, infante sintético inyectado al render por limitación de `filter_input` en CLI. Comprueba identidad, campos, acción POST, CSRF, ciclo, opciones y cupos; no prueba navegador, dispatcher ni persistencia. En `ff47cae`, `MatriculationController::form` selecciona el turno y la vista lo muestra en las opciones, sin cambiar el POST de `id_espacio`. El contrato del parent pasó; revisión nativa `review-217df8a466797874` aprobada, ACK consumido sin avisos, solo para este slice. No se conoce otro defecto de matrícula. T6 sigue parcial por el alcance original de fichas de personal, infantes y tutores, selección, teclado y acciones GET existentes.
