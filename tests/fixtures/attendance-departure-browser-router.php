@@ -33,20 +33,33 @@ if ($initialize) {
     INSERT INTO usuario VALUES(2,1); INSERT INTO personal_voluntario VALUES(2,2,'Auxiliar de Sala',1);
     INSERT INTO auxiliar_sala VALUES(2,2); INSERT INTO espacio_formativo VALUES(1,'Synthetic room',1);
     INSERT INTO infante VALUES(1,'11111111','Synthetic','Infant','Activo'); INSERT INTO matricula VALUES(1,1,1,'Vigente');
-    INSERT INTO asignacion_sala_turno VALUES(1,2,1,date('now'),'Manana','Activa');");
+    INSERT INTO asignacion_sala_turno VALUES(1,2,1,date('now'),'Manana','Activa');
+    INSERT INTO usuario VALUES(3,1); INSERT INTO personal_voluntario VALUES(3,3,'Directora',1);");
+    $db->exec("ALTER TABLE personal_voluntario ADD COLUMN nombre TEXT; ALTER TABLE personal_voluntario ADD COLUMN apellido TEXT; ALTER TABLE personal_voluntario ADD COLUMN telefono_whatsapp TEXT;
+    ALTER TABLE espacio_formativo ADD COLUMN tipo_espacio TEXT; ALTER TABLE espacio_formativo ADD COLUMN turno TEXT;
+    ALTER TABLE espacio_formativo ADD COLUMN cupo_maximo INTEGER; ALTER TABLE espacio_formativo ADD COLUMN cupo_disponible INTEGER;
+    UPDATE personal_voluntario SET nombre='Synthetic',apellido='Auxiliary' WHERE id_voluntario=2;
+    UPDATE espacio_formativo SET turno='Manana' WHERE id_espacio=1;");
 }
-$user=['id_usuario'=>2,'activo'=>1,'role'=>'Personal Pedagogico'];
-$model=new InfantAttendance($db); $controller=new AttendanceController($model,$db);
 $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH); $method=$_SERVER['REQUEST_METHOD'];
+if ($path==='/fixture/director' && $method==='GET') { $_SESSION['director']=true; header('Location: /asistencia',true,303); exit; }
+if ($path==='/fixture/auxiliary' && $method==='GET') { unset($_SESSION['director']); header('Location: /asistencia',true,303); exit; }
+$user=!empty($_SESSION['director']) ? ['id_usuario'=>3,'activo'=>1,'role'=>'SuperAdmin'] : ['id_usuario'=>2,'activo'=>1,'role'=>'Personal Pedagogico'];
+$model=new InfantAttendance($db); $controller=new AttendanceController($model,$db);
 if ($path==='/fixture-state' && $method==='GET') {
     header('Content-Type: application/json');
     // Stored snapshots have no public reader; restrict the fixture to its single synthetic dataset.
     $orders=$db->query('SELECT * FROM orden_comedor ORDER BY id_orden')->fetchAll(PDO::FETCH_ASSOC);
     $attendance=$db->query('SELECT * FROM asistencia_infante ORDER BY id_asistencia')->fetchAll(PDO::FETCH_ASSOC);
     echo json_encode(['roster'=>$model->rollCall(1),'physical'=>(new InfantDeparture($db))->presentNow(1),
-        'daily'=>$model->previewKitchenOrder(date('Y-m-d'),'Manana'),'attendance'=>$attendance,'orders'=>$orders],JSON_THROW_ON_ERROR); exit;
+        'daily'=>$model->previewKitchenOrder(date('Y-m-d'),'Manana'),'attendance'=>$attendance,'orders'=>$orders,
+        'events'=>$db->query('SELECT * FROM asistencia_evento ORDER BY id_evento')->fetchAll(PDO::FETCH_ASSOC),
+        'departures'=>$db->query('SELECT * FROM retiro_infante ORDER BY id_retiro')->fetchAll(PDO::FETCH_ASSOC),
+        'history'=>$db->query('SELECT * FROM retiro_evento ORDER BY id_evento')->fetchAll(PDO::FETCH_ASSOC),
+        'audits'=>$db->query('SELECT * FROM log_auditoria ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC)],JSON_THROW_ON_ERROR); exit;
 }
 if ($path==='/asistencia' && $method==='GET') { $controller->form($user); exit; }
 if ($path==='/asistencia/guardar' && $method==='POST') { $controller->submit($user); exit; }
 if ($path==='/asistencia/retiro' && $method==='POST') { $controller->departure($user); exit; }
+if ($path==='/asistencia/retiro/anular' && $method==='POST') { $controller->departureAnnul($user); exit; }
 http_response_code(404); echo 'Not found';
