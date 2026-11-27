@@ -35,7 +35,7 @@
                     <option value="">Seleccione salita...</option>
                     <?php foreach ($spaces as $s): ?>
                         <option value="<?= (int)$s['id_espacio'] ?>">
-                            <?= escape($s['nombre_espacio']) ?> (Vacantes libres: <?= (int)$s['cupo_disponible'] ?> de <?= (int)$s['cupo_maximo'] ?>)
+                            <?= escape($s['nombre_espacio']) ?> — <?= escape(match ($s['turno'] ?? null) { 'Manana' => 'Mañana', 'Tarde' => 'Tarde', default => 'Turno no disponible' }) ?> (Vacantes libres: <?= (int)$s['cupo_disponible'] ?> de <?= (int)$s['cupo_maximo'] ?>)
                         </option>
                     <?php endforeach; ?>
                 </select>

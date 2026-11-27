@@ -2,6 +2,10 @@
 
 Corte documental S3/S4, **parcial; no aceptación final**. No se ejecutaron pruebas en esta consolidación. Índice y matriz histórica: [ux-session-reconciliation.md](ux-session-reconciliation.md), [ux-view-trace.md](ux-view-trace.md). La evidencia citada distingue fuente, render, HTTP sintético, binario y navegador; ninguna los hace equivalentes.
 
+## Matrícula: turno visible, alcance local T6
+
+El formulario CU24 muestra el turno configurado junto al nombre y las vacantes de cada sala; mantiene `id_espacio` como única selección y muestra «Turno no disponible» si falta o no se reconoce. Contrato `php tests/matriculation-shift-view-contract.php`: RED exit 1 con tres etiquetas ausentes y GREEN exit 0; controlador y vista reales con SQLite en memoria, infante sintético inyectado al render por limitación de `filter_input` en CLI. Comprueba identidad, campos, acción POST, CSRF, ciclo, opciones y cupos; no prueba navegador, dispatcher ni persistencia. T6 sigue parcial y requiere verificación del parent.
+
 ## Actualización vigente: T6, T9 y retiros
 
 T6/T9 se retomaron tras otras unidades por «continua»; la pausa histórica no es una postergación indefinida. T6 conserva cuatro contratos de campos 47/33/60/70 (210 comprobaciones), selección navegador 29/29 writer y parent y slice apellido aprobado solo aisladamente; no se ejecutó una prueba nueva. Quedan datos visibles, edad/estado, espera, matrícula y bajas, con flujos de modal dependientes de T3.

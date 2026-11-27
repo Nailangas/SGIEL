@@ -15,7 +15,7 @@ final class MatriculationController
             $infante = $q->fetch(PDO::FETCH_ASSOC);
         }
 
-        $spaces = $this->db->query('SELECT id_espacio, nombre_espacio, cupo_maximo, cupo_disponible FROM espacio_formativo ORDER BY id_espacio')->fetchAll(PDO::FETCH_ASSOC);
+        $spaces = $this->db->query('SELECT id_espacio, nombre_espacio, turno, cupo_maximo, cupo_disponible FROM espacio_formativo ORDER BY id_espacio')->fetchAll(PDO::FETCH_ASSOC);
 
         $error = $_SESSION['mat_error'] ?? '';
         $success = $_SESSION['mat_success'] ?? '';

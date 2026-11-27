@@ -129,6 +129,8 @@ No instalar navegadores ni dependencias como sustituto de evidencia; declarar cu
 
 ## Log
 
+L37. T6/S3–S4: turno configurado visible en opciones de matrícula CU24, sin selector ni campo POST adicional; fallback explícito para turno desconocido. Contrato sintético de controlador y vista: RED exit 1 por tres etiquetas ausentes, GREEN exit 0; infante inyectado al render por límite CLI de `filter_input`. No acredita dispatcher, navegador ni persistencia; T6 sigue parcial, pendiente verificación del parent. Detalle en `docs/evidencias/ux-current-checkpoint.md`.
+
 L36. Función de aspirantes y retiros: aceptación independiente `mwygoqy9` MET S1–S7, T3b/T4 `done_scoped`; seis unidades cerradas en su alcance. `46ad581` GET navegador 8 PASS y `1d18e82` flujo conectado 15 PASS writer y parent; readback de búsqueda con SQLite recreado por petición no demuestra persistencia entre peticiones. No cierra T6/T9 macro ni acredita producción; detalle en `odd/tasks/aspirant-lookup-departures.md`. Sin pruebas nuevas ni aplicación de 033.
 
 L35. Solicitud humana exacta: «continua». T6 y T9 retomadas después de otras unidades, sin reiniciar presupuestos; la discrepancia de binding de revisión de comedor permanece. Retiros: `728f75f` CGI 8 PASS writer y parent, revisión `review-5a98d82e6514f943` APPROVED ACK consumido sin avisos; `e765023` navegador 7 PASS writer y parent, assessment medium `reviewDue false` sin aprobación; `1b947bb` conexión sintética 9 PASS writer y parent, assessment medium no debido sin nueva revisión. Guardado y retiro conectados cerrados solo en ese alcance; S1 navegador y S4/S7 anulación y salida posterior conectadas pendientes. T9 macro no cierra custodia ni comedor. Sin pruebas nuevas, fuente, ni repetición de 24/38/4/10.
