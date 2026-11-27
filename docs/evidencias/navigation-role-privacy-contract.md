@@ -76,6 +76,14 @@ Autorización humana `authorize_director_fixture_fix_one_verification`: se añad
 
 `php -l tests/non-director-admin-access-contract.php`: exit 0, `No syntax errors detected in tests/non-director-admin-access-contract.php`. `php tests/non-director-admin-access-contract.php --director-only`: exit 0, cuatro PASS (política y respuesta/estado para cada ruta), `CHECKS=4 FAILURES=0`; socket cerrado, stdout servidor 0 bytes y diagnósticos PHP no detectados. Herramienta con salida combinada, stderr separado no observado. Fixture conservado en `C:\Users\naila\AppData\Local\Temp\gpk1KZjv\gaKlauN3/sgiel-admin-access-52d57b72091a80a8`. Acredita solo el fixture HTTP aislado, no autenticación integrada ni dispatcher. Los 14/14 y 56/56 anteriores no se repitieron; los dos PASS históricos etiquetados Directora siguen siendo del fixture incorrecto.
 
+## Interacción aislada de navegación
+
+T12/S3, vinculado a S7 solo en presentación: búsqueda acotada `initNavDropdowns|dropdown|navigation` en `tests` y `docs/evidencias`, y lectura de esta evidencia y referencias de navegador; no se encontró intento previo de estos casos exactos. La búsqueda documental general se truncó; historial fuera de ese alcance desconocido, no prueba runtime nueva. Los límites de modal T3 no se trasladan a navegación.
+
+Preflight Node: Playwright 1.65.0 en `node_modules/playwright/index.js`; Chromium presente en `storage/playwright-browsers/chromium-1254/chrome-win64/chrome.exe`. `node --check tests/navigation-interaction-contract.cjs` exit 0 sin salida; `php -l tests/fixtures/navigation-interaction.php` exit 0, sin errores. Una sola ejecución `node tests/navigation-interaction-contract.cjs` exit 0, seis PASS: apertura y cierre con ARIA, exclusividad, clic exterior, Escape y activación nativa de enlace interceptada; `CHECKS 6 FAILURES 0`, Chromium 158.0.8127.18. La herramienta combinó canales; stderr separado no observado.
+
+Render PHP real de navegación con rol sintético SuperAdmin sin cuenta, script real y contexto nuevo; servidor local solo sirve fixture y JS, destino interceptado, otras solicitudes abortadas. Sin bootstrap, configuración privada, DB real, autenticación ni rutas reales; no prueba permisos S7, integración ni responsive. Sin cambios de producto ni prueba modal. T12 sigue parcial.
+
 ## Pendiente
 
 SKIP `php tests/audit-pdf.php`: el contrato existente ejecuta `config/bootstrap.php` completo y genera PDF real (`tests/audit-pdf.php`, rama CLI), fuera del límite autorizado; no se ejecutó. El contrato descrito arriba cubre auditoría GET y CSV; la ejecución acotada posterior verifica la Directora sintética vinculada con los límites indicados.
