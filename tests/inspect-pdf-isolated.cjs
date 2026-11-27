@@ -7,6 +7,24 @@ const { spawnSync } = require('child_process');
 const root = fs.realpathSync(path.resolve(__dirname, '..'));
 const fixture = path.join(root, 'tests', 'fixtures', 'pdf-visual-isolated.php');
 const mode = process.argv[2];
+function classify(label, args, result) {
+  if (result.error || result.signal) return false;
+  if (result.status === 0) return true;
+  // Xpdf 4.06 pdftotext.cc: version branch returns its initial 99, not extraction success.
+  return label === 'pdftotext-version' && args.length === 1 && args[0] === '-v' && result.status === 99 &&
+    /^pdftotext version 4\.06 \[www\.xpdfreader\.com\]\r?\nCopyright 1996-2025 Glyph & Cog, LLC\r?\n$/.test(String(result.stdout)) && String(result.stderr) === '';
+}
+if (mode === '--classification-test' && process.argv.length === 3) {
+  const assert = require('assert/strict');
+  const sample = { status: 99, signal: null, stdout: 'pdftotext version 4.06 [www.xpdfreader.com]\r\nCopyright 1996-2025 Glyph & Cog, LLC\r\n', stderr: '' };
+  assert.equal(classify('pdftotext-version', ['-v'], sample), true);
+  assert.equal(classify('personnel-text', ['-v'], sample), false);
+  assert.equal(classify('pdftotext-version', ['-v', 'extra'], sample), false);
+  assert.equal(classify('pdftotext-version', ['-v'], { ...sample, stderr: 'error' }), false);
+  assert.equal(classify('pdftotext-version', ['-v'], { ...sample, stdout: 'unknown' }), false);
+  assert.equal(classify('personnel-text', [], { ...sample, status: 0 }), true);
+  console.log('classification: 6/6'); process.exit(0);
+}
 if (process.argv.length !== 3 || !['--prepare-only', '--run'].includes(mode)) {
   console.error('Usage: node tests/inspect-pdf-isolated.cjs --prepare-only|--run'); process.exit(2);
 }
@@ -22,9 +40,10 @@ function run(label, command, args) {
   const result = spawnSync(command, args, { cwd: work, env, timeout: 30000, maxBuffer: 30 * 1024 * 1024, windowsHide: true });
   fs.writeFileSync(path.join(artifacts, label + '.stdout'), result.stdout || Buffer.alloc(0));
   fs.writeFileSync(path.join(artifacts, label + '.stderr'), result.stderr || Buffer.alloc(0));
-  manifest.stages.push({ label, command, args, cwd: work, exit: result.status, signal: result.signal, error: result.error ? String(result.error) : null });
+  const accepted = classify(label, args, result);
+  manifest.stages.push({ label, command, args, cwd: work, exit: result.status, signal: result.signal, error: result.error ? String(result.error) : null, accepted, versionQuirk: accepted && result.status === 99 });
   save();
-  if (result.error || result.status !== 0) throw Error(`${label}: exit=${result.status}, ${result.error || ''}`);
+  if (!accepted) throw Error(`${label}: exit=${result.status}, ${result.error || ''}`);
   return result.stdout;
 }
 let env;
@@ -62,8 +81,20 @@ try {
   catch (e) { manifest.chromium = { error: String(e) }; }
   try { manifest.pdfjs = require.resolve('pdfjs-dist'); } catch { manifest.pdfjs = 'not installed'; }
   manifest.visual = 'pending: no reliable PDF raster renderer verified; Chromium PDF viewer screenshot is not evidence'; save();
-  // Do not accept nonzero version exits without a documented explanation.
-  run('pdftotext-version', 'pdftotext', ['-v']);
+  // Resolve one unambiguous Windows executable as in the bounded diagnostic.
+  const candidates = [];
+  for (const dir of env.PATH.split(path.delimiter)) {
+    if (!dir || !path.isAbsolute(dir)) throw Error('ambiguous PATH');
+    const file = path.join(dir, process.platform === 'win32' ? 'pdftotext.exe' : 'pdftotext');
+    try {
+      const stat = fs.statSync(file);
+      if (stat.isFile()) { const real = fs.realpathSync(file); if (!candidates.some(c => c.path.toLowerCase() === real.toLowerCase())) candidates.push({ path: real, bytes: stat.size, modified: stat.mtime.toISOString() }); }
+    } catch (e) { if (!['ENOENT', 'ENOTDIR'].includes(e.code)) throw e; }
+  }
+  if (candidates.length !== 1) throw Error('ambiguous pdftotext candidates');
+  manifest.pdftotext = candidates[0]; save();
+  const extractor = candidates[0].path;
+  run('pdftotext-version', extractor, ['-v']);
   if (mode === '--run') {
     const cases = {
       personnel: ['12345678', 'Inactivos', 'Ejemplo'],
@@ -76,7 +107,7 @@ try {
       const pdfPath = path.join(artifacts, family + '.pdf'); fs.writeFileSync(pdfPath, pdf);
       if (!pdf.subarray(0, 5).equals(Buffer.from('%PDF-')) || !pdf.toString('latin1').trimEnd().endsWith('%%EOF')) throw Error(family + ': invalid PDF signature/EOF');
       const textPath = path.join(artifacts, family + '.txt');
-      run(family + '-text', 'pdftotext', ['-enc', 'UTF-8', '-layout', pdfPath, textPath]);
+      run(family + '-text', extractor, ['-enc', 'UTF-8', '-layout', pdfPath, textPath]);
       const text = fs.readFileSync(textPath, 'utf8');
       const pages = text.split('\f').filter(p => p.trim()).length;
       const checks = Object.fromEntries(expected.map(s => [s, text.includes(s)]));
