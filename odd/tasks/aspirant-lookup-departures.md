@@ -27,7 +27,7 @@ S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro err
 | T2b | S4, S7 | Anulación auditada y salida posterior con historial. | done_scoped | e4d3d20 |
 | T3a | S2–S7 | Controlador, rutas, despacho y contrato público; S3–S7 MET acotado al controlador. | verified_scoped_controller | d2678d9 |
 | T3b | S2–S7 | Interfaz de asistencia implementada; aceptación pendiente sobre T3a parcial. | implemented_verified_subset_PARTIAL | d2678d9 |
-| T4 | S1–S7 | Verificación y cierre con evidencia, sujeto a resultados y revisión correspondientes; depende de T1–T3b. Flujo sintético conectado navegador→HTTP→controlador/modelos→SQLite→render verificado; quedan fuera autenticación y despacho reales, MySQL y concurrencia. | PARTIAL | pendiente |
+| T4 | S1–S7 | Verificación y cierre con evidencia, sujeto a resultados y revisión correspondientes; depende de T1–T3b. Flujos sintéticos conectados navegador→HTTP→controlador/modelos→SQLite→render verificados, incluida búsqueda S1; quedan fuera autenticación y despacho reales, MySQL y concurrencia. | PARTIAL | pendiente |
 
 ### Restricciones técnicas
 
@@ -37,6 +37,8 @@ S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro err
 - La autorización real sustituye el alcance solo visual únicamente para estas dos funciones. Comedor permanece diferido al final y no constituye alcance nuevo.
 
 ## Log
+
+L19. T4 S1: `node --check tests/aspirant-lookup-browser-contract.cjs` y `php -l tests/fixtures/aspirant-lookup-browser.php` salida 0; una ejecución `node tests/aspirant-lookup-browser-contract.cjs` salida 0, stderr vacío, 8 PASS. El navegador llenó y envió el GET nativo a controlador y vista reales: DNI `00001234`, identidad y tutor `00123456` de lectura, ID oculto 1 y destino de encolado real, sin POST. Readback sintético inicial/final igual con SQLite recreado por petición; no demuestra persistencia entre peticiones. Fixture de Directora y despacho sintéticos, sin autenticación real, CSS ni JavaScript; sin afirmación visual. Sin RED significativo por observación sin cambios de producto. Brecha específica navegador S1 cubierta; T4 sigue PARTIAL. MySQL, concurrencia y despliegue siguen fuera, no son prerrequisitos generales de UX. Artefactos `odd/scratch/verification-artifacts/aspirant-lookup-browser/1795752443175-16476/`; temporal retenido `C:\Users\naila\AppData\Local\Temp\gpk1KZjv\gasVd2Vl\sgiel-aspirant-browser-q724Md`.
 
 L18. T4 S4/S7: `php -l tests/fixtures/attendance-departure-browser-router.php` salida 0; `node --check tests/attendance-departure-connected-contract.cjs` salida 0; una ejecución `node tests/attendance-departure-connected-contract.cjs` salida 0, stderr vacío, 15 PASS (9 previos y 6 nuevos). Vista real y HTTP sintético conectados: Directora sintética anula con motivo escapado, 303/render e historial, y auxiliar registra salida posterior distinta; dos retiros, uno activo, tres eventos y auditorías nuevas; asistencia, eventos diarios y orden conservados. Actor, sesión y despacho fijos de fixture, no autenticación real; no MySQL, concurrencia ni migración aplicada. Sin RED significativo: observación sin cambio de producto. Frontera conectada S4/S7 cubierta; T4 PARTIAL, navegador S1 pendiente. Artefactos `odd/scratch/verification-artifacts/attendance-departure-connected/1795752212117-15960/`; temporal retenido `C:\Users\naila\AppData\Local\Temp\gpk1KZjv\gabOyqqO\sgiel-connected-ZRur0l`.
 
