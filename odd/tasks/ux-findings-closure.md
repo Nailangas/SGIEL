@@ -129,6 +129,8 @@ No instalar navegadores ni dependencias como sustituto de evidencia; declarar cu
 
 ## Log
 
+L33. T12/S7: autorización humana `authorize_director_fixture_fix_one_verification`; corregido vínculo sintético de Directora y selector acotado, sin cambios de producto. Lint exit 0 y una ejecución `--director-only` exit 0, 4/4 comprobaciones para los dos casos de auditoría GET y CSV, con política real, salida y estado sintético; fixture y logs conservados. Los 14/14 y 56/56 históricos no se repitieron y la evidencia anterior del vínculo incorrecto permanece. Solo fixture HTTP aislado; JS, dispatcher y autenticación integrada desconocidos. T12 sigue parcial; detalle en `docs/evidencias/navigation-role-privacy-contract.md`.
+
 L32. Solicitud humana exacta: 'deja esto para despues. sigue con la tarea siguiente. y luego vuelve a intentarlo estos y el del comedor'. T6 y T9 quedan pausadas por la persona para retomarse después; volver no reinicia autoridad nativa ni presupuestos agotados. T7/S3: reconciliación documental en `docs/evidencias/ux-current-checkpoint.md`, sin ejecución nueva; permanece parcial por discrepancia de contraseña e integración real pendiente. El explorador `mwy73lpu` no encontró otros estados concretos no intentados.
 
 L31. Nueva autorización humana para autocompletado de aspirantes y retiro anticipado reales, anteriormente de alcance solo visual: especificaciones, decisiones y cuatro unidades pendientes en `odd/tasks/aspirant-lookup-departures.md`. Este enlace no cierra el plan UX ni reinicia ciclos agotados; comedor permanece diferido al final. Corte exclusivamente documental, sin implementación ni migración aplicada.

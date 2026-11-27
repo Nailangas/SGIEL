@@ -28,6 +28,8 @@ if (PHP_SAPI === 'cli-server') {
     } catch (Throwable $e) { error_log((string)$e); http_response_code(503); echo 'Fixture error'; }
     return;
 }
+// Usage: php tests/non-director-admin-access-contract.php [--director-only]
+$directorOnly = in_array('--director-only', $argv, true);
 $source = dirname(__DIR__);
 $dir = sys_get_temp_dir() . '/sgiel-admin-access-' . bin2hex(random_bytes(8));
 mkdir($dir); $process = null; $pipes = []; $db = null; $address = '';
@@ -57,8 +59,8 @@ try {
 CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, activo INTEGER, password_hash TEXT, debe_cambiar_password INTEGER, username TEXT, id_voluntario INTEGER);
 INSERT INTO rol VALUES (1,'SuperAdmin'),(2,'Personal Pedagogico');
 INSERT INTO usuario VALUES (1,1,1,'synthetic-hash',0,'synthetic-admin',NULL),(2,1,0,'synthetic-hash',0,'inactive',NULL),(3,2,1,'synthetic-hash',0,'pedagogico',NULL),(4,1,1,'synthetic-hash',0,'director',2);
-CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, dni TEXT, nombre TEXT, apellido TEXT, telefono_whatsapp TEXT, funcion_operativa TEXT, activo INTEGER, valor_hora REAL);
-INSERT INTO personal_voluntario VALUES (2,'12345678','Fixture','Directora','000','Directora',1,NULL);
+CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, dni TEXT, nombre TEXT, apellido TEXT, telefono_whatsapp TEXT, funcion_operativa TEXT, activo INTEGER, valor_hora REAL, id_usuario INTEGER);
+INSERT INTO personal_voluntario VALUES (2,'12345678','Fixture','Directora','000','Directora',1,NULL,4);
 CREATE TABLE auxiliar_sala (id_auxiliar INTEGER PRIMARY KEY, id_voluntario INTEGER);
 CREATE TABLE disponibilidad_auxiliar (id_auxiliar INTEGER, dia_semana TEXT, turno TEXT, disponible INTEGER);
 CREATE TABLE asignacion_sala_turno (id_auxiliar INTEGER, id_espacio INTEGER, turno TEXT, fecha_asignacion TEXT, estado_cobertura TEXT);
@@ -84,9 +86,28 @@ INSERT INTO log_auditoria VALUES (1,1,'Evento sintetico unico','fixture',2,'deta
         preg_match('/^'.preg_quote($name,'/').':\s*([^\r\n]*)/mi', $headers, $match);
         return trim($match[1] ?? '');
     };
+    $expected="\xEF\xBB\xBFID;DNI;Apellido;Nombre;Función;Teléfono;\"Sala/turno hoy\";\"Disponibilidad semanal\";Estado\r\n2;12345678;Directora;Fixture;Directora;000;;;Activo\r\n";
+    if ($directorOnly) {
+        require $source.'/models/DirectorPolicy.php';
+        $snapshot = static function() use ($db): array {
+            $state = [];
+            foreach (['rol','usuario','personal_voluntario','auxiliar_sala','disponibilidad_auxiliar','asignacion_sala_turno','espacio_formativo','log_auditoria','sqlite_sequence'] as $table) {
+                $state[$table] = $db->query('SELECT * FROM '.$table)->fetchAll(PDO::FETCH_ASSOC);
+            }
+            return $state;
+        };
+        $before = $snapshot();
+        foreach (['/auditoria','/personal/exportar'] as $path) {
+            check((new DirectorPolicy($db))->isDirector(4), 'active director policy before '.$path);
+            [$code,$headers,$body] = $request($path,4);
+            $valid = $path === '/auditoria'
+                ? str_starts_with($header($headers,'Content-Type'),'text/html') && str_contains($body,'Evento sintetico unico') && str_contains($body,'Total: 1')
+                : $header($headers,'Content-Type') === 'text/csv; charset=UTF-8' && $header($headers,'Content-Disposition') === 'attachment; filename="personal.csv"' && $body === $expected;
+            check($code === 200 && $valid && $snapshot() === $before, 'active director preserves access, output and state '.$path);
+        }
+    } else {
     $audit=$request('/auditoria',1); $csv=$request('/personal/exportar',1);
     check($audit[0]===200 && str_starts_with($header($audit[1],'Content-Type'),'text/html') && str_contains($audit[2],'Evento sintetico unico') && str_contains($audit[2],'Total: 1'), 'non-director audit HTML event and count');
-    $expected="\xEF\xBB\xBFID;DNI;Apellido;Nombre;Función;Teléfono;\"Sala/turno hoy\";\"Disponibilidad semanal\";Estado\r\n2;12345678;Directora;Fixture;Directora;000;;;Activo\r\n";
     check($csv[0]===200 && $header($csv[1],'Content-Type')==='text/csv; charset=UTF-8' && $header($csv[1],'Content-Disposition')==='attachment; filename="personal.csv"' && $csv[2]===$expected, 'non-director exact CSV headers and fixture row');
     foreach (['/auditoria','/personal/exportar'] as $path) {
         foreach ([0,2,3] as $actor) {
@@ -104,6 +125,7 @@ INSERT INTO log_auditoria VALUES (1,1,'Evento sintetico unico','fixture',2,'deta
     check($auditAfter[0]===200 && $auditAfter[2]===$audit[2] && $csvAfter[0]===200 && $csvAfter[2]===$csv[2], 'public audit events count and personnel unchanged after rejections');
     $index=file_get_contents($source.'/index.php');
     check(str_contains($index,"'audit' => (new AuditController(new LogAuditoria(\$db)))->index(\$user)") && str_contains($index,"'personnelExport' => (new PersonnelController(new PersonalVoluntario(\$db)))->export()"), 'index source dispatch matches fixture terminals');
+    }
     echo "CHECKS=$checks FAILURES=0\n";
 } finally {
     if (is_resource($process)) { proc_terminate($process); foreach ($pipes as $pipe) if (is_resource($pipe)) fclose($pipe); proc_close($process); }
@@ -112,6 +134,7 @@ INSERT INTO log_auditoria VALUES (1,1,'Evento sintetico unico','fixture',2,'deta
     echo 'CLEANUP_SOCKET_CLOSED: '.($probe ? 'no':'yes')."\n";
     if (is_file($dir.'/stdout')) echo 'SERVER_STDOUT_BYTES: '.filesize($dir.'/stdout')."\n";
     if (is_file($dir.'/stderr')) { $serverLog=file_get_contents($dir.'/stderr'); echo 'SERVER_PHP_DIAGNOSTICS: '.(preg_match('/PHP (Warning|Fatal|Notice|Parse)|Uncaught|Stack trace/', $serverLog) ? 'yes':'no')."\n"; }
-    $db=null; cleanFixture($dir);
-    echo 'CLEANUP_TEMP_REMOVED: '.(!file_exists($dir) ? 'yes':'no')."\n";
+    $db=null;
+    if ($directorOnly) echo 'FIXTURE_PRESERVED: '.$dir."\n";
+    else { cleanFixture($dir); echo 'CLEANUP_TEMP_REMOVED: '.(!file_exists($dir) ? 'yes':'no')."\n"; }
 }
