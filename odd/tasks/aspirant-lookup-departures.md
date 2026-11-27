@@ -1,6 +1,6 @@
 # Autocompletado de aspirantes y retiros anticipados
 
-IMPLEMENTATIONAUTHORIZED para estas dos funciones reales; este corte es exclusivamente documental, sin implementación ni cierre.
+IMPLEMENTATIONAUTHORIZED para estas dos funciones reales; implementación y aceptación sintética cerradas en alcance `done_scoped`, no aceptación de producción. Esta actualización es exclusivamente documental.
 
 ## Specs
 
@@ -26,8 +26,8 @@ S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro err
 | T2a | S2–S6 | Registro, presencia y esquema/migración preparada, sin aplicación real. | done_scoped | d65b236 |
 | T2b | S4, S7 | Anulación auditada y salida posterior con historial. | done_scoped | e4d3d20 |
 | T3a | S2–S7 | Controlador, rutas, despacho y contrato público; S3–S7 MET acotado al controlador. | verified_scoped_controller | d2678d9 |
-| T3b | S2–S7 | Interfaz de asistencia implementada; aceptación pendiente sobre T3a parcial. | implemented_verified_subset_PARTIAL | d2678d9 |
-| T4 | S1–S7 | Verificación y cierre con evidencia, sujeto a resultados y revisión correspondientes; depende de T1–T3b. Flujos sintéticos conectados navegador→HTTP→controlador/modelos→SQLite→render verificados, incluida búsqueda S1; quedan fuera autenticación y despacho reales, MySQL y concurrencia. | PARTIAL | pendiente |
+| T3b | S2–S7 | Interfaz de asistencia y aceptación sintética conectada; no producción. | done_scoped | d2678d9; evidencia posterior 1d18e82 |
+| T4 | S1–S7 | Cierre sintético acotado; autenticación y despacho reales, MySQL y concurrencia fuera del alcance acreditado. | done_scoped | comportamiento 46ad581; commit documental pendiente |
 
 ### Restricciones técnicas
 
@@ -36,7 +36,25 @@ S7. «Permitir la salida posterior — recomendado» / «Conservar el retiro err
 - Preservar todos los ciclos anteriores agotados sin reiniciarlos; unidades de trabajo de aproximadamente 400 líneas.
 - La autorización real sustituye el alcance solo visual únicamente para estas dos funciones. Comedor permanece diferido al final y no constituye alcance nuevo.
 
+### Veredicto de aceptación sintética
+
+El explorador independiente de solo lectura `mwygoqy9` evaluó la función y evidencia completas: MET S1–S7 en el alcance autorizado. Son seis unidades de la función cerradas en su alcance, incluida T3a `verified_scoped_controller`; no son cuatro ni cierre UX global.
+
+| Spec | Veredicto | Evidencia y frontera |
+|---|---|---|
+| S1 | MET acotado | GET real en navegador `46ad581`, 8 PASS writer y parent; DNI con ceros, tutor de lectura e ID canónico, destino de encolado sin POST. SQLite recreado por petición: readback no acredita persistencia entre peticiones. Backend histórico 15 PASS. |
+| S2 | MET acotado | `1d18e82`, 15 PASS writer y parent: vista→HTTP sintético→controlador/modelos→SQLite→render, guardado y presencia 1→0 con hora y actor. |
+| S3 | MET acotado | Contrato controlador histórico 24 PASS y GET histórico 10 PASS, custodia y roles sintéticos; no autenticación real. |
+| S4 | MET acotado | Modelo histórico 38 PASS y conexión 15 PASS: anulación Directora con motivo, hora, actor e historial; idempotencia en modelo sintético. |
+| S5 | MET acotado | Conexión 15 PASS conserva asistencia, eventos diarios y orden; presencia física cambia separadamente. |
+| S6 | MET acotado | Persistencia sintética y migración 033 preparada; aplicación MySQL real no solicitada ni realizada. |
+| S7 | MET acotado | Conexión 15 PASS: anulación y salida posterior, dos retiros, uno vigente y tres eventos auditados; modelo histórico 38 PASS. |
+
+Detalle y readback: `docs/evidencias/aspirant-lookup-contract.md` y `docs/evidencias/infant-departure-contract.md`. Vista histórica 4 PASS no repetida; tampoco 15/38/24/10 históricos. `728f75f` CGI 8 PASS writer y parent tiene revisión `review-5a98d82e6514f943` APPROVED ACK consumido; `e765023`, `1b947bb`, `1d18e82` y `46ad581` tuvieron assessment medium `reviewDue false`, sin nueva revisión ni aprobación. CSS/JS bloqueados, actor y dispatcher sintéticos; no se acredita producción, MySQL ni concurrencia. UX T6/T9 conservan otros flujos pendientes.
+
 ## Log
+
+L20. Solicitud humana «continua»: aceptación independiente sintética MET S1–S7 y cierre acotado T3b/T4; sin pruebas nuevas ni aplicación de 033. Commit documental pendiente, sin hash supuesto.
 
 L19. T4 S1: `node --check tests/aspirant-lookup-browser-contract.cjs` y `php -l tests/fixtures/aspirant-lookup-browser.php` salida 0; una ejecución `node tests/aspirant-lookup-browser-contract.cjs` salida 0, stderr vacío, 8 PASS. El navegador llenó y envió el GET nativo a controlador y vista reales: DNI `00001234`, identidad y tutor `00123456` de lectura, ID oculto 1 y destino de encolado real, sin POST. Readback sintético inicial/final igual con SQLite recreado por petición; no demuestra persistencia entre peticiones. Fixture de Directora y despacho sintéticos, sin autenticación real, CSS ni JavaScript; sin afirmación visual. Sin RED significativo por observación sin cambios de producto. Brecha específica navegador S1 cubierta; T4 sigue PARTIAL. MySQL, concurrencia y despliegue siguen fuera, no son prerrequisitos generales de UX. Artefactos `odd/scratch/verification-artifacts/aspirant-lookup-browser/1795752443175-16476/`; temporal retenido `C:\Users\naila\AppData\Local\Temp\gpk1KZjv\gasVd2Vl\sgiel-aspirant-browser-q724Md`.
 
