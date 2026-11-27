@@ -27,6 +27,12 @@ La corrección local `local3gridcorrection` quedó en el commit `b525c83`, sin v
 
 El explorador `mwxrvuq4` informó solo inspección estática: los desbordes de raíz 375 px a viewport 320 en salas y ausencias mantienen causa desconocida. Las tablas ya tienen `overflow: auto`; en salas, grids de 210/170 px están dentro de plantillas de modal ocultas que no se abrieron. El grid de 220 px de ausencias es una posibilidad, no una causa total demostrada. No se justifica una corrección global a ciegas ni se ejecutó navegador, prueba o repetición.
 
+## Diagnóstico aislado adicional 320
+
+Una preparación y una ejecución del nuevo `tests/diagnose-responsive-320.cjs` terminaron exit 0; Chromium del proyecto, viewport 320×900, fixtures llenos de salas y ausencias: raíz y body 375 px en ambos. Render PHP sintético, sin bootstrap ni base; scripts de aplicación y modal no ejecutados, Tailwind local sí. En ausencias, la salida observada mostró `main` con rectángulo 313.59375 px, ancho computado 313.594 px, min-width 0, padding 20px 16px 28px y border-box; body tiene rectángulo de 320 px y scrollWidth 375. Desbordes en tablas con overflow auto y texto de footer recortado no prueban la causa de raíz. Causa total desconocida; no se cambió CSS ni se certifica T8.
+
+Los artefactos anteriores se escribieron en temporales del proceso, pero el parent informó que ya no los encuentra; no se afirma su disponibilidad actual. Lint PHP y versión tuvieron exit 0. El intento previo de copiar el repositorio completo agotó el tiempo y no produjo mediciones válidas. Por error propio de ejecución, los canales del navegador no se conservaron separados; no es un defecto de producto. El runner fue endurecido para guardar futuros artefactos y canales bajo `odd/scratch/verification-artifacts/responsive-320/`, con manifest; este cambio no se verificó en runtime. No repetir la ejecución autorizada: el límite original de un intento permanece.
+
 ## Inventario estático (55 rutas; no implica verificación visual)
 
 La lista corresponde al inventario rastreado T5 cotejado con `git ls-files`; únicamente las tres vistas indicadas se midieron bajo las limitaciones anteriores. Todo lo demás permanece pendiente, incluidos los parciales del layout.
