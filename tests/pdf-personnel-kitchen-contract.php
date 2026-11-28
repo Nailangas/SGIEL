@@ -47,7 +47,7 @@ try {
             $url='http://'.$address.'/?'.http_build_query(['case'=>$case,'mode'=>$mode]);
             $ch=curl_init($url); curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HEADER=>true,CURLOPT_TIMEOUT=>10,CURLOPT_PROXY=>'']);
             $raw=curl_exec($ch); if ($raw===false) throw new RuntimeException(curl_error($ch));
-            $status=curl_getinfo($ch,CURLINFO_RESPONSE_CODE); $size=curl_getinfo($ch,CURLINFO_HEADER_SIZE); curl_close($ch);
+            $status=curl_getinfo($ch,CURLINFO_RESPONSE_CODE); $size=curl_getinfo($ch,CURLINFO_HEADER_SIZE); unset($ch);
             $headers=[]; foreach(explode("\r\n",substr($raw,0,$size)) as $line) if(str_contains($line,':')) {[$k,$v]=explode(':',$line,2);$headers[strtolower($k)]=trim($v);}
             $pdf=substr($raw,$size); $filename=str_starts_with($case,'personal')?'nomina_personal_20260105_120000.pdf':'instructivo_cocina_2026-01-05_manana.pdf';
             check($status===200 && str_starts_with($pdf,'%PDF-') && str_ends_with(trim($pdf),'%%EOF') && !preg_match('/PHP (Warning|Fatal|Notice|Deprecated)|Stack trace/',$pdf), "$case $mode binary complete/no diagnostics");
@@ -59,7 +59,7 @@ try {
             $p=proc_open([$extractor,'-enc','UTF-8','-layout',$tmp.'/document.pdf','-'],[['pipe','r'],['pipe','w'],['pipe','w']],$pp,$tmp); if(!is_resource($p)) throw new RuntimeException('extractor start failed');
             fclose($pp[0]);$text=stream_get_contents($pp[1]);$err=stream_get_contents($pp[2]);fclose($pp[1]);fclose($pp[2]);$code=proc_close($p);
             if($code!==0 || $err!=='') throw new RuntimeException('extractor failed: '.$err);
-            $expected = str_starts_with($case,'personal') ? ['12345678','Ángel <prueba>','Cocina','Lunes','Mañana',$case==='personal0'?'Inactivos':'Activos'] : ['2026-01-05','Mañana','Total Infantes Presentes'];
+            $expected = str_starts_with($case,'personal') ? ['12345678','Ángel <prueba>','Cocina','Lunes','Mañana',$case==='personal0'?'Inactivos':'Activos'] : ['2026-01-05','Mañana','TOTAL INFANTES PRESENTES'];
             if($case==='personal-empty') $expected[]='No se registraron colaboradores';
             if($case==='kitchen') $expected=array_merge($expected,['Sala Azul','Leche','Menú vegetal','3','2','1']);
             if($case==='kitchen-empty') $expected[]='Sin asistencias relevadas';

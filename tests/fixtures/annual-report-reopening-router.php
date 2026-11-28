@@ -17,4 +17,4 @@ $routes=require "$root/config/routes.php"; $path=parse_url($_SERVER['REQUEST_URI
 if (!$route) { http_response_code(404); echo 'Not found'; return; }
 $user=(new AuthMiddleware(new Usuario($db)))->requireUser($route[1]);
 $controller=new AnnualReportController(new AnnualReportAI($db),$db);
-match($route[0]) { 'annualReport'=>$controller->show($user), 'annualReportReopen'=>$controller->reopen($user), 'annualReportHistoricalPdf'=>$controller->historicalPdf($user), 'annualReportPdf'=>$controller->downloadPdf($user), 'annualReportApprove'=>$controller->approve($user), default=>null };
+match($route[0]) { 'annualReport'=>$controller->show($user), 'annualReportReopen'=>$controller->reopen($user), 'annualReportHistoricalPdf'=>$controller->historicalPdf($user), 'annualReportPdf'=>$controller->downloadPdf($user), 'annualReportApprove'=>$controller->approve($user), 'annualReportSaveDraft'=>$controller->saveDraft($user), 'annualReportDiscard'=>$controller->discard($user), default=>null };
