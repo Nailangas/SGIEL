@@ -41,7 +41,7 @@ flowchart TD
     end
 
     subgraph Persistencia["Capa de Datos y Reglas de Negocio en Motor (MySQL 8.4)"]
-        DB[(MySQL 8.4 InnoDB 3FN<br>38 Tablas / 12 Triggers / 125 Constraints)]
+        DB[(MySQL 8.4 InnoDB 3FN<br>38 Tablas App + 1 Vista / 18 Triggers)]
     end
 
     subgraph Integraciones["Microservicios Locales"]
@@ -63,7 +63,7 @@ flowchart TD
 | Capa / Componente | Tecnología Seleccionada | Justificación Técnica y Criterio de Cátedra |
 | :--- | :--- | :--- |
 | **Backend Runtime** | **PHP 8.2.14 (Nativo)** | Tipado estricto (`declare(strict_types=1)`), manejo robusto de excepciones de dominio, funciones criptográficas (`password_hash`, `random_bytes`) y cero sobrecarga de frameworks externos pesados. |
-| **Motor de Base de Datos** | **MySQL 8.4.3 LTS (InnoDB)** | Integridad transaccional ACID, Tercera Forma Normal (3FN), 125 restricciones declarativas en DDL y **12 Triggers de auditoría e inmutabilidad** que aseguran que las reglas residan en el motor (propiedad de los datos por la institución). |
+| **Motor de Base de Datos** | **MySQL 8.4.3 LTS (InnoDB)** | Integridad transaccional ACID, Tercera Forma Normal (3FN), 49 claves foráneas nombradas, 23 `CHECK` constraints y **18 Triggers de auditoría e inmutabilidad** que aseguran que las reglas residan en el motor (propiedad de los datos por la institución). |
 | **Acceso a Datos** | **PHP PDO (Prepared Statements)** | Prevención absoluta de inyecciones SQL (SQLi) mediante parámetros ligados fuertemente tipados (`PDO::PARAM_INT`, `PDO::PARAM_STR`). |
 | **Frontend y Estilizado** | **HTML5 + TailwindCSS + CSS Variables** | Diseño responsivo adaptado a dispositivos móviles (asistencia en sala) y terminales táctiles institucionales. Paleta corporativa "Fotosíntesis" (#1E4D2B y #4A235A). |
 | **Visualización Gráfica** | **SVG Puro Nativo (Offline-First)** | Dashboards estadísticos interactivos generados en SVG/HTML puro sin dependencia de librerías ni CDNs externos, asegurando operatividad total sin conexión a Internet. |
@@ -173,7 +173,7 @@ flowchart LR
 
 ## 4. Diccionario de Datos y Modelo Relacional MySQL (3FN)
 
-El motor de base de datos **MySQL 8.4** cuenta con **38 tablas físicas**, **12 Triggers de integridad** y **125 Restricciones activas** declaradas:
+El motor de base de datos **MySQL 8.4** cuenta en [database/schema.sql](../database/schema.sql) con **38 tablas físicas de aplicación** (40 en la base local incluyendo `seed_run`/`seed_owned` de semilla), **1 vista** (`certificado_apto_fisico`), **18 Triggers de integridad** y **23 `CHECK` constraints**:
 
 ### Catálogo de Triggers en el Motor
 
@@ -191,6 +191,12 @@ El motor de base de datos **MySQL 8.4** cuenta con **38 tablas físicas**, **12 
 | `poliza_version_no_update` | `poliza_seguro_version` | `BEFORE UPDATE` | Inmutabilidad de versiones históricas de seguros. |
 | `poliza_version_no_delete` | `poliza_seguro_version` | `BEFORE DELETE` | Impide eliminación de historial de pólizas EBY. |
 | `trg_impedir_delete_infante` | `infante` | `BEFORE DELETE` | Prohíbe borrado físico de infantes (obliga baja lógica con trazabilidad). |
+| `annual_report_reopenings_no_update` | `annual_report_reopenings` | `BEFORE UPDATE` | Inmutabilidad de instantáneas oficiales previas a una reapertura de memoria anual (`032`). |
+| `annual_report_reopenings_no_delete` | `annual_report_reopenings` | `BEFORE DELETE` | Impide la eliminación de historial de reaperturas de memoria anual (`032`). |
+| `retiro_evento_no_update` | `retiro_evento` | `BEFORE UPDATE` | Inmutabilidad de eventos de registro y anulación de retiros anticipados (`033`). |
+| `retiro_evento_no_delete` | `retiro_evento` | `BEFORE DELETE` | Impide la eliminación de eventos de retiro (`033`). |
+| `retiro_no_delete` | `retiro_infante` | `BEFORE DELETE` | Impide el borrado físico de retiros anticipados (`033`). |
+| `retiro_no_rewrite` | `retiro_infante` | `BEFORE UPDATE` | Preserva los campos de origen (`id_asistencia`, `id_asignacion`, `id_usuario`, `registrado_en`) ante anulación lógica (`033`). |
 
 ### Tablas Críticas y Columnas Canónicas
 

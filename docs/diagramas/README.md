@@ -1,8 +1,8 @@
 # Paquete versionado de diagramas SGIEL
 
-Versión documental: **1.0 (corte canónico 2026-11-17)**. Colores institucionales: Ginura Green `#1E4D2B` y Velvet Purple `#4A235A`.
+Versión documental: **1.1 (corte actualizado 2026-11-27)**. Colores institucionales: Ginura Green `#1E4D2B` y Velvet Purple `#4A235A`.
 
-Este paquete conserva el corte público del catálogo canónico de 56 CU, no un inventario generado del árbol actual; el DER incorpora el delta declarado hasta027. Estado y evidencia de la alineación estructural en [BM-035](../backlog-maestro.md#bm-035); la aceptación visual sigue pendiente. No certifica ejecución, despliegue, estado de una base viva, scheduler, SMTP, Ollama ni aceptación integral. El DER es **DDL declarado/no live**: representa las **32 tablas físicas y 41 restricciones FK nombradas** del `database/schema.sql` acumulado por las migraciones declaradas `001`–`027`, con `fk_alerta_jornada`, `UNIQUE alerta_sistema(id_jornada)` y estado de jornada `Anulada`. Esta validación no acredita aplicación de migraciones a una instalación real.
+Este paquete conserva el corte público del catálogo canónico de 56 CU, no un inventario generado del árbol actual; el DER incorpora el delta declarado hasta `033`. Estado y evidencia de la alineación estructural en [BM-035](../backlog-maestro.md#bm-035); la aceptación visual sigue pendiente. No certifica ejecución, despliegue, scheduler, SMTP, Ollama ni aceptación integral. El DER es **DDL declarado/no live**: representa las **38 tablas físicas y 49 restricciones FK nombradas** del `database/schema.sql` acumulado por las migraciones declaradas `001`–`033` (incluyendo `password_recovery_*`, `annual_report_reopenings`, `retiro_infante` y `retiro_evento`), más la vista `certificado_apto_fisico` y 18 triggers. Esta validación no acredita por sí sola despliegue en entornos externos.
 
 ## Inventario y correspondencia
 
@@ -11,7 +11,7 @@ Este paquete conserva el corte público del catálogo canónico de 56 CU, no un 
 | Catálogo general (56 CU) | [casos-uso-general.puml](src/casos-uso-general.puml) | [casos-uso-general.drawio](drawio/casos-uso-general.drawio) | Nombres, módulo y estados exactos de `docs/backlog-maestro.md#catalogo--cobertura-completa-de-56-cu`; cada CU01–CU56 aparece una vez. |
 | M1–M6 | [src/](src/) (`M1-`…`M6-`) | [drawio/](drawio/) (`M1-`…`M6-`) | Partición canónica 7/12/15/8/3/11; unión = 56 sin duplicados. Actores se contrastan con `config/routes.php` y políticas/código público; «Tutor» y «Tarea programada» marcan fronteras externas del flujo. |
 | Arquitectura MVC/contenedores | [arquitectura.mmd](src/arquitectura.mmd) | [arquitectura.drawio](drawio/arquitectura.drawio) | `index.php`, `config/routes.php`, `controllers/`, `models/`, `views/`, `middleware/AuthMiddleware.php`, `services/PdfService.php`, `models/CronAutomations.php`, `bin/cron.php`, PDO/MySQL y `models/AnnualReportAI.php`. |
-| DER declarado | [der-ddl-declarado.mmd](src/der-ddl-declarado.mmd) | [der-ddl-declarado.drawio](drawio/der-ddl-declarado.drawio) | Resultado acumulado declarado en `database/schema.sql` para `001`…`027`: 32 tablas separadas, 41 FK nombradas y anotaciones PK/FK/UK; no es introspección live. |
+| DER declarado | [der-ddl-declarado.mmd](src/der-ddl-declarado.mmd) | [der-ddl-declarado.drawio](drawio/der-ddl-declarado.drawio) | Resultado acumulado declarado en `database/schema.sql` para `001`…`033`: 38 tablas separadas, 49 FK nombradas y anotaciones PK/FK/UK; no es introspección live. |
 
 ## Edición e importación
 

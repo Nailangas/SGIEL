@@ -121,13 +121,14 @@ final class CronAutomations
         if (!preg_match('/^[1-9][0-9]{0,2}$/D', (string)$days) || (int)$days > 365) throw new RuntimeException('Invalid insurance alert setting.');
         $limit = date('Y-m-d', strtotime('+' . (int)$days . ' days'));
 
-        // Policies within the configured window that are still marked Vigente
+        // Policies within the configured window still marked Vigente, or already past due while Proxima a Vencer
         $qPol = $this->db->prepare(
             "SELECT id_poliza, numero_poliza, compania_aseguradora, tipo_cobertura, fecha_vencimiento
              FROM poliza_seguro
-             WHERE fecha_vencimiento <= ? AND estado_poliza = 'Vigente'"
+             WHERE (fecha_vencimiento <= ? AND estado_poliza = 'Vigente')
+                OR (fecha_vencimiento < ? AND estado_poliza = 'Proxima a Vencer')"
         );
-        $qPol->execute([$limit]);
+        $qPol->execute([$limit, $today]);
         $policies = $qPol->fetchAll(PDO::FETCH_ASSOC);
 
         $created = 0;

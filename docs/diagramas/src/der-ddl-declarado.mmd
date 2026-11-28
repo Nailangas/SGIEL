@@ -1,7 +1,7 @@
 %% SGIEL v1.0 — DER Físico Completo (MySQL 8.4 InnoDB 3FN)
 %%{init: {"themeVariables": {"primaryColor": "#E7F1EA", "primaryBorderColor": "#1E4D2B", "lineColor": "#4A235A", "tertiaryColor": "#EEE6F1"}}}%%
-%% Fuente exacta: Motor MySQL 8.4 (sgiel en vivo) y database/schema.sql acumulado (migraciones 001–030).
-%% 38 tablas (37 base + 1 vista) | 12 Triggers en Motor MySQL | 125 Restricciones de integridad (FK/CHECK/UK/PK)
+%% Fuente exacta: Motor MySQL 8.4 (sgiel en vivo) y database/schema.sql acumulado (migraciones 001–033).
+%% 38 tablas físicas declaradas + 1 vista (certificado_apto_fisico) | 18 Triggers en Motor MySQL | 49 FK nombradas
 %% Triggers activos en motor:
 %%   1. trg_log_auditoria_no_delete (BEFORE DELETE ON log_auditoria) - Inmutabilidad Ley 25.326
 %%   2. trg_inmutabilidad_log_auditoria (BEFORE UPDATE ON log_auditoria) - Inmutabilidad Ley 25.326
@@ -15,6 +15,12 @@
 %%  10. poliza_version_no_update (BEFORE UPDATE ON poliza_seguro_version) - Historial EBY inmutable
 %%  11. poliza_version_no_delete (BEFORE DELETE ON poliza_seguro_version) - Historial EBY inmutable
 %%  12. trg_impedir_delete_infante (BEFORE DELETE ON infante) - Blindaje baja lógica obligatoria
+%%  13. annual_report_reopenings_no_update (BEFORE UPDATE ON annual_report_reopenings) - Inmutabilidad reaperturas
+%%  14. annual_report_reopenings_no_delete (BEFORE DELETE ON annual_report_reopenings) - Inmutabilidad reaperturas
+%%  15. retiro_evento_no_update (BEFORE UPDATE ON retiro_evento) - Inmutabilidad eventos retiro
+%%  16. retiro_evento_no_delete (BEFORE DELETE ON retiro_evento) - Inmutabilidad eventos retiro
+%%  17. retiro_no_delete (BEFORE DELETE ON retiro_infante) - Prohibición borrado retiro
+%%  18. retiro_no_rewrite (BEFORE UPDATE ON retiro_infante) - Inmutabilidad campos origen retiro
 erDiagram
   JORNADA o|--o| ALERTA_SISTEMA : "fk_alerta_jornada"
   FICHA_MEDICA ||--o{ ALERGIA_INFANTE : "fk_alergia_ficha"
@@ -427,4 +433,39 @@ erDiagram
     varchar(100) nombre_completo
     date fecha_vencimiento
     tinyint(1) vigente
+  }
+  ASISTENCIA_INFANTE ||--o{ RETIRO_INFANTE : "fk_retiro_asistencia"
+  ASIGNACION_SALA_TURNO ||--o{ RETIRO_INFANTE : "fk_retiro_asignacion"
+  USUARIO ||--o{ RETIRO_INFANTE : "fk_retiro_usuario"
+  RETIRO_INFANTE ||--o{ RETIRO_EVENTO : "fk_retiro_evento_retiro"
+  USUARIO ||--o{ RETIRO_EVENTO : "fk_retiro_evento_usuario"
+  MEMORIA_ANUAL_IA ||--o{ ANNUAL_REPORT_REOPENINGS : "fk_reopening_report"
+  USUARIO ||--o{ ANNUAL_REPORT_REOPENINGS : "fk_reopening_actor"
+  RETIRO_INFANTE {
+    int id_retiro PK
+    int id_asistencia FK
+    int id_asignacion FK
+    int id_usuario FK
+    datetime registrado_en
+    tinyint activo
+    string constraint_unique_1 "UNIQUE(id_asistencia,activo)"
+  }
+  RETIRO_EVENTO {
+    int id_evento PK
+    int id_retiro FK
+    int id_usuario FK
+    enum(_Registro_Anulacion_) tipo
+    datetime registrado_en
+    text motivo
+  }
+  ANNUAL_REPORT_REOPENINGS {
+    bigint id PK
+    int report_id FK
+    year year
+    int version
+    json report_json
+    varchar(255) reason
+    int actor_id FK
+    datetime reopened_at
+    string constraint_unique_1 "UNIQUE(year,version)"
   }

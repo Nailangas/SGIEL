@@ -47,6 +47,9 @@ CREATE TABLE `alergia_infante` (
   `severidad` enum('Leve','Moderada','Severa Anafilaxia','Severa') NOT NULL,
   `menu_sustituto_indicado` varchar(255) NOT NULL,
   `activa` tinyint(1) NOT NULL DEFAULT '1',
+  `protocolo_emergencia` text,
+  `menu_sustituto_obligatorio` varchar(255) DEFAULT NULL,
+  `gravedad` varchar(50) DEFAULT NULL,
   PRIMARY KEY (`id_alergia`),
   KEY `fk_alergia_ficha` (`id_ficha`),
   CONSTRAINT `fk_alergia_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`),
@@ -87,6 +90,8 @@ CREATE TABLE `apto_fisico` (
   `fecha_emision` date NOT NULL,
   `fecha_vencimiento` date NOT NULL,
   `observaciones` varchar(255) DEFAULT NULL,
+  `resultado` varchar(100) DEFAULT NULL,
+  `medico_firmante` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id_apto`),
   KEY `fk_apto_ficha` (`id_ficha`),
   CONSTRAINT `fk_apto_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`)
@@ -214,6 +219,8 @@ CREATE TABLE `estudio_cardiograma` (
   `matricula_profesional` varchar(40) DEFAULT NULL,
   `resultado_diagnostico` enum('Normal','Requiere Seguimiento','Patologia Detectada') NOT NULL,
   `indicaciones_cuidado` varchar(255) DEFAULT NULL,
+  `resultado` varchar(50) DEFAULT NULL,
+  `medico_cardiologo` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id_cardiograma`),
   KEY `fk_cardio_ficha` (`id_ficha`),
   CONSTRAINT `fk_cardio_ficha` FOREIGN KEY (`id_ficha`) REFERENCES `ficha_medica` (`id_ficha`),
@@ -232,6 +239,8 @@ CREATE TABLE `ficha_medica` (
   `derivacion_caps23` tinyint(1) NOT NULL DEFAULT '0',
   `seguimiento_escuela45` text,
   `ultima_actualizacion` date NOT NULL,
+  `obs_psicopedagogica_confidencial` text,
+  `derivacion` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id_ficha`),
   UNIQUE KEY `id_infante` (`id_infante`),
   CONSTRAINT `fk_ficha_infante` FOREIGN KEY (`id_infante`) REFERENCES `infante` (`id_infante`)
@@ -248,6 +257,12 @@ CREATE TABLE `infante` (
   `fecha_nacimiento` date NOT NULL,
   `escuela_contra_turno` varchar(100) DEFAULT NULL,
   `estado_expediente` enum('Aspirante','Activo','Baja Logica') NOT NULL DEFAULT 'Activo',
+  `fecha_alta` date DEFAULT NULL,
+  `fecha_baja` date DEFAULT NULL,
+  `motivo_baja` varchar(255) NULL,
+  `autorizados_retiro` text,
+  `observaciones_pedagogicas` text,
+  `estado` varchar(50) DEFAULT 'Matriculado',
   PRIMARY KEY (`id_infante`),
   UNIQUE KEY `dni` (`dni`),
   KEY `fk_infante_tutor` (`id_tutor`),
@@ -483,6 +498,10 @@ CREATE TABLE `personal_voluntario` (
   `pin_fichaje` varchar(255) NOT NULL,
   `valor_hora` decimal(10,2) NOT NULL DEFAULT '0.00',
   `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `fecha_nacimiento` date DEFAULT NULL,
+  `fecha_ingreso` date DEFAULT NULL,
+  `fecha_baja` date DEFAULT NULL,
+  `estado` varchar(20) DEFAULT 'Activo',
   PRIMARY KEY (`id_voluntario`),
   UNIQUE KEY `dni` (`dni`),
   UNIQUE KEY `id_usuario` (`id_usuario`),
@@ -524,6 +543,9 @@ CREATE TABLE `tutor_responsable` (
   `parentesco` varchar(40) NOT NULL,
   `telefono_whatsapp` varchar(25) NOT NULL,
   `domicilio_barrio` varchar(150) NOT NULL,
+  `domicilio` varchar(150) DEFAULT NULL,
+  `email` varchar(120) DEFAULT NULL,
+  `observaciones` text,
   PRIMARY KEY (`id_tutor`),
   UNIQUE KEY `dni` (`dni`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -560,6 +582,9 @@ CREATE TABLE `vacuna_infante` (
   `lote` varchar(40) DEFAULT NULL,
   `centro_salud_efector` varchar(100) DEFAULT NULL,
   `id_alerta_pendiente` int DEFAULT NULL,
+  `vacuna` varchar(100) DEFAULT NULL,
+  `efector` varchar(100) DEFAULT NULL,
+  `estado` varchar(50) DEFAULT NULL,
   PRIMARY KEY (`id_vacuna`),
   UNIQUE KEY `uk_vacuna_alerta_pendiente` (`id_alerta_pendiente`),
   CONSTRAINT `fk_vacuna_alerta_pendiente` FOREIGN KEY (`id_alerta_pendiente`) REFERENCES `alerta_sistema` (`id_alerta`),
@@ -683,6 +708,60 @@ CREATE TRIGGER `retiro_no_delete` BEFORE DELETE ON `retiro_infante`
 FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Departures cannot be deleted';
 CREATE TRIGGER `retiro_no_rewrite` BEFORE UPDATE ON `retiro_infante`
 FOR EACH ROW SET NEW.id_asistencia=OLD.id_asistencia, NEW.id_asignacion=OLD.id_asignacion, NEW.id_usuario=OLD.id_usuario, NEW.registrado_en=OLD.registrado_en;
+
+-- 026: CU-03 password recovery quota and state persistence.
+CREATE TABLE `password_recovery_quota` (
+  `scope` char(1) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `quota_key` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  PRIMARY KEY (`scope`,`quota_key`),
+  CHECK (`scope` IN ('a','i'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `password_recovery_state` (
+  `id_usuario` int NOT NULL PRIMARY KEY,
+  `revision` bigint NOT NULL DEFAULT '0',
+  `password_snapshot` varchar(255) DEFAULT NULL,
+  `attempts` int NOT NULL DEFAULT '0',
+  CONSTRAINT `recovery_state_user` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`),
+  CHECK (`attempts` BETWEEN 0 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `password_recovery_request` (
+  `id` bigint NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `account_key` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `ip_key` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `requested_at` bigint NOT NULL,
+  INDEX `recovery_account_window` (`account_key`,`requested_at`),
+  INDEX `recovery_ip_window` (`ip_key`,`requested_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 028: physical clearance compatibility view.
+CREATE OR REPLACE VIEW `certificado_apto_fisico` AS
+SELECT
+    `id_apto` AS `id_certificado`,
+    `id_ficha`,
+    `fecha_emision`,
+    `fecha_vencimiento`,
+    COALESCE(`resultado`, `observaciones`) AS `resultado`,
+    COALESCE(`medico_firmante`, CONCAT(`profesional_firmante`, ' (', `matricula_profesional`, ')')) AS `medico_firmante`
+FROM `apto_fisico`;
+
+-- 032: audited annual report reopenings.
+CREATE TABLE `annual_report_reopenings` (
+  `id` bigint NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `report_id` int NOT NULL,
+  `year` year NOT NULL,
+  `version` int NOT NULL,
+  `report_json` json NOT NULL,
+  `reason` varchar(255) NOT NULL,
+  `actor_id` int NOT NULL,
+  `reopened_at` datetime NOT NULL,
+  UNIQUE KEY `annual_report_reopening_version` (`year`,`version`),
+  CONSTRAINT `fk_reopening_report` FOREIGN KEY (`report_id`) REFERENCES `memoria_anual_ia` (`id_memoria`),
+  CONSTRAINT `fk_reopening_actor` FOREIGN KEY (`actor_id`) REFERENCES `usuario` (`id_usuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TRIGGER `annual_report_reopenings_no_update` BEFORE UPDATE ON `annual_report_reopenings`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'History is immutable';
+CREATE TRIGGER `annual_report_reopenings_no_delete` BEFORE DELETE ON `annual_report_reopenings`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'History is immutable';
 
 -- 022 PREPARED ONLY: exact membership and immutable receipt snapshots; no backfill.
 CREATE TABLE `liquidacion_jornada` (

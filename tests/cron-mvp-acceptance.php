@@ -130,6 +130,14 @@ try {
         checkCron($cron->checkExpiringPoliciesAndMedicals() === $read && cronState($db) === $expected,"CU38 existing alert leida=$read exact deduplication contract");
         checkCron($cron->checkExpiringPoliciesAndMedicals() === 0 && cronState($db) === $expected,"CU38 deduplication leida=$read unchanged repeat");
     }
+    $db=cronFixture(); $cron=new CronAutomations($db);
+    cronPolicy($db,1,-1,'Proxima a Vencer'); cronPolicy($db,2,0,'Proxima a Vencer');
+    $expected=cronState($db);
+    $expected['poliza_seguro'][0]['estado_poliza']='Vencida';
+    $expected['alerta_sistema'][]=['id'=>1,'tipo_alerta'=>'Vencimiento Seguro EBY','prioridad'=>'Critica','mensaje'=>cronMessage(1,-1),'leida'=>0];
+    $expected['sqlite_sequence'][]=['name'=>'alerta_sistema','seq'=>1];
+    checkCron($cron->checkExpiringPoliciesAndMedicals() === 1 && cronState($db) === $expected,'CU38 overdue Proxima a Vencer transitions to Vencida; due-today stays Proxima a Vencer');
+    checkCron($cron->checkExpiringPoliciesAndMedicals() === 0 && cronState($db) === $expected,'CU38 overdue Proxima a Vencer repeat returns zero');
     foreach (['0','366','-1','bad','1.5',''] as $bad) {
         $db=cronFixture(); $cron=new CronAutomations($db);
         $db->prepare('UPDATE parametro_sistema SET alerta_seguro_dias=?')->execute([$bad]);

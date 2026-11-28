@@ -2,9 +2,9 @@
   "packageVersion": "1.0",
   "canonicalDate": "2026-11-17",
   "palette": {"ginuraGreen": "#1E4D2B", "velvetPurple": "#4A235A"},
-  "authority": ["docs/backlog-maestro.md", "config/routes.php", "database/schema.sql", "database/migrations/001_system_settings.sql..027_alerta_jornada_regularizacion.sql"],
-  "disclaimer": "Static declared/public repository representation; 32 physical tables and 41 named foreign keys are declared DDL, not a live database assertion.",
-  "declaredSchema": {"tableCount": 32, "namedForeignKeyCount": 41, "liveIntrospection": false},
+  "authority": ["docs/backlog-maestro.md", "config/routes.php", "database/schema.sql", "database/migrations/001_system_settings.sql..033_infant_departures.sql"],
+  "disclaimer": "Static declared/public repository representation; 38 physical tables and 49 named foreign keys are declared DDL, not a live database assertion.",
+  "declaredSchema": {"tableCount": 38, "namedForeignKeyCount": 49, "liveIntrospection": false},
   "outputs": [
     {"source":"src/casos-uso-general.puml","drawio":"drawio/casos-uso-general.drawio","rule":"56 canonical CU exactly once"},
     {"source":"src/M1-seguridad.puml","drawio":"drawio/M1-seguridad.drawio","cuCount":7},
@@ -14,6 +14,6 @@
     {"source":"src/M5-seguros.puml","drawio":"drawio/M5-seguros.drawio","cuCount":3},
     {"source":"src/M6-alertas-memoria-ia.puml","drawio":"drawio/M6-alertas-memoria-ia.drawio","cuCount":11},
     {"source":"src/arquitectura.mmd","drawio":"drawio/arquitectura.drawio"},
-    {"source":"src/der-ddl-declarado.mmd","drawio":"drawio/der-ddl-declarado.drawio","tableCount":32,"namedForeignKeyCount":41,"rule":"exact bounded extraction from database/schema.sql; declared/not-live"}
+    {"source":"src/der-ddl-declarado.mmd","drawio":"drawio/der-ddl-declarado.drawio","tableCount":38,"namedForeignKeyCount":49,"rule":"exact bounded extraction from database/schema.sql; declared/not-live"}
   ]
 }

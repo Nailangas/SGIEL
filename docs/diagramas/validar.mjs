@@ -18,7 +18,7 @@ const canonical = new Map([...catalog.matchAll(/^\| (CU\d{2}) \| ([^|]+?) \| (M\
 assert(canonical.size === 56, `catálogo canónico: esperados 56, obtenidos ${canonical.size}`);
 
 function sourceCases(file) {
-  return [...read(file).matchAll(/^\((CU\d{2}) (.+?)(?: \[(Completado|Parcial|Pendiente)\]|\) <<(Completado|Parcial|Pendiente)>>)/gm)]
+  return [...read(file).matchAll(/^\s*\((CU\d{2}) (.+?)(?: \[(Completado|Parcial|Pendiente)\]|\) <<(Completado|Parcial|Pendiente)>>)/gm)]
     .map(m => ({ id: m[1], name: m[2], state: m[3] || m[4] }));
 }
 function drawioCaseIds(file) {
@@ -79,7 +79,7 @@ assert(sourceActors.includes('Directora:CU55') && sourceActors.includes('Auxilia
 const m2Actors = sourceActorEdges('docs/diagramas/src/M2-personal-custodia.puml');
 assert(m2Actors.includes('Personal:CU13') && m2Actors.includes('Personal:CU14') && !m2Actors.includes('Auxiliar:CU13') && !m2Actors.includes('Auxiliar:CU14'), 'M2 CU13/CU14 deben corresponder solo a Personal Voluntario');
 
-// Bounded extractor: database/schema.sql is the declared cumulative 001–027 result.
+// Bounded extractor: database/schema.sql is the declared cumulative 001–033 result.
 const schema = read('database/schema.sql');
 const tableBlocks = [...schema.matchAll(/CREATE TABLE\s+`([^`]+)`\s*\(([\s\S]*?)\) ENGINE=/g)].map(m => ({ name: m[1], body: m[2] }));
 const tables = tableBlocks.map(t => t.name);
@@ -94,8 +94,8 @@ const compositePks = tableBlocks.flatMap(table => {
 });
 const fks = [...schema.matchAll(/CONSTRAINT\s+`([^`]+)`\s+FOREIGN KEY\s*\(([^)]+)\)\s+REFERENCES\s+`([^`]+)`\s*\(([^)]+)\)/g)]
   .map(m => ({ name: m[1], child: schema.slice(0, m.index).match(/CREATE TABLE\s+`([^`]+)`\s*\([^]*$/)?.[1], parent: m[3] }));
-assert(tables.length === 32 && new Set(tables).size === 32, `DDL: esperadas 32 tablas, obtenidas ${tables.length}/${new Set(tables).size}`);
-assert(fks.length === 41 && new Set(fks.map(x => x.name)).size === 41, `DDL: esperadas 41 FK nombradas, obtenidas ${fks.length}`);
+assert(tables.length === 38 && new Set(tables).size === 38, `DDL: esperadas 38 tablas, obtenidas ${tables.length}/${new Set(tables).size}`);
+assert(fks.length === 49 && new Set(fks.map(x => x.name)).size === 49, `DDL: esperadas 49 FK nombradas, obtenidas ${fks.length}`);
 const mermaid = read('docs/diagramas/src/der-ddl-declarado.mmd');
 const derXml = read('docs/diagramas/drawio/der-ddl-declarado.drawio');
 for (const table of tables) {
