@@ -13,7 +13,51 @@ final class DashboardController
     public function show(array $user, bool $admin = false): void
     {
         if (($user['role'] ?? '') === 'Personal Pedagogico') {
-            renderView('dashboard/auxiliary', ['user' => $user]);
+            $custodiasHoy = [];
+            $horariosTurno = [
+                'Manana' => '08:00 a 12:00 hs',
+                'Tarde' => '13:30 a 17:30 hs',
+            ];
+            $userId = (int)($user['id_usuario'] ?? 0);
+            if ($userId > 0 && empty($user['preview_role'])) {
+                try {
+                    $qParams = $this->db->query('SELECT manana_inicio, manana_fin, tarde_inicio, tarde_fin FROM parametro_sistema ORDER BY id_parametro LIMIT 1');
+                    $sys = $qParams ? $qParams->fetch(PDO::FETCH_ASSOC) : false;
+                    if (is_array($sys)) {
+                        $mIn = substr((string)($sys['manana_inicio'] ?? '08:00'), 0, 5);
+                        $mFin = substr((string)($sys['manana_fin'] ?? '12:00'), 0, 5);
+                        $tIn = substr((string)($sys['tarde_inicio'] ?? '13:30'), 0, 5);
+                        $tFin = substr((string)($sys['tarde_fin'] ?? '17:30'), 0, 5);
+                        $horariosTurno['Manana'] = "{$mIn} a {$mFin} hs";
+                        $horariosTurno['Tarde'] = "{$tIn} a {$tFin} hs";
+                    }
+                } catch (Throwable) {}
+
+                try {
+                    $qCustodia = $this->db->prepare(
+                        "SELECT s.id_asignacion, s.id_espacio, s.turno, s.fecha_asignacion, s.estado_cobertura,
+                                e.nombre_espacio
+                         FROM asignacion_sala_turno s
+                         JOIN auxiliar_sala a ON a.id_auxiliar = s.id_auxiliar
+                         JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario
+                         JOIN espacio_formativo e ON e.id_espacio = s.id_espacio
+                         WHERE p.id_usuario = ? AND p.activo = 1
+                           AND s.fecha_asignacion = ? AND s.estado_cobertura = 'Activa'
+                         ORDER BY s.turno ASC, s.id_asignacion DESC"
+                    );
+                    $qCustodia->execute([$userId, date('Y-m-d')]);
+                    $custodiasHoy = $qCustodia->fetchAll(PDO::FETCH_ASSOC);
+                } catch (Throwable) {
+                    $custodiasHoy = [];
+                }
+            }
+
+            renderView('dashboard/auxiliary', [
+                'user' => $user,
+                'custodiasHoy' => $custodiasHoy,
+                'horariosTurno' => $horariosTurno,
+                'isPreview' => !empty($user['preview_role']),
+            ]);
             return;
         }
         $admin = $admin || (($user['role'] ?? '') === 'SuperAdmin');

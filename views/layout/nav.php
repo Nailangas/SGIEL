@@ -131,14 +131,20 @@ if ($isAdmin && class_exists('Database')) {
     <?php endif; ?>
 
     <?php if ($isPedagogico): ?>
-        <div class="nav-item"><a href="<?= escape(BASE_PATH) ?>/salud-preventiva" class="nav-item-btn nav-subsystem-pill">Salud preventiva</a></div>
         <div class="nav-item<?= str_starts_with($currentPath, '/asistencia') ? ' active' : '' ?>">
             <a href="<?= escape(BASE_PATH) ?>/asistencia" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/asistencia') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/asistencia') ? ' aria-current="page"' : '' ?>>
                 <i class="fa-solid fa-clipboard-user"></i> Asistencia Diaria
             </a>
         </div>
-        <div class="nav-item">
-            <a href="<?= escape(BASE_PATH) ?>/cambiar-contrasena" class="nav-item-btn nav-subsystem-pill"><i class="fa-solid fa-key"></i> Cambiar contraseña</a>
+        <div class="nav-item<?= str_starts_with($currentPath, '/infantes') ? ' active' : '' ?>">
+            <a href="<?= escape(BASE_PATH) ?>/infantes" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/infantes') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/infantes') ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-children"></i> Legajos de Infantes
+            </a>
+        </div>
+        <div class="nav-item<?= str_starts_with($currentPath, '/salud-preventiva') ? ' active' : '' ?>">
+            <a href="<?= escape(BASE_PATH) ?>/salud-preventiva" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/salud-preventiva') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/salud-preventiva') ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-heart-pulse"></i> Salud preventiva
+            </a>
         </div>
         <div class="nav-item<?= str_starts_with($currentPath, '/disponibilidad') ? ' active' : '' ?>">
             <a href="<?= escape(BASE_PATH) ?>/disponibilidad" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/disponibilidad') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/disponibilidad') ? ' aria-current="page"' : '' ?>>
@@ -148,6 +154,11 @@ if ($isAdmin && class_exists('Database')) {
         <div class="nav-item<?= str_starts_with($currentPath, '/ausencias') ? ' active' : '' ?>">
             <a href="<?= escape(BASE_PATH) ?>/ausencias" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/ausencias') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/ausencias') ? ' aria-current="page"' : '' ?>>
                 <i class="fa-solid fa-bell"></i> Avisos de Inasistencia
+            </a>
+        </div>
+        <div class="nav-item<?= str_starts_with($currentPath, '/cambiar-contrasena') ? ' active' : '' ?>">
+            <a href="<?= escape(BASE_PATH) ?>/cambiar-contrasena" class="nav-item-btn nav-subsystem-pill<?= str_starts_with($currentPath, '/cambiar-contrasena') ? ' active' : '' ?>"<?= str_starts_with($currentPath, '/cambiar-contrasena') ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-key"></i> Cambiar contraseña
             </a>
         </div>
     <?php endif; ?>

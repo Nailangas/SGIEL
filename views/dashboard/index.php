@@ -93,14 +93,31 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
         box-shadow: var(--shadow);
         position: relative;
         overflow: hidden;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        text-decoration: none;
+        color: inherit;
+        cursor: pointer;
     }
-    .kpi-card:hover {
+    .kpi-card:hover,
+    .kpi-card:focus-visible {
         transform: translateY(-2px);
-        box-shadow: 0 8px 20px -4px rgba(0,0,0,0.12);
+        box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.14);
+        border-color: var(--accent);
+        outline: none;
+    }
+    .kpi-card-link {
+        color: var(--primary);
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+    html.dark .kpi-card-link,
+    body.dark .kpi-card-link {
+        color: #6EE7B7;
     }
     .kpi-card-top {
         display: flex;
@@ -211,29 +228,6 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     }
     .space-badge--manana { background: #fef3c7; color: #92400e; }
     .space-badge--tarde { background: #e0e7ff; color: #3730a3; }
-
-    /* Home Cards Fotosíntesis */
-    .home-modules { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin: 1.5rem 0; }
-    .home-modules .home-card { display: flex; flex-direction: column; min-width: 0; min-height: 18rem; padding: 1.5rem; border-radius: 1.25rem; color: #fff; box-shadow: var(--shadow); transition: transform 0.2s ease, box-shadow 0.2s ease; border: 1px solid rgba(255,255,255,0.15); }
-    .home-modules .home-card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -3px rgba(0,0,0,0.25); }
-    .home-modules .home-card--green { background: #166534; }
-    .home-modules .home-card--blue { background: #1e40af; }
-    .home-modules .home-card--purple { background: #6b21a8; }
-    .home-modules .home-card--orange { background: #9a3412; }
-    .home-modules .home-card h3 { margin: 0 0 0.85rem; color: #fff; font-size: 1.25rem; line-height: 1.35; overflow-wrap: anywhere; font-weight: 800; }
-    .home-modules .home-card .card-pill { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(0,0,0,0.22); padding: 0.25rem 0.65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: 0.65rem; width: fit-content; border: 1px solid rgba(255,255,255,0.25); }
-    .home-modules .home-card .card-desc { font-size: 0.82rem; line-height: 1.45; color: rgba(255,255,255,0.92); margin: 0 0 1rem; }
-    .home-modules .home-card .card-metrics-box { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1.25rem; }
-    .home-modules .home-card .card-metric-row { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.2); padding: 0.4rem 0.65rem; border-radius: 8px; font-size: 0.78rem; }
-    .home-modules .home-card .card-metric-label { color: rgba(255,255,255,0.85); font-weight: 500; }
-    .home-modules .home-card .card-metric-val { font-weight: 800; color: #ffffff; }
-    .home-modules .home-card__actions { display: flex; flex-direction: column; gap: 0.75rem; margin-top: auto; }
-    .home-modules .home-card__button { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 1rem; border: 2px solid #fff; border-radius: 0.8rem; background: #fff; color: #172033; font-weight: 700; line-height: 1.4; text-align: left; text-decoration: none; overflow-wrap: anywhere; transition: all 0.15s ease; }
-    .home-modules .home-card__button:hover { background: #f1f5f9; color: #172033; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
-    .home-modules .home-card__button:hover i { transform: translateX(3px); }
-    .home-modules .home-card__button i { font-size: 0.82rem; opacity: 0.85; transition: transform 0.15s ease; }
-    @media (min-width: 768px) { .home-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (min-width: 1024px) { .home-modules { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 </style>
 
 <!-- Barra Superior de Filtros Parametrizables (M12) -->
@@ -276,50 +270,50 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     </form>
 </section>
 
-<!-- 1. Tarjetas KPI en Vivo (5 Indicadores Clave en Tiempo Real) -->
+<!-- 1. Tarjetas KPI en Vivo (5 Indicadores Clave Clicables en Tiempo Real) -->
 <section aria-label="Indicadores Clave de Rendimiento" class="kpi-grid">
     <!-- KPI 1: Infantes Activos -->
-    <article class="kpi-card kpi-card--green">
+    <a href="<?= escape(BASE_PATH) ?>/infantes" class="kpi-card kpi-card--green">
         <div class="kpi-card-top">
             <span class="kpi-card-title">Infantes Matriculados</span>
             <div class="kpi-card-icon"><i class="fa-solid fa-child-reaching"></i></div>
         </div>
         <div class="kpi-val"><?= (int)$kpis['infantes_activos'] ?></div>
-        <div class="kpi-sub"><a href="<?= escape(BASE_PATH) ?>/infantes" style="color: inherit; text-decoration: underline;">Matrícula vigente en salitas &rarr;</a></div>
-    </article>
+        <div class="kpi-sub"><span class="kpi-card-link">Matrícula vigente en salitas <i class="fa-solid fa-arrow-right"></i></span></div>
+    </a>
 
     <!-- KPI 2: Lista de Espera FIFO -->
-    <article class="kpi-card kpi-card--purple">
+    <a href="<?= escape(BASE_PATH) ?>/infantes/espera" class="kpi-card kpi-card--purple">
         <div class="kpi-card-top">
             <span class="kpi-card-title">Espera FIFO</span>
             <div class="kpi-card-icon"><i class="fa-solid fa-hourglass-half"></i></div>
         </div>
         <div class="kpi-val"><?= (int)$kpis['espera_fifo'] ?></div>
-        <div class="kpi-sub"><a href="<?= escape(BASE_PATH) ?>/infantes/espera" style="color: inherit; text-decoration: underline;">Postulantes en cola FIFO &rarr;</a></div>
-    </article>
+        <div class="kpi-sub"><span class="kpi-card-link">Postulantes en cola FIFO <i class="fa-solid fa-arrow-right"></i></span></div>
+    </a>
 
     <!-- KPI 3: Personal Voluntario Activo -->
-    <article class="kpi-card kpi-card--blue">
+    <a href="<?= escape(BASE_PATH) ?>/personal" class="kpi-card kpi-card--blue">
         <div class="kpi-card-top">
             <span class="kpi-card-title">Personal Voluntario</span>
             <div class="kpi-card-icon"><i class="fa-solid fa-users"></i></div>
         </div>
         <div class="kpi-val"><?= (int)$kpis['personal_activo'] ?></div>
-        <div class="kpi-sub"><a href="<?= escape(BASE_PATH) ?>/personal" style="color: inherit; text-decoration: underline;">Equipo pedagógico y aux. &rarr;</a></div>
-    </article>
+        <div class="kpi-sub"><span class="kpi-card-link">Equipo pedagógico y aux. <i class="fa-solid fa-arrow-right"></i></span></div>
+    </a>
 
     <!-- KPI 4: Raciones Comedor Período -->
-    <article class="kpi-card kpi-card--orange">
+    <a href="<?= escape(BASE_PATH) ?>/comedor" class="kpi-card kpi-card--orange">
         <div class="kpi-card-top">
-            <span class="kpi-card-title">Raciones Emitidas</span>
+            <span class="kpi-card-title">Raciones en Cocina</span>
             <div class="kpi-card-icon"><i class="fa-solid fa-utensils"></i></div>
         </div>
         <div class="kpi-val"><?= (int)$kpis['raciones_periodo'] ?></div>
-        <div class="kpi-sub"><a href="<?= escape(BASE_PATH) ?>/comedor" style="color: inherit; text-decoration: underline;">Raciones en el período &rarr;</a></div>
-    </article>
+        <div class="kpi-sub"><span class="kpi-card-link">Orden y raciones del período <i class="fa-solid fa-arrow-right"></i></span></div>
+    </a>
 
     <!-- KPI 5: Alertas del Sistema Pendientes -->
-    <article class="kpi-card kpi-card--rose">
+    <a href="<?= escape(BASE_PATH) ?>/alertas" class="kpi-card kpi-card--rose">
         <div class="kpi-card-top">
             <span class="kpi-card-title">Alertas Pendientes</span>
             <div class="kpi-card-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
@@ -327,8 +321,8 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
         <div class="kpi-val" style="color: <?= (int)$kpis['alertas_pendientes'] > 0 ? '#e11d48' : '#166534' ?>;">
             <?= (int)$kpis['alertas_pendientes'] ?>
         </div>
-        <div class="kpi-sub"><a href="<?= escape(BASE_PATH) ?>/alertas" style="color: inherit; text-decoration: underline;">Bandeja general de alertas &rarr;</a></div>
-    </article>
+        <div class="kpi-sub"><span class="kpi-card-link">Bandeja general de alertas <i class="fa-solid fa-arrow-right"></i></span></div>
+    </a>
 </section>
 
 <!-- 2. DASHBOARD 1: Afluencia, Presentismo y Ocupación por Espacio Formativo y Turno -->
@@ -654,114 +648,9 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     </div>
 </section>
 
-<!-- 4. Secciones Operativas Institucionales (Prototipo Fotosíntesis Conectado a Datos Reales) -->
-<?php if ($operationalAccess): ?>
-<section aria-labelledby="sections-title">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
-        <h2 id="sections-title" style="margin: 0; font-size: 1.25rem; color: #1E4D2B; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
-            <i class="fa-solid fa-seedling text-emerald-600"></i> Secciones operativas institucionales
-        </h2>
-        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Fundación Esperanza de Luz &bull; Jardín Maternal Rayito de Luz</span>
-    </div>
-
-    <div class="home-modules">
-        <?php if ($role === 'SuperAdmin'): ?>
-        <article class="home-card home-card--green">
-            <div class="card-pill">
-                <i class="fa-solid fa-seedling text-amber-300"></i> 1. Semillero y Padrones
-            </div>
-            <h3>Búsquedas y Legajos</h3>
-            <p class="card-desc">Consulta unificada de legajos de niños, grupos familiares, cupos FIFO y padrón activo de personal.</p>
-            <div class="card-metrics-box">
-                <div class="card-metric-row">
-                    <span class="card-metric-label">Infantes Activos:</span>
-                    <span class="card-metric-val"><?= (int)$kpis['infantes_activos'] ?> infantes</span>
-                </div>
-                <div class="card-metric-row">
-                    <span class="card-metric-label">Equipo Educativo:</span>
-                    <span class="card-metric-val"><?= (int)$kpis['personal_activo'] ?> activos</span>
-                </div>
-            </div>
-            <div class="home-card__actions">
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/infantes"><span>Buscar Infante / Tutor</span> <i class="fa-solid fa-arrow-right"></i></a>
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/personal"><span>Buscar Personal</span> <i class="fa-solid fa-arrow-right"></i></a>
-            </div>
-        </article>
-        <?php endif; ?>
-
-        <article class="home-card home-card--blue">
-            <div class="card-pill">
-                <i class="fa-solid fa-leaf text-emerald-300"></i> 2. Nutrición, Huerta y Sala
-            </div>
-            <h3>Comedor y Sala</h3>
-            <p class="card-desc">Sincronización en tiempo real entre asistencia móvil en sala y raciones bromatológicas saludables.</p>
-            <div class="card-metrics-box">
-                <div class="card-metric-row">
-                    <span class="card-metric-label">Raciones Emitidas:</span>
-                    <span class="card-metric-val"><?= (int)$kpis['raciones_periodo'] ?> raciones</span>
-                </div>
-                <div class="card-metric-row">
-                    <span class="card-metric-label">Dietas Especiales:</span>
-                    <span class="card-metric-val"><?= (int)($comedorD2['total_especiales'] ?? 0) ?> raciones</span>
-                </div>
-            </div>
-            <div class="home-card__actions">
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/comedor"><span>Tablero Comedor (CU-36)</span> <i class="fa-solid fa-arrow-right"></i></a>
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/asistencia"><span>Asistencia Diaria</span> <i class="fa-solid fa-arrow-right"></i></a>
-            </div>
-        </article>
-
-        <?php if ($role === 'SuperAdmin'): ?>
-        <article class="home-card home-card--purple">
-            <div class="card-pill">
-                <i class="fa-solid fa-clock text-amber-300"></i> 3. Cuidado y Fichaje
-            </div>
-            <h3>Control Horario y Pagos</h3>
-            <p class="card-desc">Turnos, cobertura de salas, fichaje con DNI y PIN en terminal única y liquidación de haberes docentes.</p>
-            <div class="card-metrics-box">
-                <div class="card-metric-row">
-                    <span class="card-metric-label">Ocupación Plazas:</span>
-                    <span class="card-metric-val"><?= $totalesD1['pct_ocupacion_global'] ?? 0 ?>%</span>
-                </div>
-                <div class="card-metric-row">
-                    <span class="card-metric-label">Jornadas Inconclusas:</span>
-                    <span class="card-metric-val"><?= (int)$kpis['jornadas_inconclusas'] ?> pendientes</span>
-                </div>
-            </div>
-            <div class="home-card__actions">
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/fichaje" target="_blank"><span>Terminal Fichaje ↗</span> <i class="fa-solid fa-arrow-right"></i></a>
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/liquidacion"><span>Liquidación y Recibos</span> <i class="fa-solid fa-arrow-right"></i></a>
-            </div>
-        </article>
-
-        <article class="home-card home-card--orange">
-            <div class="card-pill">
-                <i class="fa-solid fa-shield-heart text-amber-300"></i> 4. Salud, Seguros e IA
-            </div>
-            <h3>Gestión Periódica y Documental</h3>
-            <p class="card-desc">Expediente clínico 3FN (Ley 25.326), pólizas obligatorias convenio EBY y Memoria Anual con IA local.</p>
-            <div class="card-metrics-box">
-                <div class="card-metric-row">
-                    <span class="card-metric-label">Pólizas Vigentes:</span>
-                    <span class="card-metric-val"><?= (int)$kpis['polizas_vigentes'] > 0 ? 'Al Día (' . (int)$kpis['polizas_vigentes'] . ')' : 'Sin Póliza' ?></span>
-                </div>
-                <div class="card-metric-row">
-                    <span class="card-metric-label">Alertas Pendientes:</span>
-                    <span class="card-metric-val"><?= (int)$kpis['alertas_pendientes'] ?> por revisar</span>
-                </div>
-            </div>
-            <div class="home-card__actions">
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/infantes"><span>Expedientes Médicos</span> <i class="fa-solid fa-arrow-right"></i></a>
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/seguros"><span>Seguros EBY</span> <i class="fa-solid fa-arrow-right"></i></a>
-                <a class="home-card__button" href="<?= escape(BASE_PATH) ?>/memoria-anual"><span>Memoria Anual IA</span> <i class="fa-solid fa-arrow-right"></i></a>
-            </div>
-        </article>
-        <?php endif; ?>
-    </div>
-</section>
-
-<!-- 5. Monitoreo Preventivo en Tiempo Real (Reglas de Negocio Activas) -->
-<section aria-labelledby="monitoring-title" style="margin-top: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden;">
+<!-- 4. Monitoreo Preventivo en Tiempo Real (Reglas de Negocio Activas) -->
+<?php if ($role === 'SuperAdmin'): ?>
+<section aria-labelledby="monitoring-title" style="margin-top: 1.5rem; margin-bottom: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden;">
     <div style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff; padding: 0.85rem 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
         <h2 id="monitoring-title" style="font-size: 0.95rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem; color: #ffffff;">
             <i class="fa-solid fa-traffic-light text-amber-300"></i> Monitoreo Preventivo en Tiempo Real (Reglas de Negocio Activas)

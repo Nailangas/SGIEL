@@ -20,7 +20,11 @@ function operationalFixture(string $role = 'SuperAdmin', string $view = 'dashboa
     // Match AttendanceController::form's empty-roster presentation contract.
     $rosterSpace = null; $selectedSpaceId = null; $selectedShift = null;
     $userRole = $role;
-    $views = ['dashboard' => 'dashboard/index', 'audit' => 'audit/index', 'spaces' => 'spaces/create', 'attendance' => 'attendance/index'];
+    $custodiasHoy = [];
+    $horariosTurno = ['Manana' => '08:00 a 12:00 hs', 'Tarde' => '13:30 a 17:30 hs'];
+    $isPreview = false;
+    $dashView = $role === 'Personal Pedagogico' ? 'dashboard/auxiliary' : 'dashboard/index';
+    $views = ['dashboard' => $dashView, 'audit' => 'audit/index', 'spaces' => 'spaces/create', 'attendance' => 'attendance/index'];
     if (!isset($views[$view])) throw new InvalidArgumentException('Unknown fixture view');
     ob_start();
     try { require dirname(__DIR__, 2) . '/views/' . $views[$view] . '.php'; return ob_get_contents(); }

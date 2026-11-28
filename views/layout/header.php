@@ -22,8 +22,9 @@ if (!function_exists('format_datetime_ar')) {
 $u = $user ?? (function_exists('currentUser') ? currentUser() : null);
 $pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión Esperanza de Luz');
 
-$isAuxPreview = ($u['preview_role'] ?? '') === 'Auxiliar de Sala';
-$isDirectoraReal = !empty($u['can_preview_role']) || $isAuxPreview;
+$realRole = $u['real_role'] ?? ($u['role'] ?? '');
+$isAuxPreview = ($u['preview_role'] ?? '') === 'Auxiliar de Sala' && $realRole === 'SuperAdmin';
+$isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role']) || $isAuxPreview);
 ?>
 <!doctype html>
 <html lang="es">
@@ -105,7 +106,6 @@ $isDirectoraReal = !empty($u['can_preview_role']) || $isAuxPreview;
                                 <option value="Directora" <?= !$isAuxPreview ? 'selected' : '' ?>>Directora</option>
                                 <option value="Auxiliar de Sala" <?= $isAuxPreview ? 'selected' : '' ?>>Auxiliar de Sala</option>
                             </select>
-                            <button type="submit">Cambiar vista</button>
                         </form>
                         <?php if ($isAuxPreview): ?>
                         <form method="post" action="<?= escape(BASE_PATH) ?>/vista-rol">
@@ -114,7 +114,7 @@ $isDirectoraReal = !empty($u['can_preview_role']) || $isAuxPreview;
                         </form>
                         <?php endif; ?>
                     <?php else: ?>
-                        <span class="user-role-capsule__role"><?= escape(($u['funcion_operativa'] ?? '') === 'Auxiliar de Sala' || ($u['role'] ?? '') === 'Personal Pedagogico' ? 'Auxiliar de Sala' : ($u['nombre_rol'] ?? $u['role'] ?? 'Usuario')) ?></span>
+                        <span class="user-role-capsule__role"><?= escape(($u['funcion_operativa'] ?? '') === 'Auxiliar de Sala' || ($u['role'] ?? '') === 'Personal Pedagogico' || ($u['role'] ?? '') === 'Auxiliar de Sala' ? 'Auxiliar de Sala' : ($u['nombre_rol'] ?? $u['role'] ?? 'Usuario')) ?></span>
                     <?php endif; ?>
                 </div>
 

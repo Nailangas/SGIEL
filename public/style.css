@@ -1232,7 +1232,7 @@ body.dark-mode .institutional-header__clock-inline {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.45rem;
+  gap: 0.5rem;
   flex-wrap: nowrap;
   margin-left: auto;
   padding-right: 0.25rem;
@@ -1241,30 +1241,90 @@ body.dark-mode .institutional-header__clock-inline {
 .header-utilities__quick {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.5rem;
   flex-shrink: 0;
 }
 
-.header-utilities .btn-theme-toggle {
+.header-utilities form {
+  display: inline-flex;
+  align-items: center;
   margin: 0;
+}
+
+.header-utilities .btn-theme-toggle,
+.operational-shell .header-utilities .btn-theme-toggle,
+.operational-shell .header-utilities .institutional-header__btn {
+  margin: 0;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 0.78rem;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
 .user-role-capsule {
   display: inline-flex;
   align-items: center;
-  gap: 0.42rem;
-  padding: 0.28rem 0.65rem;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0.2rem 0.72rem;
+  box-sizing: border-box;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1.5px solid rgba(74, 35, 90, 0.2);
+  border: 1.5px solid rgba(74, 35, 90, 0.22);
   color: #1E293B;
   box-shadow: 0 2px 10px rgba(30, 77, 43, 0.08);
   white-space: nowrap;
   flex-shrink: 0;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+@media (min-width: 641px) {
+  .user-role-capsule {
+    height: 38px;
+    padding: 0 0.72rem;
+  }
+}
+
+.user-role-capsule form {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.operational-shell .user-role-capsule form button[name="role"] {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 0.58rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 999px;
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+  border: 1px solid #F59E0B !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  white-space: nowrap;
+  margin: 0;
+}
+
+.operational-shell .user-role-capsule form button[name="role"]:hover {
+  background: #FDE68A !important;
+  transform: none;
+}
+
+html.dark .user-role-capsule form button[name="role"],
+body.dark .user-role-capsule form button[name="role"] {
+  background: rgba(245, 158, 11, 0.2) !important;
+  color: #FCD34D !important;
+  border-color: rgba(251, 191, 36, 0.6) !important;
 }
 
 .user-role-capsule.is-preview-role {

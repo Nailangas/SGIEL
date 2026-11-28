@@ -86,7 +86,8 @@ foreach ([[0, 0, 0, 0], [4, 0, 100, 0], [0, 4, 0, 100], [3, 1, 75, 25]] as [$est
     $case = "$est/$esp";
     check(text($xp, "//*[contains(@class,'kpi-card-title') and normalize-space(.)='Espera FIFO']") === 'Espera FIFO', "$case FIFO label");
     check($xp->query("//*[contains(text(),'Espera FIFO (120h)')]")->length === 0, "$case no fixed FIFO duration");
-    check($xp->query("//p[contains(.,'fichaje con DNI y PIN')]")->length === 1, "$case clocking copy");
+    check($xp->query("//a[contains(@class,'kpi-card') and @href='/fixture/infantes/espera']")->length === 1, "$case FIFO KPI card clickable");
+    check($xp->query("//*[contains(@class,'home-modules')]")->length === 0, "$case no redundant home modules block");
     check($xp->query("//p[contains(.,'fichaje biométrico')]")->length === 0, "$case no biometric claim");
     $circles = $xp->query("//*[local-name()='svg' and @viewbox='0 0 100 100']/*[local-name()='circle' and (@stroke='#16a34a' or @stroke='#d97706')]");
     check($circles->length === 2, "$case chart segments present");

@@ -14,44 +14,22 @@ foreach (['SuperAdmin', 'Personal Pedagogico', 'Administrativo'] as $role) {
     check(!preg_match('/<select[^>]+name="role"|impersonat|DEMO-001|cardiograma/i', $html) && !preg_match('/diagnóstico(?!s\)\s*:)/iu', $html), "$role no synthetic role switch or clinical payload");
     check(!str_contains($html, 'Sin indicadores en vivo') && !str_contains($html, 'Pendiente de implementación'), "$role removed technical pending notes");
     check(($x->query('//a[@href="/fixture/salas"]')->length > 0) === ($role === 'SuperAdmin'), "$role management navigation restricted");
-    if ($role !== 'Administrativo') foreach (['/asistencia', '/comedor'] as $route) check($x->query('//a[@href="/fixture' . $route . '"]')->length > 0, "$role $route access");
-    if ($role === 'SuperAdmin') foreach (['/personal', '/infantes', '/liquidacion', '/memoria-anual', '/seguros', '/configuracion', '/auditoria', '/fichaje'] as $route) check($x->query('//a[@href="/fixture' . $route . '"]')->length > 0, "preserve $route");
-    else check(!str_contains($html, '/auditoria') && !str_contains($html, '/personal/alta'), "$role no admin links");
-    $grid = '//div[contains(concat(" ", normalize-space(@class), " "), " home-modules ")]';
-    $cards = $x->query($grid . '/article');
-    $expectedCount = $role === 'SuperAdmin' ? 4 : ($role === 'Personal Pedagogico' ? 1 : 0);
-    check($cards->length === $expectedCount, "$role module card visibility");
     if ($role === 'Personal Pedagogico') {
-        check($x->query($grid . '/article[@class="home-card home-card--blue"]/h3[normalize-space(.)="Comedor y Sala"]')->length === 1
-            && $x->query($grid . '//a')->length === 2, "$role only Comedor y Sala card actions");
+        foreach (['/asistencia', '/salud-preventiva', '/disponibilidad', '/ausencias', '/infantes'] as $route) check($x->query('//a[@href="/fixture' . $route . '"]')->length > 0, "$role $route access");
+        check($x->query('//a[@href="/fixture/comedor"]')->length === 0, "$role no kitchen link");
+        check($x->query('//section[contains(concat(" ",normalize-space(@class)," ")," aux-custody-card ")]')->length === 1, "$role custody summary card rendered");
+        check($x->query('//a[contains(concat(" ",normalize-space(@class)," ")," aux-action-card ")]')->length === 4, "$role 4 operational cards rendered");
     }
     if ($role === 'SuperAdmin') {
-        $modules = [
-            ['green', 'Búsquedas y Legajos', '#166534', ['Buscar Infante / Tutor' => '/infantes', 'Buscar Personal' => '/personal']],
-            ['blue', 'Comedor y Sala', '#1e40af', ['Tablero Comedor (CU-36)' => '/comedor', 'Asistencia Diaria' => '/asistencia']],
-            ['purple', 'Control Horario y Pagos', '#6b21a8', ['Terminal Fichaje ↗' => '/fichaje', 'Liquidación y Recibos' => '/liquidacion']],
-            ['orange', 'Gestión Periódica y Documental', '#9a3412', ['Expedientes Médicos' => '/infantes', 'Seguros EBY' => '/seguros', 'Memoria Anual IA' => '/memoria-anual']],
-        ];
-        $styles = '';
-        foreach ($x->query('//style') as $style) $styles .= $style->textContent . "\n";
-        $styles = preg_replace('/\s+/', ' ', $styles);
-        foreach ($modules as $index => [$color, $heading, $background, $links]) {
-            $card = $grid . '/article[' . ($index + 1) . ']';
-            check($x->query($card . '[@class="home-card home-card--' . $color . '"]/h3[normalize-space(.)="' . $heading . '"]')->length === 1, "homepage $color card heading and order");
-            check(str_contains($styles, '.home-modules .home-card--' . $color . ' { background: ' . $background . '; }'), "homepage scoped $color background");
-            check($x->query($card . '//a')->length === count($links), "homepage $color exact action count");
-            foreach ($links as $label => $route) {
-                check($x->query($card . '//a[@class="home-card__button" and @href="/fixture' . $route . '" and normalize-space(.)="' . $label . '"]')->length === 1, "homepage $label links to $route");
-            }
+        foreach (['/personal', '/infantes', '/liquidacion', '/memoria-anual', '/seguros', '/configuracion', '/auditoria', '/fichaje', '/comedor', '/asistencia'] as $route) check($x->query('//a[@href="/fixture' . $route . '"]')->length > 0, "preserve $route");
+        check($x->query('//div[contains(concat(" ", normalize-space(@class), " "), " home-modules ")]')->length === 0, 'homepage removes redundant 4-card block');
+        foreach (['/infantes', '/infantes/espera', '/personal', '/comedor', '/alertas'] as $kpiRoute) {
+            check($x->query('//section[@aria-label="Indicadores Clave de Rendimiento"]//a[contains(concat(" ",normalize-space(@class)," ")," kpi-card ") and @href="/fixture' . $kpiRoute . '"]')->length === 1, "KPI card clickable to $kpiRoute");
         }
-        check(str_contains($styles, '.home-modules { display: grid; grid-template-columns: minmax(0, 1fr);'), 'homepage scoped single-column grid');
-        check(str_contains($styles, '@media (min-width: 768px) { .home-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }'), 'homepage scoped medium two-column grid');
-        check(str_contains($styles, '@media (min-width: 1024px) { .home-modules { grid-template-columns: repeat(4, minmax(0, 1fr)); } }'), 'homepage scoped large four-column grid');
-        check(preg_match('/\.home-modules \.home-card \{[^}]*border-radius: 1\.25rem;/', $styles) === 1, 'homepage scoped rounded cards');
-        check(preg_match('/\.home-modules \.home-card__button \{[^}]*border-radius: 0\.8rem;[^}]*background: #fff;/', $styles) === 1, 'homepage scoped white rounded buttons');
-        check($x->query($grid . '//ul | ' . $grid . '//ol')->length === 0, 'homepage cards replace vertical list');
         check(!str_contains($html, '+Alta') && !str_contains($html, '/personal/alta') && !str_contains($html, '/infantes/alta'), 'homepage no Alta actions');
-        check($x->query('//a[@href="/fixture/infantes/espera"]')->length > 0, 'homepage preserves FIFO waiting-list action');
+        check($x->query('//section[@aria-labelledby="monitoring-title"]')->length === 1, 'homepage preserves real-time preventive monitoring');
+    } else {
+        check(!str_contains($html, '/auditoria') && !str_contains($html, '/personal/alta') && !str_contains($html, '/configuracion'), "$role no admin links");
     }
 }
 $audit = operationalFixture('SuperAdmin', 'audit');
