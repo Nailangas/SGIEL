@@ -7,7 +7,7 @@ mkdir($tmp, 0700, true);
 // Explicit public source manifest: bootstrap stays real, including its eager loads.
 $files = ['index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css',
     'views/layout/particles.php', 'views/auth/login.php', 'views/infants/index.php', 'views/infants/dossier.php',
-    'views/infants/custody.php', 'views/audit/index.php', 'middleware/AuthMiddleware.php',
+    'views/infants/custody.php', 'views/audit/index.php', 'middleware/AuthMiddleware.php', 'middleware/RolePreview.php', 'controllers/RolePreviewController.php',
     'tests/fixtures/assignment-history-schema.sql'];
 foreach ([
     'Dni', 'InfantBirthDate', 'ExpiredMedicalAlert', 'RoomAttendanceOmissionAlert', 'WhatsAppContact', 'Usuario', 'LogAuditoria', 'ParametroSistema', 'PersonalVoluntario',

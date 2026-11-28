@@ -63,8 +63,10 @@ const assets = ['public/style.css', 'public/operational-overview.css', 'public/a
         const m = rect(main), root = rect(document.documentElement), body = rect(document.body);
         const visible = e => { const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
         const offenders = [...main.querySelectorAll('*')].filter(e => visible(e) && !clipped(e).some(x => x.endsWith(' horizontal')) && (e.getBoundingClientRect().right > m.right + 1 || e.scrollWidth > e.clientWidth + 1)).map(e => ({ selector: selector(e), rect: rect(e), chain: chain(e) }));
-        const fields = [...main.querySelectorAll('input, select, textarea, button')].filter(e => e.type !== 'hidden' && visible(e)).map(e => {
-          const initial = rect(e), clipping = clipped(e); e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+        const fieldEls = [...main.querySelectorAll('input, select, textarea, button')].filter(e => e.type !== 'hidden' && visible(e));
+        const initials = fieldEls.map(e => ({ el: e, initial: rect(e), clipped: clipped(e) }));
+        const fields = initials.map(({ el: e, initial, clipped: clipping }) => {
+          e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
           return { selector: selector(e), initial, after: rect(e), clipped: clipping, clippedAfter: clipped(e) };
         });
         window.scrollTo(0, 0);

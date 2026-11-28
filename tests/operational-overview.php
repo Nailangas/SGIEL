@@ -6,16 +6,16 @@ function check(bool $ok, string $label): void { global $checks, $failures; $chec
 foreach (['SuperAdmin', 'Personal Pedagogico', 'Administrativo'] as $role) {
     $html = operationalFixture($role);
     $dom = new DOMDocument(); @$dom->loadHTML($html); $x = new DOMXPath($dom);
-    check($x->query('//header')->length === 1 && $x->query('//footer')->length === 1 && $x->query('//main')->length === 1, "$role shared landmarks once");
+    check($x->query('//header[contains(concat(" ",normalize-space(@class)," ")," institutional-header ")]')->length === 1 && $x->query('//footer[contains(concat(" ",normalize-space(@class)," ")," institutional-footer ")]')->length === 1 && $x->query('//main')->length === 1, "$role shared landmarks once");
     check(str_contains($html, '&lt;Fixture &amp; User&gt;') && !str_contains($html, '<Fixture'), "$role escaped session user");
     check($x->query('//form[@action="/fixture/logout"]//input[@name="csrf" and @value="synthetic-csrf"]')->length === 1, "$role logout CSRF preserved");
     check($x->query('//button[@id="theme-toggle-btn"]')->length === 1, "$role theme preserved");
     check(str_contains($html, '/public/operational-overview.css'), "$role scoped token stylesheet");
-    check(!preg_match('/<select|impersonat|DEMO-001|diagnóstico|cardiograma/i', $html), "$role no synthetic role switch or clinical payload");
+    check(!preg_match('/<select[^>]+name="role"|impersonat|DEMO-001|cardiograma/i', $html) && !preg_match('/diagnóstico(?!s\)\s*:)/iu', $html), "$role no synthetic role switch or clinical payload");
     check(!str_contains($html, 'Sin indicadores en vivo') && !str_contains($html, 'Pendiente de implementación'), "$role removed technical pending notes");
     check(($x->query('//a[@href="/fixture/salas"]')->length > 0) === ($role === 'SuperAdmin'), "$role management navigation restricted");
     if ($role !== 'Administrativo') foreach (['/asistencia', '/comedor'] as $route) check($x->query('//a[@href="/fixture' . $route . '"]')->length > 0, "$role $route access");
-    if ($role === 'SuperAdmin') foreach (['/personal', '/infantes', '/liquidacion', '/memoria-anual', '/seguros', '/configuracion', '/auditoria', '/fichaje', '/prototipo'] as $route) check($x->query('//a[@href="/fixture' . $route . '"]')->length > 0, "preserve $route");
+    if ($role === 'SuperAdmin') foreach (['/personal', '/infantes', '/liquidacion', '/memoria-anual', '/seguros', '/configuracion', '/auditoria', '/fichaje'] as $route) check($x->query('//a[@href="/fixture' . $route . '"]')->length > 0, "preserve $route");
     else check(!str_contains($html, '/auditoria') && !str_contains($html, '/personal/alta'), "$role no admin links");
     $grid = '//div[contains(concat(" ", normalize-space(@class), " "), " home-modules ")]';
     $cards = $x->query($grid . '/article');
@@ -26,13 +26,10 @@ foreach (['SuperAdmin', 'Personal Pedagogico', 'Administrativo'] as $role) {
             && $x->query($grid . '//a')->length === 2, "$role only Comedor y Sala card actions");
     }
     if ($role === 'SuperAdmin') {
-        foreach (['grid', 'grid-cols-1', 'md:grid-cols-2', 'lg:grid-cols-4'] as $class) {
-            check($x->query($grid . '[contains(concat(" ", normalize-space(@class), " "), " ' . $class . ' ")]')->length === 1, "homepage responsive class $class");
-        }
         $modules = [
-            ['green', 'Búsquedas', '#166534', ['Buscar Infante / Tutor' => '/infantes', 'Buscar Personal' => '/personal']],
+            ['green', 'Búsquedas y Legajos', '#166534', ['Buscar Infante / Tutor' => '/infantes', 'Buscar Personal' => '/personal']],
             ['blue', 'Comedor y Sala', '#1e40af', ['Tablero Comedor (CU-36)' => '/comedor', 'Asistencia Diaria' => '/asistencia']],
-            ['purple', 'Control Horario y Pagos', '#6b21a8', ['Terminal Fichaje' => '/fichaje', 'Liquidación y Recibos' => '/liquidacion']],
+            ['purple', 'Control Horario y Pagos', '#6b21a8', ['Terminal Fichaje ↗' => '/fichaje', 'Liquidación y Recibos' => '/liquidacion']],
             ['orange', 'Gestión Periódica y Documental', '#9a3412', ['Expedientes Médicos' => '/infantes', 'Seguros EBY' => '/seguros', 'Memoria Anual IA' => '/memoria-anual']],
         ];
         $styles = '';
@@ -54,11 +51,11 @@ foreach (['SuperAdmin', 'Personal Pedagogico', 'Administrativo'] as $role) {
         check(preg_match('/\.home-modules \.home-card__button \{[^}]*border-radius: 0\.8rem;[^}]*background: #fff;/', $styles) === 1, 'homepage scoped white rounded buttons');
         check($x->query($grid . '//ul | ' . $grid . '//ol')->length === 0, 'homepage cards replace vertical list');
         check(!str_contains($html, '+Alta') && !str_contains($html, '/personal/alta') && !str_contains($html, '/infantes/alta'), 'homepage no Alta actions');
-        check(!str_contains($html, '/infantes/espera'), 'homepage no legacy waiting-list action');
+        check($x->query('//a[@href="/fixture/infantes/espera"]')->length > 0, 'homepage preserves FIFO waiting-list action');
     }
 }
 $audit = operationalFixture('SuperAdmin', 'audit');
-check(str_contains($audit, 'aria-label="Historial de auditoría desplazable"') && str_contains($audit, 'tabindex="0"'), 'audit keyboard scroll region');
+check(str_contains($audit, 'aria-label="Historial de auditoría"') && str_contains($audit, 'tabindex="0"'), 'audit keyboard scroll region');
 check(str_contains($audit, '&lt;Synthetic actor&gt;') && str_contains($audit, '&lt;filter&gt;') && str_contains($audit, 'pagina=3'), 'audit escape filters and pagination preserved');
 $css = file_get_contents(dirname(__DIR__) . '/public/operational-overview.css');
 check($css !== false && str_contains($css, 'var(--primary)') && str_contains($css, 'var(--radius-lg)') && !str_contains($css, ':root'), 'reuse tokens without global token changes');

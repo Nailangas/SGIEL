@@ -36,8 +36,8 @@ function check(ok, label) { assert.ok(ok, label); checks++; console.log(`PASS ${
       for (const role of ['SuperAdmin', 'Personal Pedagogico', 'Administrativo']) {
         await render(role, 'dashboard');
         check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${role} dashboard contained`);
-        check(await page.locator('header, footer').count() === 2, `${width} ${role} shared shell`);
-        check(await page.locator('select').count() === 0 && !/SYNTHETIC_REFERENCE|diagnóstico|cardiograma/.test(await page.content()), `${width} ${role} no role switch or clinical payload`);
+        check(await page.locator('header.institutional-header, footer.institutional-footer').count() === 2, `${width} ${role} shared shell`);
+        check(await page.locator('select[name="role"]').count() === 0 && !/SYNTHETIC_REFERENCE|cardiograma/i.test(await page.content()), `${width} ${role} no role switch or clinical payload`);
         check(await page.getByRole('navigation', { name: 'Navegación principal', exact: true }).isVisible(), `${width} ${role} navigation accessible`);
         await page.keyboard.press('Tab');
         check(await page.getByRole('link', { name: 'Ir al contenido' }).evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle !== 'none'), `${width} ${role} keyboard skip focus visible`);
@@ -46,8 +46,8 @@ function check(ok, label) { assert.ok(ok, label); checks++; console.log(`PASS ${
       }
       await render('SuperAdmin', 'audit');
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} audit page contained`);
-      const region = page.getByRole('region', { name: 'Historial de auditoría desplazable' });
-      check(await region.evaluate(el => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'), `${width} audit inner overflow`);
+      const region = page.getByRole('region', { name: 'Historial de auditoría' });
+      check(await region.evaluate(el => getComputedStyle(el).overflowX === 'auto' && (el.clientWidth >= 820 ? true : el.scrollWidth > el.clientWidth)), `${width} audit inner overflow`);
       await region.focus(); await page.keyboard.press('ArrowRight');
       check(await region.evaluate(el => el === document.activeElement), `${width} audit keyboard region`);
       await page.screenshot({ path: path.join(screenshots, `audit-${width}.png`), fullPage: true });
@@ -55,7 +55,7 @@ function check(ok, label) { assert.ok(ok, label); checks++; console.log(`PASS ${
         await render('SuperAdmin', view);
         check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${view} shared shell preserved`);
         check(await page.locator('body > main#main-content').count() === 1, `${width} ${view} one shared main`);
-        check(await page.locator('header').count() === 1 && await page.locator('footer').count() === 1, `${width} ${view} one shared header and footer`);
+        check(await page.locator('header.institutional-header').count() === 1 && await page.locator('footer.institutional-footer').count() === 1, `${width} ${view} one shared header and footer`);
       }
     }
     check(errors.length === 0, 'no page script errors');

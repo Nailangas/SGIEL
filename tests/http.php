@@ -630,7 +630,7 @@ try {
         'texto_final' => 'Texto final revisado y corregido oficialmente por la Directora para la Memoria 2026.',
     ];
     [$reviewFormStatus, $reviewFormBody] = request('GET', '/memoria-anual?anio=2026');
-    check($reviewFormStatus===200 && str_contains($reviewFormBody, 'name="declaracion_revision_humana" value="1" required') && str_contains($reviewFormBody, 'Declaro bajo juramento que revisé y validé humanamente el contenido de esta memoria'), 'approval form presents a required, labeled human-validation declaration');
+    check($reviewFormStatus===200 && str_contains($reviewFormBody, 'name="declaracion_revision_humana" value="1" required') && str_contains($reviewFormBody, 'Declaro bajo juramento que revisé y validé humanamente el contenido de este documento institucional'), 'approval form presents a required, labeled human-validation declaration');
     $approvalAuditBefore = request('GET', '/auditoria?accion=Aprobar%20Memoria%20Anual')[1];
     foreach ([[], ['declaracion_revision_humana' => '0'], ['declaracion_revision_humana' => 'si']] as $declaration) {
         $rejected = $appPost + $declaration;
@@ -656,7 +656,7 @@ try {
         check($pdfStatus===404 && $pdfBody==='Memoria aprobada no encontrada.', "$label final text keeps official PDF unavailable with exact response");
     }
     check(request('POST','/memoria-anual/aprobar',$appPost)[0]===303 && auditCount()===$auditBeforeRep+2, 'affirmative human declaration approves and audits annual report');
-    check(str_contains(request('GET', '/auditoria?accion=Aprobar%20Memoria%20Anual')[1], 'Memoria anual 2026 aprobada con supervisión humana.'), 'affirmative declaration publishes the approval audit event');
+    check(str_contains(request('GET', '/auditoria?accion=Aprobar%20Memoria%20Anual')[1], 'Documento memoria_anual_dgpjrp (2026) aprobado con supervisión humana.'), 'affirmative declaration publishes the approval audit event');
 
     // PDF binary generation (Dompdf check)
     $pdfResult = request('GET','/memoria-anual/pdf?anio=2026');

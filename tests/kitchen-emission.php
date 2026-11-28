@@ -102,13 +102,16 @@ function request(string $method, string $path, array|string|null $data = null, a
     return [$status, $body, $respHeaders];
 }
 
+$loginCsrf = '';
 function loginAs(string $username): void {
-    global $cookies;
+    global $cookies, $loginCsrf;
     $cookies = [];
     [$status, $body] = request('GET', '/login?user=' . urlencode($username));
     if ($status !== 200 || !str_starts_with($body, 'OK ')) {
         throw new RuntimeException("Login $username failed: $status $body");
     }
+    $parts = explode(' ', trim($body));
+    $loginCsrf = $parts[2] ?? '';
 }
 
 function extractCsrf(string $html): string {
@@ -212,7 +215,7 @@ try {
     $port = (int)parse_url(stream_socket_get_name($socket, false), PHP_URL_PORT);
     fclose($socket);
 
-    $cmd = sprintf('php -d display_errors=1 -d error_reporting=E_ALL -S 127.0.0.1:%d router.php', $port);
+    $cmd = [PHP_BINARY, '-d', 'display_errors=1', '-d', 'error_reporting=E_ALL', '-S', "127.0.0.1:$port", 'router.php'];
     $server = proc_open($cmd, [
         0 => ['pipe', 'r'],
         1 => ['file', $serverStdout, 'a'],
@@ -274,9 +277,9 @@ try {
     // Inactive Directora
     loginAs('inactiva');
     [$stInact, $bodyInact] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
-    $csrfInact = extractCsrf($bodyInact);
+    check($stInact === 403, 'inactive Directora preview denied with 403');
     [$sDeniedInact] = request('POST', '/comedor/emitir', [
-        'csrf' => $csrfInact,
+        'csrf' => $loginCsrf,
         'fecha' => '2026-05-10',
         'turno' => 'Manana',
     ]);
@@ -285,9 +288,9 @@ try {
     // Generic Admin (SuperAdmin role in session, but not Directora or Auxiliar)
     loginAs('admin');
     [$stAdmin, $bodyAdmin] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
-    $csrfAdmin = extractCsrf($bodyAdmin);
+    check($stAdmin === 403, 'generic admin preview denied with 403');
     [$sDeniedAdmin] = request('POST', '/comedor/emitir', [
-        'csrf' => $csrfAdmin,
+        'csrf' => $loginCsrf,
         'fecha' => '2026-05-10',
         'turno' => 'Manana',
     ]);
@@ -296,9 +299,9 @@ try {
     // Inactive Auxiliar
     loginAs('aux_inactiva');
     [$stAuxInact, $bodyAuxInact] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
-    $csrfAuxInact = extractCsrf($bodyAuxInact);
+    check($stAuxInact === 403, 'inactive Auxiliar preview denied with 403');
     [$sDeniedAuxInact] = request('POST', '/comedor/emitir', [
-        'csrf' => $csrfAuxInact,
+        'csrf' => $loginCsrf,
         'fecha' => '2026-05-10',
         'turno' => 'Manana',
     ]);
@@ -371,24 +374,33 @@ try {
     check(!str_contains($audRow['detalle_cambio'], 'Maní') && !str_contains($audRow['detalle_cambio'], 'Leche'), 'audit strictly omits allergen names');
     check(!str_contains($audRow['detalle_cambio'], 'frutos secos') && !str_contains($audRow['detalle_cambio'], 'lácteos'), 'audit strictly omits diet substitutes');
 
-    // 6. Successful emission by active Auxiliar (no custody restriction on whole-turn report)
+    // 6. Active Auxiliar is denied HTTP /comedor access (SuperAdmin/Directora only per routes & RBAC)
     loginAs('auxiliar');
-    [$stAux, $bodyAux] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
-    $csrfAux = extractCsrf($bodyAux);
+    [$stAux] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
+    check($stAux === 403, 'active Auxiliar HTTP preview denied with 403');
     [$sEmitAux] = request('POST', '/comedor/emitir', [
-        'csrf' => $csrfAux,
+        'csrf' => $loginCsrf,
         'fecha' => '2026-05-10',
         'turno' => 'Manana',
     ]);
-    check($sEmitAux === 303, 'active Auxiliar emission succeeds with 303 redirect');
+    check($sEmitAux === 403, 'active Auxiliar HTTP emission denied with 403');
 
-    $audAux = $dbProbe->query('SELECT * FROM log_auditoria WHERE tabla_afectada = "orden_comedor" ORDER BY id_log DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
-    check((int)$audAux['id_usuario'] === 2, 'audit identifies exact Auxiliar user');
-    check((int)$audAux['id_registro_afectado'] === (int)$ordRow['id_orden'], 're-emission updates existing order with same id_orden');
+    // 7. Re-emission & Future date emission allowed by active Directora ("no invented future bound")
+    loginAs('directora');
+    [, $bodyDirRe] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
+    $csrfDirRe = extractCsrf($bodyDirRe);
+    [$sReEmit] = request('POST', '/comedor/emitir', [
+        'csrf' => $csrfDirRe,
+        'fecha' => '2026-05-10',
+        'turno' => 'Manana',
+    ]);
+    check($sReEmit === 303, 'active Directora re-emission succeeds with 303 redirect');
+    $audRe = $dbProbe->query('SELECT * FROM log_auditoria WHERE tabla_afectada = "orden_comedor" ORDER BY id_log DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    check((int)$audRe['id_usuario'] === 1, 'audit identifies exact Directora user on re-emission');
+    check((int)$audRe['id_registro_afectado'] === (int)$ordRow['id_orden'], 're-emission updates existing order with same id_orden');
 
-    // 7. Future date emission allowed ("no invented future bound")
     [$sFut] = request('POST', '/comedor/emitir', [
-        'csrf' => $csrfAux,
+        'csrf' => $csrfDirRe,
         'fecha' => '2026-11-20',
         'turno' => 'Tarde',
     ]);

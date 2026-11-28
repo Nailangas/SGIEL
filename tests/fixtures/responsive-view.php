@@ -1,9 +1,16 @@
 <?php
 declare(strict_types=1);
 // Synthetic render only: no bootstrap, configuration, controller or database.
+require_once dirname(__DIR__, 2) . '/models/ParametroSistema.php';
 const BASE_PATH = '';
 function escape($value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function csrfToken(): string { return 'synthetic-csrf'; }
+$ollamaStatus = [
+    'online' => false,
+    'installed' => [],
+    'models' => array_map(static fn(string $label): array => ['label' => $label, 'installed' => false, 'parameter_size' => '', 'size_gb' => null], ParametroSistema::BASE_OLLAMA_MODELS),
+    'error' => '',
+];
 $view = $argv[1] ?? '';
 $state = $argv[2] ?? '';
 if (!in_array($view, ['settings', 'spaces', 'absences'], true) || !in_array($state, ['filled', 'empty'], true)) {

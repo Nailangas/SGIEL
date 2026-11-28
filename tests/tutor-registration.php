@@ -7,7 +7,7 @@ mkdir($tmp, 0700, true);
 $files = [
     'index.php', 'config/bootstrap.php', 'config/routes.php', 'public/style.css',
     'models/Dni.php', 'models/InfantBirthDate.php', 'models/ExpiredMedicalAlert.php', 'models/RoomAttendanceOmissionAlert.php', 'models/WhatsAppContact.php', 'models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php',
-    'middleware/AuthMiddleware.php', 'controllers/AuthController.php', 'controllers/DashboardController.php',
+    'middleware/AuthMiddleware.php', 'middleware/RolePreview.php', 'controllers/RolePreviewController.php', 'controllers/AuthController.php', 'controllers/DashboardController.php',
     'controllers/AuditController.php', 'models/ParametroSistema.php', 'controllers/SettingsController.php',
     'models/PersonalVoluntario.php', 'controllers/PersonnelController.php', 'models/PersonnelRegistration.php',
     'models/AssignmentHistory.php', 'models/NoticeOfAbsence.php', 'controllers/NoticeOfAbsenceController.php',

@@ -23,11 +23,11 @@ $db = new PDO('sqlite:' . __DIR__ . "/$scenario.sqlite", null, null, [
 
 if ($path === '/login') {
     $users = [
-        'directora' => ['id_usuario' => 1, 'username' => 'directora', 'role' => 'SuperAdmin'],
-        'auxiliar' => ['id_usuario' => 2, 'username' => 'auxiliar', 'role' => 'Personal Pedagogico'],
-        'inactiva' => ['id_usuario' => 3, 'username' => 'inactiva', 'role' => 'SuperAdmin'],
-        'admin' => ['id_usuario' => 4, 'username' => 'admin', 'role' => 'SuperAdmin'],
-        'aux_inactiva' => ['id_usuario' => 5, 'username' => 'aux_inactiva', 'role' => 'Personal Pedagogico'],
+        'directora' => ['id_usuario' => 1, 'username' => 'directora', 'role' => 'SuperAdmin', 'activo' => 1],
+        'auxiliar' => ['id_usuario' => 2, 'username' => 'auxiliar', 'role' => 'Personal Pedagogico', 'activo' => 1],
+        'inactiva' => ['id_usuario' => 3, 'username' => 'inactiva', 'role' => 'SuperAdmin', 'activo' => 1],
+        'admin' => ['id_usuario' => 4, 'username' => 'admin', 'role' => 'SuperAdmin', 'activo' => 1],
+        'aux_inactiva' => ['id_usuario' => 5, 'username' => 'aux_inactiva', 'role' => 'Personal Pedagogico', 'activo' => 1],
     ];
     $userKey = $_GET['user'] ?? $_POST['user'] ?? 'directora';
     if (!isset($users[$userKey])) {
@@ -36,8 +36,7 @@ if ($path === '/login') {
         return;
     }
     $_SESSION['user'] = $users[$userKey];
-    csrfToken();
-    echo 'OK ' . $userKey;
+    echo 'OK ' . $userKey . ' ' . csrfToken();
     return;
 }
 

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/models/ParametroSistema.php';
+require dirname(__DIR__) . '/models/DirectorPolicy.php';
 require dirname(__DIR__) . '/models/InfantAttendance.php';
 require dirname(__DIR__) . '/controllers/AttendanceController.php';
 function renderView(string $view, array $data): void { $GLOBALS['rendered'] = $data; }
@@ -8,14 +9,14 @@ function checkDining(bool $ok, string $name): void { if (!$ok) throw new Runtime
 function fixtureDining(bool $legacy = false): array {
     $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $column = $legacy ? '' : ", comedor_corte_turno_hora TEXT NOT NULL DEFAULT '13:00'";
-    $db->exec("CREATE TABLE parametro_sistema (id INTEGER, version INTEGER, vacante_horas INTEGER, disponibilidad_horas INTEGER, manana_inicio TEXT, manana_fin TEXT, tarde_inicio TEXT, tarde_fin TEXT, faltas_limite INTEGER, tarifa_hora TEXT, ia_modelo TEXT DEFAULT 'llama3', ia_timeout_segundos INTEGER DEFAULT 45, paginacion_filas INTEGER DEFAULT 20, alerta_seguro_dias INTEGER DEFAULT 7, kiosco_token_dias INTEGER DEFAULT 30 $column); INSERT INTO parametro_sistema (id,version,vacante_horas,disponibilidad_horas) VALUES (1,1,72,12); CREATE TABLE log_auditoria (id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT); CREATE TABLE asistencia_infante (id_matricula INTEGER,id_asignacion_custodia INTEGER,fecha TEXT,estado_presentismo TEXT,hora_registro TEXT); CREATE TABLE matricula (id_matricula INTEGER,id_infante INTEGER); CREATE TABLE infante (id_infante INTEGER,nombre TEXT,apellido TEXT); CREATE TABLE asignacion_sala_turno (id_asignacion INTEGER,id_espacio INTEGER,turno TEXT); CREATE TABLE espacio_formativo (id_espacio INTEGER,nombre_espacio TEXT); CREATE TABLE orden_comedor (id_orden INTEGER PRIMARY KEY, fecha TEXT, turno TEXT, total_presentes INTEGER,raciones_estandar INTEGER,raciones_especiales_alergia INTEGER,detalle_alertas_nominales TEXT,generado_en TEXT)");
+    $db->exec("CREATE TABLE parametro_sistema (id INTEGER, version INTEGER, vacante_horas INTEGER, disponibilidad_horas INTEGER, manana_inicio TEXT, manana_fin TEXT, tarde_inicio TEXT, tarde_fin TEXT, faltas_limite INTEGER, tarifa_hora TEXT, ia_modelo TEXT DEFAULT 'llama3', ia_timeout_segundos INTEGER DEFAULT 45, paginacion_filas INTEGER DEFAULT 20, alerta_seguro_dias INTEGER DEFAULT 7, kiosco_token_dias INTEGER DEFAULT 30 $column); INSERT INTO parametro_sistema (id,version,vacante_horas,disponibilidad_horas) VALUES (1,1,72,12); CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER); INSERT INTO personal_voluntario VALUES (1,1,'Directora',1); CREATE TABLE log_auditoria (id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT); CREATE TABLE asistencia_infante (id_matricula INTEGER,id_asignacion_custodia INTEGER,fecha TEXT,estado_presentismo TEXT,hora_registro TEXT); CREATE TABLE matricula (id_matricula INTEGER,id_infante INTEGER); CREATE TABLE infante (id_infante INTEGER,nombre TEXT,apellido TEXT); CREATE TABLE asignacion_sala_turno (id_asignacion INTEGER,id_espacio INTEGER,turno TEXT); CREATE TABLE espacio_formativo (id_espacio INTEGER,nombre_espacio TEXT); CREATE TABLE orden_comedor (id_orden INTEGER PRIMARY KEY, fecha TEXT, turno TEXT, total_presentes INTEGER,raciones_estandar INTEGER,raciones_especiales_alergia INTEGER,detalle_alertas_nominales TEXT,generado_en TEXT)");
     return [new ParametroSistema($db), $db];
 }
 function diningInput(): array { return ['vacante_horas'=>'72','disponibilidad_horas'=>'12','manana_inicio'=>'','manana_fin'=>'','tarde_inicio'=>'','tarde_fin'=>'','faltas_limite'=>'','tarifa_hora'=>'']; }
 function kitchenAt(PDO $db, string $time, array $query = []): array {
     $_GET = $query;
     $controller = new AttendanceController(new InfantAttendance($db), $db, fn() => new DateTimeImmutable('2026-01-02 ' . $time));
-    $controller->kitchen([]);
+    $controller->kitchen(['id_usuario' => 1, 'role' => 'SuperAdmin', 'activo' => 1]);
     return $GLOBALS['rendered'];
 }
 [$model,$db] = fixtureDining();
