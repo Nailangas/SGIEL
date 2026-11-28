@@ -179,7 +179,7 @@ if ($hasLayout) {
                         <label style="display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.88rem;">Centro de salud efector (opcional):
                             <input type="text" name="centro_salud_efector" maxlength="100" placeholder="Ej: CAPS N° 23" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem;">
                         </label>
-                        <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">Referencia: <a href="https://www.argentina.gob.ar/salud/vacunas/vacunacion-lactantes" target="_blank" rel="noopener">Ministerio de Salud — Calendario Nacional</a>.</p>
+                        <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">Referencia: <a href="https://www.argentina.gob.ar/salud/vacunas/vacunacion-lactantes" target="_blank" rel="noopener">Ministerio de Salud — Calendario Nacional</a>. Estas sugerencias son referenciales y no reemplazan la indicación del equipo de salud.</p>
                     </form>
                 </template>
             <?php endif; ?>

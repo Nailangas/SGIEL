@@ -508,6 +508,7 @@
         els.backdrop.classList.add('is-open');
         els.backdrop.setAttribute('aria-hidden', 'false');
         document.body.classList.add('sgiel-modal-open');
+        void els.backdrop.offsetWidth;
         els.dialog.focus();
     }
 

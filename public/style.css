@@ -1118,6 +1118,13 @@ body.dark-mode .institutional-header {
   align-items: flex-start;
   gap: 0.85rem;
   min-width: 0;
+  max-width: 100%;
+}
+
+.institutional-header__identity > div {
+  min-width: 0;
+  flex: 1 1 0%;
+  max-width: 100%;
 }
 
 .institutional-header__logo {
@@ -1179,6 +1186,9 @@ body.dark-mode .institutional-header {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .institutional-header__title {
@@ -1187,6 +1197,7 @@ body.dark-mode .institutional-header {
   color: #1E4D2B;
   font-weight: 800;
   text-shadow: none;
+  overflow-wrap: anywhere;
 }
 
 .institutional-header__subtitle {
@@ -1194,6 +1205,7 @@ body.dark-mode .institutional-header {
   color: #4A235A;
   font-size: 0.83rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 /* Barra de utilidades compacta en una sola línea + Cápsula unificada */
@@ -2722,6 +2734,7 @@ body.dark .sgiel-eye-toggle:hover {
 }
 
 .sgiel-tooltip-content {
+  display: none;
   visibility: hidden;
   opacity: 0;
   position: absolute;
@@ -2739,7 +2752,7 @@ body.dark .sgiel-eye-toggle:hover {
   max-width: min(270px, calc(100vw - 2rem));
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(216, 180, 254, 0.35);
-  z-index: 1050;
+  z-index: 1500;
   pointer-events: none;
   transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.2s ease;
 }
@@ -2757,6 +2770,7 @@ body.dark .sgiel-eye-toggle:hover {
 
 .sgiel-tooltip-wrapper:hover .sgiel-tooltip-content,
 .sgiel-tooltip-wrapper:focus-within .sgiel-tooltip-content {
+  display: block;
   visibility: visible;
   opacity: 1;
   transform: translateX(-50%) translateY(0);
@@ -3078,13 +3092,14 @@ body.sgiel-modal-open {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.22s ease, visibility 0.22s ease;
+  transition: opacity 0.22s ease, visibility 0s linear 0.22s;
 }
 
 .glass-modal-backdrop.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  transition: opacity 0.22s ease, visibility 0s linear 0s;
 }
 
 .glass-modal {
