@@ -2,7 +2,7 @@
   "packageVersion": "1.1",
   "canonicalDate": "2026-11-28",
   "palette": {"ginuraGreen": "#1E4D2B", "velvetPurple": "#4A235A"},
-  "authority": ["docs/backlog-maestro.md", "config/routes.php", "database/schema.sql", "database/migrations/001_system_settings.sql..033_infant_departures.sql"],
+  "authority": ["docs/backlog-maestro.md", "config/routes.php", "database/schema.sql", "database/migrations/001_system_settings.sql..035_ia_modelo_default_ollama.sql"],
   "disclaimer": "38 domain tables (49 named FKs) in database/schema.sql plus 2 live seed control tables (seed_run/seed_owned, 1 FK) = 40 base tables / 50 FKs, 1 view (certificado_apto_fisico), 1 stored procedure (sgiel_migrate_018) and 18 triggers.",
   "declaredSchema": {"tableCount": 38, "liveBaseTableCount": 40, "namedForeignKeyCount": 49, "liveForeignKeyCount": 50, "viewCount": 1, "routineCount": 1, "triggerCount": 18, "liveIntrospection": false},
   "outputs": [

@@ -7,8 +7,8 @@ SGIEL se organiza en **6 subsistemas, 12 módulos operativos y 56 casos de uso (
 | Pregunta | Fuente canónica | Cómo interpretarla |
 | --- | --- | --- |
 | ¿Cuál es el alcance actual y qué falta? | [Backlog maestro](backlog-maestro.md) | Catálogo vigente de 56 CU (100% Completados) y trazabilidad integral BM-001..BM-040. |
-| ¿Qué debe hacer el sistema y para quién? | [Relevamiento y requisitos](relevamiento-requisitos.md) | Actores, 6 subsistemas / 12 módulos, trazabilidad CU → BM y reglas de negocio. |
-| ¿Cómo debe organizarse la solución? | [Diseño](diseno-sistema.md) y [diagramas](diagramas/README.md) | Responsabilidades MVC PHP 8.2, 40 tablas base en `sgiel` (38 de dominio en 3FN + `seed_run`/`seed_owned`), 1 vista (`certificado_apto_fisico`), 1 procedimiento (`sgiel_migrate_018`), 18 triggers y restricciones. |
+| ¿Qué debe hacer el sistema y para quién? | [Relevamiento y requisitos](relevamiento-requisitos.md) | Actores, 6 subsistemas / 12 módulos, trazabilidad CU → BM, autodetección Ollama y Nivel 1 M12 (EBY/DGPJRP). |
+| ¿Cómo debe organizarse la solución? | [Diseño](diseno-sistema.md) y [diagramas](diagramas/README.md) | Responsabilidades MVC PHP 8.2, 40 tablas base en `sgiel` (38 de dominio en 3FN tras migraciones `001`–`035` más `seed_run`/`seed_owned`), 1 vista (`certificado_apto_fisico`), 1 procedimiento (`sgiel_migrate_018`), 18 triggers y restricciones. |
 | ¿Cómo se realiza una tarea? | [Manual de usuario](manual-usuario.md) | Pasos, precondiciones, resultado esperado y flujos por rol (Directora, Auxiliar, Kiosco). |
 | ¿Cuál es el plan y evidencia de pruebas de QA? | [Plan de pruebas](testing/plan-pruebas.md) | Pirámide de pruebas, 25 suites críticas 100% PASS (0 fallos), evidencia JSON y QA Sign-Off. |
 | ¿Qué se observó realmente? | [Índice de evidencias](evidencias/README.md) y [seguimiento funcional T35/T36](../odd/tasks/functional-completion.md) | Comandos, resultados atribuidos, entorno, límites e historia. No son requisitos nuevos. |

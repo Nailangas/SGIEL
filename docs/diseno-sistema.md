@@ -45,7 +45,7 @@ flowchart TD
     end
 
     subgraph Integraciones["Microservicios Locales"]
-        OllamaLocal["Ollama Local (http://127.0.0.1:11434 - Llama 3 / ia_timeout_segundos)"]
+        OllamaLocal["Ollama Local (http://127.0.0.1:11434 - /api/tags multi-modelo / ia_timeout_segundos)"]
     end
 
     Nav --> Router
@@ -63,12 +63,12 @@ flowchart TD
 | Capa / Componente | Tecnología Seleccionada | Justificación Técnica y Criterio de Cátedra |
 | :--- | :--- | :--- |
 | **Backend Runtime** | **PHP 8.2.14 (Nativo)** | Tipado estricto (`declare(strict_types=1)`), manejo robusto de excepciones de dominio, funciones criptográficas (`password_hash`, `random_bytes`) y cero sobrecarga de frameworks externos pesados. |
-| **Motor de Base de Datos** | **MySQL 8.4.3 LTS (InnoDB)** | Integridad transaccional ACID, Tercera Forma Normal (3FN): **40 tablas base** (`38` de dominio + `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento** (`sgiel_migrate_018`), **50 claves foráneas** (`49` de dominio + `1` de semilla), **25 `UNIQUE`**, **23 `CHECK` constraints** y **18 Triggers** de integridad e inmutabilidad. |
+| **Motor de Base de Datos** | **MySQL 8.4.3 LTS (InnoDB)** | Integridad transaccional ACID, Tercera Forma Normal (3FN): **40 tablas base** (`38` de dominio + `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento** (`sgiel_migrate_018`), **50 claves foráneas** (`49` de dominio + `1` de semilla), **25 `UNIQUE`**, **27 `CHECK` constraints** (migraciones `001`–`035`) y **18 Triggers** de integridad e inmutabilidad. |
 | **Acceso a Datos** | **PHP PDO (Prepared Statements)** | Prevención absoluta de inyecciones SQL (SQLi) mediante parámetros ligados fuertemente tipados (`PDO::PARAM_INT`, `PDO::PARAM_STR`). |
 | **Frontend y Estilizado** | **HTML5 + TailwindCSS + CSS Variables** | Diseño responsivo adaptado a dispositivos móviles (asistencia en sala) y terminales táctiles institucionales. Paleta corporativa "Fotosíntesis" (#1E4D2B y #4A235A). |
 | **Visualización Gráfica** | **SVG Puro Nativo (Offline-First)** | Dashboards estadísticos interactivos generados en SVG/HTML puro sin dependencia de librerías ni CDNs externos, asegurando operatividad total sin conexión a Internet. |
-| **Motor de Documentos PDF** | **Dompdf 3.0** (`dompdf/dompdf ^3.0`) | Generación local de recibos de liquidación semanal y memorias anuales institucionales en formato vectorial A4 con paginación (`Página {PAGE_NUM} de {PAGE_COUNT}`). |
-| **Inteligencia Artificial Local** | **Ollama Local (Llama 3)** | Asistente de redacción para la Memoria Anual mediante petición HTTP a loopback (`127.0.0.1:11434`), con `ia_timeout_segundos` dinámico configurable desde `/configuracion` (15 s por defecto), validación humana obligatoria (*Human-in-the-loop*), reapertura auditada (`annual_report_reopenings`) y texto alternativo local ante desconexión. |
+| **Motor de Documentos PDF** | **Dompdf 3.0** (`dompdf/dompdf ^3.0`) | Generación local de recibos de liquidación semanal y documentos institucionales A4 foliados (`renderInstitutionalDocument`: membrete Fundación "Esperanza de Luz", Personería Jurídica A-3288, sello de revisión humana, aviso Ley N° 25.326 y paginación `Página {PAGE_NUM} de {PAGE_COUNT}`). |
+| **Inteligencia Artificial Local** | **Ollama Local Multi-Modelo (`/api/tags`)** | Autodetección dinámica en `/configuracion` sobre `127.0.0.1:11434/api/tags` (timeout 2 s) con catálogo compatible 16 GB RAM (`llama3.1:8b`, `qwen2.5:7b`, `llama3.2:3b`, `mistral:7b`) persistido en `parametro_sistema.ia_modelo` sin recortar tags. M12 Secretario Administrativo Nivel 1 usa `ia_timeout_segundos` dinámico (15 s por defecto), 6 plantillas EBY/DGPJRP, anonimización Ley N° 25.326, fallback determinístico offline y reapertura auditada (`annual_report_reopenings`). |
 | **Automatización Programada** | **CLI Script (`bin/cron.php`)** | Procesamiento por lotes nocturno (23:59 hs): cierre de jornadas huérfanas y lectura dinámica desde `parametro_sistema` para vacantes FIFO (`vacante_horas`), pólizas EBY (`alerta_seguro_dias`), inasistencias reiteradas (`faltas_limite`), omisiones por turno (`manana_fin`/`tarde_fin`) y aptos vencidos. |
 
 ---
@@ -112,7 +112,7 @@ flowchart LR
 #### S1: Seguridad y Gobernanza
 - **M1: Seguridad, RBAC, Parámetros Dinámicos y Auditoría Inmutable (CU01–CU05, CU56):**
   - *Rutas:* `/login`, `/logout`, `/cambiar-contrasena`, `/recuperar-contrasena`, `/configuracion`, `/auditoria`, `/auditoria/pdf`, `/vista-rol`.
-  - *Controladores y Modelos:* `AuthController`, `PasswordRecoveryController`, `SettingsController`, `AuditController`, `RolePreviewController`, `LogAuditoria`, `ParametroSistema`, `PasswordRecovery`.
+  - *Controladores y Modelos:* `AuthController`, `PasswordRecoveryController`, `SettingsController`, `AuditController`, `RolePreviewController`, `LogAuditoria`, `ParametroSistema`, `PasswordRecovery`. En `/configuracion`, `SettingsController::show()` invoca `ParametroSistema::detectOllamaModels()` para consultar `/api/tags` (timeout 2 s) y combinar los modelos locales instalados con el catálogo base compatible (`llama3.1:8b`, `qwen2.5:7b`, `llama3.2:3b`, `mistral:7b`).
   - *Reglas en Motor:* Trigger `trg_log_auditoria_no_delete` (BEFORE DELETE aborta con `SQLSTATE 45000`) y `trg_inmutabilidad_log_auditoria` (BEFORE UPDATE aborta). Todos los parámetros operativos se editan dinámicamente desde `/configuracion` por la Directora activa mediante control de concurrencia optimista (CAS, columna `version`) y registro obligatorio antes/después en `log_auditoria`.
 - **M2: Padrón de Personal Voluntario (CU06–CU09, CU45):**
   - *Rutas:* `/personal`, `/personal/alta`, `/personal/editar`, `/personal/baja`, `/personal/pin`, `/personal/restablecer-cuenta`, `/personal/ficha`, `/personal/exportar`, `/personal/exportar-pdf`.
@@ -164,16 +164,16 @@ flowchart LR
   - *Rutas:* `/alertas`, `/alertas/resolver`, `/alertas/aptos-vencidos`, `/alertas/asistencia-incompleta`.
   - *Controladores y Modelos:* `AlertController`, `ExpiredMedicalAlertController`, `RoomAttendanceOmissionAlertController`, `SystemAlert`, `CronAutomations`, `WhatsAppContact`.
   - *Operación:* Bandeja centralizada de alertas con semáforos de criticidad, botón de resolución con token CSRF y registro en auditoría. Generación de enlaces preventivos de WhatsApp (`https://wa.me/...`) según `faltas_limite` (3 por defecto).
-- **M12: Dashboards Estadísticos Parametrizables y Memoria Anual con IA (CU42–CU44, CU53–CU54):**
+- **M12: Dashboards Estadísticos Parametrizables y Secretario Administrativo Institucional IA Local — Nivel 1 (CU42–CU44, CU53–CU54):**
   - *Rutas:* `/` (Dashboard Principal), `/memoria-anual`, `/memoria-anual/generar`, `/memoria-anual/guardar`, `/memoria-anual/aprobar`, `/memoria-anual/descartar`, `/memoria-anual/pdf`, `/memoria-anual/reabrir`, `/memoria-anual/version/pdf`.
-  - *Controladores y Modelos:* `DashboardController`, `AnnualReportController`, `AnnualReportAI`.
-  - *Características:* Filtros por rango de fechas y turno. 5 KPIs en vivo y gráficos SVG offline. Generación de informe institucional asistida por Ollama local (`ia_modelo` e `ia_timeout_segundos` dinámicos, 15s por defecto) con supervisión humana obligatoria (*Human-in-the-loop*), descarte justificado y reapertura auditada (`annual_report_reopenings`).
+  - *Controladores, Modelos y Servicios:* `DashboardController`, `AnnualReportController`, `AnnualReportAI`, `PdfService`.
+  - *Características Nivel 1:* Filtros por rango de fechas y turno con 5 KPIs y gráficos SVG offline; selector de **6 plantillas legales oficiales** (informes mensuales EBY Jardín y Cooperación Mutua Semanas 1–5; Memoria Anual DGPJRP con apartado **ODS Agenda 2030 — Disposición N° 664/2022**; Acta de Convocatoria, Circular de Notificación y Acta de Reunión Anual Especial bajo **Art. 9°, Disposición N° 25/2025 DGPJRP Misiones**); entrada **Volcado Crudo** (`notas_crudas`) enriquecida con Glosario Comunitario de Barrio A-4 (`CAPS N° 23`, `Escuela Especial N° 45`, `INTA`, `NENI 2007`, `Escuela N° 809`, `EBY`) y sanitización de DNIs/nombres propios (Ley N° 25.326); interruptores de DDJJ de pólizas M10 y cuadros estadísticos opcionales; **Checklist Legal Preventivo** no bloqueante; barra unificada de 4 acciones (**Guardar Borrador**, **Ver en Modal**, **Imprimir A4**, **Aprobar y Descargar PDF**); reapertura auditada vía `window.SGIELModal` (`annual_report_reopenings`); y 3 ganchos visuales RNF-04 para Fase 2 (dictado por voz `es-AR`, galería semanal EXIF y adaptador multi-proveedor).
 
 ---
 
 ## 4. Diccionario de Datos y Modelo Relacional MySQL (3FN)
 
-El motor de base de datos **MySQL 8.4** (`sgiel`) cuenta con **40 tablas base** (**38** tablas físicas de dominio declaradas en [database/schema.sql](../database/schema.sql) tras las migraciones `001`–`033` más **2** tablas de control de semilla `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento almacenado** (`sgiel_migrate_018`), **50 claves foráneas** (`49` de dominio + `seed_owned_ibfk_1`), **25 restricciones `UNIQUE`**, **23 `CHECK` constraints** y **18 Triggers de integridad**:
+El motor de base de datos **MySQL 8.4** (`sgiel`) cuenta con **40 tablas base** (**38** tablas físicas de dominio declaradas en [database/schema.sql](../database/schema.sql) tras las migraciones `001`–`035` más **2** tablas de control de semilla `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento almacenado** (`sgiel_migrate_018`), **50 claves foráneas** (`49` de dominio + `seed_owned_ibfk_1`), **25 restricciones `UNIQUE`**, **27 `CHECK` constraints** (`23` base + `4` en `memoria_anual_ia` de migración `034`) y **18 Triggers de integridad**:
 
 ### Catálogo de Triggers en el Motor
 
@@ -201,7 +201,8 @@ El motor de base de datos **MySQL 8.4** (`sgiel`) cuenta con **40 tablas base** 
 ### Tablas Críticas y Columnas Canónicas
 
 ```
-parametro_sistema (id, version, vacante_horas=120 [dinámico CAS], disponibilidad_horas=12, manana_inicio, manana_fin, tarde_inicio, tarde_fin, faltas_limite=3, tarifa_hora, alerta_seguro_dias=15, comedor_corte_turno_hora='13:00', kiosco_token_dias=30, ia_modelo='llama3', ia_timeout_segundos=15, paginacion_filas=20)
+parametro_sistema (id, version, vacante_horas=120 [dinámico CAS], disponibilidad_horas=12, manana_inicio, manana_fin, tarde_inicio, tarde_fin, faltas_limite=3, tarifa_hora, alerta_seguro_dias=15, comedor_corte_turno_hora='13:00', kiosco_token_dias=30, ia_modelo='llama3.1:8b', ia_timeout_segundos=15, paginacion_filas=20)
+memoria_anual_ia (id_memoria, anio_ejercicio, tipo_plantilla, periodo_mes, periodo_etiqueta, prompt_metricas_anonimas, notas_crudas, incluir_ddjj_polizas, incluir_cuadros_estadisticos, datos_complementarios_json, generado_fallback, borrador_generado_ollama, texto_final_editado, estado_documento, declaracion_revision_humana, aprobado_por_directora, fecha_hora_aprobacion, ruta_memoria_pdf, fecha_hora_descarte, descartado_por_directora, motivo_descarte)
 personal_voluntario (id_voluntario, id_usuario, dni, nombre, apellido, funcion_operativa, pin_fichaje [bcrypt VARCHAR(255)], activo, tarifa_hora)
 tutor_responsable (id_tutor, dni, nombre, apellido, parentesco, telefono_whatsapp, domicilio_barrio)
 infante (id_infante, id_tutor, dni, nombre, apellido, fecha_nacimiento, estado_expediente ['Aspirante','Activo','Baja Logica'], escuela_contra_turno)

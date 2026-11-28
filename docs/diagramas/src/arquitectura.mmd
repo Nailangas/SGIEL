@@ -36,7 +36,7 @@ flowchart TD
   end
 
   subgraph Microservices["Microservicio de Inteligencia Artificial (Local Offline)"]
-    Ollama["Ollama Daemon (127.0.0.1:11434)\nModelo Llama 3 | Timeout dinámico (15s def.) | Human-in-the-Loop"]:::gold
+    Ollama["Ollama Daemon (127.0.0.1:11434)\nAutodetección /api/tags (llama3.1:8b, qwen2.5:7b, llama3.2:3b) | Timeout dinámico (15s def.)"]:::gold
   end
 
   Browser -->|HTTP GET/POST| Entry

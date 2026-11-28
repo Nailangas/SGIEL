@@ -1,6 +1,6 @@
 %% SGIEL v2.0 — DER Físico Completo (MySQL 8.4 InnoDB 3FN)
 %%{init: {"themeVariables": {"primaryColor": "#E7F1EA", "primaryBorderColor": "#1E4D2B", "lineColor": "#4A235A", "tertiaryColor": "#EEE6F1"}}}%%
-%% Fuente exacta: Motor MySQL 8.4 en vivo (sgiel) y database/schema.sql acumulado (migraciones 001–033).
+%% Fuente exacta: Motor MySQL 8.4 en vivo (sgiel) y database/schema.sql acumulado (migraciones 001–035).
 %% 40 tablas base en sgiel (38 de dominio declaradas en database/schema.sql con 49 FK + seed_run/seed_owned con 1 FK = 50 FK) + 1 vista (certificado_apto_fisico) + 1 procedimiento (sgiel_migrate_018) | 18 Triggers activos | 23 CHECK constraints
 %% Triggers activos en motor:
 %%   1. trg_log_auditoria_no_delete (BEFORE DELETE ON log_auditoria) - Inmutabilidad Ley 25.326
@@ -263,7 +263,15 @@ erDiagram
   MEMORIA_ANUAL_IA {
     int id_memoria PK
     year anio_ejercicio
+    varchar(64) tipo_plantilla
+    tinyint periodo_mes
+    varchar(80) periodo_etiqueta
     text prompt_metricas_anonimas
+    mediumtext notas_crudas
+    tinyint(1) incluir_ddjj_polizas
+    tinyint(1) incluir_cuadros_estadisticos
+    json datos_complementarios_json
+    tinyint(1) generado_fallback
     longtext borrador_generado_ollama
     longtext texto_final_editado
     enum(_En_Cola_Asincrona_Borrador_Preliminar_Aprobado_Oficial_Descartado_) estado_documento
