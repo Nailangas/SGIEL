@@ -35,28 +35,46 @@ $disponibilidadTimeValue = (string) ($settings['disponibilidad_horas_time'] ?? P
         <div class="sgiel-settings-grid" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.25rem;">
             <div>
                 <?php
-                $currentModel = (string) ($settings['ia_modelo'] ?? 'llama3');
-                $knownModels = [
-                    'llama3' => 'Meta Llama 3 (8B) — Recomendado (Equilibrado)',
-                    'llama3.2:3b' => 'Meta Llama 3.2 (3B) — Rápido y liviano (Hardware modesto)',
-                    'mistral' => 'Mistral (7B) — Alta precisión sintáctica',
-                    'gemma2' => 'Google Gemma 2 — Inferencia ágil y bajo consumo',
-                ];
+                $currentModel = (string) ($settings['ia_modelo'] ?? 'llama3.1:8b');
+                $ollamaStatus = $ollamaStatus ?? ParametroSistema::detectOllamaModels();
+                $catalogModels = $ollamaStatus['models'] ?? [];
+                $installedModels = array_filter($catalogModels, static fn(array $m): bool => !empty($m['installed']));
+                $fallbackModels = array_filter($catalogModels, static fn(array $m): bool => empty($m['installed']));
                 ?>
-                <label for="ia_modelo" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
-                    <i class="fa-solid fa-microchip text-purple-600 mr-1"></i> Modelo local de IA (predeterminado: llama3)
+                <label for="ia_modelo" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem; gap: 0.35rem; flex-wrap: wrap;">
+                    <span><i class="fa-solid fa-microchip text-purple-600 mr-1"></i> Modelo local de IA (predeterminado: llama3.1:8b)</span>
+                    <?php if (!empty($ollamaStatus['online'])): ?>
+                        <span style="background: #dcfce7; color: #166534; border: 1px solid #86efac; font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 9999px; font-weight: 800;">
+                            Ollama activo: <?= count($ollamaStatus['installed']) ?> modelo(s)
+                        </span>
+                    <?php else: ?>
+                        <span style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 9999px; font-weight: 700;">
+                            Ollama offline (catálogo base)
+                        </span>
+                    <?php endif; ?>
                     <span class="sgiel-tooltip-wrapper">
                         <i class="fa-solid fa-circle-question sgiel-tooltip-trigger"></i>
-                        <span class="sgiel-tooltip-content">Motor LLM ejecutado de forma 100% local en Ollama sin conexión externa (Ley 25.326). Se sugiere <strong>llama3</strong> para redacción asistida óptima o <strong>llama3.2:3b</strong> si el servidor cuenta con pocos recursos de memoria RAM.</span>
+                        <span class="sgiel-tooltip-content">Motor LLM ejecutado de forma 100% local en Ollama sin conexión externa (Ley N° 25.326). Detecta modelos reales desde <code>/api/tags</code> y ofrece catálogo compatible con 16 GB RAM: <strong>llama3.1:8b</strong> (redacción legal), <strong>qwen2.5:7b</strong> (precisión estadística), <strong>llama3.2:3b</strong> (ultrarrápido) y <strong>mistral:7b</strong>.</span>
                     </span>
                 </label>
                 <select id="ia_modelo" name="ia_modelo" class="form-control" required style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
-                    <?php if ($currentModel !== '' && !array_key_exists($currentModel, $knownModels)): ?>
-                        <option value="<?= escape($currentModel) ?>" selected><?= escape($currentModel) ?> (Personalizado)</option>
+                    <?php if ($currentModel !== '' && !array_key_exists($currentModel, $catalogModels)): ?>
+                        <option value="<?= escape($currentModel) ?>" selected><?= escape($currentModel) ?> (Configurado actualmente)</option>
                     <?php endif; ?>
-                    <?php foreach ($knownModels as $mVal => $mLabel): ?>
-                        <option value="<?= escape($mVal) ?>" <?= $currentModel === $mVal ? 'selected' : '' ?>><?= escape($mLabel) ?></option>
-                    <?php endforeach; ?>
+                    <?php if ($installedModels !== []): ?>
+                        <optgroup label="Modelos instalados en Ollama Local (/api/tags)">
+                            <?php foreach ($installedModels as $mVal => $mInfo): ?>
+                                <option value="<?= escape((string) $mVal) ?>" <?= $currentModel === $mVal ? 'selected' : '' ?>><?= escape((string) $mVal . ' — ' . $mInfo['label']) ?></option>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endif; ?>
+                    <?php if ($fallbackModels !== []): ?>
+                        <optgroup label="Catálogo base compatible (16 GB RAM)">
+                            <?php foreach ($fallbackModels as $mVal => $mInfo): ?>
+                                <option value="<?= escape((string) $mVal) ?>" <?= $currentModel === $mVal ? 'selected' : '' ?>><?= escape((string) $mVal . ' — ' . $mInfo['label']) ?></option>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endif; ?>
                 </select>
                 <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Inferencia offline sin envío a servidores externos (Ley N° 25.326).</small>
             </div>

@@ -4,8 +4,105 @@ declare(strict_types=1);
 final class ParametroSistema
 {
     public const VACANTE_HORAS = 72;
+    public const BASE_OLLAMA_MODELS = [
+        'llama3.1:8b' => 'Meta Llama 3.1 8B — Redacción institucional y legal recomendada',
+        'qwen2.5:7b' => 'Qwen 2.5 7B — Alta precisión numérica con estadísticas',
+        'llama3.2:3b' => 'Meta Llama 3.2 3B — Inferencia ultrarrápida y liviana',
+        'mistral:7b' => 'Mistral 7B — Precisión sintáctica',
+    ];
     public const FIELDS = ['vacante_horas', 'disponibilidad_horas', 'manana_inicio', 'manana_fin', 'tarde_inicio', 'tarde_fin', 'faltas_limite', 'tarifa_hora', 'alerta_seguro_dias', 'comedor_corte_turno_hora', 'kiosco_token_dias', 'ia_modelo', 'ia_timeout_segundos', 'paginacion_filas'];
     public function __construct(private PDO $db) {}
+
+    /**
+     * Consulta /api/tags en Ollama local (timeout 2s) y combina modelos descargados con el catálogo base de 16 GB RAM.
+     *
+     * @return array{online: bool, installed: list<array{name: string, parameter_size: string, size_gb: ?float}>, models: array<string, array{label: string, installed: bool, parameter_size: string, size_gb: ?float}>, error: string}
+     */
+    public static function detectOllamaModels(string $tagsUrl = 'http://127.0.0.1:11434/api/tags', int $timeoutSeconds = 2): array
+    {
+        $timeout = max(1, min(5, $timeoutSeconds));
+        $installed = [];
+        $online = false;
+        $error = '';
+
+        $ch = curl_init($tagsUrl);
+        if ($ch !== false) {
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => $timeout,
+                CURLOPT_TIMEOUT => $timeout,
+                CURLOPT_HTTPHEADER => ['Accept: application/json'],
+            ]);
+            $raw = curl_exec($ch);
+            $curlErr = curl_error($ch);
+            $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+            if ($raw !== false && $curlErr === '' && $httpCode >= 200 && $httpCode < 300) {
+                $decoded = json_decode((string) $raw, true);
+                if (is_array($decoded) && is_array($decoded['models'] ?? null)) {
+                    $online = true;
+                    foreach ($decoded['models'] as $entry) {
+                        if (!is_array($entry)) {
+                            continue;
+                        }
+                        $name = trim((string) ($entry['name'] ?? ($entry['model'] ?? '')));
+                        if ($name === '' || preg_match('~^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$~D', $name) !== 1) {
+                            continue;
+                        }
+                        $details = is_array($entry['details'] ?? null) ? $entry['details'] : [];
+                        $paramSize = trim((string) ($details['parameter_size'] ?? ''));
+                        $sizeBytes = isset($entry['size']) && is_numeric($entry['size']) ? (float) $entry['size'] : null;
+                        $sizeGb = $sizeBytes !== null && $sizeBytes > 0 ? round($sizeBytes / (1024 * 1024 * 1024), 1) : null;
+                        $installed[$name] = [
+                            'name' => $name,
+                            'parameter_size' => $paramSize,
+                            'size_gb' => $sizeGb,
+                        ];
+                    }
+                } else {
+                    $error = 'Respuesta inválida de Ollama /api/tags.';
+                }
+            } else {
+                $error = $curlErr !== '' ? $curlErr : "HTTP {$httpCode}";
+            }
+        } else {
+            $error = 'No se pudo inicializar cURL.';
+        }
+
+        $models = [];
+        foreach ($installed as $name => $meta) {
+            $baseDesc = self::BASE_OLLAMA_MODELS[$name] ?? ('Modelo local Ollama (' . $name . ')');
+            $specs = array_filter([
+                $meta['parameter_size'] !== '' ? $meta['parameter_size'] : null,
+                $meta['size_gb'] !== null ? number_format($meta['size_gb'], 1) . ' GB' : null,
+            ]);
+            $specSuffix = $specs !== [] ? ' [' . implode(' · ', $specs) . ']' : '';
+            $models[$name] = [
+                'label' => $baseDesc . $specSuffix . ' — Instalado en Ollama',
+                'installed' => true,
+                'parameter_size' => $meta['parameter_size'],
+                'size_gb' => $meta['size_gb'],
+            ];
+        }
+
+        foreach (self::BASE_OLLAMA_MODELS as $baseName => $baseDesc) {
+            if (!isset($models[$baseName])) {
+                $models[$baseName] = [
+                    'label' => $baseDesc . ($online ? ' (Catálogo base — no descargado aún)' : ' (Catálogo base)'),
+                    'installed' => false,
+                    'parameter_size' => '',
+                    'size_gb' => null,
+                ];
+            }
+        }
+
+        return [
+            'online' => $online,
+            'installed' => array_values($installed),
+            'models' => $models,
+            'error' => $error,
+        ];
+    }
 
     public function current(): array
     {

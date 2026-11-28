@@ -5,30 +5,77 @@ final class AnnualReportController
 {
     public function __construct(private AnnualReportAI $model, private PDO $db) {}
 
+    private function buildRedirectUrl(int $year, string $templateKey, int $month): string
+    {
+        if ($templateKey === 'memoria_anual_dgpjrp' && $month === 0) {
+            return '/memoria-anual?anio=' . $year;
+        }
+        return '/memoria-anual?anio=' . $year
+            . '&plantilla=' . urlencode($templateKey)
+            . '&mes=' . $month;
+    }
+
     public function show(array $user): void
     {
         $year = (int)($_GET['anio'] ?? date('Y'));
+        $templateKey = AnnualReportAI::normalizeTemplate($_GET['plantilla'] ?? null);
+        $month = AnnualReportAI::normalizeMonth($templateKey, (int)($_GET['mes'] ?? 0));
+        $tpl = AnnualReportAI::TEMPLATES[$templateKey];
 
-        $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE anio_ejercicio = ?');
-        $q->execute([$year]);
-        $report = $q->fetch(PDO::FETCH_ASSOC) ?: null;
+        $report = $this->model->getDocument($year, $templateKey, $month);
+        $metrics = $this->model->getMetrics($year, $tpl['periodicidad'] === 'Mensual' ? $month : null);
+        $policiesSummary = $this->model->getPoliciesSnapshot();
 
-        $metrics = $this->model->getMetrics($year);
+        $complementary = [];
+        if ($report && !empty($report['datos_complementarios_json'])) {
+            $decoded = json_decode((string)$report['datos_complementarios_json'], true);
+            if (is_array($decoded)) {
+                $complementary = $decoded;
+            }
+        }
+        $rawNotes = (string)($report['notas_crudas'] ?? '');
+        $checklistWarnings = $this->model->buildPreventiveChecklist($templateKey, $rawNotes, $complementary, $policiesSummary);
+        $yearDocuments = $this->model->listDocumentsByYear($year);
 
         $error = $_SESSION['rep_error'] ?? '';
         $success = $_SESSION['rep_success'] ?? '';
-        unset($_SESSION['rep_error'], $_SESSION['rep_success']);
+        $usedFallbackNotice = (bool)($_SESSION['rep_fallback'] ?? false);
+        unset($_SESSION['rep_error'], $_SESSION['rep_success'], $_SESSION['rep_fallback']);
 
         $canDiscard = $this->isActiveDirector($user);
-        $history = []; $historyError = '';
+        $history = [];
+        $historyError = '';
         if ($canDiscard) {
-            try { $history = $this->model->listReopenings($year); }
-            catch (Throwable $e) { $historyError = 'Historial no disponible; se requiere la migración de reapertura antes de utilizar esta función.'; }
+            try {
+                $history = $this->model->listReopenings($year);
+            } catch (Throwable $e) {
+                $historyError = 'Historial no disponible; se requiere la migración de reapertura antes de utilizar esta función.';
+            }
         }
+
+        $settingsRow = [];
+        try {
+            $settingsRow = (new ParametroSistema($this->db))->current();
+        } catch (Throwable $e) {
+            // Fixtures mínimas sin tabla parametro_sistema
+        }
+
         renderView('reports/annual', [
             'year' => $year,
+            'templateKey' => $templateKey,
+            'month' => $month,
+            'templateMeta' => $tpl,
+            'templatesCatalog' => AnnualReportAI::TEMPLATES,
+            'communityGlossary' => AnnualReportAI::COMMUNITY_GLOSSARY,
+            'monthNames' => AnnualReportAI::MONTH_NAMES,
             'report' => $report,
             'metrics' => $metrics,
+            'policiesSummary' => $policiesSummary,
+            'complementary' => $complementary,
+            'checklistWarnings' => $checklistWarnings,
+            'yearDocuments' => $yearDocuments,
+            'activeIaModel' => (string)($settingsRow['ia_modelo'] ?? ''),
+            'usedFallbackNotice' => $usedFallbackNotice,
             'error' => $error,
             'success' => $success,
             'canDiscard' => $canDiscard,
@@ -41,40 +88,78 @@ final class AnnualReportController
     {
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         $year = (int)($_POST['anio'] ?? date('Y'));
+        $templateKey = AnnualReportAI::normalizeTemplate(is_string($_POST['tipo_plantilla'] ?? null) ? $_POST['tipo_plantilla'] : null);
+        $month = AnnualReportAI::normalizeMonth($templateKey, (int)($_POST['periodo_mes'] ?? 0));
+
+        $complementary = [
+            'reunion_fecha' => trim((string)($_POST['reunion_fecha'] ?? '')),
+            'reunion_hora' => trim((string)($_POST['reunion_hora'] ?? '')),
+            'reunion_lugar' => trim((string)($_POST['reunion_lugar'] ?? '')),
+            'orden_dia' => trim((string)($_POST['orden_dia'] ?? '')),
+            'nomina_asistentes' => trim((string)($_POST['nomina_asistentes'] ?? '')),
+        ];
+        $complementary = array_filter($complementary, static fn(string $v): bool => $v !== '');
+
+        $options = [
+            'tipo_plantilla' => $templateKey,
+            'periodo_mes' => $month,
+            'notas_crudas' => is_string($_POST['notas_crudas'] ?? null) ? $_POST['notas_crudas'] : '',
+            'incluir_ddjj_polizas' => ($_POST['incluir_ddjj_polizas'] ?? '0') === '1',
+            'incluir_cuadros_estadisticos' => ($_POST['incluir_cuadros_estadisticos'] ?? '0') === '1',
+            'datos_complementarios' => $complementary,
+        ];
 
         try {
-            $this->model->generateDraftWithOllama($year, null, (int)$user['id_usuario']);
-            $_SESSION['rep_success'] = "Borrador de memoria anual $year generado exitosamente.";
+            $this->model->generateDraftWithOllama($year, null, (int)$user['id_usuario'], $options);
+            $label = AnnualReportAI::TEMPLATES[$templateKey]['short_label'];
+            if ($this->model->didLastGenerationUseFallback()) {
+                $_SESSION['rep_fallback'] = true;
+                $_SESSION['rep_success'] = "Ollama local no respondió a tiempo o se encuentra apagado: se generó un borrador determinístico offline ({$label} — {$year}) listo para revisar.";
+            } else {
+                $_SESSION['rep_success'] = "Borrador de {$label} ({$year}) generado exitosamente con Ollama Local.";
+            }
         } catch (Exception $e) {
             $_SESSION['rep_error'] = $e->getMessage();
         }
-        redirectTo('/memoria-anual?anio=' . $year);
+        redirectTo($this->buildRedirectUrl($year, $templateKey, $month));
     }
 
     public function approve(array $user): void
     {
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         $year = (int)($_POST['anio'] ?? date('Y'));
+        $id = is_scalar($_POST['id_memoria'] ?? null) ? (int)$_POST['id_memoria'] : 0;
+        $templateKey = AnnualReportAI::normalizeTemplate(is_string($_POST['tipo_plantilla'] ?? null) ? $_POST['tipo_plantilla'] : null);
+        $month = AnnualReportAI::normalizeMonth($templateKey, (int)($_POST['periodo_mes'] ?? 0));
         $text = trim($_POST['texto_final'] ?? '');
         $humanReviewDeclared = ($_POST['declaracion_revision_humana'] ?? null) === '1';
+        $redirectUrl = $this->buildRedirectUrl($year, $templateKey, $month);
 
         if (!$humanReviewDeclared) {
             $_SESSION['rep_error'] = 'Debés confirmar la declaración jurada de validación humana antes de aprobar la memoria.';
-            redirectTo('/memoria-anual?anio=' . $year);
+            redirectTo($redirectUrl);
         }
 
         if ($text === '') {
             $_SESSION['rep_error'] = 'El texto de la memoria no puede estar vacío.';
-            redirectTo('/memoria-anual?anio=' . $year);
+            redirectTo($redirectUrl);
         }
 
         try {
-            $this->model->approve($year, $text, (int)$user['id_usuario'], $humanReviewDeclared);
-            $_SESSION['rep_success'] = "¡Memoria Anual $year aprobada oficialmente con supervisión humana!";
+            $this->model->approve(
+                $year,
+                $text,
+                (int)$user['id_usuario'],
+                $humanReviewDeclared,
+                $templateKey,
+                $month,
+                $id > 0 ? $id : null
+            );
+            $_SESSION['rep_success'] = "¡Documento aprobado oficialmente con supervisión humana! Ya podés descargar el PDF A4 oficial.";
         } catch (Exception $e) {
             $_SESSION['rep_error'] = $e->getMessage();
         }
-        redirectTo('/memoria-anual?anio=' . $year);
+        redirectTo($redirectUrl);
     }
 
     public function saveDraft(array $user): void
@@ -82,6 +167,8 @@ final class AnnualReportController
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         $year = is_scalar($_POST['anio'] ?? null) ? (int)$_POST['anio'] : 0;
         $id = is_scalar($_POST['id_memoria'] ?? null) ? (int)$_POST['id_memoria'] : 0;
+        $templateKey = AnnualReportAI::normalizeTemplate(is_string($_POST['tipo_plantilla'] ?? null) ? $_POST['tipo_plantilla'] : null);
+        $month = AnnualReportAI::normalizeMonth($templateKey, (int)($_POST['periodo_mes'] ?? 0));
         $text = is_string($_POST['texto_final'] ?? null) ? $_POST['texto_final'] : '';
         $snapshot = is_string($_POST['snapshot'] ?? null) ? $_POST['snapshot'] : '';
         try {
@@ -92,7 +179,7 @@ final class AnnualReportController
         } catch (Throwable $e) {
             $_SESSION['rep_error'] = 'No se pudo guardar el borrador. Intentá nuevamente.';
         }
-        redirectTo('/memoria-anual?anio=' . $year);
+        redirectTo($this->buildRedirectUrl($year, $templateKey, $month));
     }
 
     public function discard(array $user): void
@@ -100,6 +187,8 @@ final class AnnualReportController
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         $year = is_scalar($_POST['anio'] ?? null) ? (int)$_POST['anio'] : 0;
         $id = is_scalar($_POST['id_memoria'] ?? null) ? (int)$_POST['id_memoria'] : 0;
+        $templateKey = AnnualReportAI::normalizeTemplate(is_string($_POST['tipo_plantilla'] ?? null) ? $_POST['tipo_plantilla'] : null);
+        $month = AnnualReportAI::normalizeMonth($templateKey, (int)($_POST['periodo_mes'] ?? 0));
         $reason = is_string($_POST['motivo'] ?? null) ? trim($_POST['motivo']) : '';
         $snapshot = is_string($_POST['snapshot'] ?? null) ? $_POST['snapshot'] : '';
         try {
@@ -110,7 +199,7 @@ final class AnnualReportController
         } catch (Throwable $e) {
             $_SESSION['rep_error'] = 'No se pudo descartar el borrador. Intentá nuevamente.';
         }
-        redirectTo('/memoria-anual?anio=' . $year);
+        redirectTo($this->buildRedirectUrl($year, $templateKey, $month));
     }
 
     private function isActiveDirector(array $user): bool
@@ -127,6 +216,8 @@ final class AnnualReportController
         if (!$this->isActiveDirector($user)) { http_response_code(403); echo 'Acceso denegado.'; return; }
         $year = is_scalar($_POST['anio'] ?? null) ? (int)$_POST['anio'] : 0;
         $id = is_scalar($_POST['id_memoria'] ?? null) ? (int)$_POST['id_memoria'] : 0;
+        $templateKey = AnnualReportAI::normalizeTemplate(is_string($_POST['tipo_plantilla'] ?? null) ? $_POST['tipo_plantilla'] : null);
+        $month = AnnualReportAI::normalizeMonth($templateKey, (int)($_POST['periodo_mes'] ?? 0));
         $reason = is_string($_POST['motivo'] ?? null) ? $_POST['motivo'] : '';
         $snapshot = is_string($_POST['snapshot'] ?? null) ? $_POST['snapshot'] : '';
         try {
@@ -137,7 +228,7 @@ final class AnnualReportController
         } catch (Throwable $e) {
             $_SESSION['rep_error'] = 'No se pudo reabrir la memoria. Verificá que el historial esté disponible e intentá nuevamente.';
         }
-        redirectTo('/memoria-anual?anio=' . $year);
+        redirectTo($this->buildRedirectUrl($year, $templateKey, $month));
     }
 
     public function historicalPdf(array $user): void
@@ -145,20 +236,39 @@ final class AnnualReportController
         if (!$this->isActiveDirector($user)) { http_response_code(403); echo 'Acceso denegado.'; return; }
         $id = $_GET['id'] ?? null;
         if (!is_string($id) || !preg_match('/^[1-9][0-9]*$/D', $id)) { http_response_code(404); echo 'Versión histórica no encontrada.'; return; }
-        try { $history = $this->model->getReopeningById((int)$id); }
-        catch (Throwable $e) { http_response_code(503); echo 'Historial no disponible.'; return; }
+        try {
+            $history = $this->model->getReopeningById((int)$id);
+        } catch (Throwable $e) {
+            http_response_code(503); echo 'Historial no disponible.'; return;
+        }
         if (!$history) { http_response_code(404); echo 'Versión histórica no encontrada.'; return; }
         $report = json_decode($history['report_json'], true);
-        if (!is_array($report) || ($report['estado_documento'] ?? null) !== 'Aprobado Oficial') { http_response_code(503); echo 'Historial no disponible.'; return; }
+        if (!is_array($report) || ($report['estado_documento'] ?? null) !== 'Aprobado Oficial') {
+            http_response_code(503); echo 'Historial no disponible.'; return;
+        }
         $this->renderPdf((int)$history['year'], $report, true);
     }
 
     public function downloadPdf(array $user): void
     {
         $year = (int)($_GET['anio'] ?? date('Y'));
-        $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE anio_ejercicio = ? AND estado_documento = "Aprobado Oficial"');
-        $q->execute([$year]);
-        $report = $q->fetch(PDO::FETCH_ASSOC);
+        $id = is_scalar($_GET['id'] ?? null) ? (int)$_GET['id'] : 0;
+
+        if ($id > 0) {
+            $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE id_memoria = ? AND anio_ejercicio = ? AND estado_documento = "Aprobado Oficial"');
+            $q->execute([$id, $year]);
+            $report = $q->fetch(PDO::FETCH_ASSOC);
+        } elseif ($this->model->hasLevel1Columns()) {
+            $templateKey = AnnualReportAI::normalizeTemplate(is_string($_GET['plantilla'] ?? null) ? $_GET['plantilla'] : null);
+            $month = AnnualReportAI::normalizeMonth($templateKey, (int)($_GET['mes'] ?? 0));
+            $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE anio_ejercicio = ? AND tipo_plantilla = ? AND periodo_mes = ? AND estado_documento = "Aprobado Oficial"');
+            $q->execute([$year, $templateKey, $month]);
+            $report = $q->fetch(PDO::FETCH_ASSOC);
+        } else {
+            $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE anio_ejercicio = ? AND estado_documento = "Aprobado Oficial"');
+            $q->execute([$year]);
+            $report = $q->fetch(PDO::FETCH_ASSOC);
+        }
 
         if (!$report) {
             http_response_code(404); echo 'Memoria aprobada no encontrada.'; return;
@@ -169,45 +279,28 @@ final class AnnualReportController
 
     private function renderPdf(int $year, array $report, bool $historical): void
     {
-        $traceCode = 'AUD-MEM-' . $year . '-' . strtoupper(substr(hash('sha256', $year . '|' . (string)$report['fecha_hora_aprobacion']), 0, 8));
-        $emittedAt = date('d/m/Y H:i:s');
+        $templateKey = AnnualReportAI::normalizeTemplate(is_string($report['tipo_plantilla'] ?? null) ? $report['tipo_plantilla'] : null);
+        $month = (int)($report['periodo_mes'] ?? 0);
+        $tpl = AnnualReportAI::TEMPLATES[$templateKey];
         $attachment = ($_GET['inline'] ?? '') !== '1';
+        $approvedAt = (string)($report['fecha_hora_aprobacion'] ?? '');
+        $traceCode = 'AUD-MEM-' . $year . '-' . strtoupper(substr(hash('sha256', $year . '|' . $templateKey . '|' . $month . '|' . $approvedAt), 0, 8));
 
-        $html = "<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Memoria Anual {$year} — SGIEL</title><style>" .
-            "@page { size: A4 portrait; margin: 3.1cm 1.5cm 2.3cm 1.5cm; }" .
-            "body { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #1e293b; margin: 0; padding: 0; }" .
-            ".pdf-header { position: fixed; top: -2.4cm; left: 0; right: 0; border-bottom: 2px solid #1e4d2b; padding-bottom: 8px; }" .
-            ".pdf-header-table { width: 100%; border-collapse: collapse; }" .
-            ".pdf-header-table td { vertical-align: top; border: none; padding: 0; }" .
-            ".brand-title { color: #1e4d2b; font-size: 12.5pt; font-weight: bold; margin: 0 0 2px 0; }" .
-            ".brand-sub { color: #475569; font-size: 7.5pt; margin: 0; line-height: 1.3; }" .
-            ".doc-badge { text-align: right; font-size: 7.5pt; color: #4a235a; font-weight: bold; line-height: 1.35; }" .
-            ".pdf-footer { position: fixed; bottom: -1.65cm; left: 0; right: 0; border-top: 1px solid #cbd5e1; padding-top: 6px; font-size: 7.2pt; color: #475569; }" .
-            "h1.doc-title { color: #1e4d2b; font-size: 14pt; text-align: center; border-bottom: 1.5px solid #4a235a; padding-bottom: 8px; margin: 0 0 8px 0; }" .
-            ".meta { font-size: 9pt; color: #475569; text-align: center; margin-bottom: 18px; }" .
-            ".content { white-space: pre-wrap; margin-bottom: 30px; }" .
-            ".signatures { margin-top: 40px; text-align: right; border-top: 1px solid #333; width: 230px; float: right; padding-top: 6px; font-size: 9pt; }" .
-            "</style></head><body>" .
-            "<div class='pdf-header'><table class='pdf-header-table'><tr><td>" .
-                "<div class='brand-title'>FUNDACIÓN &ldquo;ESPERANZA DE LUZ&rdquo;</div>" .
-                "<div class='brand-sub'>Jardín Maternal &ldquo;Rayito de Luz&rdquo; y Huerta Educativa &bull; Barrio A-4, Posadas, Misiones</div>" .
-                "<div class='brand-sub'>Personería Jurídica A-3288 &bull; Convenio Entidad Binacional Yacyretá (EBY)</div>" .
-            "</td><td class='doc-badge'>" .
-                "DOCUMENTO OFICIAL S.G.I.E.L.<br>" .
-                "Emisión: {$emittedAt}<br>" .
-                "Trazabilidad: {$traceCode}" .
-            "</td></tr></table></div>" .
-            "<div class='pdf-footer'>" .
-                "Documento resguardado bajo estricta confidencialidad institucional — <strong>Ley Nacional N&deg; 25.326 de Protección de Datos Personales</strong>.<br>" .
-                "Fundación &ldquo;Esperanza de Luz&rdquo; &bull; Código de Auditoría: {$traceCode}" .
-            "</div>" .
-            "<h1 class='doc-title'>MEMORIA ANUAL INSTITUCIONAL — EJERCICIO " . $year . "</h1>" .
-            ($historical ? "<div class='meta'>COPIA OFICIAL ANTERIOR</div>" : '') .
-            "<div class='meta'>Aprobación con supervisión humana: " . htmlspecialchars((string)$report['fecha_hora_aprobacion'], ENT_QUOTES, 'UTF-8') . "</div>" .
-            "<div class='content'>" . htmlspecialchars($report['texto_final_editado'], ENT_QUOTES, 'UTF-8') . "</div>" .
-            "<div class='signatures'><strong>Dirección General</strong><br>Fundación Esperanza de Luz</div>" .
-            "</body></html>";
+        $title = $tpl['pdf_title'] . ' — EJERCICIO ' . $year;
+        $subtitle = AnnualReportAI::formatPeriodLabel($year, $templateKey, $month) . ' • ' . $tpl['normativa'];
+        $filename = $templateKey === 'memoria_anual_dgpjrp' && $month === 0
+            ? "memoria_anual_{$year}.pdf"
+            : sprintf('sgiel_%s_%d%s.pdf', $templateKey, $year, $month > 0 ? sprintf('_%02d', $month) : '');
 
-        PdfService::render($html, "memoria_anual_{$year}.pdf", $attachment, true);
+        PdfService::renderInstitutionalDocument([
+            'year' => $year,
+            'template_key' => $templateKey,
+            'title' => $title,
+            'subtitle' => $subtitle,
+            'approved_at' => $approvedAt,
+            'body' => (string)($report['texto_final_editado'] ?? ''),
+            'historical' => $historical,
+            'trace_code' => $traceCode,
+        ], $attachment, $filename);
     }
 }

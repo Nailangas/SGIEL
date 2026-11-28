@@ -25,7 +25,7 @@ CREATE TABLE `parametro_sistema` (
   `alerta_seguro_dias` int NOT NULL DEFAULT 15,
   `comedor_corte_turno_hora` varchar(5) NOT NULL DEFAULT '13:00',
   `kiosco_token_dias` int NOT NULL DEFAULT 30,
-  `ia_modelo` varchar(100) NOT NULL DEFAULT 'llama3',
+  `ia_modelo` varchar(100) NOT NULL DEFAULT 'llama3.1:8b',
   `ia_timeout_segundos` int NOT NULL DEFAULT 15,
   `paginacion_filas` int NOT NULL DEFAULT 20,
   CHECK (`id` = 1), CHECK (`version` > 0),
@@ -437,7 +437,15 @@ CREATE TABLE `matricula` (
 CREATE TABLE `memoria_anual_ia` (
   `id_memoria` int NOT NULL AUTO_INCREMENT,
   `anio_ejercicio` year NOT NULL,
+  `tipo_plantilla` varchar(64) NOT NULL DEFAULT 'memoria_anual_dgpjrp',
+  `periodo_mes` tinyint NOT NULL DEFAULT '0',
+  `periodo_etiqueta` varchar(80) DEFAULT NULL,
   `prompt_metricas_anonimas` text NOT NULL,
+  `notas_crudas` mediumtext,
+  `incluir_ddjj_polizas` tinyint(1) NOT NULL DEFAULT '1',
+  `incluir_cuadros_estadisticos` tinyint(1) NOT NULL DEFAULT '0',
+  `datos_complementarios_json` json DEFAULT NULL,
+  `generado_fallback` tinyint(1) NOT NULL DEFAULT '0',
   `borrador_generado_ollama` longtext NOT NULL,
   `texto_final_editado` longtext,
   `estado_documento` enum('En Cola Asincrona','Borrador Preliminar','Aprobado Oficial','Descartado') NOT NULL DEFAULT 'Borrador Preliminar',
@@ -449,11 +457,16 @@ CREATE TABLE `memoria_anual_ia` (
   `descartado_por_directora` int DEFAULT NULL,
   `motivo_descarte` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id_memoria`),
+  KEY `idx_memoria_plantilla_periodo` (`anio_ejercicio`,`tipo_plantilla`,`periodo_mes`),
   KEY `fk_memoria_descarte_directora` (`descartado_por_directora`),
   CONSTRAINT `fk_memoria_descarte_directora` FOREIGN KEY (`descartado_por_directora`) REFERENCES `usuario` (`id_usuario`),
   KEY `fk_memoria_directora` (`aprobado_por_directora`),
   CONSTRAINT `fk_memoria_directora` FOREIGN KEY (`aprobado_por_directora`) REFERENCES `usuario` (`id_usuario`),
-  CONSTRAINT `chk_human_in_the_loop_aprobacion` CHECK (((`estado_documento` <> _utf8mb4'Aprobado Oficial') or ((`declaracion_revision_humana` = 1) and (`fecha_hora_aprobacion` is not null))))
+  CONSTRAINT `chk_human_in_the_loop_aprobacion` CHECK (((`estado_documento` <> _utf8mb4'Aprobado Oficial') or ((`declaracion_revision_humana` = 1) and (`fecha_hora_aprobacion` is not null)))),
+  CONSTRAINT `chk_memoria_periodo_mes` CHECK ((`periodo_mes` between 0 and 12)),
+  CONSTRAINT `chk_memoria_ddjj_flag` CHECK ((`incluir_ddjj_polizas` in (0,1))),
+  CONSTRAINT `chk_memoria_cuadros_flag` CHECK ((`incluir_cuadros_estadisticos` in (0,1))),
+  CONSTRAINT `chk_memoria_fallback_flag` CHECK ((`generado_fallback` in (0,1)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

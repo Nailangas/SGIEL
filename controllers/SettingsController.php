@@ -8,7 +8,11 @@ final class SettingsController
     {
         $settings = $this->settings->current();
         $settings['disponibilidad_horas_time'] = ParametroSistema::formatHoursAsTime($settings['disponibilidad_horas'] ?? null);
-        renderView('settings/index', ['settings' => $settings]);
+        $ollamaStatus = ParametroSistema::detectOllamaModels();
+        renderView('settings/index', [
+            'settings' => $settings,
+            'ollamaStatus' => $ollamaStatus,
+        ]);
     }
     public function save(array $user): void
     {
