@@ -2,14 +2,145 @@
 $pageHeading = 'Liquidación Semanal de Honorarios (CU-16)';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
+
+$formatHoursShort = static function (float $hours): string {
+    $s = number_format($hours, 2, '.', '');
+    $s = rtrim($s, '0');
+    if (str_ends_with($s, '.')) {
+        $s .= '0';
+    }
+    return $s;
+};
+$buildRegularizeUrl = static function (array $vol, string $from, string $to): string {
+    return BASE_PATH . '/jornadas/inconclusas?' . http_build_query([
+        'q' => (string)($vol['dni'] ?? ''),
+        'return_to' => 'liquidacion',
+        'voluntario_id' => (int)($vol['id_voluntario'] ?? 0),
+        'desde' => $from,
+        'hasta' => $to,
+    ]);
+};
 ?>
 
     <?php if ($error !== ''): ?>
         <p role="alert"><?= escape($error) ?></p>
+        <?php if (!empty($blockedVolunteer) && !empty($blockedVolunteer['dni'])): ?>
+            <div style="background: #fef2f2; border: 1.5px solid #fca5a5; border-left: 5px solid #dc2626; border-radius: var(--radius); padding: 0.9rem 1.15rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
+                <div style="font-size: 0.9rem; color: #7f1d1d;">
+                    <strong>Bloqueo RN-03 — <?= escape(($blockedVolunteer['apellido'] ?? '') . ', ' . ($blockedVolunteer['nombre'] ?? '')) ?> (DNI <?= escape((string)$blockedVolunteer['dni']) ?>):</strong>
+                    regularizá las jornadas inconclusas pendientes para habilitar el cálculo y emisión de haberes.
+                </div>
+                <a href="<?= escape($buildRegularizeUrl($blockedVolunteer, (string)$dateFrom, (string)$dateTo)) ?>" class="btn btn-accent" style="margin: 0; background-color: #b91c1c; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: 700; white-space: nowrap;">
+                    <i class="fa-solid fa-gavel mr-1"></i> Regularizar inconclusas (CU-15)
+                </a>
+            </div>
+        <?php endif; ?>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
         <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
+
+    <div class="card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius-lg); margin-bottom: 1.5rem; border: 1px solid var(--border); border-top: 4px solid var(--primary); box-shadow: var(--shadow);">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+            <div>
+                <h3 style="margin: 0; color: var(--primary); font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="fa-solid fa-users-viewfinder"></i> Estado del Plantel en la Semana Seleccionada
+                </h3>
+                <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">
+                    Período: <?= escape(format_date_ar((string)$dateFrom)) ?> al <?= escape(format_date_ar((string)$dateTo)) ?>
+                </span>
+            </div>
+            <form method="get" action="<?= escape(BASE_PATH) ?>/liquidacion" style="display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; margin: 0;">
+                <?php if ($selectedId): ?><input type="hidden" name="id_voluntario" value="<?= (int)$selectedId ?>"><?php endif; ?>
+                <label style="margin: 0; font-size: 0.78rem; font-weight: 700;">Desde
+                    <input type="date" name="desde" value="<?= escape((string)$dateFrom) ?>" required style="margin: 0.2rem 0 0; padding: 0.35rem 0.55rem; font-size: 0.84rem;">
+                </label>
+                <label style="margin: 0; font-size: 0.78rem; font-weight: 700;">Hasta
+                    <input type="date" name="hasta" value="<?= escape((string)$dateTo) ?>" required style="margin: 0.2rem 0 0; padding: 0.35rem 0.55rem; font-size: 0.84rem;">
+                </label>
+                <button type="submit" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.8rem; font-size: 0.82rem; font-weight: 700;">
+                    <i class="fa-solid fa-rotate mr-1"></i> Consultar semana
+                </button>
+            </form>
+        </div>
+        <?php if (empty($volunteers)): ?>
+            <p style="margin: 0; color: var(--text-muted);"><em>No hay colaboradores activos registrados.</em></p>
+        <?php else: ?>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin: 0; border-radius: var(--radius); overflow: hidden;">
+                    <thead>
+                        <tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
+                            <th style="padding: 0.7rem 0.85rem; text-align: left; font-size: 0.82rem;">Colaborador</th>
+                            <th style="padding: 0.7rem 0.85rem; text-align: left; font-size: 0.82rem;">DNI</th>
+                            <th style="padding: 0.7rem 0.85rem; text-align: left; font-size: 0.82rem;">Función</th>
+                            <th style="padding: 0.7rem 0.85rem; text-align: right; font-size: 0.82rem;">Horas Listas</th>
+                            <th style="padding: 0.7rem 0.85rem; text-align: center; font-size: 0.82rem;">Inconclusas</th>
+                            <th style="padding: 0.7rem 0.85rem; text-align: center; font-size: 0.82rem;">Abiertas</th>
+                            <th style="padding: 0.7rem 0.85rem; text-align: left; font-size: 0.82rem;">Estado</th>
+                            <th style="padding: 0.7rem 0.85rem; text-align: right; font-size: 0.82rem;">Acción Directa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($volunteers as $v):
+                            $vId = (int)$v['id_voluntario'];
+                            $horasListas = round((float)($v['horas_listas'] ?? 0), 2);
+                            $horasYaLiq = round((float)($v['horas_ya_liquidadas'] ?? 0), 2);
+                            $incCount = (int)($v['cant_inconclusas'] ?? 0);
+                            $openCount = (int)($v['cant_abiertas'] ?? 0);
+                            $isRowSelected = ($selectedId === $vId);
+                        ?>
+                            <tr style="border-bottom: 1px solid var(--border); <?= $isRowSelected ? 'background: rgba(74, 35, 90, 0.06);' : '' ?>">
+                                <td style="padding: 0.6rem 0.85rem; font-weight: 700;"><?= escape($v['apellido'] . ', ' . $v['nombre']) ?></td>
+                                <td style="padding: 0.6rem 0.85rem; font-family: monospace;"><?= escape($v['dni']) ?></td>
+                                <td style="padding: 0.6rem 0.85rem; font-size: 0.85rem;"><?= escape($v['funcion_operativa']) ?></td>
+                                <td style="padding: 0.6rem 0.85rem; text-align: right; font-weight: 700;"><?= escape($formatHoursShort($horasListas)) ?> hs</td>
+                                <td style="padding: 0.6rem 0.85rem; text-align: center;">
+                                    <?php if ($incCount > 0): ?>
+                                        <span class="badge" style="background: #fee2e2; color: #b91c1c; font-weight: 800; border: 1px solid #fca5a5;"><?= $incCount ?></span>
+                                    <?php else: ?>
+                                        <span style="color: var(--text-muted);">0</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td style="padding: 0.6rem 0.85rem; text-align: center;">
+                                    <?php if ($openCount > 0): ?>
+                                        <span class="badge" style="background: #fef3c7; color: #92400e; font-weight: 800; border: 1px solid #fcd34d;"><?= $openCount ?></span>
+                                    <?php else: ?>
+                                        <span style="color: var(--text-muted);">0</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td style="padding: 0.6rem 0.85rem;">
+                                    <?php if ($incCount > 0): ?>
+                                        <span class="badge" style="background: #fee2e2; color: #991b1b; font-weight: 800;">Bloqueado (RN-03)</span>
+                                    <?php elseif ($horasListas > 0): ?>
+                                        <span class="badge badge-success" style="font-weight: 800;">Listo</span>
+                                    <?php elseif ($openCount > 0): ?>
+                                        <span class="badge" style="background: #fef3c7; color: #92400e; font-weight: 700;">Jornada abierta</span>
+                                    <?php elseif ($horasYaLiq > 0): ?>
+                                        <span class="badge badge-purple" style="font-weight: 700;">Liquidado (<?= escape($formatHoursShort($horasYaLiq)) ?> hs)</span>
+                                    <?php else: ?>
+                                        <span style="color: var(--text-muted); font-size: 0.84rem;">Sin horas</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td style="padding: 0.6rem 0.85rem; text-align: right; white-space: nowrap;">
+                                    <?php if ($incCount > 0): ?>
+                                        <a href="<?= escape($buildRegularizeUrl($v, (string)$dateFrom, (string)$dateTo)) ?>" class="btn btn-secondary" style="margin: 0; padding: 0.35rem 0.75rem; font-size: 0.8rem; font-weight: 700; color: #b91c1c; border-color: #fca5a5; background: #fef2f2; text-decoration: none; border-radius: 8px;">
+                                            <i class="fa-solid fa-gavel mr-1"></i> Regularizar inconclusas
+                                        </a>
+                                    <?php elseif ($horasListas > 0): ?>
+                                        <a href="<?= escape(BASE_PATH . '/liquidacion?' . http_build_query(['id_voluntario' => $vId, 'desde' => $dateFrom, 'hasta' => $dateTo])) ?>" class="btn btn-accent" style="margin: 0; padding: 0.35rem 0.85rem; font-size: 0.8rem; font-weight: 700; background-color: #4A235A; color: #ffffff; text-decoration: none; border-radius: 8px;">
+                                            <i class="fa-solid fa-calculator mr-1"></i> Liquidar
+                                        </a>
+                                    <?php else: ?>
+                                        <span style="color: var(--text-muted); font-size: 0.8rem;">&mdash;</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
 
     <div class="card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius-lg); margin-bottom: 1.5rem; border: 1px solid var(--border); box-shadow: var(--shadow);">
         <h3 style="margin-top: 0; margin-bottom: 1rem; color: var(--primary); font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
@@ -19,9 +150,27 @@ require dirname(__DIR__) . '/layout/nav.php';
             <label style="font-weight: 700; font-size: 0.9rem;">Colaborador:
                 <select name="id_voluntario" required style="margin-top: 0.35rem; margin-bottom: 1rem; border-radius: 10px;">
                     <option value="">Seleccione voluntario...</option>
-                    <?php foreach ($volunteers as $v): ?>
+                    <?php foreach ($volunteers as $v):
+                        $horasListas = round((float)($v['horas_listas'] ?? 0), 2);
+                        $horasYaLiq = round((float)($v['horas_ya_liquidadas'] ?? 0), 2);
+                        $incCount = (int)($v['cant_inconclusas'] ?? 0);
+                        $openCount = (int)($v['cant_abiertas'] ?? 0);
+                        if ($incCount > 0) {
+                            $statusTag = '[BLOQUEADO: ' . $incCount . ' ' . ($incCount === 1 ? 'inconclusa' : 'inconclusas')
+                                . ($openCount > 0 ? ', ' . $openCount . ' abierta' : '') . ']';
+                        } elseif ($horasListas > 0) {
+                            $statusTag = '[Listo: ' . $formatHoursShort($horasListas) . ' hs'
+                                . ($openCount > 0 ? ' · ' . $openCount . ' abierta' : '') . ']';
+                        } elseif ($openCount > 0) {
+                            $statusTag = '[En curso: ' . $openCount . ' abierta]';
+                        } elseif ($horasYaLiq > 0) {
+                            $statusTag = '[Liquidado: ' . $formatHoursShort($horasYaLiq) . ' hs]';
+                        } else {
+                            $statusTag = '[Sin horas]';
+                        }
+                    ?>
                         <option value="<?= (int)$v['id_voluntario'] ?>" <?= $selectedId === (int)$v['id_voluntario'] ? 'selected' : '' ?>>
-                            <?= escape($v['apellido'] . ', ' . $v['nombre']) ?> (DNI <?= escape($v['dni']) ?> — <?= escape($v['funcion_operativa']) ?> — $<?= escape((string)$v['valor_hora']) ?>/h)
+                            <?= escape($v['apellido'] . ', ' . $v['nombre']) ?> (DNI <?= escape($v['dni']) ?> — <?= escape($v['funcion_operativa']) ?> — $<?= escape((string)$v['valor_hora']) ?>/h) <?= escape($statusTag) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>

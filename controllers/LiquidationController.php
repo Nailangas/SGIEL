@@ -8,27 +8,48 @@ final class LiquidationController
     public function form(array $user): void
     {
         $volunteerId = filter_input(INPUT_GET, 'id_voluntario', FILTER_VALIDATE_INT);
-        $dateFrom = $_GET['desde'] ?? date('Y-m-d', strtotime('monday this week'));
-        $dateTo = $_GET['hasta'] ?? date('Y-m-d', strtotime('sunday this week'));
-
-        // List active volunteers for selector
-        $vols = $this->db->query(
-            "SELECT id_voluntario, nombre, apellido, dni, funcion_operativa, valor_hora
-             FROM personal_voluntario
-             WHERE activo = 1
-             ORDER BY apellido, nombre"
-        )->fetchAll(PDO::FETCH_ASSOC);
+        $dateFrom = is_string($_GET['desde'] ?? null) ? $_GET['desde'] : date('Y-m-d', strtotime('monday this week'));
+        $dateTo = is_string($_GET['hasta'] ?? null) ? $_GET['hasta'] : date('Y-m-d', strtotime('sunday this week'));
 
         $preview = null;
+        $blockedVolunteer = null;
         $error = $_SESSION['liq_error'] ?? '';
         $success = $_SESSION['liq_success'] ?? '';
         unset($_SESSION['liq_error'], $_SESSION['liq_success']);
 
-        if ($volunteerId && is_string($dateFrom) && is_string($dateTo)) {
+        try {
+            $vols = $this->model->weeklySummary($dateFrom, $dateTo);
+        } catch (InvalidArgumentException $e) {
+            if ($error === '') {
+                $error = $e->getMessage();
+            }
+            $vols = $this->db->query(
+                "SELECT id_voluntario, nombre, apellido, dni, funcion_operativa, valor_hora,
+                        0 AS horas_listas, 0 AS horas_ya_liquidadas, 0 AS cant_inconclusas, 0 AS cant_abiertas
+                 FROM personal_voluntario
+                 WHERE activo = 1
+                 ORDER BY apellido, nombre"
+            )->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        $volsById = [];
+        foreach ($vols as $v) {
+            $volsById[(int)$v['id_voluntario']] = $v;
+        }
+
+        if ($volunteerId) {
             try {
                 $preview = $this->model->preview($volunteerId, $dateFrom, $dateTo);
             } catch (DomainException $e) {
                 $error = $e->getMessage();
+                if (str_contains($error, 'CU-15')) {
+                    $blockedVolunteer = $volsById[$volunteerId] ?? null;
+                    if (!$blockedVolunteer) {
+                        $qVol = $this->db->prepare('SELECT id_voluntario, nombre, apellido, dni FROM personal_voluntario WHERE id_voluntario = ?');
+                        $qVol->execute([$volunteerId]);
+                        $blockedVolunteer = $qVol->fetch(PDO::FETCH_ASSOC) ?: null;
+                    }
+                }
             } catch (InvalidArgumentException | OutOfBoundsException $e) {
                 $error = $e->getMessage();
             }
@@ -40,6 +61,7 @@ final class LiquidationController
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
             'preview' => $preview,
+            'blockedVolunteer' => $blockedVolunteer,
             'error' => $error,
             'success' => $success,
         ]);

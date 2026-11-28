@@ -2,7 +2,29 @@
 $pageHeading = 'Regularización de Jornadas Inconclusas (RN-03)';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
+$returnTo = $returnTo ?? '';
+$returnVolunteerId = (int)($returnVolunteerId ?? 0);
+$returnDesde = (string)($returnDesde ?? '');
+$returnHasta = (string)($returnHasta ?? '');
+$backToLiqUrl = '';
+if ($returnTo === 'liquidacion') {
+    $liqParams = array_filter([
+        'id_voluntario' => $returnVolunteerId > 0 ? $returnVolunteerId : null,
+        'desde' => $returnDesde !== '' ? $returnDesde : null,
+        'hasta' => $returnHasta !== '' ? $returnHasta : null,
+    ], static fn($v) => $v !== null);
+    $backToLiqUrl = BASE_PATH . '/liquidacion' . ($liqParams ? '?' . http_build_query($liqParams) : '');
+}
 ?>
+
+    <?php if ($returnTo === 'liquidacion'): ?>
+        <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <a href="<?= escape($backToLiqUrl) ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none;">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Volver a Liquidación Semanal (CU-16)
+            </a>
+            <span class="badge badge-purple" style="font-size: 0.8rem;">Retorno automático a Liquidación activo al regularizar</span>
+        </div>
+    <?php endif; ?>
 
     <?php if ($error !== ''): ?>
         <p role="alert"><?= escape($error) ?></p>
@@ -20,11 +42,17 @@ require dirname(__DIR__) . '/layout/nav.php';
 
     <div class="card" style="margin-bottom: 1.5rem; background: var(--surface); padding: 1.25rem 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow);">
         <form method="get" action="<?= escape(BASE_PATH) ?>/jornadas/inconclusas">
+            <?php if ($returnTo === 'liquidacion'): ?>
+                <input type="hidden" name="return_to" value="liquidacion">
+                <?php if ($returnVolunteerId > 0): ?><input type="hidden" name="voluntario_id" value="<?= $returnVolunteerId ?>"><?php endif; ?>
+                <?php if ($returnDesde !== ''): ?><input type="hidden" name="desde" value="<?= escape($returnDesde) ?>"><?php endif; ?>
+                <?php if ($returnHasta !== ''): ?><input type="hidden" name="hasta" value="<?= escape($returnHasta) ?>"><?php endif; ?>
+            <?php endif; ?>
             <label for="jornada-search" style="font-weight: 700; font-size: 0.9rem; color: var(--text);">Buscar por DNI, nombre o apellido</label>
             <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.35rem; align-items: center;">
                 <input id="jornada-search" type="search" name="q" value="<?= escape($search) ?>" placeholder="Ingresá DNI, nombre o apellido..." style="flex: 1; min-width: 220px; margin: 0; border-radius: 10px;">
                 <button type="submit" class="btn btn-primary" style="background-color: var(--primary); border-radius: 12px;"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar</button>
-                <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas" class="btn btn-secondary" style="border-radius: 12px;">Ver todas</a>
+                <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas<?= $returnTo === 'liquidacion' ? '?' . escape(http_build_query(array_filter(['return_to' => 'liquidacion', 'voluntario_id' => $returnVolunteerId ?: null, 'desde' => $returnDesde, 'hasta' => $returnHasta], static fn($v) => $v !== null && $v !== ''))) : '' ?>" class="btn btn-secondary" style="border-radius: 12px;">Ver todas</a>
             </div>
             <p style="margin-top: 0.5rem; margin-bottom: 0; font-size: 0.82rem; color: var(--text-muted); font-weight: 500;"><i class="fa-solid fa-circle-info mr-1"></i> Coincidencia literal parcial. Solo se muestran jornadas inconclusas, incluso de colaboradores inactivos.</p>
         </form>
@@ -84,6 +112,13 @@ require dirname(__DIR__) . '/layout/nav.php';
 document.addEventListener('DOMContentLoaded', function() {
     var csrfToken = <?= json_encode(csrfToken(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
     var postUrl = <?= json_encode(BASE_PATH . '/jornadas/regularizar', JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
+    var returnCtx = <?= json_encode([
+        'return_to' => $returnTo,
+        'voluntario_id' => $returnVolunteerId > 0 ? (string)$returnVolunteerId : '',
+        'desde' => $returnDesde,
+        'hasta' => $returnHasta,
+        'q' => $search,
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
 
     document.querySelectorAll('.btn-resolve-jornada').forEach(function(btn) {
         btn.addEventListener('click', function() {
@@ -95,6 +130,15 @@ document.addEventListener('DOMContentLoaded', function() {
                     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             };
+            var returnInputs = '';
+            if (returnCtx.return_to === 'liquidacion') {
+                returnInputs =
+                    '<input type="hidden" name="return_to" value="liquidacion">' +
+                    (returnCtx.voluntario_id ? '<input type="hidden" name="voluntario_id" value="' + esc(returnCtx.voluntario_id) + '">' : '') +
+                    (returnCtx.desde ? '<input type="hidden" name="desde" value="' + esc(returnCtx.desde) + '">' : '') +
+                    (returnCtx.hasta ? '<input type="hidden" name="hasta" value="' + esc(returnCtx.hasta) + '">' : '') +
+                    (returnCtx.q ? '<input type="hidden" name="q" value="' + esc(returnCtx.q) + '">' : '');
+            }
             var bodyHtml = '' +
                 '<div class="audit-modal-summary">' +
                     '<div><div class="audit-modal-kv__label">Voluntario</div><div class="audit-modal-kv__value">' + esc(j.colaborador) + ' (' + esc(j.dni) + ')</div></div>' +
@@ -105,6 +149,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 '<form id="jornada-resolve-form" method="post" action="' + esc(postUrl) + '" style="display: flex; flex-direction: column; gap: 0.9rem;">' +
                     '<input type="hidden" name="csrf" value="' + esc(csrfToken) + '">' +
                     '<input type="hidden" name="id_jornada" value="' + esc(j.id_jornada) + '">' +
+                    returnInputs +
                     '<div id="jornada-modal-error" role="alert" style="display: none; padding: 0.65rem 0.85rem; border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); font-size: 0.86rem; font-weight: 600;"></div>' +
                     '<label style="display: flex; flex-direction: column; gap: 0.35rem; font-weight: 700; font-size: 0.88rem;">Acción directiva a aplicar:' +
                         '<select name="accion_resolucion" id="jornada-accion-select" style="padding: 0.55rem 0.75rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600;">' +

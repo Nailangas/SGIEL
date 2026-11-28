@@ -5,6 +5,70 @@ final class WeeklyLiquidation
 {
     public function __construct(private PDO $db) {}
 
+    /**
+     * Resumen semanal en una sola consulta SQL por colaborador activo:
+     * horas listas pendientes de liquidar (Cerrada/Regularizada) y conteo de jornadas Inconclusas/Abiertas.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function weeklySummary(string $dateFrom, string $dateTo): array
+    {
+        $this->validateRange($dateFrom, $dateTo);
+        $hasMembership = $this->hasMembershipStorage();
+
+        if ($hasMembership) {
+            $sql = "SELECT p.id_voluntario, p.nombre, p.apellido, p.dni, p.funcion_operativa, p.valor_hora,
+                           COALESCE(SUM(CASE
+                               WHEN j.estado_jornada IN ('Cerrada', 'Regularizada')
+                                    AND NOT EXISTS (SELECT 1 FROM liquidacion_jornada lj WHERE lj.id_jornada = j.id_jornada)
+                                    AND NOT EXISTS (
+                                        SELECT 1 FROM liquidacion l
+                                        WHERE l.id_voluntario = j.id_voluntario
+                                          AND j.fecha BETWEEN l.fecha_desde AND l.fecha_hasta
+                                          AND NOT EXISTS (SELECT 1 FROM liquidacion_jornada own WHERE own.id_liquidacion = l.id_liquidacion)
+                                    )
+                               THEN j.horas_trabajadas ELSE 0 END), 0) AS horas_listas,
+                           COALESCE(SUM(CASE
+                               WHEN j.estado_jornada IN ('Cerrada', 'Regularizada')
+                                    AND (
+                                        EXISTS (SELECT 1 FROM liquidacion_jornada lj WHERE lj.id_jornada = j.id_jornada)
+                                        OR EXISTS (
+                                            SELECT 1 FROM liquidacion l
+                                            WHERE l.id_voluntario = j.id_voluntario
+                                              AND j.fecha BETWEEN l.fecha_desde AND l.fecha_hasta
+                                              AND NOT EXISTS (SELECT 1 FROM liquidacion_jornada own WHERE own.id_liquidacion = l.id_liquidacion)
+                                        )
+                                    )
+                               THEN j.horas_trabajadas ELSE 0 END), 0) AS horas_ya_liquidadas,
+                           COALESCE(SUM(CASE WHEN j.estado_jornada = 'Inconclusa' THEN 1 ELSE 0 END), 0) AS cant_inconclusas,
+                           COALESCE(SUM(CASE WHEN j.estado_jornada = 'Abierta' THEN 1 ELSE 0 END), 0) AS cant_abiertas
+                    FROM personal_voluntario p
+                    LEFT JOIN jornada j
+                      ON j.id_voluntario = p.id_voluntario
+                     AND j.fecha BETWEEN ? AND ?
+                    WHERE p.activo = 1
+                    GROUP BY p.id_voluntario, p.nombre, p.apellido, p.dni, p.funcion_operativa, p.valor_hora
+                    ORDER BY p.apellido ASC, p.nombre ASC";
+        } else {
+            $sql = "SELECT p.id_voluntario, p.nombre, p.apellido, p.dni, p.funcion_operativa, p.valor_hora,
+                           COALESCE(SUM(CASE WHEN j.estado_jornada IN ('Cerrada', 'Regularizada') THEN j.horas_trabajadas ELSE 0 END), 0) AS horas_listas,
+                           0 AS horas_ya_liquidadas,
+                           COALESCE(SUM(CASE WHEN j.estado_jornada = 'Inconclusa' THEN 1 ELSE 0 END), 0) AS cant_inconclusas,
+                           COALESCE(SUM(CASE WHEN j.estado_jornada = 'Abierta' THEN 1 ELSE 0 END), 0) AS cant_abiertas
+                    FROM personal_voluntario p
+                    LEFT JOIN jornada j
+                      ON j.id_voluntario = p.id_voluntario
+                     AND j.fecha BETWEEN ? AND ?
+                    WHERE p.activo = 1
+                    GROUP BY p.id_voluntario, p.nombre, p.apellido, p.dni, p.funcion_operativa, p.valor_hora
+                    ORDER BY p.apellido ASC, p.nombre ASC";
+        }
+
+        $q = $this->db->prepare($sql);
+        $q->execute([$dateFrom, $dateTo]);
+        return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function preview(int $volunteerId, string $dateFrom, string $dateTo): array
     {
         $this->validateRange($dateFrom, $dateTo);
