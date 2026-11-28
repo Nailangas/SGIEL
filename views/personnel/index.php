@@ -216,10 +216,10 @@ try {
     $payloadAttr = escape(json_encode($quickPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     ?>
     <div style="display: inline-flex; gap: 0.3rem; align-items: center; flex-wrap: nowrap;">
-        <button type="button" class="btn btn-primary btn-personnel-ficha" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-id-card"></i> Ficha</button>
+        <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= $idVol ?>" class="btn btn-primary btn-personnel-ficha" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; background-color: #1E4D2B; color: #ffffff; text-decoration: none;"><i class="fa-solid fa-id-card"></i> Ver ficha</a>
         <?php if ((int)$row['activo'] === 1): ?>
-            <button type="button" class="btn btn-secondary btn-personnel-edit" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px;"><i class="fa-solid fa-pen-to-square"></i> Editar</button>
-            <button type="button" class="btn btn-secondary btn-personnel-baja" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; color: var(--danger);"><i class="fa-solid fa-user-xmark"></i> Baja</button>
+            <a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= $idVol ?>" class="btn btn-secondary btn-personnel-edit" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; text-decoration: none;"><i class="fa-solid fa-pen-to-square"></i> Editar</a>
+            <a href="<?= escape(BASE_PATH) ?>/personal/baja?id=<?= $idVol ?>" class="btn btn-secondary btn-personnel-baja" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; color: var(--danger); text-decoration: none;"><i class="fa-solid fa-user-xmark"></i> Baja</a>
         <?php else: ?>
             <span class="badge" style="font-size: 0.72rem; opacity: 0.7;">Inactivo</span>
         <?php endif; ?>
@@ -372,8 +372,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     document.querySelectorAll('.btn-personnel-ficha').forEach(function(btn) {
-        btn.addEventListener('click', function() {
+        btn.addEventListener('click', function(e) {
             if (!window.SGIELModal) return;
+            e.preventDefault();
             var p;
             try { p = JSON.parse(btn.getAttribute('data-personnel-payload') || '{}'); } catch (e) { return; }
             var waHtml = p.wa_url
@@ -422,8 +423,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     document.querySelectorAll('.btn-personnel-edit').forEach(function(btn) {
-        btn.addEventListener('click', function() {
+        btn.addEventListener('click', function(e) {
             if (!window.SGIELModal) return;
+            e.preventDefault();
             var p;
             try { p = JSON.parse(btn.getAttribute('data-personnel-payload') || '{}'); } catch (e) { return; }
             var roleOptions = roles.map(function(r) {
@@ -455,8 +457,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     document.querySelectorAll('.btn-personnel-baja').forEach(function(btn) {
-        btn.addEventListener('click', function() {
+        btn.addEventListener('click', function(e) {
             if (!window.SGIELModal) return;
+            e.preventDefault();
             var p;
             try { p = JSON.parse(btn.getAttribute('data-personnel-payload') || '{}'); } catch (e) { return; }
             var assignHtml = (p.deact_assignments && p.deact_assignments.length)

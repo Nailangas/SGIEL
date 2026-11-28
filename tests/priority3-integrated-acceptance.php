@@ -153,7 +153,7 @@ SQL);
     readPage('/infantes/legajo?id=1',$director,['Nuevo &lt;b&gt;','Synthetic, Otra','00222222','Barrio B','Sala Synthetic','Turno Manana','Synthetic, Aux','CLINICAL_DIAGNOSIS','SYNTHETIC_VACCINE','Menu seguro'],'CU25 dossier complete preserved');
     readPage('/infantes/legajo?id=2',$director,['Synthetic, Sibling','Editada &lt;b&gt;','00111111','Barrio A','Sala Synthetic'],'CU20 shared tutor reaches sibling without changing sibling');
     foreach (['/alertas/aptos-vencidos'=>'Solo la Directora activa puede consultar aptos vencidos.','/alertas/asistencia-incompleta'=>'Solo la Directora activa puede consultar omisiones de asistencia.'] as $path=>$denial) {
-        $html=readPage($path,$director,$path==='/alertas/aptos-vencidos'?['Synthetic, Nuevo &lt;b&gt;','2000-02-01','Esta consulta no cambia el estado del infante']:['<td>1</td><td>2026-01-01</td><td>Manana</td><td>Carga de asistencia incompleta</td>','No se generaron ausencias automáticamente.'],'Director alert listing');
+        $html=readPage($path,$director,$path==='/alertas/aptos-vencidos'?['Synthetic, Nuevo &lt;b&gt;','2000-02-01','Esta consulta no cambia el estado del infante']:['Sala Synthetic','data-iso="2026-01-01"','Mañana','Carga de asistencia incompleta','No se generaron ausencias automáticamente.'],'Director alert listing');
         preg_match('~<tbody>(.*?)</tbody>~s',$html,$rows);
         check(isset($rows[1]) && substr_count($rows[1],'<tr>')===1 && !preg_match('/CLINICAL_|RESOLVED_SENTINEL|Renewed|NoEnrollment|NoCertificate|Inactive|Sibling/', $html),'only eligible pending row; neutral content, no diagnosis or clinical free text');
         readPage($path,$director,[$rows[1] ?? 'MISSING'],'repeat read neither acknowledges alerts nor generates/modifies attendance');

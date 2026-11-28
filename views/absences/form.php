@@ -24,7 +24,7 @@ if ($hasLayout) {
     </h3>
     <form method="post" action="<?= escape(BASE_PATH) ?>/ausencias">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
             <label style="font-weight: 600; font-size: 0.9rem;">Tipo de novedad
                 <select name="tipo_novedad" required>
                     <option value="Inasistencia Total"<?= ($old['tipo_novedad'] ?? '') === 'Inasistencia Total' ? ' selected' : '' ?>>Inasistencia Total</option>

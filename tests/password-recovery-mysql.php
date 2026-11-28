@@ -34,6 +34,7 @@ function outputs(array $results,array $expected):bool {
 }
 NativeMysqlFactory::run(static function(NativeMysqlFactory $owner):void {
  $db=$owner->connection();
+ $db->exec('DROP TABLE IF EXISTS password_recovery_request, password_recovery_state, password_recovery_quota');
  $db->exec(file_get_contents(__DIR__.'/../database/migrations/026_password_recovery.sql'));
  echo 'MYSQL_VERSION '.$db->query('SELECT VERSION()')->fetchColumn()."\n";
  // Constructor must accept MySQL before any synthetic writes: intended RED on SQLite-only model.

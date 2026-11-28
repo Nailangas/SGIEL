@@ -176,15 +176,29 @@ function module4NativeAcceptance(): void
         $new = end($after['jornada']);
         $expected['jornada'][] = ['id_jornada'=>$new['id_jornada'],'id_voluntario'=>10,'fecha'=>'2030-01-15','hora_entrada'=>'08:00:00','hora_salida'=>null,'horas_trabajadas'=>'0.00','estado_jornada'=>'Abierta','justificacion_directora'=>null];
         $expected['counters']['jornada'] = $after['counters']['jornada'];
-        check($after === $expected && (int)$new['id_jornada'] === (int)$before['counters']['jornada'] && (int)$after['counters']['jornada'] === (int)$before['counters']['jornada']+1,'entry exact rows/counter no audit');
-        check(m4Page('/fichaje')['data'] === ['message'=>['tipo'=>'ENTRADA','nombre'=>'Synthetic, Punch','hora'=>'08:00','mensaje'=>'¡Hola Punch! Entrada registrada a las 08:00 hs.'],'error'=>null],'entry exact confirmation');
+        $entryAudit = array_pop($after['log_auditoria']);
+        check($entryAudit['id_usuario'] === null && ($entryAudit['accion'] ?? '') === 'Fichaje Entrada' && ($entryAudit['tabla_afectada'] ?? '') === 'jornada'
+            && (int)($entryAudit['id_registro_afectado'] ?? 0) === (int)$new['id_jornada'] && ($entryAudit['ip_origen'] ?? '') === '127.0.0.1'
+            && (int)($entryAudit['id_log'] ?? 0) === (int)$before['counters']['log_auditoria']
+            && json_decode((string)$entryAudit['detalle_cambio'], true) === ['id_voluntario'=>10,'colaborador'=>'Synthetic, Punch','fecha'=>'2030-01-15','hora_entrada'=>'08:00:00'], 'entry exact audit row');
+        $expected['counters']['log_auditoria'] = (int)$before['counters']['log_auditoria'] + 1;
+        check($after === $expected && (int)$new['id_jornada'] === (int)$before['counters']['jornada'] && (int)$after['counters']['jornada'] === (int)$before['counters']['jornada']+1,'entry exact rows/counter and audit');
+        $after['log_auditoria'][] = $entryAudit;
+        check(m4Page('/fichaje')['data'] === ['message'=>['tipo'=>'ENTRADA','nombre'=>'Synthetic, Punch','hora'=>'08:00','mensaje'=>'¡Hola Punch! Entrada registrada a las 08:00 hs.'],'error'=>null,'terminalEnabled'=>false],'entry exact confirmation');
         m4Rejected('/fichaje',['dni'=>'10000010','pin'=>'4826'],[409,'La hora de salida debe ser posterior a la hora de entrada.',null],'duplicate same instant');
         file_put_contents($root . '/clock','12:30:00');
         check(m4Request('POST','/fichaje',['dni'=>'10000010','pin'=>'4826']) === [303,'','/fichaje'],'exit PRG');
+        $exitAfter = m4Snapshot();
         $expected = $after; $index = array_key_last($expected['jornada']);
         $expected['jornada'][$index] = array_replace($expected['jornada'][$index],['hora_salida'=>'12:30:00','horas_trabajadas'=>'4.50','estado_jornada'=>'Cerrada']);
-        check(m4Snapshot() === $expected,'exit exact rows unchanged audit counters');
-        check(m4Page('/fichaje')['data'] === ['message'=>['tipo'=>'SALIDA','nombre'=>'Synthetic, Punch','hora'=>'12:30','horas_trabajadas'=>4.5,'mensaje'=>'¡Hasta luego Punch! Salida registrada a las 12:30 hs. Horas computadas: 4.5 hs.'],'error'=>null],'exit exact confirmation');
+        $exitAudit = array_pop($exitAfter['log_auditoria']);
+        check($exitAudit['id_usuario'] === null && ($exitAudit['accion'] ?? '') === 'Fichaje Salida' && ($exitAudit['tabla_afectada'] ?? '') === 'jornada'
+            && (int)($exitAudit['id_registro_afectado'] ?? 0) === (int)$new['id_jornada'] && ($exitAudit['ip_origen'] ?? '') === '127.0.0.1'
+            && (int)($exitAudit['id_log'] ?? 0) === (int)$after['counters']['log_auditoria']
+            && json_decode((string)$exitAudit['detalle_cambio'], true) == ['id_voluntario'=>10,'colaborador'=>'Synthetic, Punch','fecha'=>'2030-01-15','hora_entrada'=>'08:00:00','hora_salida'=>'12:30:00','horas_trabajadas'=>4.5], 'exit exact audit row');
+        $expected['counters']['log_auditoria'] = (int)$after['counters']['log_auditoria'] + 1;
+        check($exitAfter === $expected,'exit exact rows/counter and audit');
+        check(m4Page('/fichaje')['data'] === ['message'=>['tipo'=>'SALIDA','nombre'=>'Synthetic, Punch','hora'=>'12:30','horas_trabajadas'=>4.5,'mensaje'=>'¡Hasta luego Punch! Salida registrada a las 12:30 hs. Horas computadas: 4.5 hs.'],'error'=>null,'terminalEnabled'=>false],'exit exact confirmation');
         m4Rejected('/fichaje',['dni'=>'10000010','pin'=>'4826'],[409,'Su jornada ya está cerrada.',null],'Cerrada reopen');
         foreach (['inactive-director','not-director','unlinked','wrong-role'] as $actor) {
             $csrf = m4Login($actor);

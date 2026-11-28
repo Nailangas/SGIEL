@@ -471,13 +471,15 @@ try {
     }
     check($privateAuditFree && !isset($orderDetail['alertas_dieta']) && !isset($attendanceDetail['orden_comedor']['alertas_dieta']), 'both attendance operation audits omit child identity allergens diets and clinical severity');
 
-    // Check CU-36 Kitchen Dashboard
-    [$kitchS, $kitchB] = request('GET','/comedor?turno=Manana');
-    check($kitchS===200 && str_contains($kitchB,'TOTAL INFANTES PRESENTES') && str_contains($kitchB,'Menú libre de lácteos y derivados'), 'kitchen board displays real-time counts and allergy alert without clinical secrets');
+    // Check CU-36 Kitchen Dashboard RBAC + real-time board
+    check(request('GET','/comedor?turno=Manana')[0]===403, 'auxiliary denied kitchen board');
 
-    // Restore login
+    // Restore director login before kitchen verification
     $csrf = token();
     request('POST','/login',['username'=>'director','password'=>'Test-password-123','csrf'=>$csrf]);
+
+    [$kitchS, $kitchB] = request('GET','/comedor?turno=Manana');
+    check($kitchS===200 && str_contains($kitchB,'TOTAL INFANTES PRESENTES') && str_contains($kitchB,'Menú libre de lácteos y derivados'), 'kitchen board displays real-time counts and allergy alert without clinical secrets');
 
     // --- CU-31 a CU-35 / CU-37: Ficha Médica 3FN y Pólizas EBY ---
     check(request('GET','/infantes/medica?id=1')[0]===200, 'director reaches medical record 3FN');

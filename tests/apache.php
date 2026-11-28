@@ -81,7 +81,21 @@ try {
     $pdo = new PDO('sqlite:' . $fixturePath . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $pdo->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT, fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP)');
     $pdo->exec(file_get_contents($root . '/database/migrations/001_system_settings.sql'));
-    $pdo->exec(file_get_contents(__DIR__ . '/personnel-fixture.sql'));
+    $personnelSql = file_get_contents(__DIR__ . '/personnel-fixture.sql');
+    $personnelSql = str_replace(
+        'CREATE TABLE alergia_infante(id_alergia INTEGER PRIMARY KEY,id_ficha INTEGER,alergeno_prohibido TEXT,dieta_sustituta TEXT,nivel_gravedad TEXT,activa INTEGER DEFAULT 1);',
+        file_get_contents(__DIR__ . '/fixtures/medical-schema.sql'),
+        $personnelSql
+    );
+    $personnelSql = str_replace(
+        'CREATE TABLE vacuna_infante(id_vacuna INTEGER PRIMARY KEY,id_ficha INTEGER,nombre_vacuna TEXT,dosis TEXT,estado_vacunacion TEXT,fecha_aplicacion TEXT);',
+        file_get_contents(__DIR__ . '/fixtures/vaccine-schema.sql'),
+        $personnelSql
+    );
+    $pdo->exec($personnelSql);
+    $pdo->exec("ALTER TABLE espacio_formativo ADD COLUMN turno TEXT NOT NULL DEFAULT 'Manana'");
+    $pdo->exec("ALTER TABLE espacio_formativo ADD COLUMN activo INTEGER NOT NULL DEFAULT 1");
+    $pdo->exec("UPDATE personal_voluntario SET id_usuario=1,funcion_operativa='Directora',activo=1 WHERE id_voluntario=2");
     $pdo->exec("INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala')");
     $password = bin2hex(random_bytes(20));
     $insert = $pdo->prepare('INSERT INTO usuario VALUES(?,?,?,?,1)');
