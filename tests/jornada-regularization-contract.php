@@ -198,9 +198,16 @@ try {
     saveSession($session);
     $stable = snapshot($db);
     [$status, $location, $html] = request('GET', '/jornadas/inconclusas');
-    preg_match_all('/name=\"id_jornada\" value=\"(\d+)\"/', $html, $matches);
-    check($status === 200 && $location === '' && $matches[1] === ['3', '2', '1']
-        && str_contains($html, 'name="csrf" value="fixture-csrf"') && snapshot($db) === $stable && sessionState() === $session,
+    preg_match_all('/data-resolve-jornada="([^"]+)"/', $html, $matches);
+    $modalIds = array_map(static function (string $raw): string {
+        $payload = json_decode(html_entity_decode($raw, ENT_QUOTES | ENT_HTML5, 'UTF-8'), true);
+        return (string)($payload['id_jornada'] ?? '');
+    }, $matches[1]);
+    check($status === 200 && $location === '' && $modalIds === ['3', '2', '1']
+        && str_contains($html, 'var csrfToken = "fixture-csrf";')
+        && str_contains($html, 'id="jornada-resolve-form"')
+        && str_contains($html, 'name="csrf"') && str_contains($html, 'name="id_jornada"')
+        && snapshot($db) === $stable && sessionState() === $session,
         'GET actual view: only Inconclusa, date descending, CSRF; read-only rows/counters/session');
     $post = ['csrf' => 'fixture-csrf', 'id_jornada' => '1', 'hora_salida' => '10:45', 'justificacion' => '  Salida confirmada  '];
     success($db, $post, '10:45:00', 2.5, 1, 'later exit');

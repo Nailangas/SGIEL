@@ -12,6 +12,7 @@ if (PHP_SAPI === 'cli-server') {
     function validCsrf(): bool { return ($_POST['csrf'] ?? null) === ($_SESSION['csrf'] ?? null); }
     session_save_path(getenv('NAV_TMP')); session_start();
     $db=new PDO('sqlite:'.getenv('NAV_TMP').'/fixture.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+    final class Database { public static function getConexion(): PDO { return $GLOBALS['db']; } }
     $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
     if ($path==='/fixture/session') {
         $actor=$_GET['actor'] ?? 'guest'; $_SESSION=[];

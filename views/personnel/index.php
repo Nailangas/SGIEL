@@ -77,6 +77,9 @@ $selectedDia = (string)($filters['dia'] ?? '');
         <label for="personnel-page-size" style="margin: 0; font-size: 0.84rem; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 0.35rem;">
             <i class="fa-solid fa-list-ol text-purple-600"></i> Filas por página:
             <select id="personnel-page-size" name="per_page" onchange="var f = document.querySelector('form[action$=\'/personal\']'); if(f){ var i = f.querySelector('input[name=per_page]') || document.createElement('input'); i.type='hidden'; i.name='per_page'; i.value=this.value; f.appendChild(i); f.submit(); } else { window.location.href = '<?= escape(BASE_PATH) ?>/personal?per_page=' + this.value; }" style="width: auto; padding: 0.25rem 0.5rem; margin: 0; font-size: 0.82rem; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text);">
+                <?php if ($result['limit'] > 0 && !in_array($result['limit'], [10, 20, 25, 50, 100], true)): ?>
+                <option value="<?= (int)$result['limit'] ?>" selected><?= (int)$result['limit'] ?></option>
+                <?php endif; ?>
                 <?php foreach ([10, 20, 25, 50, 100] as $size): ?>
                 <option value="<?= $size ?>" <?= $result['limit'] === $size ? 'selected' : '' ?>><?= $size ?></option>
                 <?php endforeach; ?>

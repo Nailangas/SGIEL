@@ -94,7 +94,9 @@ try {
     check($status === 200 && $location === null && str_contains($html,'name="q"')
         && str_contains($html,'value="&lt;script&gt;"') && str_contains($html,'Literal%_!&lt;script&gt;')
         && str_contains($html,'Turno asignado') && str_contains($html,'Desconocido (sin registro histórico vinculado)')
-        && str_contains($html,'2026-11-16') && str_contains($html,'08:30') && str_contains($html,'name="id_jornada" value="3"')
+        && str_contains($html,'2026-11-16') && str_contains($html,'08:30')
+        && preg_match('/data-resolve-jornada="[^"]*&quot;id_jornada&quot;:3/', $html) === 1
+        && str_contains($html,'id="jornada-resolve-form"') && str_contains($html,'name="id_jornada"')
         && !str_contains($html,'Literal%_!<script>') && snapshot() === $before, 'real view escapes identity and exposes recorded detail with regularization');
     $html = request('/jornadas/inconclusas?html=1&q=ausente')[1];
     check(str_contains($html,'No hay jornadas inconclusas que coincidan con la búsqueda.') && snapshot() === $before, 'filtered empty state');

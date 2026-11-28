@@ -75,7 +75,7 @@ try {
             $input = ['csrf'=>'fixture-csrf','version'=>'1','vacante_horas'=>'120','disponibilidad_horas'=>'12',
                 'manana_inicio'=>'','manana_fin'=>'','tarde_inicio'=>'','tarde_fin'=>'','faltas_limite'=>'','tarifa_hora'=>'',
                 'alerta_seguro_dias'=>'14','comedor_corte_turno_hora'=>'14:30','kiosco_token_dias'=>'60',
-                'ia_modelo'=>'local:model-2','ia_timeout_segundos'=>'90','paginacion_filas'=>'5'];
+                'ia_modelo'=>'local:model-2','ia_timeout_segundos'=>'90','paginacion_filas'=>'10'];
             $response = $request($input);
             check($response === [303,'','/configuracion'], 'actual dispatcher authorized POST exact redirect ' . json_encode($response));
             $after = snapshot($db);
@@ -111,16 +111,17 @@ try {
             $historical = new VacancyReservations($db,new DateTimeImmutable('2030-01-04 00:00:00'));
             $db->beginTransaction(); $active = $historical->offers(1); $db->rollBack();
             check(array_map('intval',array_column($active,'id_espera'))===[2], 'historical offer expires at its stored deadline, not recomputed 120h');
-            for ($i=0; $i<6; ++$i) $db->exec("INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,detalle_cambio,ip_origen) VALUES (1,'Synthetic pagination','fixture','Synthetic','127.0.0.1')");
+            for ($i=0; $i<11; ++$i) $db->exec("INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,detalle_cambio,ip_origen) VALUES (1,'Synthetic pagination','fixture','Synthetic','127.0.0.1')");
             $history = new LogAuditoria($db); $filters = ['usuario'=>'','accion'=>'','desde'=>'','hasta'=>''];
             $page1 = $history->history($filters,1); $page2 = $history->history($filters,2);
-            check($page1['limit']===5 && $page1['total']===7 && count($page1['rows'])===5 && count($page2['rows'])===2
+            check($page1['limit']===10 && $page1['total']===12 && count($page1['rows'])===10 && count($page2['rows'])===2
                 && !array_intersect(array_column($page1['rows'],'id_log'),array_column($page2['rows'],'id_log')), 'actual audit pagination consumes new limit with distinct pages');
             $state = snapshot($db);
+            $kitchenDirector = ['id_usuario'=>1,'role'=>'SuperAdmin','activo'=>1];
             $controller = new AttendanceController(new InfantAttendance($db),$db,fn()=>new DateTimeImmutable('2030-01-01 14:29:59'));
-            $_GET=[]; $_SESSION=[]; $controller->kitchen([]);
+            $_GET=[]; $_SESSION=[]; $controller->kitchen($kitchenDirector);
             check($GLOBALS['kitchenRender'][1]['shift']==='Manana', 'actual comedor consumer before new cutoff');
-            (new AttendanceController(new InfantAttendance($db),$db,fn()=>new DateTimeImmutable('2030-01-01 14:30:00')))->kitchen([]);
+            (new AttendanceController(new InfantAttendance($db),$db,fn()=>new DateTimeImmutable('2030-01-01 14:30:00')))->kitchen($kitchenDirector);
             check($GLOBALS['kitchenRender'][1]['shift']==='Tarde' && snapshot($db)===$state, 'actual comedor cutoff boundary read-only');
             // Kiosk enable is dispatched by the real public route, not an imitation helper.
             $beforeTerminal = snapshot($db);
@@ -133,7 +134,7 @@ try {
             if ($raw === false) throw new RuntimeException('Kiosk HTTP transport: ' . curl_error($ch));
             $headers = substr($raw,0,$size);
             preg_match('/^Location: (.+)\r?$/mi',$headers,$location);
-            check([$status,substr($raw,$size),trim($location[1]??'')]===[303,'','/fichaje'],
+            check([$status,substr($raw,$size),trim($location[1]??'')]===[303,'','/fichaje?terminal_habilitada=1'],
                 'real kiosk enable exact empty redirect; observed HTTP' . $status);
             $afterTerminal = snapshot($db);
             $newToken = array_values(array_filter($afterTerminal['dispositivo_fichaje'],static fn($row)=>(int)$row['id_dispositivo']>1));
@@ -145,10 +146,15 @@ try {
                 && (int)$newAudit[0]['id_registro_afectado']===(int)$newToken[0]['id_dispositivo']
                 && $newAudit[0]['detalle_cambio']==='Terminal habilitada.' && $newAudit[0]['ip_origen']==='127.0.0.1',
                 'one exact specialized kiosk audit uses peer IP and ignores spoofed XFF');
+            $prevDevBefore = $beforeTerminal['dispositivo_fichaje'][0];
+            $prevDevAfter = $afterTerminal['dispositivo_fichaje'][0];
             check((int)$newToken[0]['vence_en'] >= $start+60*86400 && (int)$newToken[0]['vence_en'] <= $end+60*86400
                 && str_contains($headers,'SGIEL_KIOSK=')
-                && $afterTerminal['dispositivo_fichaje'][0]===$beforeTerminal['dispositivo_fichaje'][0],
-                'new kiosk expiry is 60 days; entire historical device untouched');
+                && (int)$prevDevAfter['id_dispositivo'] === (int)$prevDevBefore['id_dispositivo']
+                && $prevDevAfter['token_hash'] === $prevDevBefore['token_hash']
+                && (int)$prevDevAfter['vence_en'] === (int)$prevDevBefore['vence_en']
+                && (int)$prevDevAfter['revocado_en'] >= $start && (int)$prevDevAfter['revocado_en'] <= $end,
+                'new kiosk expiry is 60 days; prior device safely revoked with historical expiry intact');
         } finally {
             if (is_resource($server)) {
                 if (proc_get_status($server)['running']) proc_terminate($server);
