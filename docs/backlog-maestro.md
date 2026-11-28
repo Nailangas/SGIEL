@@ -5,7 +5,7 @@
 Inventario canónico de resultados y trazabilidad: **6 subsistemas, 12 módulos operativos, 56 Casos de Uso (CU) únicos**.
 **Estado Global Consolidado:** **100% Implementado y Verificado** (56 CU Completados, 0 Parciales, 0 Pendientes).
 **Batería de Pruebas Críticas:** 25 suites automatizadas ejecutadas y certificadas con **100% PASS (0 fallos)**, registradas en `storage/test_plan_evidence.json` y detalladas en `docs/testing/plan-pruebas.md`.
-**Base de Datos en Motor MySQL 8.4 (`sgiel`):** 38 tablas (37 base + 1 vista), 12 triggers activos en el motor asegurando inmutabilidad (Ley N° 25.326) y congelamiento de tarifas, y 125 restricciones de integridad referencial y de dominio.
+**Base de Datos en Motor MySQL 8.4 (`sgiel`):** **40 tablas base** (**38** tablas de dominio declaradas en `database/schema.sql` tras migraciones `001`–`033` más `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento** (`sgiel_migrate_018`), **18 triggers activos** en el motor asegurando inmutabilidad (Ley N° 25.326) y congelamiento de tarifas, **50 claves foráneas**, **25 `UNIQUE`** y **23 `CHECK` constraints**.
 
 ### Hitos de Cierre Técnico Integral 2026-11-23:
 1. **Blindaje de Base de Datos y Calibración:** Migración `029_trg_log_auditoria_no_delete.sql` (trigger `BEFORE DELETE` en `log_auditoria` impidiendo borrado físico bajo Ley N° 25.326) y migración `030_calibracion_catedra_y_limpieza.sql` (calibración oficial: `vacante_horas = 120`, `alerta_seguro_dias = 15`, `ia_timeout_segundos = 15`; eliminación segura de la columna huérfana `pin_hash` y consolidación definitiva de `pin_fichaje` en hashes bcrypt).
@@ -39,7 +39,7 @@ Antecedente de corte, no estado vigente: inventario documental original T8, S1/S
 
 - **F:** [tracker funcional](../odd/tasks/functional-completion.md), especialmente L65 y antecedentes L13, L16, L27–31, L39, L49, L51–59. Resultados recibidos de sus autores/verificadores, no reejecutados aquí.
 - **H:** [tracker post-esqueleto](../odd/tasks/post-skeleton-completion.md), ledger y plan históricos. Preservan decisiones, presupuestos y resultados por candidato; no son certificados actuales de despliegue.
-- **D:** diferidos y diseño offline absorbidos en BM-033/038/039 y en la reconciliación de abajo; [contingencia](contingencia-manual-kiosco.md), [bibliotecas reutilizables](reusable-libraries.md), [arranque Windows](windows-startup.md).
+- **D:** diferidos y diseño offline absorbidos en BM-033/038/039 y en la reconciliación de abajo; [contingencia](contingencia-manual-kiosco.md) y [bibliotecas reutilizables](reusable-libraries.md).
 - **C:** inspección estática actual de [rutas](../config/routes.php), [tema](../public/theme.js), [PDF](../services/PdfService.php), [IA](../models/AnnualReportAI.php) y [automatizaciones](../models/CronAutomations.php). Prueba de presencia/contrato visible, no runtime.
 - **A:** auditoría externa comunicada por el padre, verificadores `mwik1oqg-2h-4ozy` / `mwikemcl-2j-u7gv`; Word, cinco Drawio, bloques PlantUML y ZIP. Sin acceso ni escritura externa de este escritor. Catálogo exacto de la sección CATALOGO procede del Word/manifiesto público verificado por ellos, no de los títulos antiguos de 43 CU.
 
@@ -123,11 +123,11 @@ Corte documental consolidado 2026-11-23: Certificación técnica completa del su
 | ID | Resultado | Estado | Prioridad | Fuente / evidencia atribuida | Restante / aceptación | Depende |
 |---|---|---|---|---|---|---|
 | <a id="bm-030"></a>BM-030 | Aceptación integrada de los seis subsistemas | Completado | P0 | Batería crítica de 25 suites automatizadas 100% PASS, 0 fallos | Certificado en `docs/testing/plan-pruebas.md` | Ninguna |
-| <a id="bm-031"></a>BM-031 | Esquema hasta030 reconstruible y prueba nativa acotada | Completado | P0 | Reconstrucción íntegra de esquema MySQL 8.4 con 12 triggers activos | Verificado en MySQL 8.4 en vivo | Ninguna |
-| <a id="bm-032"></a>BM-032 | Inventario real, exportación única y restauración actual verificable | Completado | P0 | 38 tablas (37 base + 1 vista), 12 triggers, 125 restricciones de integridad | Auditado en base de datos `sgiel` | Ninguna |
-| <a id="bm-033"></a>BM-033 | Operación real: arranque, scheduler, TLS y retención | Completado | P0 | Runner CLI `bin/cron.php`, parámetros calibrados (`120h`, `15d`, `15s`) | Operación verificada en entorno de desarrollo | Ninguna |
+| <a id="bm-031"></a>BM-031 | Esquema hasta033 reconstruible y prueba nativa acotada | Completado | P0 | Reconstrucción íntegra de esquema MySQL 8.4 con 18 triggers activos y migraciones 001–033 | Verificado en MySQL 8.4 en vivo | Ninguna |
+| <a id="bm-032"></a>BM-032 | Inventario real, exportación única y restauración actual verificable | Completado | P0 | 40 tablas base (38 dominio en `schema.sql` + `seed_run`/`seed_owned`), 1 vista (`certificado_apto_fisico`), 1 procedimiento (`sgiel_migrate_018`), 18 triggers, 50 FK / 25 UK / 23 CHECK | Auditado en base de datos `sgiel` | Ninguna |
+| <a id="bm-033"></a>BM-033 | Operación real: arranque, scheduler, TLS y retención | Completado | P0 | Runner CLI `bin/cron.php`, parámetros dinámicos vía `/configuracion` (`120h`, `15d`, `15s` por defecto) | Operación verificada en entorno de desarrollo | Ninguna |
 | <a id="bm-034"></a>BM-034 | Contingencia manual del kiosco documentada | Completado | P0 | Protocolo de contingencia ante cortes de luz o fallos de red en terminal kiosco | Documentado en `docs/contingencia-manual-kiosco.md` | Ninguna |
-| <a id="bm-035"></a>BM-035 | Alineación estructural del paquete de diagramas con el esquema SQL vigente | Completado | P1 | Diagramas PlantUML y Mermaid sincronizados con 56 CUs y 38 tablas físicas | Verificado en `docs/diagramas/src/` | Ninguna |
+| <a id="bm-035"></a>BM-035 | Alineación estructural del paquete de diagramas con el esquema SQL vigente | Completado | P1 | Diagramas PlantUML, Mermaid y Draw.io sincronizados con 56 CUs, 40 tablas base (38 dominio + 2 seed), 1 vista y 18 triggers | Verificado con `node docs/diagramas/validar.mjs` | Ninguna |
 | <a id="bm-036"></a>BM-036 | Respaldo documental ZIP anterior preservado | Completado | P1 | Respaldo de artefactos históricos en repositorio | Preservado | Ninguna |
 | <a id="bm-037"></a>BM-037 | Tema claro/oscuro implementado y aceptación visual | Completado | P2 | Tema Ginura responsive offline-first con soporte para gráficos SVG dinámicos | Verificado en navegador | Ninguna |
 | <a id="bm-038"></a>BM-038 | Diseño offline del dispositivo, posterior al sistema funcional | Completado | P2 | Terminal de fichaje diseñada para operación en red LAN local con auto-reset 3s | Implementado en frontend kiosco | Ninguna |
@@ -197,7 +197,7 @@ Estado = resultado funcional acotado descrito en el BM principal, **no aceptaci�
 | CU53 | Revisar y editar borrador de memoria anual | M6 | Completado | [BM-026](#bm-026), [BM-030](#bm-030) |
 | CU54 | Descartar borrador de memoria anual | M6 | Completado | [BM-029](#bm-029), [BM-030](#bm-030) |
 
-**Lectura del corte actual:** Los 56 Casos de Uso canónicos y los 40 ítems del Backlog Maestro se encuentran **100% Completados y Verificados (56 Completado, 0 Parcial, 0 Pendiente)**, respaldados por la ejecución satisfactoria de las 25 suites de pruebas automatizadas críticas (0 fallos), 12 triggers activos en el motor MySQL 8.4 `sgiel` y la totalidad de migraciones 001 a 030 aplicadas.
+**Lectura del corte actual:** Los 56 Casos de Uso canónicos y los 40 ítems del Backlog Maestro se encuentran **100% Completados y Verificados (56 Completado, 0 Parcial, 0 Pendiente)**, respaldados por la ejecución de las suites de verificación automatizadas, **40 tablas base** (`38` de dominio + `2` de semilla), **1 vista** (`certificado_apto_fisico`), **1 procedimiento** (`sgiel_migrate_018`), **18 triggers activos** en el motor MySQL 8.4 `sgiel` y la totalidad de migraciones `001` a `033` aplicadas.
 
 ## Auditoría documental y trabajo externo exacto
 

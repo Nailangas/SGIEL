@@ -8,10 +8,9 @@ SGIEL se organiza en **6 subsistemas, 12 módulos operativos y 56 casos de uso (
 | --- | --- | --- |
 | ¿Cuál es el alcance actual y qué falta? | [Backlog maestro](backlog-maestro.md) | Catálogo vigente de 56 CU (100% Completados) y trazabilidad integral BM-001..BM-040. |
 | ¿Qué debe hacer el sistema y para quién? | [Relevamiento y requisitos](relevamiento-requisitos.md) | Actores, 6 subsistemas / 12 módulos, trazabilidad CU → BM y reglas de negocio. |
-| ¿Cómo debe organizarse la solución? | [Diseño](diseno-sistema.md) y [diagramas](diagramas/README.md) | Responsabilidades MVC PHP 8.2, tablas 3FN, 12 triggers en motor y restricciones. |
+| ¿Cómo debe organizarse la solución? | [Diseño](diseno-sistema.md) y [diagramas](diagramas/README.md) | Responsabilidades MVC PHP 8.2, 40 tablas base en `sgiel` (38 de dominio en 3FN + `seed_run`/`seed_owned`), 1 vista (`certificado_apto_fisico`), 1 procedimiento (`sgiel_migrate_018`), 18 triggers y restricciones. |
 | ¿Cómo se realiza una tarea? | [Manual de usuario](manual-usuario.md) | Pasos, precondiciones, resultado esperado y flujos por rol (Directora, Auxiliar, Kiosco). |
 | ¿Cuál es el plan y evidencia de pruebas de QA? | [Plan de pruebas](testing/plan-pruebas.md) | Pirámide de pruebas, 25 suites críticas 100% PASS (0 fallos), evidencia JSON y QA Sign-Off. |
-| ¿Qué debe comprobarse y cómo se informa? | [Metodología](testing/metodologia.md) e [inventario](testing/inventario.md) | Criterios de aceptación, suites exactas y semántica PASS / FAIL / NOT RUN / BLOCKED. |
 | ¿Qué se observó realmente? | [Índice de evidencias](evidencias/README.md) y [seguimiento funcional T35/T36](../odd/tasks/functional-completion.md) | Comandos, resultados atribuidos, entorno, límites e historia. No son requisitos nuevos. |
 | ¿De dónde provienen las necesidades originales? | [Especificación histórica](project-specification.md) | Línea base histórica de **43 CU**; conserva entrevistas, OBJ, RF, RNF y RN. No renumerar ni usar como catálogo actual. |
 
@@ -20,9 +19,9 @@ Para requisitos vigentes, se debe seguir el catálogo actual y sus decisiones en
 ## Recorridos de lectura
 
 1. **Institución o análisis UP:** requisitos → CU/BM del maestro → regla y criterio de aceptación.
-2. **Desarrollo o diseño UP:** requisitos → diseño → diagramas y fuentes públicas → inventario de pruebas.
+2. **Desarrollo o diseño UP:** requisitos → diseño → diagramas y fuentes públicas → plan de pruebas.
 3. **Uso cotidiano:** manual → tarea y rol → resultado esperado; ante error, detenerse y pedir ayuda sin compartir secretos.
-4. **Verificación o continuidad:** maestro → metodología → suite y evidencia específica → [handoff único del maestro](backlog-maestro.md#continuidad-operativa-consolidada--corte-documental-sin-ejecución-nueva).
+4. **Verificación o continuidad:** maestro → plan de pruebas → evidencia específica → [handoff único del maestro](backlog-maestro.md#continuidad-operativa-consolidada--corte-documental-sin-ejecución-nueva).
 
 ## Estados que no deben confundirse
 
@@ -43,7 +42,7 @@ T35 registra recuperación local CU03 de punta a punta y siete suites finales PA
 
 ## Material complementario preservado
 
-- [Guía documental de origen](README.md), [registro de implementación](implementation-ledger.md) y [matriz histórica](evidencias/matriz.md): conservar su corte y numeración histórica.
+- [Guía documental de origen](README.md) y [matriz histórica](evidencias/matriz.md): conservar su corte y numeración histórica.
 - [Correo](email-integration.md): preparación del operador; no publicar configuración privada ni credenciales.
 - [Contingencia manual de fichaje](contingencia-manual-kiosco.md): resultado desconocido sin reenvío ciego; no sincronización offline.
 - [Plan documental D1–D6](../odd/tasks/daily-closure-documentation.md) y [plan secuencial](../odd/tasks/modules-sequential-completion.md): antecedentes de organización y límites; no otra agenda ni permiso de ejecución.

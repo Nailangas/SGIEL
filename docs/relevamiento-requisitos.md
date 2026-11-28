@@ -48,10 +48,10 @@ classDiagram
 ### S1: Subsistema de Seguridad y Gobernanza
 - **M1: Seguridad, RBAC, Parámetros y Auditoría Inmutable**
   - *Casos de Uso:* CU01 (Iniciar sesión), CU02 (Cerrar sesión), CU03 (Recuperar contraseña web), CU04 (Configurar parámetros del sistema), CU05 (Consultar auditoría inmutable), CU56 (Restablecer administrativamente cuenta web).
-  - *Reglas Críticas:* Control de concurrencia optimista (CAS) en parámetros; auditoría append-only física con aborto en motor MySQL (`trg_log_auditoria_no_delete` y `trg_inmutabilidad_log_auditoria`).
+  - *Reglas Críticas:* Control de concurrencia optimista (CAS mediante columna `version`) y registro obligatorio antes/después en `log_auditoria` al modificar parámetros desde `/configuracion`; auditoría append-only física con aborto en motor MySQL (`trg_log_auditoria_no_delete` y `trg_inmutabilidad_log_auditoria`).
 - **M2: Padrón de Personal Voluntario**
   - *Casos de Uso:* CU06 (Buscar personal voluntario), CU07 (Registrar personal voluntario), CU08 (Modificar personal voluntario), CU09 (Dar de baja personal voluntario), CU45 (Restablecer PIN de fichaje).
-  - *Reglas Críticas:* Separación funcional docente vs operativa; PIN de 4 dígitos encriptado en bcrypt (`pin_fichaje`, 60 caracteres).
+  - *Reglas Críticas:* Separación funcional docente vs operativa; los PINs de 4 dígitos se almacenan exclusivamente como hash `bcrypt` (60 caracteres, nunca en texto plano) en `personal_voluntario.pin_fichaje`.
 
 ### S2: Subsistema de Talento Humano y Asistencia
 - **M3: Disponibilidad, Inasistencias y Custodia Ex-Ante**
@@ -70,50 +70,53 @@ classDiagram
   - *Reglas Críticas:* Relación 1:N Tutor-Infante sin duplicaciones (`domicilio_barrio`); gestión de cupos protegidos en motor.
 
 ### S4: Subsistema de Matrículas y Salud Integral
-- **M7: Lista de Espera FIFO, Matrículas, Lotes y Asistencia**
-  - *Casos de Uso:* CU22 (Inscribir en lista de espera), CU23 (Confirmar vacante asignada), CU24 (Matricular infante en sala), CU26 (Dar de baja infante), CU27 (Trasladar en lote), CU30 (Toma de asistencia móvil UI-03), CU41 (Vencer vacante no confirmada a las 120 hs), CU46 (Baja en lote), CU47 (Reactivar matrículas).
-  - *Reglas Críticas:* Cola FIFO con expiración a 120 horas (`parametro_sistema.vacante_horas = 120`); toma de asistencia bloqueada a sala/turno con custodia activa.
+- **M7: Lista de Espera FIFO, Matrículas, Lotes, Asistencia y Retiros Anticipados**
+  - *Casos de Uso:* CU22 (Inscribir en lista de espera), CU23 (Confirmar vacante asignada), CU24 (Matricular infante en sala), CU26 (Dar de baja infante), CU27 (Trasladar en lote), CU30 (Toma de asistencia móvil UI-03), CU41 (Vencer vacante no confirmada según `vacante_horas`), CU46 (Baja en lote), CU47 (Reactivar matrículas).
+  - *Reglas Críticas:* Cola FIFO con ventana de confirmación dinámica desde `parametro_sistema.vacante_horas` (120 horas por defecto); toma de asistencia bloqueada a sala/turno con custodia activa; registro de retiros anticipados y su eventual anulación por Dirección con trazabilidad inmutable en `retiro_infante` y `retiro_evento` (migración `033`).
 - **M8: Expediente Clínico en 5 Entidades 3FN (Ley N° 25.326)**
   - *Casos de Uso:* CU28 (Consultar legajo), CU29 (Consultar responsable a cargo), CU31 (Datos basales de ficha médica), CU32 (Registrar vacuna), CU33 (Registrar alergia alimentaria), CU34 (Registrar apto físico), CU35 (Registrar estudio cardiológico), CU50 (Alerta de apto vencido), CU55 (Observaciones pedagógicas normalizadas).
-  - *Reglas Críticas:* Descomposición atómica 3FN en 5 tablas independientes; diagnósticos clínicos reservados a la Dirección.
+  - *Reglas Críticas:* Descomposición atómica 3FN en 5 tablas independientes más la vista derivada `certificado_apto_fisico`; diagnósticos clínicos reservados a la Dirección (el Auxiliar accede únicamente a vistas preventivas disociadas en `/salud-preventiva`).
 
 ### S5: Subsistema de Nutrición y Marco Legal
 - **M9: Tablero Bromatológico y Orden de Comedor**
   - *Casos de Uso:* CU36 (Emitir orden de comedor con alertas alimentarias), CU52 (Consultar tablero de comedor UI-04).
-  - *Reglas Críticas (Ley N° 25.326):* Cálculo de raciones estándar vs especiales; personal de cocina visualiza solo alérgenos y dietas sustitutas sin acceso a expedientes clínicos.
+  - *Reglas Críticas (Ley N° 25.326):* Cálculo de raciones estándar vs especiales gobernado por `parametro_sistema.comedor_corte_turno_hora` (`13:00` hs por defecto); tablero `/comedor` restringido a la Directora activa sin exponer diagnósticos clínicos reservados en alertas alimentarias.
 - **M10: Pólizas de Seguro Convenio EBY**
   - *Casos de Uso:* CU37 (Registrar póliza de seguro), CU48 (Modificar póliza), CU49 (Renovar póliza).
-  - *Reglas Críticas:* Versionado histórico inmutable en `poliza_seguro_version`; detección de vencimientos calibrada a 15 días (`alerta_seguro_dias = 15`).
+  - *Reglas Críticas:* Versionado histórico inmutable en `poliza_seguro_version`; detección preventiva calibrada dinámicamente mediante `parametro_sistema.alerta_seguro_dias` (15 días por defecto).
 
 ### S6: Subsistema de Inteligencia Preventiva y Dirección
 - **M11: Motor de Alertas Preventivas y WhatsApp Directo**
-  - *Casos de Uso:* CU38 (Alerta por seguro por vencer), CU39 (Alerta por inasistencias reiteradas &ge; 3 faltas), CU51 (Alerta por omisión de asistencia de sala).
+  - *Casos de Uso:* CU38 (Alerta por seguro por vencer), CU39 (Alerta por inasistencias reiteradas según `faltas_limite`), CU51 (Alerta por omisión de asistencia de sala).
   - *Reglas Críticas:* Notificaciones no punitivas con generación de enlace WhatsApp (`https://wa.me/...`); bandeja centralizada `/alertas` con filtros y resolución auditada por CSRF.
 - **M12: Dashboards Estadísticos Parametrizables y Memoria Anual con IA**
   - *Casos de Uso:* CU42 (Generar borrador de memoria con IA local), CU43 (Aprobar memoria anual), CU44 (Descargar memoria anual en PDF A4), CU53 (Revisar y editar borrador), CU54 (Descartar borrador justificado).
-  - *Reglas Críticas:* Dashboards estadísticos parametrizables con gráficos SVG nativos offline (afluencia, cupos, raciones y horas de voluntariado); microservicio local Ollama (Llama 3, timeout 15s, Human-in-the-loop y fallback local).
+  - *Reglas Críticas:* Dashboards estadísticos parametrizables con gráficos SVG nativos offline (afluencia, cupos, raciones y horas de voluntariado); microservicio local Ollama (`ia_modelo` e `ia_timeout_segundos` dinámicos, 15s por defecto, *Human-in-the-loop* y fallback local), más reapertura auditada de memorias oficiales aprobadas en `annual_report_reopenings` (migración `032`).
 
 ---
 
-## 3. Calibración de Parámetros Oficiales del Sistema
+## 3. Parametrización Dinámica en Tiempo Real (`parametro_sistema`)
 
-En la tabla `parametro_sistema` (`id = 1`) residen los parámetros calibrados y verificados:
+Todos los umbrales operativos residen en la tabla `parametro_sistema` (`id = 1`) y **no son constantes rígidas en el código**. La Directora activa puede modificarlos en tiempo real desde la interfaz web (`/configuracion`), protegidos por validación estricta de rangos, **control de concurrencia optimista CAS** (columna `version`) y registro obligatorio del estado anterior y posterior en `log_auditoria`:
 
-| Parámetro | Valor Calibrado | Justificación Operativa |
-| :--- | :---: | :--- |
-| `vacante_horas` | **120 horas** (5 días) | Tiempo máximo otorgado al tutor para confirmar la vacante antes de la promoción automática FIFO por el cronjob. |
-| `alerta_seguro_dias` | **15 días** | Antelación con la que se emite la alerta preventiva de vencimiento de póliza EBY a la Directora. |
-| `ia_timeout_segundos` | **15 segundos** | Tiempo máximo de espera para la respuesta del microservicio Ollama local antes de conmutar al generador de contingencia. |
-| `faltas_limite` | **3 inasistencias** | Umbral de ausencias consecutivas que dispara la alerta institucional y la generación del enlace WhatsApp para contacto familiar. |
-| `disponibilidad_horas`| **12 horas** | Ventana mínima de preaviso para comunicar inasistencias de personal pedagógico. |
-| `kiosco_token_dias` | **30 días** | Vigencia de la cookie criptográfica de terminal habilitada. |
+| Parámetro | Valor por Defecto | Rango / Formato Válido | Función Operativa Dinámica |
+| :--- | :---: | :---: | :--- |
+| `vacante_horas` | **120 horas** (5 días) | Entero `1`–`9999` | Ventana de confirmación de vacante para tutores antes de la expiración y promoción automática FIFO (`VacancyReservations` / `bin/cron.php`). |
+| `alerta_seguro_dias` | **15 días** | Entero `1`–`365` | Días de anticipación con los que `CronAutomations` emite alerta crítica por vencimiento de póliza EBY. |
+| `faltas_limite` | **3 inasistencias** | Nulo o entero `1`–`9999` | Umbral de ausencias injustificadas (`HAVING total_faltas >= :limite`) que dispara la alerta preventiva CU39 y el enlace WhatsApp familiar. |
+| `comedor_corte_turno_hora` | **13:00 hs** | `HH:MM` (24 h) | Hora de corte que separa las comandas de almuerzo (turno mañana) de las de merienda/tarde en el tablero de comedor. |
+| `ia_timeout_segundos` | **15 segundos** | Entero `1`–`300` | Tiempo límite de espera por petición HTTP a Ollama local (`ia_modelo`, por defecto `llama3`) antes de activar el generador local de contingencia. |
+| `disponibilidad_horas` | **12 horas** *(dinámico)* | Entero `1`–`9999` (`HH:MM` en UI) | Preaviso mínimo requerido a auxiliares para modificar su disponibilidad o informar novedades. |
+| `kiosco_token_dias` | **30 días** | Entero `1`–`365` | Vigencia del token criptográfico de habilitación de la terminal táctil (`dispositivo_fichaje`). |
+| `paginacion_filas` | **20 filas** | Entero `5`–`100` | Cantidad de registros por página en grillas administrativas (auditoría y padrón). |
+| `manana_*` / `tarde_*` / `tarifa_hora` | Configurable | `HH:MM` / Decimal `> 0` | Franjas horarias de control de omisión de asistencia (CU51) y tarifa horaria base congelada al liquidar (CU16). |
 
 ---
 
 ## 4. Matriz de Requisitos No Funcionales (RNF)
 
-- **RNF-01 (Seguridad y Criptografía):** Almacenamiento de contraseñas y PIN de fichaje mediante algoritmos de derivación de claves robustos (bcrypt). Cookies de sesión con atributos `HttpOnly`, `SameSite=Lax` y tokens CSRF aleatorios criptográficos en cada formulario `POST`.
+- **RNF-01 (Seguridad y Criptografía):** Almacenamiento exclusivo de contraseñas web y PINs de 4 dígitos como hash `bcrypt` (`pin_fichaje`, nunca texto plano) mediante `password_hash`/`password_verify`. Cookies de sesión con atributos `HttpOnly`, `SameSite=Lax` y tokens CSRF criptográficos en cada formulario `POST`.
 - **RNF-02 (Offline-First / Independencia Externa):** El sistema opera en red local (LAN) sin requerir conexión a Internet para el funcionamiento de los tableros estadísticos (SVG puro), fichaje, liquidación ni generación de documentos PDF (Dompdf local).
-- **RNF-03 (Rendimiento Transaccional):** Consultas preparadas PDO optimizadas con índices relacionales en claves foráneas y compuestas. Tiempos de respuesta inferiores a 200 ms en operaciones concurrentes de terminal y consulta.
-- **RNF-04 (Trazabilidad e Inmutabilidad):** Cumplimiento estricto del principio de no repudio mediante `log_auditoria` blindado por triggers en motor MySQL que impiden cualquier alteración o borrado de pistas de auditoría.
+- **RNF-03 (Rendimiento Transaccional):** Consultas preparadas PDO optimizadas con índices relacionales en claves foráneas y compuestas (`40` tablas base en `sgiel`, `50` FK, `23` `CHECK`, vista `certificado_apto_fisico` y procedimiento `sgiel_migrate_018`).
+- **RNF-04 (Trazabilidad e Inmutabilidad):** Cumplimiento estricto del principio de no repudio mediante `log_auditoria` y tablas de versiones/eventos blindadas por **18 triggers** en motor MySQL que impiden borrados o reescrituras de pistas históricas.
 - **RNF-05 (Privacidad y Ley N° 25.326):** Disociación absoluta de información médica sensible en vistas operativas y resguardo exclusivo para la autoridad directiva.

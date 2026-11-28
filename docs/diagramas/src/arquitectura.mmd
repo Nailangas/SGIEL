@@ -1,4 +1,4 @@
-%% SGIEL v1.0 — Arquitectura Real de Software (PHP 8.2 MVC + MySQL 8.4 3FN)
+%% SGIEL v2.0 — Arquitectura Real de Software (PHP 8.2 MVC + MySQL 8.4 3FN)
 flowchart TD
   classDef green fill:#E7F1EA,stroke:#1E4D2B,stroke-width:2px,color:#1E4D2B
   classDef purple fill:#EEE6F1,stroke:#4A235A,stroke-width:2px,color:#4A235A
@@ -7,36 +7,36 @@ flowchart TD
 
   subgraph Client["Cliente / Navegador Web & Terminal Táctil"]
     Browser["Navegador Web / Dispositivo Móvil\n(HTML5, TailwindCSS, SVG Offline-first)"]:::green
-    Kiosk["Terminal Kiosco de Fichaje\n(Teclado numérico táctil, reset 3s)"]:::purple
+    Kiosk["Terminal Kiosco de Fichaje\n(DNI + PIN bcrypt 4 dígitos, reset 3s)"]:::purple
   end
 
   subgraph WebApp["Servidor de Aplicación (Apache / PHP 8.2 MVC)"]
-    Entry["Front Controller\n(public/index.php + config/routes.php)"]:::purple
-    Security["Capa de Seguridad\n(AuthMiddleware, RBAC, CSRF, Token Quota)"]:::alert
+    Entry["Front Controller\n(index.php + config/routes.php)"]:::purple
+    Security["Capa de Seguridad\n(AuthMiddleware, RBAC, CSRF, Rate/Token Quota)"]:::alert
 
     subgraph MVC["Patrón MVC Nativo"]
-      Controllers["Controladores (controllers/*.php)\n47 Rutas Canónicas"]:::purple
+      Controllers["Controladores (controllers/*.php)\n78 Rutas Canónicas | Settings CAS (/configuracion)"]:::purple
       Views["Vistas (views/**/*.php)\nTableros, Gráficos SVG, Modales"]:::green
-      Models["Modelos (models/*.php)\nPDO Prepared Statements & Transacciones"]:::green
+      Models["Modelos (models/*.php)\nPDO Prepared Statements, CAS y Transacciones"]:::green
     end
 
     subgraph Services["Servicios Auxiliares Locales"]
-      Pdf["PdfService\n(Dompdf 3.0: Recibos A4 y Memorias)"]:::green
-      AI["AnnualReportAI\n(Generador síncrono / Fallback local)"]:::gold
+      Pdf["PdfService\n(Dompdf 3.0: Recibos A4, Auditoría y Memorias)"]:::green
+      AI["AnnualReportAI\n(Generador síncrono / Reapertura Auditada / Fallback)"]:::gold
     end
   end
 
   subgraph CLI["Subsistema Asíncrono CLI / Tareas Programadas"]
-    CronScript["bin/cron.php (CLI Runner)"]:::purple
-    CronEngine["CronAutomations\n(Cierre jornadas, FIFO 120h, Seguros 15d, WhatsApp URI)"]:::green
+    CronScript["bin/cron.php (CLI SAPI)"]:::purple
+    CronEngine["CronAutomations\n(Umbrales dinámicos desde parametro_sistema: FIFO, Seguros, Faltas, Comedor)"]:::green
   end
 
   subgraph Storage["Capa de Persistencia e Integridad (MySQL 8.4 InnoDB 3FN)"]
-    MySQL[("MySQL 8.4 Engine (sgiel)\n38 Tablas Físicas | 12 Triggers | 125 Constraints\nLog Inmutable Ley 25.326 | Tarifa Congelada")]:::green
+    MySQL[("MySQL 8.4 Engine (sgiel)\n40 Tablas Base (38 Dominio + 2 Seed) | 1 Vista | 1 Proc.\n18 Triggers | 50 FK | 23 CHECK | Log Inmutable Ley 25.326")]:::green
   end
 
   subgraph Microservices["Microservicio de Inteligencia Artificial (Local Offline)"]
-    Ollama["Ollama Daemon (127.0.0.1:11434)\nModelo Llama 3 | Timeout 15s | Human-in-the-Loop"]:::gold
+    Ollama["Ollama Daemon (127.0.0.1:11434)\nModelo Llama 3 | Timeout dinámico (15s def.) | Human-in-the-Loop"]:::gold
   end
 
   Browser -->|HTTP GET/POST| Entry
@@ -53,5 +53,5 @@ flowchart TD
   CronScript --> CronEngine
   CronEngine -->|Transacciones| MySQL
 
-  AI -.->|HTTP / REST (15s)| Ollama
+  AI -.->|HTTP / REST (ia_timeout_segundos)| Ollama
   Models --> AI

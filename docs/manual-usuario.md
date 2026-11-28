@@ -34,12 +34,13 @@ Al iniciar sesión con perfil de Directora, el sistema presenta el **Panel de Ge
   - Gráfico de Barras SVG con la evolución diaria de horas cumplidas por el voluntariado y distribución por rol operativo.
 
 ### 2.2 Menú 1. Seguridad (M1)
-- **Parámetros del Sistema (`/configuracion`):** Permite calibrar los umbrales institucionales (Horas de confirmación de vacante FIFO = 120, Días de anticipación de alerta de seguro EBY = 15, Timeout de IA Ollama = 15 s, Límite de inasistencias para alerta = 3).
-- **Auditoría Inmutable (`/auditoria`):** Visualización del historial inmutable de acciones del sistema. Incluye botón **Descargar Auditoría en PDF A4** (`/auditoria/pdf`). Cualquier intento de borrado es bloqueado a nivel del motor MySQL.
+- **Parámetros del Sistema (`/configuracion`):** Panel exclusivo de la Directora activa para ajustar **en tiempo real** los umbrales operativos en `parametro_sistema` (nunca constantes fijas en el código): ventana de confirmación FIFO (**120 horas** por defecto), anticipación de alerta de pólizas EBY (**15 días** por defecto), umbral de inasistencias reiteradas (**3 faltas** por defecto), hora de corte de comedor (**13:00 hs** por defecto), modelo y timeout de Ollama (**15 s** por defecto), anticipación de disponibilidad (`HH:MM`), duración de token de terminal (30 días), horarios de turno, tarifa horaria y paginación. Cada guardado valida el control de concurrencia optimista CAS (`version`: si hubo otra modificación concurrente responde conflicto `409` para recargar) y registra automáticamente los valores antes/después en `log_auditoria`.
+- **Auditoría Inmutable (`/auditoria`):** Visualización del historial inmutable de acciones del sistema. Incluye botón **Descargar Auditoría en PDF A4** (`/auditoria/pdf`). Cualquier intento de borrado o alteración es bloqueado a nivel del motor MySQL (`trg_log_auditoria_no_delete` y `trg_inmutabilidad_log_auditoria`).
 - **Cambiar Contraseña (`/cambiar-contrasena`):** Actualización de clave web personal.
+- **Vista Previa de Rol (`/vista-rol`):** Permite a la Directora previsualizar la interfaz con el rol de Auxiliar de Sala sin otorgar privilegios a terceros.
 
 ### 2.3 Menú 2. Personal y Fichaje (M2–M5)
-- **Padrón de Personal (`/personal`):** Alta (`/personal/alta`), edición, baja lógica, consulta de legajo y blanqueo directivo de PIN de 4 dígitos (encriptado en bcrypt).
+- **Padrón de Personal (`/personal`):** Alta (`/personal/alta`), edición (`/personal/editar`), baja lógica (`/personal/baja`), consulta de legajo (`/personal/ficha`), restablecimiento de cuenta web (`/personal/restablecer-cuenta`), exportación CSV/PDF y blanqueo directivo de PIN de 4 dígitos (`/personal/pin`). Todo PIN se almacena exclusivamente como hash `bcrypt` en `personal_voluntario.pin_fichaje`.
 - **Custodia y Salas UI-02 (`/asignaciones`):** Tablero obligatorio donde la Directora asigna qué Auxiliar está formalmente a cargo de cada sala y turno antes de habilitar la asistencia infantil (Cadena de Custodia Ex-Ante RN-02).
 - **Revisar Inasistencias (`/ausencias/revision`):** Bandeja con badge numérico dinámico donde la Directora evalúa las solicitudes de baja o preavisos de ausencia comunicados por auxiliares, aprobando o rechazando la justificación con registro en auditoría.
 - **Habilitar Terminal Única (`/terminal`):** Genera la credencial criptográfica institucional en el dispositivo designado para el fichaje táctil, cerrando cualquier terminal previa (Terminal Activa Única RN-08).
@@ -52,21 +53,21 @@ Al iniciar sesión con perfil de Directora, el sistema presenta el **Panel de Ge
 - **Gestión Múltiple en Lote (`/infantes/lote`):** Operaciones masivas mediante checkboxes (traslado de sala o turno, bajas y reactivaciones con confirmación expresa).
 - **Tutores Responsables (`/tutores/alta`):** Alta y edición de tutores familiares (`/tutores/editar?id=N`) en relación 1:N sin duplicaciones, validando domicilio barrial y WhatsApp.
 - **Salas y Cupos (`/salas`):** ABM de espacios formativos (Salitas Maternales Rayito de Sol, Semillitas, Talleres de Apoyo y Huerta Agroecológica INTA) con cupos controlados por base de datos.
-- **Lista de Espera FIFO (`/infantes/espera`):** Visualización de la cola FIFO ordenada cronológicamente por inscripción. Permite asignar vacantes manuales o confirmar vacantes notificadas dentro del plazo de 120 horas.
-- **Asistencia Móvil UI-03 (`/asistencia`):** Relevamiento de presentismo diario.
+- **Lista de Espera FIFO (`/infantes/espera`):** Visualización de la cola FIFO ordenada cronológicamente por inscripción. Permite asignar vacantes manuales o confirmar vacantes notificadas dentro de la ventana dinámica configurada en `vacante_horas` (120 horas por defecto).
+- **Asistencia Móvil UI-03 (`/asistencia`):** Relevamiento de presentismo diario, registro de retiros anticipados (`retiro_infante` / `/asistencia/retiro`) y anulación auditada exclusiva de Dirección con motivo obligatorio (`/asistencia/retiro/anular`).
 
 ### 2.5 Menú 4. Salud y Comedor (M8–M9)
-- **Tablero Comedor UI-04 (`/comedor`):** Sincronización en tiempo real de infantes presentes vs restricciones alimentarias registradas. Permite emitir la Orden de Comedor del día y turno.
-- **Fichas Médicas 3FN (`/infantes`):** Acceso al padrón para consultar y editar el expediente clínico atómico de cada infante (Ficha basal, Vacunas, Alergias alimentarias, Apto físico y ECG cardiológico).
+- **Tablero Comedor UI-04 (`/comedor`):** Pantalla exclusiva de la Directora (`SuperAdmin`) que sincroniza en tiempo real infantes presentes vs restricciones alimentarias registradas según la hora de corte `comedor_corte_turno_hora` (`13:00` hs por defecto). Permite emitir la Orden de Comedor del día/turno y exportar PDF (`/comedor/pdf`).
+- **Fichas Médicas 3FN (`/infantes`):** Acceso al padrón para consultar y editar el expediente clínico atómico de cada infante (Ficha basal, Vacunas, Alergias alimentarias, Apto físico con vista `certificado_apto_fisico` y ECG cardiológico).
 
 ### 2.6 Menú 5. Seguros EBY (M10)
 - **Seguros EBY (`/seguros`):** Registro de pólizas vigentes (Responsabilidad Civil, Accidentes Personales y Edilicio EBY). Permite actualizar montos, renovar pólizas y consultar el versionado histórico inmutable en `poliza_seguro_version`.
 
 ### 2.7 Menú 6. Alertas e IA (M11–M12)
-- **Bandeja General de Alertas (`/alertas`):** Centro unificado de monitoreo preventivo. Presenta alertas clasificadas por tipo (Inasistencias reiteradas &ge; 3 faltas, omisión de asistencia, aptos vencidos, seguros por expirar) con semáforo de prioridad, botón directo **"Notificar por WhatsApp"** y botón **"Marcar como Resuelta"** con validación CSRF.
+- **Bandeja General de Alertas (`/alertas`):** Centro unificado de monitoreo preventivo. Presenta alertas clasificadas por tipo (Inasistencias reiteradas según umbral dinámico `faltas_limite`, omisión de asistencia, aptos vencidos, seguros por expirar según `alerta_seguro_dias`) con semáforo de prioridad, botón directo **"Notificar por WhatsApp"** y botón **"Marcar como Resuelta"** con validación CSRF.
 - **Aptos Médicos Vencidos (`/alertas/aptos-vencidos`):** Subpanel directivo para supervisar certificados de salud caducados desde el día hábil posterior a su vencimiento.
 - **Asistencia Incompleta (`/alertas/asistencia-incompleta`):** Avisos preventivos si una sala con custodia no relevó asistencia dentro del horario fijado.
-- **Memoria Anual IA UI-05 (`/memoria-anual`):** Interfaz para generar el borrador anual asistido por el microservicio local Ollama (Llama 3, timeout 15s). Permite editar el texto generado por la IA en un editor enriquecido, aprobar formalmente la memoria (*Human-in-the-loop*) o descartarla con justificación obligatoria, y descargar el informe final en PDF A4 oficial (`/memoria-anual/pdf`).
+- **Memoria Anual IA UI-05 (`/memoria-anual`):** Interfaz para generar el borrador anual asistido por el microservicio local Ollama (`ia_modelo` e `ia_timeout_segundos` dinámicos desde `/configuracion`). Permite editar el texto generado por la IA, aprobar formalmente la memoria (*Human-in-the-loop*), descartarla con justificación obligatoria, descargar el informe final o una versión histórica en PDF A4 (`/memoria-anual/pdf`, `/memoria-anual/version/pdf`) y ejecutar la reapertura auditada de una memoria oficial aprobada (`/memoria-anual/reabrir`, registrada en `annual_report_reopenings`).
 
 ---
 
@@ -74,17 +75,17 @@ Al iniciar sesión con perfil de Directora, el sistema presenta el **Panel de Ge
 
 ### 3.1 Declaración de Disponibilidad y Aviso de Ausencias
 1. **Mi Disponibilidad (`/disponibilidad`):** El auxiliar declara los días y turnos de la semana en los que puede prestar servicio formativo.
-2. **Avisos de Inasistencia (`/ausencias`):** Si el auxiliar no podrá concurrir, debe generar el aviso con al menos 12 horas de anticipación seleccionando fecha, turno y motivo, permitiendo a la Directora designar un reemplazante con tiempo suficiente. Puede anular avisos pendientes o solicitar justificación médica.
+2. **Avisos de Inasistencia (`/ausencias`):** Si el auxiliar no podrá concurrir, debe generar el aviso respetando la antelación configurada en `disponibilidad_horas` (12 horas por defecto), seleccionando fecha, turno y motivo para permitir suplencia oportuna. Puede anular avisos pendientes o solicitar justificación médica.
 
-### 3.2 Toma de Asistencia Móvil (UI-03)
+### 3.2 Toma de Asistencia Móvil y Retiros (UI-03)
 1. Ingrese a **Asistencia Diaria** (`/asistencia`) desde el teléfono celular o tablet en sala.
 2. Seleccione la fecha y su salita asignada.
 3. **Control de Seguridad Ex-Ante:** Si la Directora no designó previamente la custodia en el Tablero UI-02, el sistema no permitirá marcar presentes y solicitará contactar a Dirección.
-4. Marque cada infante como **Presente**, **Ausente** o **Justificado**.
-5. Presione **"Guardar Asistencia"**. Los datos se sincronizan de inmediato con el Tablero Bromatológico del Comedor.
+4. Marque cada infante como **Presente**, **Ausente** o **Justificado** y presione **"Guardar Asistencia"**.
+5. Si un infante presente es retirado anticipadamente durante su turno, registre el **Retiro** (`/asistencia/retiro`) sobre la asistencia vigente de su sala; el evento queda auditado en `retiro_infante` y `retiro_evento` (solo la Directora puede anularlo con motivo).
 
-### 3.3 Consulta Bromatológica en Comedor (UI-04)
-El auxiliar puede consultar `/comedor` para verificar las raciones requeridas en su sala y constatar qué infantes requieren menú especial (sin acceso a detalles clínicos confidenciales).
+### 3.3 Consulta Preventiva Alimentaria (`/salud-preventiva`)
+Por privacidad (Ley N.º 25.326), el tablero global `/comedor` está reservado a la Dirección. El auxiliar consulta `/salud-preventiva` y el resumen operativo en sala para verificar restricciones alimentarias, alergias activas y alertas indispensables de los infantes bajo su custodia sin acceso a diagnósticos ni historia clínica reservada.
 
 ### 3.4 Observaciones Pedagógicas
 Desde `/infantes/observaciones` o la ficha del infante, el auxiliar registra anotaciones cualitativas sobre el desarrollo evolutivo del menor, quedando firmadas digitalmente con su usuario y fecha.
@@ -98,7 +99,7 @@ La terminal táctil de fichaje (`/fichaje`) funciona en una pantalla exclusiva u
 ### 4.1 Fichaje de Ingreso y Egreso
 1. El colaborador visualiza la pantalla institucional con reloj digital y teclado numérico táctil en pantalla.
 2. Ingresa su número de **DNI** (7 u 8 dígitos).
-3. Ingresa su **PIN personal de 4 dígitos** (los dígitos se muestran protegidos con asteriscos `****`).
+3. Ingresa su **PIN personal de 4 dígitos** (validado mediante `password_verify` contra el hash `bcrypt` almacenado en `personal_voluntario.pin_fichaje`; los dígitos se muestran ocultos).
 4. Presiona el botón verde **"Fichar Entrada / Salida"** o tecla *Enter*.
 5. **Respuesta del Sistema:**
    - Si no tenía jornada abierta: se registra la **Entrada** con marca horaria exacta y nombre del voluntario.
@@ -106,4 +107,4 @@ La terminal táctil de fichaje (`/fichaje`) funciona en una pantalla exclusiva u
 6. **Seguridad y Privacidad:** La pantalla muestra un mensaje de confirmación con fondo contrastado y **se reinicia automáticamente a los 3 segundos**, borrando cualquier dato ingresado para preservar la privacidad frente al siguiente usuario en la fila.
 
 ### 4.2 Contingencias y Olvido de PIN
-Si un colaborador ingresa su PIN erróneamente tres veces o no lo recuerda, debe solicitar a la Directora la regeneración de PIN en `/personal/pin`. El PIN nunca se comparte ni se almacena en texto plano en la institución.
+Si un colaborador olvida su PIN o requiere reemisión, debe solicitar a la Directora la regeneración de PIN en `/personal/pin`. El PIN de 4 dígitos nunca se comparte ni se almacena en texto plano en la base de datos: únicamente persiste su hash `bcrypt` en `pin_fichaje`. Ante corte de luz o red, aplicar [contingencia manual](contingencia-manual-kiosco.md).

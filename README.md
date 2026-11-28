@@ -10,27 +10,28 @@ El catálogo vigente comprende 56 casos de uso organizados en 6 subsistemas y 12
 
 | Subsistema | Módulos | Alcance funcional y casos de uso |
 | --- | --- | --- |
-| **1. Seguridad y Auditoría** | M1: Seguridad y acceso | Inicio/cierre de sesión, roles (`SuperAdmin`, `Personal Pedagogico`), CSRF, auditoría inmutable, parámetros versionados, recuperación web de cuenta y regeneración de PIN (CU01–05, CU45, CU56). |
+| **1. Seguridad y Auditoría** | M1: Seguridad y acceso | Inicio/cierre de sesión, roles (`SuperAdmin`, `Personal Pedagogico`), CSRF, auditoría inmutable, parámetros dinámicos versionados con CAS (`/configuracion`), recuperación web de cuenta y regeneración de PIN bcrypt en `pin_fichaje` (CU01–05, CU45, CU56). |
 | **2. Personal y Custodia** | M2: Padrón y personal<br>M3: Disponibilidad y ausencias<br>M4: Custodia y fichaje<br>M5: Liquidación | Alta, baja lógica, búsqueda, edición con borrador; disponibilidad y avisos; asignación de custodia; terminal kiosk, entrada/salida y regularización de jornadas; liquidación con tarifa congelada y recibos A4 (CU06–17). |
-| **3. Infantes y Matrículas** | M6: Salas y tutores<br>M7: Encolado FIFO<br>M8: Movimientos y legajo | Registro de tutores y salas con ratio/cupo; lista de espera FIFO y reservas de vacantes; movimientos en lote, archivo histórico, legajo y observaciones pedagógicas append-only (CU18–29, CU46–47, CU55). |
-| **4. Cuidados y Nutrición** | M9: Asistencia y comedor | Registro de asistencia con proveniencia inmutable de custodia; cálculo de raciones, emisión de órdenes y tarjetas de menú con restricciones alimentarias (CU30, CU36, CU52). |
-| **5. Salud y Seguros** | M10: Salud clínica 3FN<br>M11: Pólizas institucionales | Ficha médica, vacunas por dosis, alergias tipificadas, aptos físicos y cardiogramas profesionales en 3FN; pólizas de seguros EBY con histórico versionado inmutable y control de vigencias (CU31–35, CU37, CU48–49). |
-| **6. Reportes e Inteligencia** | M12: Alertas y memoria IA | Tareas periódicas CLI, alertas preventivas no punitivas (aptos vencidos, omisión de asistencia, inasistencias reiteradas); generación de borrador de memoria anual con IA local (Ollama) y validación humana obligatoria (CU38–44, CU50–51, CU53–54). |
+| **3. Infantes y Matrículas** | M6: Salas y tutores<br>M7: Encolado FIFO<br>M8: Movimientos y legajo | Registro de tutores y salas con ratio/cupo; lista de espera FIFO y reservas de vacantes con plazo parametrizable (120 h por defecto); movimientos en lote, archivo histórico, legajo y observaciones pedagógicas append-only (CU18–29, CU46–47, CU55). |
+| **4. Cuidados y Nutrición** | M9: Asistencia y comedor | Registro de asistencia con proveniencia inmutable de custodia y retiros anticipados auditados (`retiro_infante` / `retiro_evento`); cálculo de raciones con corte de turno configurable (`comedor_corte_turno_hora`), emisión de órdenes y consulta preventiva diferenciada (`/comedor` solo Dirección y `/salud-preventiva` para Auxiliar) (CU30, CU36, CU52). |
+| **5. Salud y Seguros** | M10: Salud clínica 3FN<br>M11: Pólizas institucionales | Ficha médica, vacunas por dosis, alergias tipificadas, aptos físicos (vista `certificado_apto_fisico`) y cardiogramas profesionales en 3FN; pólizas de seguros EBY con histórico versionado inmutable y control de vigencias configurable (CU31–35, CU37, CU48–49). |
+| **6. Reportes e Inteligencia** | M12: Alertas y memoria IA | Tareas periódicas CLI (`bin/cron.php`), alertas preventivas no punitivas (aptos vencidos, omisión de asistencia, inasistencias reiteradas y seguros por vencer); generación de borrador de memoria anual con IA local (Ollama, timeout configurable), validación humana obligatoria y reapertura auditada (`annual_report_reopenings`) (CU38–44, CU50–51, CU53–54). |
 
 ### Reglas del Dominio Institucional
 
-- **Cadena de custodia ex-ante:** Toda asignación (CU12) y evento de toma de asistencia (CU30) registra previamente de forma inmutable la responsabilidad del personal activo antes de asumir el cuidado físico del menor (`asignacion_custodia_version` y `asistencia_evento`).
-- **Privacidad y secreto profesional (Ley N.º 25.326 y Ley N.º 26.529):** El personal de sala y cocina sólo visualiza restricciones alimentarias y alertas indispensables para su tarea operativa; los diagnósticos y el legajo clínico completo permanecen estrictamente reservados a la Dirección.
+- **Cadena de custodia ex-ante y retiros auditados:** Toda asignación (CU12), evento de toma de asistencia (CU30) y retiro anticipado de infante (`retiro_infante` / `retiro_evento`) registra de forma inmutable la responsabilidad del personal activo (`asignacion_custodia_version`, `asistencia_evento`, `retiro_evento`).
+- **Parametrización dinámica sin constantes rígidas:** Los umbrales operativos (ventana de confirmación FIFO de 120 horas por defecto, anticipación de alerta de pólizas EBY de 15 días por defecto, umbral de inasistencias reiteradas, hora de corte de comedor y timeout de Ollama de 15 segundos por defecto) se configuran en tiempo real desde `/configuracion` por la Directora, protegidos mediante concurrencia optimista CAS (`parametro_sistema.version`) y registrados en `log_auditoria`.
+- **Privacidad y secreto profesional (Ley N.º 25.326 y Ley N.º 26.529):** El personal de sala accede a alertas alimentarias indispensables en `/salud-preventiva` y la Dirección gestiona el tablero `/comedor`; los diagnósticos y el legajo clínico completo permanecen estrictamente reservados a la Dirección. Los PINs de 4 dígitos se almacenan exclusivamente como hash `bcrypt` en `personal_voluntario.pin_fichaje`.
 - **Alertas preventivas no punitivas:** Los avisos automáticos por inasistencias reiteradas (CU39), omisión de asistencia (CU51) y aptos vencidos (CU50) orientan el acompañamiento social y la prevención operativa; no constituyen sanciones ni generan asistencias automáticas.
-- **Supervisión humana obligatoria (*Human-in-the-loop*):** La redacción de la memoria anual mediante IA (Ollama) produce borradores preliminares basados en métricas anónimas. Requiere revisión, edición y declaración humana obligatoria por la Directora para ser aprobada oficialmente (CU44/CU53), admitiéndose el descarte justificado (CU54).
-- **Diferidos formalmente delimitados:** Segundo factor/OTP en terminal física; aceptación de entrega SMTP/TLS institucional para CU03 (el transporte está soportado y T35 registra entrega local por Mailpit, no prueba institucional); deep links JWT persistentes (CU10); procesamiento en cola asíncrona para IA en CU42 (actualmente síncrona con fallback); y scheduler externo a nivel de sistema operativo para `bin/cron.php`.
+- **Supervisión humana obligatoria (*Human-in-the-loop*):** La redacción de la memoria anual mediante IA (Ollama) produce borradores preliminares basados en métricas anónimas. Requiere revisión, edición y declaración humana obligatoria por la Directora para ser aprobada oficialmente (CU44/CU53), admitiéndose el descarte justificado (CU54) y la reapertura auditada con resguardo de snapshot JSON (`annual_report_reopenings`).
+- **Diferidos formalmente delimitados:** Segundo factor/OTP en terminal física; aceptación de entrega SMTP/TLS institucional para CU03 (el transporte está soportado y T35 registra entrega local por Mailpit, no prueba institucional); deep links JWT persistentes (CU10); y procesamiento en cola asíncrona para IA en CU42 (actualmente síncrona con fallback).
 
-Los permisos combinan perfiles web, estado del personal y condiciones propias de cada operación. `SuperAdmin` y `Personal Pedagogico` son los perfiles principales; no todas las acciones están habilitadas para ambos. Las rutas declaradas pueden consultarse en [`config/routes.php`](config/routes.php) y los procedimientos en el [manual de usuario](docs/manual-usuario.md).
+Los permisos combinan perfiles web, estado del personal y condiciones propias de cada operación. `SuperAdmin` y `Personal Pedagogico` son los perfiles principales; no todas las acciones están habilitadas para ambos. Las **78 rutas** declaradas pueden consultarse en [`config/routes.php`](config/routes.php) y los procedimientos en el [manual de usuario](docs/manual-usuario.md).
 
 ## Tecnologías
 
 - **Servidor:** PHP 8.2 o superior compatible con Composer, arquitectura MVC nativa y PDO MySQL.
-- **Persistencia:** diseño MySQL en Tercera Forma Normal (3FN) con claves foráneas, transacciones y triggers de inmutabilidad. `database/schema.sql` y las migraciones declaran estructura preparada; no acreditan aplicación en una base viva. Ver [criterios de datos y snapshots históricos](docs/diseno-sistema.md).
+- **Persistencia:** diseño MySQL 8.4 en Tercera Forma Normal (3FN): **40 tablas base** en `sgiel` (**38** tablas de dominio declaradas en [`database/schema.sql`](database/schema.sql) tras migraciones `001`–`033` más **2** tablas operativas de control de semilla `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento** (`sgiel_migrate_018`), **50 claves foráneas** (`49` de dominio + `1` de semilla), **23 `CHECK` constraints** y **18 triggers** de integridad e inmutabilidad. Ver [criterios de datos y esquema](docs/diseno-sistema.md).
 - **Interfaz:** plantillas PHP con escape estricto, CSS y JavaScript estructurado (tema claro Ginura).
 - **Bibliotecas:** Dompdf para PDF A4, League CSV, libphonenumber y PHPMailer.
 - **Herramientas de desarrollo:** PHPStan y pruebas de navegador con Playwright/Node.js; Node.js no es una dependencia del servidor de la aplicación.
@@ -99,7 +100,7 @@ composer audit
 
 `test:phone` y `analyse` son scripts de `composer.json`; `audit` es un comando de Composer. Las herramientas de navegador se describen en `package.json`, con el script `npm run test:browser`.
 
-Antes de ejecutar otras pruebas, consultar el [inventario](docs/testing/inventario.md) y la [metodología](docs/testing/metodologia.md): algunas necesitan Apache, extensiones adicionales o bases desechables con permisos específicos. No dirigir pruebas, semillas ni importaciones a datos reales. Una prueba con SQLite o fixtures no demuestra compatibilidad operativa con MySQL ni preparación para producción.
+Antes de ejecutar otras pruebas, consultar el [plan de pruebas](docs/testing/plan-pruebas.md): algunas necesitan Apache, extensiones adicionales o bases desechables con permisos específicos. No dirigir pruebas, semillas ni importaciones a datos reales. Una prueba con SQLite o fixtures no demuestra compatibilidad operativa con MySQL ni preparación para producción.
 
 ## Seguridad y límites de despliegue
 
@@ -119,9 +120,8 @@ Antes de ejecutar otras pruebas, consultar el [inventario](docs/testing/inventar
 | [Requisitos](docs/relevamiento-requisitos.md) | Necesidades, alcance, 6 subsistemas, 12 módulos y reglas del dominio. |
 | [Diseño del sistema](docs/diseno-sistema.md) | Arquitectura MVC, esquema MySQL en 3FN y diagramas. |
 | [Manual de usuario](docs/manual-usuario.md) | Guía práctica de uso por roles y procedimientos. |
-| [Inventario](docs/testing/inventario.md) y [metodología de pruebas](docs/testing/metodologia.md) | Suites exactas S68, catálogo de referencia y criterios PASS / FAIL / NOT RUN / BLOCKED, separados de evidencia histórica. |
+| [Plan de pruebas](docs/testing/plan-pruebas.md) | Pirámide de pruebas, suites ejecutadas, criterios de calidad y evidencias QA. |
 | [Continuidad operativa](docs/backlog-maestro.md#continuidad-operativa-consolidada--corte-documental-sin-ejecución-nueva) | Prioridades, diferidos, próximos pasos y handoff único; evidencia histórica separada de aceptación. |
-| [Registro histórico de implementación](docs/implementation-ledger.md) | Procedencia de entregas y diferencias de cada corte; no agenda ni estado vigente. |
 | [Evidencias técnicas](docs/evidencias/README.md) | Verificaciones y restricciones por entrega. |
 
 ## Estructura del repositorio

@@ -10,6 +10,8 @@ SGIEL now uses Composer-managed phone metadata and PHPStan instead of writing a 
 | league/csv 9.29.0 | Filtered personnel CSV attachment using Writer and EscapeFormula | Runtime. SuperAdmin only; UTF8 BOM/semicolon;1000-row maximum; not a substitute for PDF reports. Spreadsheet protection depends on consumer import settings. | MIT |
 | PHPStan 2.3.5 | Detect invalid calls/types before execution | Development only. `phpstan.neon` initially checks `models/WhatsAppContact.php` at maximum level; not a whole-project analysis claim. | MIT |
 | symfony/polyfill-mbstring 1.43.3 | Compatibility dependency required by phone library | Transitive, not a new product feature | MIT |
+| dompdf/dompdf ^3.0 (v3.1.6) | Offline generation of institutional A4 PDFs (`services/PdfService.php`): weekly liquidation receipts, audit logs and approved annual reports | Runtime. Local execution with HTML escaping and remote resource restrictions (`isRemoteEnabled = false`). | LGPL-2.1 |
+| phpmailer/phpmailer ^7.2 (v7.2.0) | Institutional SMTP/STARTTLS email transport for CU-03 OTP recovery (`services/MailTransport.php`) | Runtime. Requires local/institutional `config/mail.local.php`; never exposes credentials in version control. | LGPL-2.1 |
 | Composer (existing Laragon executable) | Reproducible installation/autoload, dependency audit and platform checks | `composer.lock` freezes actual versions; `vendor/` ignored and HTTP blocked | MIT |
 
 Playwright was already installed before this unit; it remains a development browser-testing tool, not a new runtime dependency.
@@ -34,10 +36,9 @@ The local package install disabled dependency scripts/plugins; Composer scripts 
 
 ## Deliberately not installed
 
-- CSV was subsequently approved and is now installed/used for administrative personnel exports. Official institutional reports still require PDF.
-- **Dompdf:** evaluated for PDF receipts/reports; defer installation until a real report flow, trusted templates and restricted file/network policy can be tested together.
+- **Dompdf** and **League CSV** were subsequently approved in `composer.json` and are now installed and active for official A4 PDF documents (`services/PdfService.php`) and administrative personnel CSV exports.
 - **Full PHP framework / replacement auth stack:** no demonstrated benefit to replacing functioning MVC/session controls.
-- **Custom PIN crypto:** PHP's native password hashing is already available. Secure PIN schema work belongs to registration, not this dependency unit.
+- **Custom PIN crypto:** PHP's native password hashing (`password_hash` / bcrypt in `pin_fichaje`) is already available and active.
 
 ## Official sources
 

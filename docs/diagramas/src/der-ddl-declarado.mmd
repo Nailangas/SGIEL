@@ -1,7 +1,7 @@
-%% SGIEL v1.0 — DER Físico Completo (MySQL 8.4 InnoDB 3FN)
+%% SGIEL v2.0 — DER Físico Completo (MySQL 8.4 InnoDB 3FN)
 %%{init: {"themeVariables": {"primaryColor": "#E7F1EA", "primaryBorderColor": "#1E4D2B", "lineColor": "#4A235A", "tertiaryColor": "#EEE6F1"}}}%%
-%% Fuente exacta: Motor MySQL 8.4 (sgiel en vivo) y database/schema.sql acumulado (migraciones 001–033).
-%% 38 tablas físicas declaradas + 1 vista (certificado_apto_fisico) | 18 Triggers en Motor MySQL | 49 FK nombradas
+%% Fuente exacta: Motor MySQL 8.4 en vivo (sgiel) y database/schema.sql acumulado (migraciones 001–033).
+%% 40 tablas base en sgiel (38 de dominio declaradas en database/schema.sql con 49 FK + seed_run/seed_owned con 1 FK = 50 FK) + 1 vista (certificado_apto_fisico) + 1 procedimiento (sgiel_migrate_018) | 18 Triggers activos | 23 CHECK constraints
 %% Triggers activos en motor:
 %%   1. trg_log_auditoria_no_delete (BEFORE DELETE ON log_auditoria) - Inmutabilidad Ley 25.326
 %%   2. trg_inmutabilidad_log_auditoria (BEFORE UPDATE ON log_auditoria) - Inmutabilidad Ley 25.326
@@ -416,6 +416,7 @@ erDiagram
     char(64) ip_key
     bigint requested_at
   }
+  SEED_RUN ||--o{ SEED_OWNED : "seed_owned_ibfk_1"
   SEED_OWNED {
     string seed_id PK
     string family PK

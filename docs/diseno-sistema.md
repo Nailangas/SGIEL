@@ -41,11 +41,11 @@ flowchart TD
     end
 
     subgraph Persistencia["Capa de Datos y Reglas de Negocio en Motor (MySQL 8.4)"]
-        DB[(MySQL 8.4 InnoDB 3FN<br>38 Tablas App + 1 Vista / 18 Triggers)]
+        DB[(MySQL 8.4 InnoDB 3FN<br>40 Tablas Base / 1 Vista / 1 Proc. / 18 Triggers)]
     end
 
     subgraph Integraciones["Microservicios Locales"]
-        OllamaLocal["Ollama Local (http://127.0.0.1:11434 - Llama 3 / 15s Timeout)"]
+        OllamaLocal["Ollama Local (http://127.0.0.1:11434 - Llama 3 / ia_timeout_segundos)"]
     end
 
     Nav --> Router
@@ -63,13 +63,13 @@ flowchart TD
 | Capa / Componente | Tecnología Seleccionada | Justificación Técnica y Criterio de Cátedra |
 | :--- | :--- | :--- |
 | **Backend Runtime** | **PHP 8.2.14 (Nativo)** | Tipado estricto (`declare(strict_types=1)`), manejo robusto de excepciones de dominio, funciones criptográficas (`password_hash`, `random_bytes`) y cero sobrecarga de frameworks externos pesados. |
-| **Motor de Base de Datos** | **MySQL 8.4.3 LTS (InnoDB)** | Integridad transaccional ACID, Tercera Forma Normal (3FN), 49 claves foráneas nombradas, 23 `CHECK` constraints y **18 Triggers de auditoría e inmutabilidad** que aseguran que las reglas residan en el motor (propiedad de los datos por la institución). |
+| **Motor de Base de Datos** | **MySQL 8.4.3 LTS (InnoDB)** | Integridad transaccional ACID, Tercera Forma Normal (3FN): **40 tablas base** (`38` de dominio + `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento** (`sgiel_migrate_018`), **50 claves foráneas** (`49` de dominio + `1` de semilla), **25 `UNIQUE`**, **23 `CHECK` constraints** y **18 Triggers** de integridad e inmutabilidad. |
 | **Acceso a Datos** | **PHP PDO (Prepared Statements)** | Prevención absoluta de inyecciones SQL (SQLi) mediante parámetros ligados fuertemente tipados (`PDO::PARAM_INT`, `PDO::PARAM_STR`). |
 | **Frontend y Estilizado** | **HTML5 + TailwindCSS + CSS Variables** | Diseño responsivo adaptado a dispositivos móviles (asistencia en sala) y terminales táctiles institucionales. Paleta corporativa "Fotosíntesis" (#1E4D2B y #4A235A). |
 | **Visualización Gráfica** | **SVG Puro Nativo (Offline-First)** | Dashboards estadísticos interactivos generados en SVG/HTML puro sin dependencia de librerías ni CDNs externos, asegurando operatividad total sin conexión a Internet. |
 | **Motor de Documentos PDF** | **Dompdf 3.0** (`dompdf/dompdf ^3.0`) | Generación local de recibos de liquidación semanal y memorias anuales institucionales en formato vectorial A4 con paginación (`Página {PAGE_NUM} de {PAGE_COUNT}`). |
-| **Inteligencia Artificial Local** | **Ollama Local (Llama 3)** | Asistente de redacción para la Memoria Anual mediante petición HTTP a loopback (`127.0.0.1:11434`), con timeout estricto de 15 s, validación humana obligatoria (*Human-in-the-loop*) y texto alternativo local ante desconexión. |
-| **Automatización Programada** | **CLI Script (`bin/cron.php`)** | Procesamiento por lotes nocturno (23:59 hs): cierre de jornadas huérfanas, caducidad de vacantes FIFO a 120 hs, alertas de seguros a 15 días y cálculo de inasistencias reiteradas. |
+| **Inteligencia Artificial Local** | **Ollama Local (Llama 3)** | Asistente de redacción para la Memoria Anual mediante petición HTTP a loopback (`127.0.0.1:11434`), con `ia_timeout_segundos` dinámico configurable desde `/configuracion` (15 s por defecto), validación humana obligatoria (*Human-in-the-loop*), reapertura auditada (`annual_report_reopenings`) y texto alternativo local ante desconexión. |
+| **Automatización Programada** | **CLI Script (`bin/cron.php`)** | Procesamiento por lotes nocturno (23:59 hs): cierre de jornadas huérfanas y lectura dinámica desde `parametro_sistema` para vacantes FIFO (`vacante_horas`), pólizas EBY (`alerta_seguro_dias`), inasistencias reiteradas (`faltas_limite`), omisiones por turno (`manana_fin`/`tarde_fin`) y aptos vencidos. |
 
 ---
 
@@ -110,24 +110,24 @@ flowchart LR
 ### Detalle Arquitectónico Módulo por Módulo
 
 #### S1: Seguridad y Gobernanza
-- **M1: Seguridad, RBAC, Parámetros y Auditoría Inmutable (CU01–CU05, CU56):**
-  - *Rutas:* `/login`, `/logout`, `/cambiar-contrasena`, `/configuracion`, `/auditoria`, `/auditoria/pdf`.
-  - *Controladores y Modelos:* `AuthController`, `SettingsController`, `AuditLog`, `ParametroSistema`.
-  - *Reglas en Motor:* Trigger `trg_log_auditoria_no_delete` (BEFORE DELETE aborta con `SQLSTATE 45000`) y `trg_inmutabilidad_log_auditoria` (BEFORE UPDATE aborta). Control de concurrencia optimista (CAS) mediante columna `version`.
+- **M1: Seguridad, RBAC, Parámetros Dinámicos y Auditoría Inmutable (CU01–CU05, CU56):**
+  - *Rutas:* `/login`, `/logout`, `/cambiar-contrasena`, `/recuperar-contrasena`, `/configuracion`, `/auditoria`, `/auditoria/pdf`, `/vista-rol`.
+  - *Controladores y Modelos:* `AuthController`, `PasswordRecoveryController`, `SettingsController`, `AuditController`, `RolePreviewController`, `LogAuditoria`, `ParametroSistema`, `PasswordRecovery`.
+  - *Reglas en Motor:* Trigger `trg_log_auditoria_no_delete` (BEFORE DELETE aborta con `SQLSTATE 45000`) y `trg_inmutabilidad_log_auditoria` (BEFORE UPDATE aborta). Todos los parámetros operativos se editan dinámicamente desde `/configuracion` por la Directora activa mediante control de concurrencia optimista (CAS, columna `version`) y registro obligatorio antes/después en `log_auditoria`.
 - **M2: Padrón de Personal Voluntario (CU06–CU09, CU45):**
-  - *Rutas:* `/personal`, `/personal/alta`, `/personal/editar`, `/personal/pin`, `/personal/ficha`.
-  - *Controladores y Modelos:* `PersonnelController`, `PersonnelRegistrationController`, `PersonnelPinResetController`, `PersonalVoluntario`.
-  - *Seguridad:* Autenticación en terminal desacoplada de cuenta web. PIN de 4 dígitos persistido exclusivamente mediante `password_hash` (bcrypt, 60 caracteres) en la columna `personal_voluntario.pin_fichaje`.
+  - *Rutas:* `/personal`, `/personal/alta`, `/personal/editar`, `/personal/baja`, `/personal/pin`, `/personal/restablecer-cuenta`, `/personal/ficha`, `/personal/exportar`, `/personal/exportar-pdf`.
+  - *Controladores y Modelos:* `PersonnelController`, `PersonnelRegistrationController`, `PersonnelEditingController`, `PersonnelDeactivationController`, `PersonnelPinResetController`, `PersonnelWebAccountResetController`, `PersonalVoluntario`, `PersonnelPinReset`.
+  - *Seguridad:* Autenticación en terminal desacoplada de cuenta web. PIN de 4 dígitos persistido exclusivamente como hash `bcrypt` (`password_hash`, 60 caracteres) en la columna `personal_voluntario.pin_fichaje`.
 
 #### S2: Talento Humano y Asistencia
 - **M3: Disponibilidad, Inasistencias y Custodia Ex-Ante (CU10–CU12):**
-  - *Rutas:* `/disponibilidad`, `/ausencias`, `/ausencias/revision`, `/asignaciones`.
-  - *Controladores y Modelos:* `AvailabilityController`, `NoticeOfAbsenceController`, `AssignmentController`, `RoomShiftAssignment`.
-  - *Regla Crítica (RN-02 / RN-03):* Registro de asignación previo en `asignacion_sala_turno` y snapshot inmutable en `asignacion_custodia_version` antes de admitir toma de presentismo. Badge dinámico en menú para revisión de ausencias por Dirección.
+  - *Rutas:* `/disponibilidad`, `/ausencias`, `/ausencias/anular`, `/ausencias/revision`, `/ausencias/revision/confirmar`, `/asignaciones`, `/asignaciones/asignar`.
+  - *Controladores y Modelos:* `AvailabilityController`, `NoticeOfAbsenceController`, `AssignmentController`, `AuxiliaryAvailability`, `NoticeOfAbsence`, `RoomShiftAssignment`, `AssignmentHistory`.
+  - *Regla Crítica (RN-02 / RN-03):* Registro de asignación previo en `asignacion_sala_turno` y snapshot inmutable en `asignacion_custodia_version` antes de admitir toma de presentismo. Ventana de preaviso configurable (`disponibilidad_horas`).
 - **M4: Terminal de Fichaje y Jornadas (CU13–CU15, CU40):**
   - *Rutas:* `/terminal`, `/fichaje`, `/jornadas/inconclusas`, `/jornadas/regularizar`.
   - *Controladores y Modelos:* `KioskController`, `JornadaController`, `KioskAttendance`, `KioskTerminal`.
-  - *Mecanismo:* Cookie de sesión de terminal exclusiva `SGIEL_KIOSK` validada criptográficamente en base de datos. Pantalla táctil con reseteo de seguridad a los 3 segundos. Cierre de jornadas abiertas por `bin/cron.php` a las 23:59 hs (`estado_jornada = 'Inconclusa'`) y regularización directiva auditada.
+  - *Mecanismo:* Cookie de sesión de terminal exclusiva `SGIEL_KIOSK` validada criptográficamente en `dispositivo_fichaje` (vigencia parametrizable `kiosco_token_dias`, 30 días por defecto). Pantalla táctil con reseteo de seguridad a los 3 segundos. Cierre de jornadas abiertas por `bin/cron.php` a las 23:59 hs (`estado_jornada = 'Inconclusa'`) y regularización directiva auditada.
 
 #### S3: Liquidación y Familias
 - **M5: Liquidación Semanal y Recibo PDF (CU16–CU17):**
@@ -135,45 +135,45 @@ flowchart LR
   - *Controladores y Modelos:* `LiquidationController`, `WeeklyLiquidation`, `services/PdfService`.
   - *Regla en Motor:* Trigger `trg_validar_y_congelar_liquidacion` y tabla de congelamiento `liquidacion_jornada`. Bloqueo absoluto de emisión si existen jornadas inconclusas en el período. Comprobante A4 institucional no fiscal generado con Dompdf 3.0.
 - **M6: Tutores 1:N, Infantes y Espacios Formativos (CU18–CU21):**
-  - *Rutas:* `/infantes`, `/tutores/alta`, `/tutores/editar`, `/salas`.
-  - *Controladores y Modelos:* `InfantController`, `TutorController`, `SpaceController`, `InfantRegistry`.
+  - *Rutas:* `/infantes`, `/infantes/alta`, `/infantes/editar`, `/tutores/alta`, `/tutores/editar`, `/salas`, `/salas/alta`.
+  - *Controladores y Modelos:* `InfantController`, `InfantEditingController`, `TutorController`, `TutorEditingController`, `SpaceController`, `InfantRegistry`, `TutorRegistry`, `SpaceRegistry`.
   - *Esquema 3FN:* Un tutor puede registrar múltiples infantes a cargo sin duplicidad física (`domicilio_barrio`). Salas maternales y talleres con cupo máximo y disponible gestionado en `espacio_formativo`.
 
 #### S4: Matrículas y Salud Integral
-- **M7: Lista de Espera FIFO, Matrículas, Lotes y Asistencia (CU22–CU27, CU30, CU41, CU46–CU47):**
-  - *Rutas:* `/infantes/espera`, `/infantes/matricular`, `/infantes/lote`, `/asistencia`.
-  - *Controladores y Modelos:* `WaitingListController`, `MatriculationController`, `AttendanceController`, `BatchInfantManagementController`.
-  - *Regla de Negocio:* Ventana parametrizable calibrada a **120 horas** (`parametro_sistema.vacante_horas = 120`). Expiración automatizada y promoción FIFO por `bin/cron.php`. Asistencia móvil bloqueada si no hay custodia activa asignada (RN-02).
+- **M7: Lista de Espera FIFO, Matrículas, Lotes, Asistencia y Retiros (CU22–CU27, CU30, CU41, CU46–CU47):**
+  - *Rutas:* `/infantes/espera`, `/infantes/espera/encolar`, `/infantes/espera/aceptar`, `/infantes/espera/rechazar`, `/infantes/matricular`, `/infantes/lote`, `/infantes/baja`, `/asistencia`, `/asistencia/guardar`, `/asistencia/retiro`, `/asistencia/retiro/anular`.
+  - *Controladores y Modelos:* `InfantController`, `MatriculationController`, `InfantBatchController`, `InfantArchivalController`, `AttendanceController`, `VacancyReservations`, `InfantMatriculation`, `InfantBatch`, `InfantAttendance`, `InfantDeparture`.
+  - *Regla de Negocio:* Ventana dinámica leída de `parametro_sistema.vacante_horas` (120 horas por defecto). Expiración automatizada y promoción FIFO por `bin/cron.php`. Asistencia móvil bloqueada si no hay custodia activa asignada (RN-02); retiros anticipados y anulaciones directivas auditados en `retiro_infante` y `retiro_evento` (migración `033`).
 - **M8: Expediente Clínico en 5 Entidades 3FN bajo Ley N° 25.326 (CU28–CU29, CU31–CU35, CU50, CU55):**
-  - *Rutas:* `/infantes/legajo`, `/infantes/medica`, `/alertas/aptos-vencidos`, `/infantes/observaciones`.
-  - *Controladores y Modelos:* `MedicalDossierController`, `ExpiredMedicalAlertController`, `PedagogicalObservationController`, `MedicalDossier`.
-  - *Blindaje Legal:* Descomposición atómica en 5 tablas: `ficha_medica`, `vacuna_infante`, `alergia_infante`, `apto_fisico`, `estudio_cardiograma`. Observaciones pedagógicas normalizadas en `observacion_pedagogica`. Ocultamiento de diagnósticos e historias clínicas a perfiles docentes y de cocina.
+  - *Rutas:* `/infantes/legajo`, `/infantes/custodia`, `/infantes/medica`, `/infantes/medica/basica`, `/infantes/medica/componente`, `/salud-preventiva`, `/alertas/aptos-vencidos`, `/infantes/observaciones`.
+  - *Controladores y Modelos:* `InfantController`, `InfantCustodyController`, `MedicalController`, `PreventiveHealthController`, `ExpiredMedicalAlertController`, `PedagogicalObservationController`, `MedicalRecord`, `ExpiredMedicalAlert`, `PedagogicalObservation`.
+  - *Blindaje Legal:* Descomposición atómica en 5 tablas (`ficha_medica`, `vacuna_infante`, `alergia_infante`, `apto_fisico`, `estudio_cardiograma`) más la vista `certificado_apto_fisico`. Observaciones pedagógicas en `observacion_pedagogica`. Ocultamiento de diagnósticos a perfiles docentes (consulta disociada en `/salud-preventiva`).
 
 #### S5: Nutrición y Marco Legal
 - **M9: Tablero Bromatológico y Orden de Comedor (CU36, CU52):**
-  - *Rutas:* `/comedor`, `/comedor/emitir`.
-  - *Controladores y Modelos:* `DiningDashboardController`, `DiningDashboard`.
-  - *Disociación Bromatológica (Ley N° 25.326):* Cálculo de raciones estándar vs dietas especiales para infantes presentes en el turno. La vista de cocina (`views/kitchen/index.php`) expone exclusivamente alérgenos registrados y dietas sustitutas sin revelar diagnósticos ni identidades familiares reservadas.
+  - *Rutas:* `/comedor`, `/comedor/emitir`, `/comedor/pdf` (exclusivas de `SuperAdmin` / Directora activa).
+  - *Controladores y Modelos:* `AttendanceController`, `InfantAttendance`, `services/PdfService`.
+  - *Disociación Bromatológica (Ley N° 25.326):* Cálculo de raciones estándar vs dietas especiales para infantes presentes según `parametro_sistema.comedor_corte_turno_hora` (`13:00` hs por defecto). La vista de cocina (`views/kitchen/index.php`) expone exclusivamente alérgenos registrados y dietas sustitutas sin revelar diagnósticos reservados.
 - **M10: Pólizas de Seguro Convenio EBY (CU37, CU48–CU49):**
   - *Rutas:* `/seguros`, `/seguros/guardar`, `/seguros/editar`.
   - *Controladores y Modelos:* `InsuranceController`, `InsurancePolicy`.
-  - *Versionado:* Tabla `poliza_seguro_version` con respaldo JSON inmutable (triggers `BEFORE UPDATE` y `BEFORE DELETE`). Detección preventiva de vencimientos calibrada a **15 días** (`parametro_sistema.alerta_seguro_dias = 15`).
+  - *Versionado:* Tabla `poliza_seguro_version` con respaldo JSON inmutable (triggers `BEFORE UPDATE` y `BEFORE DELETE`). Detección preventiva leída dinámicamente de `parametro_sistema.alerta_seguro_dias` (15 días por defecto).
 
 #### S6: Inteligencia Preventiva y Dirección
 - **M11: Motor de Alertas Preventivas y WhatsApp Directo (CU38–CU41, CU50–CU51):**
-  - *Rutas:* `/alertas`, `/alertas/resolver`.
-  - *Controladores y Modelos:* `AlertController`, `SystemAlert`, `CronAutomations`, `WhatsAppContact`.
-  - *Operación:* Bandeja centralizada de alertas con semáforos de criticidad, botón de resolución con token CSRF y registro en auditoría. Generación de enlaces preventivos de WhatsApp (`https://wa.me/...`) con mensajes cordiales, de acompañamiento y no punitivos.
+  - *Rutas:* `/alertas`, `/alertas/resolver`, `/alertas/aptos-vencidos`, `/alertas/asistencia-incompleta`.
+  - *Controladores y Modelos:* `AlertController`, `ExpiredMedicalAlertController`, `RoomAttendanceOmissionAlertController`, `SystemAlert`, `CronAutomations`, `WhatsAppContact`.
+  - *Operación:* Bandeja centralizada de alertas con semáforos de criticidad, botón de resolución con token CSRF y registro en auditoría. Generación de enlaces preventivos de WhatsApp (`https://wa.me/...`) según `faltas_limite` (3 por defecto).
 - **M12: Dashboards Estadísticos Parametrizables y Memoria Anual con IA (CU42–CU44, CU53–CU54):**
-  - *Rutas:* `/` (Dashboard Principal), `/memoria-anual`, `/memoria-anual/generar`, `/memoria-anual/aprobar`, `/memoria-anual/pdf`.
-  - *Controladores y Modelos:* `DashboardController`, `AnnualReportController`, `AnnualReport`, `AnnualReportAI`.
-  - *Características:* Filtros por rango de fechas y turno. 5 KPIs en vivo. **Dashboard 1:** Afluencia y cupos por espacio con barras SVG. **Dashboard 2:** Donut chart SVG de menús y gráfico de evolución horaria de voluntariado. Generación de informe institucional asistida por Ollama local (timeout 15s) con supervisión humana obligatoria (*Human-in-the-loop*) y descarte justificado.
+  - *Rutas:* `/` (Dashboard Principal), `/memoria-anual`, `/memoria-anual/generar`, `/memoria-anual/guardar`, `/memoria-anual/aprobar`, `/memoria-anual/descartar`, `/memoria-anual/pdf`, `/memoria-anual/reabrir`, `/memoria-anual/version/pdf`.
+  - *Controladores y Modelos:* `DashboardController`, `AnnualReportController`, `AnnualReportAI`.
+  - *Características:* Filtros por rango de fechas y turno. 5 KPIs en vivo y gráficos SVG offline. Generación de informe institucional asistida por Ollama local (`ia_modelo` e `ia_timeout_segundos` dinámicos, 15s por defecto) con supervisión humana obligatoria (*Human-in-the-loop*), descarte justificado y reapertura auditada (`annual_report_reopenings`).
 
 ---
 
 ## 4. Diccionario de Datos y Modelo Relacional MySQL (3FN)
 
-El motor de base de datos **MySQL 8.4** cuenta en [database/schema.sql](../database/schema.sql) con **38 tablas físicas de aplicación** (40 en la base local incluyendo `seed_run`/`seed_owned` de semilla), **1 vista** (`certificado_apto_fisico`), **18 Triggers de integridad** y **23 `CHECK` constraints**:
+El motor de base de datos **MySQL 8.4** (`sgiel`) cuenta con **40 tablas base** (**38** tablas físicas de dominio declaradas en [database/schema.sql](../database/schema.sql) tras las migraciones `001`–`033` más **2** tablas de control de semilla `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento almacenado** (`sgiel_migrate_018`), **50 claves foráneas** (`49` de dominio + `seed_owned_ibfk_1`), **25 restricciones `UNIQUE`**, **23 `CHECK` constraints** y **18 Triggers de integridad**:
 
 ### Catálogo de Triggers en el Motor
 
@@ -201,20 +201,26 @@ El motor de base de datos **MySQL 8.4** cuenta en [database/schema.sql](../datab
 ### Tablas Críticas y Columnas Canónicas
 
 ```
-parametro_sistema (id, version, vacante_horas=120, disponibilidad_horas=12, manana_inicio, manana_fin, tarde_inicio, tarde_fin, faltas_limite=3, tarifa_hora, alerta_seguro_dias=15, comedor_corte_turno_hora, kiosco_token_dias=30, ia_modelo='llama3', ia_timeout_segundos=15, paginacion_filas=20)
+parametro_sistema (id, version, vacante_horas=120 [dinámico CAS], disponibilidad_horas=12, manana_inicio, manana_fin, tarde_inicio, tarde_fin, faltas_limite=3, tarifa_hora, alerta_seguro_dias=15, comedor_corte_turno_hora='13:00', kiosco_token_dias=30, ia_modelo='llama3', ia_timeout_segundos=15, paginacion_filas=20)
 personal_voluntario (id_voluntario, id_usuario, dni, nombre, apellido, funcion_operativa, pin_fichaje [bcrypt VARCHAR(255)], activo, tarifa_hora)
 tutor_responsable (id_tutor, dni, nombre, apellido, parentesco, telefono_whatsapp, domicilio_barrio)
 infante (id_infante, id_tutor, dni, nombre, apellido, fecha_nacimiento, estado_expediente ['Aspirante','Activo','Baja Logica'], escuela_contra_turno)
 espacio_formativo (id_espacio, nombre_espacio, turno ['Manana','Tarde'], cupo_maximo, cupo_disponible, activo)
 matricula (id_matricula, id_infante, id_espacio, ciclo_lectivo, fecha_alta, estado_matricula ['Vigente','Baja','Egresado'])
 asistencia_infante (id_asistencia, id_matricula, id_asignacion_custodia, fecha, estado_presentismo ['Presente','Ausente','Justificado'], hora_registro)
-jornada (id_jornada, id_voluntario, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada ['Abierta','Cerrada','Inconclusa','Regularizada','Anulada'])
-alerta_sistema (id_alerta, tipo_alerta, prioridad ['Baja','Media','Alta'], mensaje, enlace_whatsapp_uri, leida, fecha_creacion)
+retiro_infante (id_retiro, id_asistencia, id_asignacion, id_usuario, registrado_en, activo)
+retiro_evento (id_evento, id_retiro, id_usuario, tipo ['Registro','Anulacion'], registrado_en, motivo)
+annual_report_reopenings (id, report_id, year, version, report_json, reason, actor_id, reopened_at)
+password_recovery_quota / password_recovery_state / password_recovery_request (control de recuperación web CU-03)
+seed_run / seed_owned (control idempotente de carga local de semillas en sgiel)
+jornada (id_jornada, id_voluntario, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada ['Abierta','Cerrada','Inconclusa','Regularizada','Anulada'], justificacion_directora)
+alerta_sistema (id_alerta, tipo_alerta, prioridad ['Baja','Media','Critica'], mensaje, enlace_whatsapp_uri, leida, fecha_creacion)
 ficha_medica (id_ficha, id_infante, grupo_sanguineo, factor_rh, peso_kg, talla_cm, derivacion_caps23, ultima_actualizacion)
 alergia_infante (id_alergia, id_ficha, alergeno, severidad, menu_sustituto_indicado, activa)
-apto_fisico (id_apto, id_ficha, fecha_emision, fecha_vencimiento, observaciones)
-estudio_cardiograma (id_estudio, id_ficha, fecha_estudio, informe_resumido, profesional_interviniente)
+apto_fisico (id_apto, id_ficha, profesional_firmante, matricula_profesional, fecha_emision, fecha_vencimiento, observaciones)
+estudio_cardiograma (id_cardiograma, id_ficha, fecha_estudio, cardiologo_firmante, matricula_profesional, resultado_diagnostico, indicaciones_cuidado)
 observacion_pedagogica (id_observacion, id_infante, id_usuario, observacion, fecha_hora)
+certificado_apto_fisico [VISTA] (id_infante, nombre_completo, fecha_vencimiento, vigente)
 ```
 
 ---
@@ -223,19 +229,19 @@ observacion_pedagogica (id_observacion, id_infante, id_usuario, observacion, fec
 
 | Req. | Descripción | Módulo | Rutas / Vistas | Modelos / Triggers MySQL |
 | :--- | :--- | :---: | :--- | :--- |
-| **RF-01** | Control FIFO y caducidad de vacantes | M7 | `/infantes/espera` | `WaitingList`, `VacancyReservations` (120 hs) |
-| **RF-02** | Fichaje DNI+PIN en pantalla táctil | M4 | `/fichaje`, `/terminal` | `KioskAttendance`, `KioskTerminal` (PIN bcrypt) |
+| **RF-01** | Control FIFO y caducidad de vacantes | M7 | `/infantes/espera` | `VacancyReservations`, `parametro_sistema.vacante_horas` (120 hs def.) |
+| **RF-02** | Fichaje DNI+PIN en pantalla táctil | M4 | `/fichaje`, `/terminal` | `KioskAttendance`, `KioskTerminal` (PIN bcrypt `pin_fichaje`) |
 | **RF-03** | Regularización y cierre de jornadas | M4 | `/jornadas/inconclusas` | `bin/cron.php`, `JornadaController` |
 | **RF-04** | Liquidación con tarifa congelada | M5 | `/liquidacion` | `trg_validar_y_congelar_liquidacion`, `WeeklyLiquidation` |
-| **RF-05** | Control de pólizas seguro Convenio EBY | M10 | `/seguros` | `poliza_seguro_version`, `InsurancePolicy` (15 días) |
-| **RF-06** | Generación de Memoria Anual con IA | M12 | `/memoria-anual` | `AnnualReportAI`, Ollama local (timeout 15s) |
-| **RF-07** | Supervisión humana obligatoria (*Human-in-the-loop*) | M12 | `/memoria-anual/aprobar` | `AnnualReport::approve()`, descarte justificado |
+| **RF-05** | Control de pólizas seguro Convenio EBY | M10 | `/seguros` | `poliza_seguro_version`, `InsurancePolicy` (`alerta_seguro_dias` 15d def.) |
+| **RF-06** | Generación de Memoria Anual con IA | M12 | `/memoria-anual` | `AnnualReportAI`, Ollama (`ia_timeout_segundos` 15s def.) |
+| **RF-07** | Supervisión humana obligatoria (*Human-in-the-loop*) | M12 | `/memoria-anual/aprobar`, `/memoria-anual/reabrir` | `AnnualReportAI`, `annual_report_reopenings` |
 | **RF-08** | Inmutabilidad de auditoría (Ley 25.326) | M1 | `/auditoria`, `/auditoria/pdf` | `trg_log_auditoria_no_delete`, `trg_inmutabilidad_log_auditoria` |
-| **RF-09** | Custodia docente previa (*Ex-ante*) | M3 | `/asignaciones` | `RoomShiftAssignment`, `asignacion_custodia_version` |
-| **RF-10** | Disociación bromatológica comedor | M9 | `/comedor` | `DiningDashboard`, `views/kitchen/index.php` |
+| **RF-09** | Custodia docente previa y retiros auditados | M3/M7 | `/asignaciones`, `/asistencia/retiro` | `RoomShiftAssignment`, `asignacion_custodia_version`, `InfantDeparture` |
+| **RF-10** | Disociación bromatológica comedor y salud preventiva | M8/M9 | `/comedor`, `/salud-preventiva` | `InfantAttendance`, `PreventiveHealthController` |
 
 ---
 
 ## 6. Verificación y Aprobación de Arquitectura
 
-El diseño arquitectónico aquí documentado ha sido contrastado contra la totalidad de las 47 rutas de [config/routes.php](../config/routes.php), las 38 tablas de [database/schema.sql](../database/schema.sql) y respaldado por la ejecución exitosa de la batería de pruebas automatizadas certificada en [storage/test_plan_evidence.json](../storage/test_plan_evidence.json).
+El diseño arquitectónico aquí documentado ha sido contrastado contra la totalidad de las **78 rutas** declaradas en [config/routes.php](../config/routes.php), las **38 tablas de dominio** de [database/schema.sql](../database/schema.sql) (y las **40 tablas base, 1 vista, 1 procedimiento `sgiel_migrate_018` y 18 triggers** de la base MySQL `sgiel`), el validador de diagramas (`node docs/diagramas/validar.mjs`) y la batería de pruebas automatizadas del repositorio.
