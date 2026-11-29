@@ -24,10 +24,16 @@ S7. “Cómo identificar el estado de una base existente.” “Cómo registrar 
 | T1 | S1, S2 | Connected personnel lifecycle: account creation, login, password change, password-preserving edit and access reset. | functional MET; native review BLOCKED pending human action; not overall certified | writer/test complete; preserve ACL | bcd917af8b7cca77d3c1430c24227d88617728e0 |
 | T2 | S3, S5 | Connected infant archive/reactivation and role acceptance within existing restrictions and prior proof limits. | functional MET; native review BLOCKED pending human action; not overall certified | writer/test complete; preserve ACL | 071429641a07ef984f37214bd0b8c9ca380b42fd |
 | T3 | S4 | Annual report reopening, history and PDF acceptance within existing read-only acceptance limits; not the old full HTTP sweep. | partial; connected proof BLOCKED by prior limits; S4 not MET | evidence reconciliation complete; no retry or reset | pending |
-| T4 | S6 | Audit migrations 004–035 incrementally in coherent dependency groups against the correct historical state with synthetic data; never blindly apply them. Migrations 001–003 were already validated; an isolated synthetic fixture may replay these prerequisites to rebuild its baseline, without retouching an application database or reopening authority. | pending | writer/test pending | pending |
+| T4 | S6 | Audit migrations 004–035 incrementally in coherent dependency groups against the correct historical state with synthetic data; never blindly apply them. Migrations 001–003 were already validated; an isolated synthetic fixture may replay these prerequisites to rebuild its baseline, without retouching an application database or reopening authority. | in progress; 004–006 runtime MET, 007–035 and recovery pending | writer/test in progress | pending |
 | T5 | S7 | Update the backup, restoration and upgrade procedure, including tested restoration and partial-failure recovery. | pending | writer/test pending | pending |
 
 ## Log
+
+L11. Parent job 23 exited 0 in 8 seconds with all 001–006 contract markers and owned identity, stop and cleanup. Expanded 004–005 exact column, index, foreign-key and collation metadata checks passed alongside constraints, preservation and non-reentrant repeat rejection; independent static verification closed P1. The bounded 004–006 runtime is MET; 007–035 and recovery remain pending, so S6 is not MET. Native ACL review remains blocked; no retry.
+
+L10. Parent job 22 exited 0 in 8 seconds with all 001–006 markers and owned identity, stop and cleanup. Independent verification marked the bounded functional block MET but identified an exact 004–005 metadata gap. The expanded metadata assertions await parent runtime; S6 and recovery remain incomplete.
+
+L9. Prepared the 004–006 historical group using fixed audited blobs and synthetic dependencies after 001–003. First application and non-reentrant repeat errors are test expectations, not observed results; parent-owned isolated runtime remains pending. S6 remains incomplete for 004–035 and recovery.
 
 L8. T3 reconciled historical evidence in `docs/evidencias/isolated-annual-acceptance-status.md`: synthetic core, HTTP and PDF results support scoped behavior, not connected real-auth acceptance, deployed visual PDF or production history. S4 remains partial, not MET; T2public correction was exhausted and the original independent verifier remains unavailable without retry. No annual tests were run or limits reset. T4 and T5 remain pending and independently runnable within their existing scope.
 

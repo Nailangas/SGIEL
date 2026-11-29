@@ -104,7 +104,29 @@ claves y datos existentes, valores predeterminados y restricciones. La primera
 aplicación de 003 tuvo éxito; la segunda produjo el error esperado de columna
 duplicada sin cambiar las filas. Esto es distinto del fallo previo al aplicar 003
 sobre el esquema consolidado. Las migraciones históricas no son en general
-reaplicables. No valida 004–035 ni una actualización real.
+reaplicables. No valida 007–035 ni una actualización real.
+
+**004–006: runtime MET en el grupo aislado; S6 completo sigue pendiente.**
+El ensayo carga los blobs históricos
+`608b048700997a208f5351cbdd676417cd1b6448` (004),
+`e9fa6d6cd74eaab5fe1e0f45269c6552b8ad38ef` (005) y
+`2bb2e9b9b83841cc8acf64acee7cc497348e4a16` (006), tras 001–003,
+con dependencias sintéticas. 004 y 005 son `CREATE TABLE` sin protección de
+reaplicación: al repetirlas se comprobó `42S01`/1050. 006 añade una columna sin
+protección y al repetirla se comprobó `42S21`/1060. El trabajo 22 del responsable
+terminó con código 0 en 8 segundos e informó todos los marcadores 001–006, incluida
+`HISTORICAL_004_006_CONTRACTS ok`, `OWNED_IDENTITY yes`,
+`OWNED_PROCESS_STOPPED yes` y `OWNED_CLEANUP yes`. La verificación independiente
+consideró cumplido el bloque funcional acotado, pero señaló una brecha de metadatos.
+El trabajo 23 del responsable terminó con código 0 en 8 segundos, con todos los
+marcadores de contratos 001–006, identidad, parada y limpieza propias. Pasaron las
+comprobaciones ampliadas: tipos, nulabilidad y valores predeterminados de columnas;
+índice histórico ordenado; claves foráneas con origen y destino exactos; token
+`CHAR(64)` ASCII binario y único; y motores. También pasaron las restricciones,
+conservación de datos existentes y rechazos sin cambios en las reaplicaciones no
+reentrantes. La verificación independiente cerró estáticamente la brecha P1.
+Quedan pendientes 007–035 y recuperación; esto no cumple S6 en su totalidad ni
+autoriza aplicar estas migraciones a una base existente.
 La validación posterior debe comparar los requisitos y resultados de cada migración
 y las diferencias finales con el esquema consolidado. Deben investigarse las dependencias, los fallos y la
 recuperación antes de declarar una cadena ejecutable; no se ha validado esa cadena
