@@ -132,10 +132,6 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
                 <span class="badge-online">
                     <span class="status-dot online"></span> Red LAN Activa
                 </span>
-                <span class="institutional-header__clock-inline no-print" title="Hora oficial local">
-                    <i class="fa-regular fa-clock" aria-hidden="true"></i>
-                    <span id="live-clock-time"><?= date('H:i:s') ?></span>
-                </span>
             </div>
         </div>
     </div>
