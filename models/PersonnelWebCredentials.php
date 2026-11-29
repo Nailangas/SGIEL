@@ -38,7 +38,7 @@ final class PersonnelWebCredentials
         $query = $db->prepare('SELECT id_rol FROM rol WHERE nombre_rol = ?');
         $query->execute([match ($role) {
             'Directora' => 'SuperAdmin',
-            'Auxiliar de Sala' => 'PersonalPedagogico',
+            'Auxiliar de Sala' => 'Personal Pedagogico',
             default => throw new InvalidArgumentException(),
         }]);
         $roleId = $query->fetchColumn();

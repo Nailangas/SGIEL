@@ -4,8 +4,9 @@ require dirname(__DIR__).'/vendor/autoload.php';
 require dirname(__DIR__).'/models/WhatsAppContact.php';
 require dirname(__DIR__).'/models/PersonalVoluntario.php';
 require dirname(__DIR__).'/models/PersonnelRegistration.php';
+require dirname(__DIR__).'/models/Usuario.php';
 $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
-$db->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT); INSERT INTO rol VALUES(1,'SuperAdmin'),(2,'PersonalPedagogico'); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY AUTOINCREMENT,id_rol INTEGER,username TEXT UNIQUE,email TEXT,password_hash TEXT,activo INTEGER DEFAULT 1,debe_cambiar_password INTEGER DEFAULT 0); CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY AUTOINCREMENT,dni TEXT UNIQUE,nombre TEXT,apellido TEXT,telefono_whatsapp TEXT,funcion_operativa TEXT,pin_fichaje TEXT,valor_hora TEXT,activo INTEGER,id_usuario INTEGER); CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY AUTOINCREMENT,id_voluntario INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT)");
+$db->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT); INSERT INTO rol VALUES(1,'SuperAdmin'),(2,'Personal Pedagogico'); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY AUTOINCREMENT,id_rol INTEGER,username TEXT UNIQUE,email TEXT,password_hash TEXT,activo INTEGER DEFAULT 1,debe_cambiar_password INTEGER DEFAULT 0); CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY AUTOINCREMENT,dni TEXT UNIQUE,nombre TEXT,apellido TEXT,telefono_whatsapp TEXT,funcion_operativa TEXT,pin_fichaje TEXT,valor_hora TEXT,activo INTEGER,id_usuario INTEGER); CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY AUTOINCREMENT,id_voluntario INTEGER); CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT)");
 $checks=0;$fails=0;
 function check(bool $ok,string $name): void { global $checks,$fails; ++$checks; if(!$ok){++$fails;fwrite(STDERR,"FAIL $name\n");} }
 function snapshot(PDO $db): array {return [$db->query('SELECT * FROM personal_voluntario')->fetchAll(PDO::FETCH_ASSOC),$db->query('SELECT * FROM usuario')->fetchAll(PDO::FETCH_ASSOC),$db->query('SELECT * FROM auxiliar_sala')->fetchAll(PDO::FETCH_ASSOC),$db->query('SELECT * FROM log_auditoria')->fetchAll(PDO::FETCH_ASSOC),$db->query('SELECT * FROM sqlite_sequence')->fetchAll(PDO::FETCH_ASSOC)];}
@@ -18,7 +19,8 @@ try {
  $input['dni']='30000002'; $id=$registration->create(PersonnelRegistration::validate($input,true),7);
  $row=$db->query("SELECT u.*,r.nombre_rol FROM usuario u JOIN rol r ON r.id_rol=u.id_rol JOIN personal_voluntario p ON p.id_usuario=u.id_usuario WHERE p.id_voluntario=$id")->fetch(PDO::FETCH_ASSOC);
  check($row && $row['username']==='andrea.motta','accent normalization and linkage'); check($row && $row['nombre_rol']==='SuperAdmin','director canonical role'); check($row && password_verify('synthetic-secret',$row['password_hash']) && (int)$row['debe_cambiar_password']===1,'hash and forced change');
- $input['dni']='30000003';$input['funcion_operativa']='Auxiliar de Sala';$id=$registration->create(PersonnelRegistration::validate($input,true),7);$row=$db->query("SELECT u.username,r.nombre_rol FROM usuario u JOIN rol r ON r.id_rol=u.id_rol JOIN personal_voluntario p ON p.id_usuario=u.id_usuario WHERE p.id_voluntario=$id")->fetch(PDO::FETCH_ASSOC);check($row && $row['username']==='andrea.motta2' && $row['nombre_rol']==='PersonalPedagogico','suffix and auxiliary role');
+ $input['dni']='30000003';$input['funcion_operativa']='Auxiliar de Sala';$id=$registration->create(PersonnelRegistration::validate($input,true),7);$row=$db->query("SELECT u.username,r.nombre_rol FROM usuario u JOIN rol r ON r.id_rol=u.id_rol JOIN personal_voluntario p ON p.id_usuario=u.id_usuario WHERE p.id_voluntario=$id")->fetch(PDO::FETCH_ASSOC);check($row && $row['username']==='andrea.motta2' && $row['nombre_rol']==='Personal Pedagogico','suffix and auxiliary role');
+ $user=(new Usuario($db))->byUsername('andrea.motta2');check($user && $user['role']==='Personal Pedagogico' && password_verify('synthetic-secret',$user['password_hash']),'auxiliary public login model role and password');
  $input['dni']='30000004';$input['username']='manual.name';$id=$registration->create(PersonnelRegistration::validate($input,true),7);check($db->query("SELECT u.username FROM usuario u JOIN personal_voluntario p ON p.id_usuario=u.id_usuario WHERE p.id_voluntario=$id")->fetchColumn()==='manual.name','manual override');
 } catch(Throwable $e) {check(false,'account creation: '.get_class($e).' '.$e->getMessage());}
 foreach ([['email','bad'],['password','1234567']] as [$field,$value]) { $bad=$input;$bad['dni']='30000005';$bad[$field]=$value;$before=snapshot($db);try {$registration->create($bad+['web_credentials'=>['username'=>$bad['username'],'email'=>$bad['email'],'password'=>$bad['password']]],7);check(false,"reject $field");}catch(InvalidArgumentException $e){check(snapshot($db)===$before,"reject $field unchanged");}catch(Throwable $e){check(false,"reject $field wrong exception");} }
@@ -42,7 +44,7 @@ foreach ($db->query("SELECT sql FROM sqlite_master WHERE type='table' AND name N
  if (str_starts_with($sql,'CREATE TABLE usuario(')) $sql=str_replace('email TEXT,','email TEXT UNIQUE,',$sql);
  $collisionDb->exec($sql);
 }
-$collisionDb->exec("INSERT INTO rol VALUES(1,'SuperAdmin'),(2,'PersonalPedagogico')");
+$collisionDb->exec("INSERT INTO rol VALUES(1,'SuperAdmin'),(2,'Personal Pedagogico')");
 $collisionRegistration=new PersonnelRegistration($collisionDb);
 $long=str_repeat('a',50);
 for ($n=1;$n<=10;$n++) {
