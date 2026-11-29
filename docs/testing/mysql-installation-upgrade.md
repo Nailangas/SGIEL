@@ -64,10 +64,25 @@ esquema: podría incluir cambios de puesta al día respecto de distintas instant
 Una búsqueda acotada en `database` de nombres habituales de registro de migraciones
 no identificó tal registro; no demuestra que nunca haya existido.
 
-El esquema de `22a1043` es una **línea base histórica candidata**, no una línea base
-válida ensayada. El próximo diseño de validación debe reconstruirlo en un servidor
-propio desechable, comparar sus metadatos con los requisitos de cada migración y
-ensayar en orden 001–015, registrando cada resultado y las diferencias finales con
-el esquema consolidado. Deben investigarse las dependencias, los fallos y la
-recuperación antes de declarar una cadena ejecutable; no se ejecutó SQL en esta
-investigación ni se ha validado esa cadena para bases existentes.
+El esquema de `22a1043` es una línea base histórica candidata. Se validó únicamente
+el primer paso aislado desde ese esquema hasta la migración 001 de `b3f3864`:
+
+```text
+php tests/mysql-historical-first-step-disposable.php --isolated-only --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe
+```
+
+Carga el esquema y 001 desde sus objetos Git exactos, comprueba la ausencia previa,
+la fila predeterminada, restricciones y una reaplicación sin cambios. Exige servidor
+propio, salida 0, `HISTORICAL_FIRST_STEP_CONTRACTS ok`, `HISTORICAL_FIRST_STEP_REPEAT ok`,
+`OWNED_PROCESS_STOPPED yes` y `OWNED_CLEANUP yes`, sin `MIRROR_RETAINED`.
+El primer intento terminó con código 1: MySQL rechazó un CHECK con `HY000`/3819,
+pero la prueba solo aceptaba SQLSTATE 23. Se informó identidad y limpieza propias.
+Tras corregir la clasificación, la ejecución terminó con código 0 e informó
+`OWNED_ROOT_CREATED yes`, `OWNED_IDENTITY yes`, `HISTORICAL_FIRST_STEP_DEFAULT ok`,
+`HISTORICAL_FIRST_STEP_CONSTRAINTS ok`, `HISTORICAL_FIRST_STEP_REPEAT ok`,
+`HISTORICAL_FIRST_STEP_CONTRACTS ok`, `OWNED_PROCESS_STOPPED yes` y
+`OWNED_CLEANUP yes`, sin `MIRROR_RETAINED`. No valida 002–015 ni una actualización real.
+La validación posterior debe comparar los requisitos y resultados de cada migración
+y las diferencias finales con el esquema consolidado. Deben investigarse las dependencias, los fallos y la
+recuperación antes de declarar una cadena ejecutable; no se ha validado esa cadena
+para bases existentes.
