@@ -1,5 +1,5 @@
 # Isolated acceptance and upgrade
-T1 functional acceptance is met within the isolated scope below; native review is blocked and overall certification remains pending.
+T1 and T2 functional acceptance is met within the isolated scope below; native review is blocked and overall certification remains pending.
 
 ## Specs
 
@@ -21,13 +21,19 @@ S7. “Cómo identificar el estado de una base existente.” “Cómo registrar 
 
 | ID | Specs | Scope | Status | Route | Commit |
 | --- | --- | --- | --- | --- | --- |
-| T1 | S1, S2 | Connected personnel lifecycle: account creation, login, password change, password-preserving edit and access reset. | functional MET; native review BLOCKED pending human action; not overall certified | writer/test complete; preserve ACL | pending |
-| T2 | S3, S5 | Connected infant archive/reactivation and role acceptance within existing restrictions and prior proof limits. | pending | writer/test pending | pending |
+| T1 | S1, S2 | Connected personnel lifecycle: account creation, login, password change, password-preserving edit and access reset. | functional MET; native review BLOCKED pending human action; not overall certified | writer/test complete; preserve ACL | bcd917af8b7cca77d3c1430c24227d88617728e0 |
+| T2 | S3, S5 | Connected infant archive/reactivation and role acceptance within existing restrictions and prior proof limits. | functional MET; native review BLOCKED pending human action; not overall certified | writer/test complete; preserve ACL | pending |
 | T3 | S4 | Annual report reopening, history and PDF acceptance within existing read-only acceptance limits; not the old full HTTP sweep. | pending | writer/test pending | pending |
 | T4 | S6 | Audit migrations 004–035 incrementally in coherent dependency groups against the correct historical state with synthetic data; never blindly apply them. Migrations 001–003 were already validated; an isolated synthetic fixture may replay these prerequisites to rebuild its baseline, without retouching an application database or reopening authority. | pending | writer/test pending | pending |
 | T5 | S7 | Update the backup, restoration and upgrade procedure, including tested restoration and partial-failure recovery. | pending | writer/test pending | pending |
 
 ## Log
+
+L7. Parent job 21 exited 0: connected HTTP 24 checks / 0 failures and browser 2 / 0. Native baja and reactivación each produced one POST, a 303 preserving exact filters, the expected public state and one flash absent after reload. Independent static assessment marked S3 conditionally MET, with runtime now passed, and S5 MET for the exercised Auxiliar and preview route checks, not universal RBAC. T2 is functionally MET within isolated SQLite scope; this is not deployed acceptance or MySQL concurrency evidence. Native ACL review remains BLOCKED pending human action; preserve ACL and do not retry it. Job 19's ordering failure was a test comparison issue, not a demonstrated application bug. Prior proof limits remain unchanged.
+
+L6. Parent job 20 passed the connected HTTP lifecycle with 24 checks and 0 failures. Native browser filter propagation remains pending; browser acceptance is prepared separately.
+
+L5. T2 job 19 exited 255 after 14 checks: baja returned 303 with `/infantes?dni=00000101&nombre=Uno`, while the test expected the reverse query order. The redirect check now compares the exact decoded filter map without duplicate or extra keys, independently of order; corrected runtime remains pending. Native browser filter propagation remains a separate future test gap.
 
 L4. Parent job 17: `php tests/personnel-account-lifecycle-acceptance.php --isolated-only` exited 0 with 24 checks / 0 failures and no cleanup warnings. Independent verification marked S1 and S2 MET for the isolated SQLite public journey, not production or native concurrency. Audit plaintext exclusion is fixture-storage evidence only. Native review remains BLOCKED pending human action; preserve ACL. T1 is not overall certified; its commit reference remains pending. T2 is next and pending.
 
