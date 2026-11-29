@@ -41,7 +41,7 @@ try {
     if (is_link($repo.'/'.$factory) || !is_file($repo.'/'.$factory) || !copy($repo.'/'.$factory, $mirror.'/'.$factory)) throw new RuntimeException('mirror_copy');
     if (file_put_contents($mirror.'/database/schema.sql', $schema) !== strlen($schema)) throw new RuntimeException('mirror_schema');
     require $mirror.'/'.$factory;
-    NativeMysqlFactory::run(static function (NativeMysqlFactory $owner) use ($statements, $parts): void {
+    NativeMysqlFactory::run(static function (NativeMysqlFactory $owner) use ($statements, $parts, $mirror): void {
         $db = $owner->connection();
         foreach ([$statements[0], $statements[1]] as $sql) $db->exec($sql);
         $columns = static fn(): array => $db->query("SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='lista_espera' ORDER BY ORDINAL_POSITION")->fetchAll(PDO::FETCH_ASSOC);
@@ -62,6 +62,14 @@ try {
         $ddl = static fn(): array => $db->query('SHOW CREATE TABLE lista_espera')->fetch(PDO::FETCH_NUM);
         $valid = $rows(); $config = $settings();
         if (count($valid) !== 5 || count($config) !== 1 || (int)$config[0]['vacante_horas'] !== 96) throw new RuntimeException('fixture');
+        // Synthetic fixture only: retain and verify the baseline before any valid 007 call.
+        $snapshot = ['ddl'=>$ddl(), 'rows'=>$valid, 'settings'=>$config];
+        $json = json_encode($snapshot, JSON_THROW_ON_ERROR);
+        $backup = $mirror.'/snapshot-007.json';
+        if (is_link($backup) || file_exists($backup) || file_put_contents($backup, $json, LOCK_EX) !== strlen($json)) throw new RuntimeException('snapshot_write');
+        $checksum = hash('sha256', $json);
+        $readback = file_get_contents($backup);
+        if (!is_string($readback) || !hash_equals($checksum, hash('sha256', $readback)) || json_decode($readback, true, 512, JSON_THROW_ON_ERROR) !== $snapshot) throw new RuntimeException('snapshot_verify');
         $db->exec("UPDATE lista_espera SET fecha_hora_vencimiento_120hs=NULL WHERE estado_espera='Vacante Notificada'");
         $bad = $rows(); $originalDdl = $ddl(); $created = false;
         $routine = static fn(): int => (int)$db->query("SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema=DATABASE() AND routine_type='PROCEDURE' AND routine_name='sgiel_migrate_vacante_72hs'")->fetchColumn();
@@ -102,6 +110,51 @@ try {
             $db->exec($parts[3]); $created = false;
             if ($routine() !== 0) throw new RuntimeException('routine_repeat_drop');
             echo "NON_REENTRANT_REJECTION ok\n";
+
+            // The owner revalidates process and server identity before destructive fixture DDL.
+            $restore = static function () use ($owner, $db, $backup, $checksum, $snapshot, $rows, $settings, $ddl): void {
+                if ($owner->connection() !== $db || $db->query('SELECT DATABASE()')->fetchColumn() !== 'seed_fixture') throw new RuntimeException('restore_identity');
+                $references = (int)$db->query("SELECT COUNT(*) FROM information_schema.key_column_usage WHERE referenced_table_schema=DATABASE() AND referenced_table_name='lista_espera'")->fetchColumn();
+                if ($references !== 0 || (int)$db->query('SELECT @@SESSION.foreign_key_checks')->fetchColumn() !== 1) throw new RuntimeException('restore_references');
+                if (is_link($backup) || !is_file($backup)) throw new RuntimeException('snapshot_missing');
+                $bytes = file_get_contents($backup);
+                if (!is_string($bytes) || !hash_equals($checksum, hash('sha256', $bytes))) throw new RuntimeException('snapshot_checksum');
+                $saved = json_decode($bytes, true, 512, JSON_THROW_ON_ERROR);
+                if ($saved !== $snapshot || ($saved['ddl'][0] ?? null) !== 'lista_espera' || !str_starts_with($saved['ddl'][1] ?? '', 'CREATE TABLE `lista_espera`')) throw new RuntimeException('snapshot_invalid');
+                if ($settings() !== $saved['settings']) throw new RuntimeException('restore_settings_changed');
+                $db->exec('DROP TABLE lista_espera');
+                $db->exec($saved['ddl'][1]);
+                $names = array_keys($saved['rows'][0]);
+                foreach ($names as $name) if (!preg_match('/^[a-zA-Z0-9_]+$/D', $name)) throw new RuntimeException('snapshot_column');
+                $insert = $db->prepare('INSERT INTO lista_espera (`'.implode('`,`', $names).'`) VALUES ('.implode(',', array_fill(0, count($names), '?')).')');
+                foreach ($saved['rows'] as $row) {
+                    if (array_keys($row) !== $names) throw new RuntimeException('snapshot_rows');
+                    $insert->execute(array_values($row));
+                }
+                if ($ddl() !== $saved['ddl'] || $rows() !== $saved['rows'] || $settings() !== $saved['settings']) throw new RuntimeException('restore_parity');
+            };
+            $restore();
+            $anchor = "    ALTER TABLE lista_espera MODIFY estado_espera ENUM('En Cola FIFO','Vacante Notificada','Confirmada','Expirada 120hs','Expirada 72hs','Expirada','Rechazada') NOT NULL DEFAULT 'En Cola FIFO';";
+            if (substr_count($parts[1], $anchor) !== 1) throw new RuntimeException('injection_anchor');
+            $instrumentedCopy = str_replace($anchor, $anchor."\n    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'fixture injected after first DDL';", $parts[1]);
+            $db->exec($instrumentedCopy); $created = true;
+            $db->beginTransaction();
+            $reject('fixture injected after first DDL');
+            // MySQL DDL implicitly commits; issue ROLLBACK without asserting a transaction survives.
+            $db->exec('ROLLBACK');
+            $intermediate = array_column($columns(), null, 'COLUMN_NAME');
+            if (($intermediate['estado_espera']['COLUMN_TYPE'] ?? null) !== "enum('En Cola FIFO','Vacante Notificada','Confirmada','Expirada 120hs','Expirada 72hs','Expirada','Rechazada')" || !isset($intermediate['fecha_hora_vencimiento_120hs']) || isset($intermediate['fecha_hora_vencimiento']) || $rows() !== $valid || $settings() !== $config || $routine() !== 1 || $ddl() === $snapshot['ddl']) throw new RuntimeException('injected_state');
+            echo "INSTRUMENTED_COPY_PARTIAL_DDL ok\n";
+            $db->exec($parts[3]); $created = false;
+            $restore();
+            if ($routine() !== 0) throw new RuntimeException('restore_routine');
+            echo "SNAPSHOT_RESTORE ok\n";
+            $db->exec($parts[1]); $created = true;
+            $db->exec($parts[2]);
+            if ($rows() !== $after || $settings() !== $config || $columns() !== $afterColumns || $ddl() !== $afterDdl) throw new RuntimeException('restored_original_result');
+            $db->exec($parts[3]); $created = false;
+            if ($routine() !== 0) throw new RuntimeException('restored_original_routine');
+            echo "ORIGINAL_AFTER_RESTORE ok\n";
         } finally {
             if ($created) $db->exec($parts[3]);
         }
@@ -110,7 +163,7 @@ try {
     fwrite(STDERR, 'FAILED '.get_class($e).' '.$e->getMessage()."\n"); $failed = true;
 } finally {
     if ($mirror !== null && is_dir($mirror) && !is_link($mirror)) {
-        foreach (['lib/Seed/NativeMysqlFactory.php','database/schema.sql'] as $file) {
+        foreach (['lib/Seed/NativeMysqlFactory.php','database/schema.sql','snapshot-007.json'] as $file) {
             $p = $mirror.'/'.$file;
             if (is_file($p) && !is_link($p) && !unlink($p)) $failed = true;
         }

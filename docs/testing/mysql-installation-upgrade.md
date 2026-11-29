@@ -44,6 +44,19 @@ pero 003 falló por la columna duplicada `tipo_novedad`. Esa observación no dem
 el historial de una base existente ni valida una actualización. No omita migraciones
 ni elimine columnas para forzar el resultado. No se volvió a ejecutar esa prueba aquí.
 
+## Prototipo de recuperación aislada
+
+El trabajo 26 del responsable terminó con código 0 en ocho segundos: pasaron los
+seis marcadores de la prueba `tests/migration-007-vacante-72hs-disposable.php` y se
+confirmaron identidad, parada y limpieza propias. El fallo sintético se inyectó tras
+el primer ALTER en una copia instrumentada, no en la migración original. ROLLBACK
+no deshizo el DDL; se verificó la instantánea temporal, la paridad tras reconstruir
+únicamente la tabla propia y la reaplicación exitosa de la migración original.
+La verificación independiente estática no encontró defectos; no hubo ejecución nativa
+independiente ni reintento del verificador anterior. No se validaron un respaldo real,
+la restauración de toda la base, el procedimiento operativo ni un registro de
+migraciones. No se autorizó respaldar una base real; S7 sigue pendiente.
+
 ## Evidencia histórica y próximo ensayo
 
 Sí existe un esquema histórico público: en `22a1043d7281983843132ffa452fbb9f5a25d3c1`
@@ -125,7 +138,8 @@ comprobaciones ampliadas: tipos, nulabilidad y valores predeterminados de column
 `CHAR(64)` ASCII binario y único; y motores. También pasaron las restricciones,
 conservación de datos existentes y rechazos sin cambios en las reaplicaciones no
 reentrantes. La verificación independiente cerró estáticamente la brecha P1.
-Quedan pendientes 007–035 y recuperación; esto no cumple S6 en su totalidad ni
+El ensayo acotado de 007 y el prototipo de recuperación sintética pasaron después;
+quedan pendientes 008–035. Esto no cumple S6 en su totalidad ni
 autoriza aplicar estas migraciones a una base existente.
 La validación posterior debe comparar los requisitos y resultados de cada migración
 y las diferencias finales con el esquema consolidado. Deben investigarse las dependencias, los fallos y la
