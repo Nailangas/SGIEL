@@ -29,9 +29,9 @@ function archivalChecks(string $root): array
         [['pipe','r'],['file',$dir . '/stdout','a'],['file',$dir . '/stderr','a']], $pipes, dirname(__DIR__), $env);
     if (!is_resource($process)) throw new RuntimeException('Cannot start fixture server.');
     $evidence = []; $count = 0;
-    $request = static function (string $path, ?array $post = null, int $actor = 1, string $method = '') use ($address): array {
+    $request = static function (string $path, ?array $post = null, int $actor = 1, string $method = '', string $fixtureRole = '') use ($address): array {
         $curl = curl_init('http://' . $address . $path);
-        curl_setopt_array($curl,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>5,CURLOPT_HEADER=>true,CURLOPT_HTTPHEADER=>['X-Actor: ' . $actor]]);
+        curl_setopt_array($curl,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>5,CURLOPT_HEADER=>true,CURLOPT_HTTPHEADER=>['X-Actor: ' . $actor, 'X-Fixture-Role: ' . $fixtureRole]]);
         if ($post !== null) curl_setopt($curl,CURLOPT_POSTFIELDS,http_build_query($post));
         if ($method !== '') curl_setopt($curl,CURLOPT_CUSTOMREQUEST,$method);
         $raw = curl_exec($curl);
@@ -80,6 +80,7 @@ function archivalChecks(string $root): array
             && $xpath->query('//input[@name="confirmar" and @value="1" and @required]')->length === 1
             && str_contains($html,'2026') && str_contains($html,'Sala A'),'real view explicit active enrollment cycle space confirmation CSRF');
         $evidence[] = ['view',[$code,$html,$location],$normalize($before)];
+        $csrf = $xpath->query('//input[@name="csrf"]')->item(0)->getAttribute('value');
         foreach ([2,3,4,99] as $actor) {
             foreach ([false,true] as $save) $unchanged('/infantes/baja' . ($save ? '' : '?id=1'),$save ? $post : null,$actor,
                 [403,'Solo la Directora activa puede dar de baja.',''],'inactive auxiliary and non-Director ' . $actor . ($save ? ' POST' : ' GET'));
@@ -101,7 +102,7 @@ function archivalChecks(string $root): array
         $unchanged('/infantes/baja',null,1,[400,'Datos incompletos.',''],'GET missing infant');
         $unchanged('/infantes/baja',null,1,[405,'Método no permitido.',''],'unsupported method','PUT');
         // Separate second active enrollment keeps the dossier active and skips the older enrolled FIFO row.
-        $db->exec("INSERT INTO matricula VALUES (4,1,1,2027,'Vigente')");
+        $db->exec("INSERT INTO matricula (id_matricula,id_infante,id_espacio,ciclo_lectivo,estado_matricula) VALUES (4,1,1,2027,'Vigente')");
         foreach (['audit','promotion'] as $failure) {
             $sql = $failure === 'audit'
                 ? "CREATE TRIGGER fixture_failure BEFORE INSERT ON log_auditoria BEGIN SELECT RAISE(ABORT,'fixture audit failure'); END"
@@ -149,6 +150,46 @@ function archivalChecks(string $root): array
         $before = $state(); [$code,$html] = $request('/infantes/baja?id=1');
         $assert($code === 200 && str_contains($html,'No hay matrículas vigentes.') && !str_contains($html,'<form') && $state() === $before,'inactive dossier preview read-only without form');
         $evidence[] = ['inactive view',[$code,$html],$normalize($before)];
+        $individual = ['csrf'=>$csrf,'individual'=>'1','id_infante'=>'2','id_matricula'=>'2',
+            'confirmar'=>'1','accion'=>'baja','motivo'=>'Cambio de domicilio'];
+        $unchanged('/infantes/baja',$individual,2,[403,'Solo la Directora activa puede dar de baja.',''],
+            'individual Auxiliar forbidden with complete state unchanged');
+        $before = $state(); $response = $request('/infantes/baja',$individual,1,'','SuperAdmin'); $after = $state();
+        $expected = $before;
+        $expected['infante'][1]['estado_expediente'] = 'Baja Logica';
+        $expected['matricula'][1]['estado_matricula'] = 'Inactiva';
+        $expected['espacio_formativo'][1]['cupo_disponible'] = 1;
+        $expected['log_auditoria'][] = ['id'=>4,'id_usuario'=>1,'accion'=>'Baja lógica de matrícula',
+            'tabla_afectada'=>'matricula','id_registro_afectado'=>2,
+            'detalle_cambio'=>'{"id_infante":2,"id_espacio":2,"motivo":"Cambio de domicilio"}','ip_origen'=>'127.0.0.1'];
+        foreach ($expected['sqlite_sequence'] as &$row) if ($row['name'] === 'log_auditoria') $row['seq'] = 4;
+        unset($row);
+        $assert($response === [303,'','/infantes'] && $after === $expected,
+            'individual Directora redirects and records reason with single capacity release');
+        $evidence[] = ['individual success',$response,$normalize($after)];
+        $reactivate = array_replace($individual, ['accion'=>'reactivar','id_espacio'=>'2',
+            'turno'=>'Manana','ciclo'=>'2027','motivo'=>'Retorno institucional']);
+        $before = $state(); $response = $request('/infantes/baja',$reactivate,1,'','SuperAdmin'); $after = $state();
+        $expected = $before;
+        $expected['infante'][1]['estado_expediente'] = 'Activo';
+        $expected['espacio_formativo'][1]['cupo_disponible'] = 0;
+        $expected['matricula'][] = ['id_matricula'=>5,'id_infante'=>2,'id_espacio'=>2,
+            'ciclo_lectivo'=>2027,'estado_matricula'=>'Vigente','fecha_alta'=>'2026-01-01'];
+        $expected['log_auditoria'][] = ['id'=>5,'id_usuario'=>1,'accion'=>'Lote de infantes',
+            'tabla_afectada'=>'matricula','id_registro_afectado'=>null,
+            'detalle_cambio'=>'{"accion":"reactivar","fecha":"2026-01-01 00:00:00","miembros":[{"id_infante":2,"origen":2,"nueva":5}],"destino":2,"ciclo":2027,"motivo":"Retorno institucional"}',
+            'ip_origen'=>'127.0.0.1'];
+        foreach ($expected['sqlite_sequence'] as &$row) {
+            if ($row['name'] === 'log_auditoria' || $row['name'] === 'matricula') $row['seq'] = 5;
+        }
+        unset($row);
+        $assert($response === [303,'','/infantes'] && $after === $expected,
+            'individual reactivation creates enrollment and retains history with capacity and reason audit');
+        $evidence[] = ['individual reactivation',$response,$normalize($after)];
+        $before = $state(); $response = $request('/infantes/baja',$reactivate,1,'','SuperAdmin'); $after = $state();
+        $assert($response === [409,'El expediente ya no está dado de baja.',''] && $after === $before,
+            'stale individual reactivation rejected without state or counter changes');
+        $evidence[] = ['stale individual reactivation',$response,$normalize($after)];
         $dispatcher = file_get_contents($root . '/index.php');
         foreach (['infantArchive'=>')','infantArchiveSave'=>', true)'] as $action=>$suffix) {
             $assert(str_contains($dispatcher,"'" . $action . "' => (new InfantArchivalController(new InfantArchival(\$db), new DirectorPolicy(\$db)))->handle(\$user" . $suffix),'index wiring ' . $action);

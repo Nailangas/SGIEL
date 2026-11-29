@@ -29,6 +29,10 @@ final class InfantBatch
             $reason=$input['motivo'] ?? null;
             if (!is_string($reason) || !mb_check_encoding($reason,'UTF-8') || trim($reason)==='' || mb_strlen($reason)>255 || preg_match('/[\x00-\x1f\x7f]/',$reason)) throw new InvalidArgumentException();
         }
+        if (($input['individual'] ?? null) === '1') {
+            $reason = $input['motivo'] ?? null;
+            if (!is_string($reason) || !mb_check_encoding($reason,'UTF-8') || trim($reason)==='' || mb_strlen($reason)>255 || preg_match('/[\x00-\x1f\x7f]/',$reason)) throw new InvalidArgumentException();
+        }
         if ($action==='reactivar') {
             if (!is_string($input['ciclo'] ?? null) || !preg_match('/^[0-9]{4}$/D',$input['ciclo']) || (int)$input['ciclo']<1901 || (int)$input['ciclo']>2155) throw new InvalidArgumentException();
             $cycle=(int)$input['ciclo'];
@@ -80,8 +84,10 @@ final class InfantBatch
             if (!(new DirectorPolicy($this->db))->isDirector($actor)) throw new UnexpectedValueException('Acceso denegado.');
             $selected=[]; $releases=[]; $spaceIds=$destination===null ? [] : [$destination=>true];
             foreach ($members as $infant=>$enrollment) {
-                $q=$this->db->prepare('SELECT id_infante FROM infante WHERE id_infante=?' . $lock); $q->execute([$infant]);
-                if (!$q->fetchColumn()) throw new InvalidArgumentException();
+                $q=$this->db->prepare('SELECT estado_expediente FROM infante WHERE id_infante=?' . $lock); $q->execute([$infant]);
+                $state=$q->fetchColumn();
+                if ($state === false) throw new InvalidArgumentException();
+                if (($input['individual'] ?? null) === '1' && $action === 'reactivar' && $state !== 'Baja Logica') throw new DomainException('El expediente ya no está dado de baja.');
                 $q=$this->db->prepare('SELECT * FROM matricula WHERE id_infante=? ORDER BY id_matricula' . $lock); $q->execute([$infant]); $history=$q->fetchAll(PDO::FETCH_ASSOC);
                 $matching=array_values(array_filter($history,static fn($r)=>(int)$r['id_matricula']===$enrollment));
                 if (!$matching) throw new InvalidArgumentException();
@@ -130,7 +136,9 @@ final class InfantBatch
                 $this->db->prepare('UPDATE espacio_formativo SET cupo_disponible=cupo_disponible+? WHERE id_espacio=?')->execute([$amount,$space]);
                 $reservations->promoteAvailable($space);
             }
-            $detail=json_encode(['accion'=>$action,'fecha'=>$now->format('Y-m-d H:i:s'),'miembros'=>$auditMembers,'destino'=>$destination,'ciclo'=>$cycle],JSON_THROW_ON_ERROR);
+            $auditDetail=['accion'=>$action,'fecha'=>$now->format('Y-m-d H:i:s'),'miembros'=>$auditMembers,'destino'=>$destination,'ciclo'=>$cycle];
+            if (($input['individual'] ?? null) === '1') $auditDetail['motivo'] = trim($input['motivo']);
+            $detail=json_encode($auditDetail,JSON_THROW_ON_ERROR);
             $this->db->prepare('INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen) VALUES (?,?,?,?,?,?)')->execute([$actor,'Lote de infantes','matricula',null,$detail,$_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
             $this->db->commit(); return count($members);
         } catch (Throwable $e) { if ($this->db->inTransaction()) $this->db->rollBack(); throw $e; }

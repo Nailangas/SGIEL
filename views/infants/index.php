@@ -46,6 +46,14 @@ if ($hasLayout) {
     <?php endif; ?>
 </div>
 
+<?php
+$flashSuccess = $_SESSION['flash_success'] ?? '';
+unset($_SESSION['flash_success']);
+?>
+<?php if (is_string($flashSuccess) && $flashSuccess !== ''): ?>
+    <p role="status" class="alert alert-success" style="font-weight: 700;"><?= escape($flashSuccess) ?></p>
+<?php endif; ?>
+
 <?php if (($success ?? '') !== ''): ?>
     <p role="status" class="alert alert-success" style="font-weight: 700;"><?= escape($success) ?></p>
 <?php endif; ?>
@@ -171,6 +179,7 @@ if ($hasLayout) {
                         'is_admin' => ($canManageInfants ?? false),
                     ];
                     if ($canManageInfants ?? false) {
+                        $infantQuick['matricula'] = $idMat;
                         $infantQuick['tutor_parentesco'] = (string)($row['tutor_parentesco'] ?? '');
                         $infantQuick['tutor_domicilio'] = (string)($row['tutor_domicilio'] ?? '');
                         $infantQuick['edit_url'] = BASE_PATH . '/infantes/editar?id=' . $idInf;
@@ -207,14 +216,13 @@ if ($hasLayout) {
                         <td><?= escape($row['tutor_telefono'] ?? '-') ?></td>
                         <td><?= escape($row['estado_expediente']) ?></td>
                         <td style="white-space: nowrap;">
-                            <div style="display: inline-flex; gap: 0.32rem; align-items: center; flex-wrap: nowrap;">
-                                <button type="button" class="btn btn-primary btn-infant-quick" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-eye"></i> Ficha</button>
+                            <div class="infant-row-actions">
+                                <button type="button" class="btn btn-primary btn-infant-quick" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; background-color: #1E4D2B; color: #ffffff;">👁 Ficha</button>
                                 <?php if ($canManageInfants ?? false): ?>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-secondary" style="<?= $medStyle ?>"><i class="fa-solid fa-notes-medical"></i> Médica</a>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= $idInf ?>" class="btn btn-accent" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; background-color: #4A235A; color: #ffffff; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-user-shield"></i> Custodia</a>
-                                <?php else: ?>
-                                    <a href="<?= escape(BASE_PATH) ?>/salud-preventiva?id=<?= $idInf ?>" class="btn btn-secondary" style="<?= $medStyle ?>"><i class="fa-solid fa-heart-pulse"></i> Prevención</a>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= $idInf ?>" class="btn btn-secondary" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; text-decoration: none; border-radius: 8px;"><i class="fa-solid fa-folder-open"></i> Legajo</a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-secondary" title="Ficha Médica 3FN" aria-label="Ficha Médica 3FN">🩺</a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= $idInf ?>" class="btn btn-secondary" title="Editar expediente" aria-label="Editar expediente">✏️</a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= $idInf ?>" class="btn btn-secondary" title="Consultar custodia" aria-label="Consultar custodia">🛡️</a>
+                                    <button type="button" class="btn btn-secondary btn-infant-state" title="Baja lógica / Reactivar" aria-label="Dar de baja / Cambiar estado" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"><?= $row['estado_expediente'] === 'Baja Logica' ? '♻️' : '🚫' ?></button>
                                 <?php endif; ?>
                             </div>
                         </td>
@@ -267,7 +275,21 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     <?php if ($canManageInfants ?? false): ?>
-    var activeSpaces = <?= json_encode($activeSpacesForBatch, JSON_UNESCAPED_UNICODE) ?>;
+    var activeSpaces = <?= json_encode($activeSpacesForBatch, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    function openInfantState(d) {
+        if (!window.SGIELModal) return;
+        var reactivate = d.estado === 'Baja Logica';
+        var options = activeSpaces.map(function(s) { return '<option value="' + esc(s.id_espacio) + '" data-turno="' + esc(s.turno) + '">' + esc(s.nombre_espacio) + ' (' + esc(s.turno) + ')</option>'; }).join('');
+        var body = '<p><strong>' + esc(d.nombre_completo) + '</strong> · DNI ' + esc(d.dni) + ' · ' + esc(d.salita) + '</p>' +
+            '<p>La baja es lógica (no destructiva), conforme a la Ley N° 26.529; conserva el historial clínico y libera el cupo de la salita actual.</p>' +
+            '<form id="infant-state-form" method="post" action="' + esc(basePath) + '/infantes/baja">' +
+            '<input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>"><input type="hidden" name="individual" value="1"><input type="hidden" name="confirmar" value="1">' +
+            '<input type="hidden" name="id_infante" value="' + esc(d.id) + '"><input type="hidden" name="id_matricula" value="' + esc(d.matricula) + '"><input type="hidden" name="accion" value="' + (reactivate ? 'reactivar' : 'baja') + '">' +
+            (reactivate ? '<label>Salita destino <select name="id_espacio" id="infant-state-space" required>' + options + '</select></label><label>Turno <select name="turno" required><option value="Manana">Mañana</option><option value="Tarde">Tarde</option></select></label><label>Ciclo <input name="ciclo" type="number" min="1901" max="2155" required value="' + new Date().getFullYear() + '"></label>' : '') +
+            '<label>Motivo institucional <input name="motivo" maxlength="255" required placeholder="Egreso / Cambio de domicilio / Solicitud del tutor"></label></form>';
+        window.SGIELModal.open({title:'Gestionar Estado / Baja Lógica del Expediente', bodyHtml:body, footerHtml:'<button type="submit" form="infant-state-form" class="btn btn-primary">Confirmar</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close>Cancelar</button>'});
+    }
+    document.querySelectorAll('.btn-infant-state').forEach(function(btn) { btn.addEventListener('click', function() { try { openInfantState(JSON.parse(btn.getAttribute('data-quick-infant'))); } catch (e) {} }); });
     // 1. Selección múltiple en lote + Modal SGIELModal
     var checkAll = document.getElementById('check-all-infants');
     var batchChecks = document.querySelectorAll('.infant-batch-check:not(:disabled)');
@@ -396,9 +418,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     ev.preventDefault();
                     var errBox = document.getElementById('infant-batch-error');
                     if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
-                    fetch(bForm.action, { method: 'POST', body: new FormData(bForm) })
-                        .then(function(r) { return r.text().then(function(txt) { return { ok: r.ok, txt: txt }; }); })
+                    var batchData = new FormData(bForm);
+                    new FormData(document.getElementById('infant-filters')).forEach(function(value, key) {
+                        if (['dni', 'nombre', 'dni_tutor', 'apellido_tutor', 'id_espacio', 'turno', 'estado'].indexOf(key) !== -1) batchData.append('return_filters[' + key + ']', value);
+                    });
+                    fetch(bForm.action, { method: 'POST', body: batchData, redirect: 'manual' })
+                        .then(function(r) { if (r.type === 'opaqueredirect' || r.status === 303) { window.location.reload(); return null; } return r.text().then(function(txt) { return { ok: r.ok, txt: txt }; }); })
                         .then(function(res) {
+                            if (!res) return;
                             if (res.ok) {
                                 window.SGIELModal.close();
                                 if (typeof window.showToast === 'function') window.showToast(res.txt || 'Lote procesado.', 'success');
@@ -493,7 +520,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 '<div class="audit-compliance-seal" style="margin-top:0.75rem;"><i class="fa-solid fa-shield-halved mr-1"></i> Diagnósticos e historial clínico confidencial resguardados conforme Ley N° 25.326.</div>';
             var adminLinks = d.is_admin
                 ? '<a href="' + esc(d.edit_url) + '" class="btn btn-secondary" style="margin:0;text-decoration:none;"><i class="fa-solid fa-pen-to-square"></i> Editar</a>' +
-                  '<a href="' + esc(d.matricular_url) + '" class="btn btn-secondary" style="margin:0;text-decoration:none;"><i class="fa-solid fa-graduation-cap"></i> Matricular</a>'
+                  '<a href="' + esc(d.matricular_url) + '" class="btn btn-secondary" style="margin:0;text-decoration:none;"><i class="fa-solid fa-graduation-cap"></i> Matricular</a>' +
+                  '<button type="button" id="infant-quick-state" class="btn btn-secondary">' + (d.estado === 'Baja Logica' ? 'Reactivar' : 'Baja Lógica') + '</button>'
                 : '';
             var secondaryHealthLink = d.is_admin
                 ? '<a href="' + esc(d.medica_url) + '" class="btn btn-secondary" style="margin:0;text-decoration: none;"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica</a>'
@@ -511,6 +539,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 bodyHtml: bodyHtml,
                 footerHtml: footerHtml
             });
+            <?php if ($canManageInfants ?? false): ?>
+            var stateButton = document.getElementById('infant-quick-state');
+            if (stateButton) stateButton.addEventListener('click', function() { openInfantState(d); });
+            <?php endif; ?>
         });
     });
 });

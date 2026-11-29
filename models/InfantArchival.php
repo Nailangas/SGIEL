@@ -14,7 +14,14 @@ final class InfantArchival
         return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function archive(int $infant, int $enrollment, int $actor): void
+    public function reactivate(array $input, int $actor): void
+    {
+        require_once __DIR__ . '/InfantBatch.php';
+        $input['miembros'] = [($input['id_infante'] ?? '') . ':' . ($input['id_matricula'] ?? '')];
+        (new InfantBatch($this->db, $this->clock))->apply($input, $actor);
+    }
+
+    public function archive(int $infant, int $enrollment, int $actor, ?string $reason = null): void
     {
         $this->db->beginTransaction();
         try {
@@ -22,9 +29,16 @@ final class InfantArchival
             $q = $this->db->prepare("SELECT id_voluntario FROM personal_voluntario WHERE id_usuario=? AND funcion_operativa='Directora' AND activo=1" . $lock);
             $q->execute([$actor]);
             if (!$q->fetchColumn() || !(new DirectorPolicy($this->db))->isDirector($actor)) throw new DomainException('Solo la Directora activa puede dar de baja.');
-            $q = $this->db->prepare('SELECT id_infante FROM infante WHERE id_infante=?' . $lock);
+            $q = $this->db->prepare('SELECT estado_expediente FROM infante WHERE id_infante=?' . $lock);
             $q->execute([$infant]);
-            if (!$q->fetchColumn()) throw new OutOfBoundsException('Infante no encontrado.');
+            $state = $q->fetchColumn();
+            if ($state === false) throw new OutOfBoundsException('Infante no encontrado.');
+            if ($reason !== null && $state !== 'Activo') throw new DomainException('El expediente ya no está activo.');
+            if ($reason !== null) {
+                $q = $this->db->prepare("SELECT id_matricula FROM matricula WHERE id_infante=? AND estado_matricula='Vigente'" . $lock);
+                $q->execute([$infant]);
+                if (count($q->fetchAll(PDO::FETCH_COLUMN)) !== 1) throw new DomainException('Se requiere una única matrícula vigente.');
+            }
             $q = $this->db->prepare("SELECT id_espacio FROM matricula WHERE id_matricula=? AND id_infante=? AND estado_matricula='Vigente'" . $lock);
             $q->execute([$enrollment, $infant]);
             $space = $q->fetchColumn();
@@ -42,7 +56,9 @@ final class InfantArchival
             $q->execute([$infant, $infant]);
             (new VacancyReservations($this->db, $this->clock))->promoteAvailable((int)$space);
             $q = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
-            $q->execute([$actor, 'Baja lógica de matrícula', 'matricula', $enrollment, json_encode(['id_infante'=>$infant, 'id_espacio'=>(int)$space], JSON_THROW_ON_ERROR), $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
+            $detail = ['id_infante'=>$infant, 'id_espacio'=>(int)$space];
+            if ($reason !== null) $detail['motivo'] = $reason;
+            $q->execute([$actor, 'Baja lógica de matrícula', 'matricula', $enrollment, json_encode($detail, JSON_THROW_ON_ERROR), $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
             $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) $this->db->rollBack();

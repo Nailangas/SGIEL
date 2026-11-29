@@ -1,3 +1,6 @@
+.infant-row-actions { white-space: nowrap; display: flex; align-items: center; gap: 0.35rem; }
+.infant-row-actions > .btn { white-space: nowrap; margin: 0; }
+
 /* SGIEL - Identidad Visual Institucional y Sistema de Diseño Responsivo
    Fundación "Esperanza de Luz" — Jardín Maternal Rayito de Luz (Sección 4.5)
    Paleta Ginura: Verde Bosque Institucional (#1E4D2B), Púrpura Terciopelo (#4A235A)

@@ -8,10 +8,13 @@ function archivalFixture(PDO $db): void
     CREATE TABLE parametro_sistema (id INTEGER PRIMARY KEY, vacante_horas INTEGER); INSERT INTO parametro_sistema VALUES (1,48);
     CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY, nombre_espacio TEXT, cupo_maximo INTEGER, cupo_disponible INTEGER);
     INSERT INTO espacio_formativo VALUES (1,'Sala A',2,0),(2,'Sala B',1,0);
+    ALTER TABLE espacio_formativo ADD COLUMN turno TEXT DEFAULT 'Manana';
+    ALTER TABLE espacio_formativo ADD COLUMN activo INTEGER DEFAULT 1;
     CREATE TABLE infante (id_infante INTEGER PRIMARY KEY, estado_expediente TEXT);
     INSERT INTO infante VALUES (1,'Activo'),(2,'Activo'),(3,'Aspirante'),(4,'Aspirante');
     CREATE TABLE matricula (id_matricula INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, id_espacio INTEGER, ciclo_lectivo INTEGER, estado_matricula TEXT);
     INSERT INTO matricula VALUES (1,1,1,2026,'Vigente'),(2,2,2,2026,'Vigente'),(3,1,1,2025,'Inactiva');
+    ALTER TABLE matricula ADD COLUMN fecha_alta TEXT;
     CREATE TABLE lista_espera (id_espera INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, id_espacio_solicitado INTEGER, estado_espera TEXT, fecha_hora_inscripcion TEXT, fecha_hora_notificacion TEXT, fecha_hora_vencimiento TEXT, token_confirmacion_tutor TEXT);
     INSERT INTO lista_espera VALUES (9,1,1,'En Cola FIFO','2019-01-01 00:00:00',NULL,NULL,NULL),(11,4,1,'En Cola FIFO','2020-01-01 00:00:00',NULL,NULL,NULL),(10,3,1,'En Cola FIFO','2020-01-01 00:00:00',NULL,NULL,NULL);
     CREATE TABLE log_auditoria (id INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT);
@@ -47,7 +50,8 @@ if (!isset($routes[$path][$_SERVER['REQUEST_METHOD']])) { http_response_code(405
 [$action,$roles] = $routes[$path][$_SERVER['REQUEST_METHOD']];
 $actor = (int)($_SERVER['HTTP_X_ACTOR'] ?? 1);
 // Explicit fixture identity mapping, not a claim that a web role implies Directora.
-$role = $actor === 1 || $actor === 2 || $actor === 3 ? 'Personal Pedagogico' : 'SuperAdmin';
+$role = $actor === 1 && ($_SERVER['HTTP_X_FIXTURE_ROLE'] ?? '') === 'SuperAdmin'
+    ? 'SuperAdmin' : ($actor === 1 || $actor === 2 || $actor === 3 ? 'Personal Pedagogico' : 'SuperAdmin');
 if ($actor === 0) redirectTo('/login');
 if (!in_array($role, $roles, true)) { http_response_code(403); exit('Acceso denegado.'); }
 try {
@@ -55,7 +59,7 @@ try {
     $controller = new InfantArchivalController($model, new DirectorPolicy($db));
     match ($action) {
         'infantArchive' => $controller->handle(['id_usuario'=>$actor]),
-        'infantArchiveSave' => $controller->handle(['id_usuario'=>$actor], true),
+        'infantArchiveSave' => $controller->handle(['id_usuario'=>$actor, 'role'=>$role], true),
         default => throw new RuntimeException('Acción no soportada.'),
     };
 } catch (Throwable $error) {

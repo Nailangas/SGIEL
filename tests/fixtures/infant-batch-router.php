@@ -29,6 +29,7 @@ $dbFile = getenv('BATCH_FIXTURE_DB');
 if (!$dbFile || !is_file($dbFile) || !str_starts_with(realpath($dbFile), realpath(sys_get_temp_dir()) . DIRECTORY_SEPARATOR)) throw new RuntimeException('Isolated fixture required.');
 $db = new PDO('sqlite:' . $dbFile, null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 define('BASE_PATH', '');
+session_start();
 function escape(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function csrfToken(): string { return 'fixture-csrf'; }
 function validCsrf(): bool { return is_string($_POST['csrf'] ?? null) && hash_equals(csrfToken(), $_POST['csrf']); }
@@ -38,6 +39,13 @@ if ($path === '/fixture/state') {
     $state = [];
     foreach (['personal_voluntario','parametro_sistema','espacio_formativo','tutor_responsable','infante','matricula','lista_espera','log_auditoria','ficha_medica','asistencia_infante','asignacion_sala_turno','sqlite_sequence'] as $table) $state[$table] = $db->query('SELECT * FROM ' . $table . ' ORDER BY rowid')->fetchAll(PDO::FETCH_ASSOC);
     header('Content-Type: application/json'); echo json_encode($state, JSON_THROW_ON_ERROR); return;
+}
+if ($path === '/infantes') {
+    require_once $root . '/models/InfantRegistry.php';
+    $filters = array_fill_keys(['dni','nombre','dni_tutor','id_espacio','turno','estado'], '');
+    $spaces = []; $result = ['total'=>0, 'rows'=>[]]; $canManageInfants = false;
+    renderView('infants/index', compact('filters', 'spaces', 'result', 'canManageInfants'));
+    return;
 }
 $routes = require $root . '/config/routes.php';
 if (!isset($routes[$path])) { http_response_code(404); exit('Página no encontrada.'); }

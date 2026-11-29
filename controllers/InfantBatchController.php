@@ -11,7 +11,14 @@ final class InfantBatchController
         try {
             if ($save) {
                 $count=$this->model->apply($_POST,$actor);
-                echo 'Se actualizaron ' . $count . ' expedientes exitosamente.'; return;
+                $_SESSION['flash_success'] = 'Se actualizaron ' . $count . ' expedientes exitosamente.';
+                $filters = [];
+                foreach (['dni','nombre','dni_tutor','apellido_tutor','id_espacio','turno','estado'] as $key) {
+                    $value = $_POST['return_filters'][$key] ?? '';
+                    if (is_string($value) && $value !== '' && strlen($value) <= 100) $filters[$key] = $value;
+                }
+                header('Location: ' . BASE_PATH . '/infantes' . ($filters ? '?' . http_build_query($filters) : ''), true, 303);
+                exit;
             }
             $filters=[];
             foreach (['dni','nombre','dni_tutor','id_espacio','turno','estado'] as $key) {

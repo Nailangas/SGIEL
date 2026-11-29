@@ -260,10 +260,20 @@ $process = proc_open([PHP_BINARY,'-S',$address,__DIR__ . '/fixtures/infant-batch
 function request(string $path, ?array $post = null, int $actor = 1): array {
     global $address;
     $c = curl_init('http://' . $address . $path);
-    curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>5,CURLOPT_HTTPHEADER=>['X-Actor: ' . $actor]]);
+    global $dir, $lastLocation;
+    $lastLocation = '';
+    curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>5,CURLOPT_HTTPHEADER=>['X-Actor: ' . $actor], CURLOPT_COOKIEFILE=>$dir . '/cookies', CURLOPT_COOKIEJAR=>$dir . '/cookies', CURLOPT_HEADERFUNCTION=>static function ($ch, $header) use (&$lastLocation) { if (stripos($header, 'Location:') === 0) $lastLocation = trim(substr($header, 9)); return strlen($header); }]);
     if ($post !== null) curl_setopt($c,CURLOPT_POSTFIELDS,http_build_query($post));
     $body = curl_exec($c); if ($body === false) throw new RuntimeException(curl_error($c));
     return [curl_getinfo($c,CURLINFO_HTTP_CODE),$body];
+}
+function success(array $post, string $message, string $location = '/infantes'): bool {
+    global $lastLocation;
+    $response = request('/infantes/lote', $post);
+    if ($response !== [303, ''] || $lastLocation !== $location) return false;
+    [$code, $html] = request($location);
+    [$againCode, $again] = request('/infantes');
+    return $code === 200 && str_contains($html, '<p role="status" class="alert alert-success" style="font-weight: 700;">' . $message . '</p>') && $againCode === 200 && !str_contains($again, $message);
 }
 function state(): array { [$code,$body] = request('/fixture/state'); if ($code !== 200) throw new RuntimeException('Observation failed'); return json_decode($body,true,512,JSON_THROW_ON_ERROR); }
 function rejected(array $post, int $code, string $message, string $label, int $actor = 1): void {
@@ -298,7 +308,8 @@ try {
         rejected($transfer,503,'Servicio temporalmente no disponible. Intentá nuevamente más tarde.',$failure . ' atomic rollback');
         $db->exec('DROP TRIGGER fixture_failure');
     }
-    $before = state(); check(request('/infantes/lote',$transfer) === [200,'Se actualizaron 2 expedientes exitosamente.'],'transfer exact success'); $after = state();
+    $transfer['return_filters'] = ['dni'=>'00000101','nombre'=>'Ana & Sol','url'=>'https://evil.invalid/'];
+    $before = state(); check(success($transfer,'Se actualizaron 2 expedientes exitosamente.','/infantes?dni=00000101&nombre=Ana+%26+Sol'),'transfer exact success / local encoded return filters'); $after = state();
     $expected = $before;
     foreach ([0,1] as $i) $expected['matricula'][$i]['estado_matricula'] = 'Inactiva';
     $expected['matricula'][] = ['id_matricula'=>4,'id_infante'=>1,'id_espacio'=>2,'ciclo_lectivo'=>2026,'fecha_alta'=>'2026-06-01','estado_matricula'=>'Vigente','motivo_baja'=>null];
@@ -318,7 +329,7 @@ try {
     $db->exec("CREATE TRIGGER fixture_failure BEFORE INSERT ON log_auditoria BEGIN SELECT RAISE(ABORT,'audit'); END");
     rejected($archive,503,'Servicio temporalmente no disponible. Intentá nuevamente más tarde.','archive audit rollback');
     $db->exec('DROP TRIGGER fixture_failure');
-    $before=state(); check(request('/infantes/lote',$archive)===[200,'Se actualizaron 2 expedientes exitosamente.'],'archive exact success'); $after=state();
+    $before=state(); check(success($archive,'Se actualizaron 2 expedientes exitosamente.'),'archive exact success'); $after=state();
     $expected=$before; foreach ([3,4] as $i) { $expected['matricula'][$i]['estado_matricula']='Inactiva'; $expected['matricula'][$i]['motivo_baja']='Egreso de cohorte'; } foreach ([0,1] as $i) $expected['infante'][$i]['estado_expediente']='Baja Logica'; $expected['espacio_formativo'][1]['cupo_disponible']=4;
     $audit['id']=3; $audit['detalle_cambio']=json_encode(['accion'=>'baja','fecha'=>'2026-06-01 10:00:00','miembros'=>[['id_infante'=>1,'origen'=>4,'nueva'=>null],['id_infante'=>2,'origen'=>5,'nueva'=>null]],'destino'=>null,'ciclo'=>null],JSON_THROW_ON_ERROR); $expected['log_auditoria'][]=$audit;
     foreach ($expected['sqlite_sequence'] as &$row) if ($row['name']==='log_auditoria') $row['seq']=3; unset($row);
@@ -330,7 +341,7 @@ try {
     rejected(array_replace($reactivate,['ciclo'=>'2027']),503,'Servicio temporalmente no disponible. Intentá nuevamente más tarde.','reactivation audit rollback');
     $db->exec('DROP TRIGGER fixture_failure');
     rejected(array_replace($reactivate,['ciclo'=>'bad']),400,'Datos de lote inválidos.','reactivation malformed cycle');
-    $before=state(); check(request('/infantes/lote',$reactivate)===[200,'Se actualizaron 2 expedientes exitosamente.'],'reactivation current cycle exact success without invented future-year rule'); $after=state(); $expected=$before;
+    $before=state(); check(success($reactivate,'Se actualizaron 2 expedientes exitosamente.'),'reactivation current cycle exact success without invented future-year rule'); $after=state(); $expected=$before;
     foreach ([0,1] as $i) { $expected['infante'][$i]['estado_expediente']='Activo'; $expected['matricula'][]=['id_matricula'=>6+$i,'id_infante'=>1+$i,'id_espacio'=>2,'ciclo_lectivo'=>2026,'fecha_alta'=>'2026-06-01','estado_matricula'=>'Vigente','motivo_baja'=>null]; }
     $expected['espacio_formativo'][1]['cupo_disponible']=2;
     $audit['id']=4; $audit['detalle_cambio']=json_encode(['accion'=>'reactivar','fecha'=>'2026-06-01 10:00:00','miembros'=>[['id_infante'=>1,'origen'=>4,'nueva'=>6],['id_infante'=>2,'origen'=>5,'nueva'=>7]],'destino'=>2,'ciclo'=>2026],JSON_THROW_ON_ERROR); $expected['log_auditoria'][]=$audit;
@@ -360,7 +371,7 @@ try {
     $db->exec("INSERT INTO lista_espera VALUES (30,1,1,'Confirmada','2026-01-01',NULL,NULL,'own'); UPDATE espacio_formativo SET cupo_maximo=4,cupo_disponible=4 WHERE id_espacio=1");
     $ownTransfer=array_replace(postFor('trasladar',['1:6','2:7']),['id_espacio'=>'1','turno'=>'Manana']);
     $before=state();
-    check(request('/infantes/lote',$ownTransfer)===[200,'Se actualizaron 2 expedientes exitosamente.'],'own confirmed reservation batch succeeds with foreign reservations protected');
+    check(success($ownTransfer,'Se actualizaron 2 expedientes exitosamente.'),'own confirmed reservation batch succeeds with foreign reservations protected');
     $after=state(); $expected=$before;
     foreach ([5,6] as $i) $expected['matricula'][$i]['estado_matricula']='Inactiva';
     foreach ([1,2] as $i) $expected['matricula'][]=['id_matricula'=>7+$i,'id_infante'=>$i,'id_espacio'=>1,'ciclo_lectivo'=>2026,'fecha_alta'=>'2026-06-01','estado_matricula'=>'Vigente','motivo_baja'=>null];
@@ -374,7 +385,7 @@ try {
     check($code===200 && state()===$before && $xp->query('//input[@name="miembros[]" and @value="1:8"]')->length===1 && $xp->query('//input[@name="miembros[]" and @value="1:10"]')->length===1,'multiple active enrollments rendered once per explicit identity without duplicate search rows');
     rejected(postFor('baja',['1:8','1:10']),400,'Datos de lote inválidos.','two identities for same infant rejected atomically');
     rejected(postFor('reactivar',['1:1','3:3']),409,'El lote contiene matrículas no elegibles.','mixed reactivation with another Vigente rejected atomically');
-    $before=state(); check(request('/infantes/lote',postFor('baja',['1:10']))===[200,'Se actualizaron 1 expedientes exitosamente.'],'explicit alternate active enrollment archive');
+    $before=state(); check(success(postFor('baja',['1:10']),'Se actualizaron 1 expedientes exitosamente.'),'explicit alternate active enrollment archive');
     $after=state(); $expected=$before; $expected['matricula'][9]['estado_matricula']='Inactiva'; $expected['matricula'][9]['motivo_baja']='Egreso de cohorte'; $expected['espacio_formativo'][2]['cupo_disponible']=1;
     $audit['id']=6; $audit['detalle_cambio']=json_encode(['accion'=>'baja','fecha'=>'2026-06-01 10:00:00','miembros'=>[['id_infante'=>1,'origen'=>10,'nueva'=>null]],'destino'=>null,'ciclo'=>null],JSON_THROW_ON_ERROR); $expected['log_auditoria'][]=$audit;
     foreach ($expected['sqlite_sequence'] as &$row) if ($row['name']==='log_auditoria') $row['seq']=6; unset($row);
