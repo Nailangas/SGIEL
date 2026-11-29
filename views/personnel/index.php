@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/availability_pills.php';
+require_once dirname(__DIR__, 2) . '/models/PersonnelWebCredentials.php';
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
     $pageHeading = $detail ? 'Ficha de Personal Voluntario' : 'Nómina y Búsqueda de Personal Voluntario (CU-06)';
@@ -146,7 +147,7 @@ try {
 </tr>
 </thead>
 <tbody>
-<?php foreach($result['rows'] as $row): ?><tr data-personnel-row>
+<?php foreach($result['rows'] as $rowIndex => $row): $webEligibility[$rowIndex] = PersonnelWebCredentials::eligible($row['funcion_operativa']); ?><tr data-personnel-row>
 <?php if(!$detail): ?>
 <td style="width: 40px; padding: 0.65rem 0.5rem; text-align: center;">
     <input type="checkbox" class="personnel-select-check" value="<?= (int)$row['id_voluntario'] ?>" data-dni="<?= escape($row['dni']) ?>" data-name="<?= escape($row['nombre'] . ' ' . $row['apellido']) ?>" data-phone="<?= escape($row['telefono_whatsapp']) ?>" aria-label="Seleccionar <?= escape($row['nombre']) ?>">
@@ -220,7 +221,7 @@ try {
         'asignaciones' => trim((string)($row['asignaciones'] ?? '')),
         'has_web_account' => $hasWebAccount,
         'web_username' => $wRow['username'] ?? null,
-        'web_eligible' => (function () use ($row) { require_once dirname(__DIR__, 2) . '/models/PersonnelWebCredentials.php'; return PersonnelWebCredentials::eligible($row['funcion_operativa']); })(),
+        'web_eligible' => $webEligibility[$rowIndex],
         'edit_snapshot' => $editSnap,
         'deact_snapshot' => $deactSnap,
         'deact_assignments' => array_map(static fn($a) => ($a['nombre_espacio'] ?? '') . ' (' . ($a['fecha_asignacion'] ?? '') . ' ' . ($a['turno'] ?? '') . ')', $deactWarnings),
@@ -258,13 +259,12 @@ try {
 </nav>
 <?php endif; ?>
 
-<?php require_once dirname(__DIR__, 2) . '/models/PersonnelWebCredentials.php'; ?>
 <?php if($detail && isset($result['rows'][0]) && (int)$result['rows'][0]['activo']===1): ?>
 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1.5rem;">
 <a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar datos</a>
 <a href="<?= escape(BASE_PATH) ?>/personal/baja?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary" style="color: var(--danger);"><i class="fa-solid fa-user-xmark mr-1"></i> Dar de Baja</a>
 <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary"><i class="fa-solid fa-key mr-1"></i> Regenerar PIN de fichaje</a>
-<?php if (PersonnelWebCredentials::eligible($result['rows'][0]['funcion_operativa'])): ?>
+<?php if ($webEligibility[0]): ?>
 <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-accent" style="background-color: var(--accent); color: #ffffff;"><i class="fa-solid fa-user-shield mr-1"></i> Restablecer cuenta web</a>
 <?php endif; ?>
 </div>

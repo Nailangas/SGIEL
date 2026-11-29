@@ -2,12 +2,12 @@
 /** Render only known day/shift labels; input is the model's comma-separated pairs. */
 function personnelAvailabilityPills(string $availability): string
 {
-    if (trim($availability) === '') return '<span class="badge personnel-availability-empty">No cargada</span>';
     $days = ['Lunes'=>['L','Lunes'], 'Martes'=>['M','Martes'], 'Miercoles'=>['X','Miércoles'], 'Jueves'=>['J','Jueves'], 'Viernes'=>['V','Viernes']];
     $found = [];
     foreach (explode(',', $availability) as $pair) {
         if (preg_match('/^(Lunes|Martes|Miercoles|Jueves|Viernes) (Manana|Tarde)$/u', trim($pair), $m)) $found[$m[1]][$m[2]] = true;
     }
+    if (!$found) return '<span class="badge personnel-availability-empty">No cargada</span>';
     $html = '<div class="personnel-availability">';
     foreach ($days as $key => [$letter,$name]) {
         $morning = !empty($found[$key]['Manana']); $afternoon = !empty($found[$key]['Tarde']);

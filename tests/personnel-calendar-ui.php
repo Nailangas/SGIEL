@@ -25,4 +25,11 @@ check($xp->query('.//a[@title="Editar datos" and @href="/personal/editar?id=1"]'
 check($xp->query('.//a[@title="Dar de baja" and @href="/personal/baja?id=1"]',$rows->item(0))->length===1,'deactivate action');
 $btn=$xp->query('.//a[contains(@class,"btn-personnel-ficha")]',$rows->item(0))->item(0);$payload=json_decode($btn->getAttribute('data-personnel-payload'),true);check(isset($payload['availability_html']) && str_contains($payload['availability_html'],'M·T') && ($payload['web_eligible']??false),'modal payload same calendar and eligibility');
 check(str_contains($html,'ficha-btn-pin') && str_contains($html,'Restablecer cuenta web') && str_contains($html,'Editar datos'),'modal controls retained');
+foreach (['Domingo Manana', 'Lunes Noche', ' , , ', '<script>alert(1)</script>'] as $invalid) {
+    check(personnelAvailabilityPills($invalid) === '<span class="badge personnel-availability-empty">No cargada</span>', 'invalid availability is empty: '.$invalid);
+}
+$mixed=personnelAvailabilityPills('Domingo Manana, Lunes Manana, Lunes Tarde, Martes Tarde, Miercoles Manana, Lunes Noche');
+check(str_contains($mixed,'title="Lunes: Mañana y Tarde"') && str_contains($mixed,'<small>M·T</small>') && str_contains($mixed,'title="Martes: Tarde"') && str_contains($mixed,'<small>T</small>') && str_contains($mixed,'title="Miércoles: Mañana"') && str_contains($mixed,'<small>M</small>') && substr_count($mixed,'personnel-availability__day')===5, 'mixed availability retains valid pairs and titles');
+$source=file_get_contents(dirname(__DIR__).'/views/personnel/index.php');
+check(substr_count($source,'PersonnelWebCredentials::eligible(')===1, 'eligibility computed once per row');
 echo "CHECKS $n FAILURES 0\n";
