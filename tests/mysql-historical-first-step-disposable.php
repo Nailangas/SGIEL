@@ -23,6 +23,7 @@ try {
     };
     $schema = $gitShow('22a1043d7281983843132ffa452fbb9f5a25d3c1:database/schema.sql');
     $migration = $gitShow('b3f3864137e9e0b1fbee706c35e741317f3ab769:database/migrations/001_system_settings.sql');
+    $migration002 = $gitShow('09b1931fa5f7e6bcf189589e55f9e391d75ffb08:database/migrations/002_personnel_pin_hash.sql');
     $temp = realpath(sys_get_temp_dir());
     if ($temp === false || is_link($temp)) throw new RuntimeException('temp_invalid');
     $candidate = $temp.'/mysql-historical-first-step-'.bin2hex(random_bytes(16));
@@ -35,7 +36,7 @@ try {
     if (is_link($repo.'/'.$factory) || !is_file($repo.'/'.$factory) || !copy($repo.'/'.$factory, $mirror.'/'.$factory)) throw new RuntimeException('mirror_copy');
     if (file_put_contents($mirror.'/database/schema.sql', $schema) !== strlen($schema)) throw new RuntimeException('mirror_schema');
     require $mirror.'/'.$factory;
-    NativeMysqlFactory::run(static function (NativeMysqlFactory $owner) use ($migration): void {
+    NativeMysqlFactory::run(static function (NativeMysqlFactory $owner) use ($migration, $migration002): void {
         $db = $owner->connection();
         $table = static function () use ($db): int {
             return (int)$db->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='parametro_sistema'")->fetchColumn();
@@ -78,6 +79,41 @@ try {
         $apply();
         if ($table() !== 1 || $rows() !== $initial) throw new RuntimeException('repeat_changed');
         echo "HISTORICAL_FIRST_STEP_REPEAT ok\nHISTORICAL_FIRST_STEP_CONTRACTS ok\n";
+
+        // The historical column is CHAR(4): a hash can only be inserted after 002.
+        try {
+            $ddl = preg_replace('/^--[^\r\n]*(?:\r?\n|$)/m', '', $migration002);
+            if (!is_string($ddl) || trim($ddl) !== 'ALTER TABLE personal_voluntario MODIFY COLUMN pin_fichaje VARCHAR(255) NOT NULL;') throw new RuntimeException('shape');
+            $metadata = static function () use ($db): array {
+                return $db->query("SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='personal_voluntario' AND column_name='pin_fichaje'")->fetch(PDO::FETCH_ASSOC) ?: [];
+            };
+            $checkColumn = static function (array $column, string $type, int $length): void {
+                if (($column['DATA_TYPE'] ?? null) !== $type || (int)($column['CHARACTER_MAXIMUM_LENGTH'] ?? 0) !== $length || ($column['IS_NULLABLE'] ?? null) !== 'NO') throw new RuntimeException('column');
+            };
+            $checkColumn($metadata(), 'char', 4);
+            $insert = $db->prepare("INSERT INTO personal_voluntario (dni, nombre, apellido, telefono_whatsapp, funcion_operativa, pin_fichaje) VALUES (?, 'Synthetic', 'Fixture', '000', 'Cocina y Comedor', ?)");
+            $insert->execute(['synthetic-1', '1234']);
+            $personnel = static fn(): array => $db->query('SELECT * FROM personal_voluntario ORDER BY id_voluntario')->fetchAll(PDO::FETCH_ASSOC);
+            $before = $personnel();
+            if (count($before) !== 1) throw new RuntimeException('fixture');
+            $db->exec($ddl);
+            $checkColumn($metadata(), 'varchar', 255);
+            if ($personnel() !== $before || $rows() !== $initial) throw new RuntimeException('first_apply');
+            $secret = 'synthetic-test-pin';
+            $hash = password_hash($secret, PASSWORD_DEFAULT);
+            if (!is_string($hash)) throw new RuntimeException('hash');
+            $insert->execute(['synthetic-2', $hash]);
+            $withHash = $personnel();
+            if (count($withHash) !== 2 || $withHash[0] !== $before[0] || !password_verify($secret, $withHash[1]['pin_fichaje'])) throw new RuntimeException('hash_fixture');
+            $db->exec($ddl);
+            $checkColumn($metadata(), 'varchar', 255);
+            $afterRepeat = $personnel();
+            if ($afterRepeat !== $withHash || $rows() !== $initial || !password_verify($secret, $afterRepeat[1]['pin_fichaje'])) throw new RuntimeException('repeat');
+        } catch (Throwable $e) {
+            // Never expose fixture values through driver exception messages.
+            throw new RuntimeException('historical_second_step');
+        }
+        echo "HISTORICAL_SECOND_STEP_CONTRACTS ok\n";
     });
 } catch (Throwable $e) {
     fwrite(STDERR, 'FAILED '.get_class($e).' '.$e->getMessage()."\n");

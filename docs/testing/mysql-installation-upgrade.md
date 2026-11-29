@@ -64,8 +64,8 @@ esquema: podría incluir cambios de puesta al día respecto de distintas instant
 Una búsqueda acotada en `database` de nombres habituales de registro de migraciones
 no identificó tal registro; no demuestra que nunca haya existido.
 
-El esquema de `22a1043` es una línea base histórica candidata. Se validó únicamente
-el primer paso aislado desde ese esquema hasta la migración 001 de `b3f3864`:
+El esquema de `22a1043` es una línea base histórica candidata. Se validó de forma
+aislada desde ese esquema hasta las migraciones 001 de `b3f3864` y 002:
 
 ```text
 php tests/mysql-historical-first-step-disposable.php --isolated-only --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe
@@ -81,7 +81,20 @@ Tras corregir la clasificación, la ejecución terminó con código 0 e informó
 `OWNED_ROOT_CREATED yes`, `OWNED_IDENTITY yes`, `HISTORICAL_FIRST_STEP_DEFAULT ok`,
 `HISTORICAL_FIRST_STEP_CONSTRAINTS ok`, `HISTORICAL_FIRST_STEP_REPEAT ok`,
 `HISTORICAL_FIRST_STEP_CONTRACTS ok`, `OWNED_PROCESS_STOPPED yes` y
-`OWNED_CLEANUP yes`, sin `MIRROR_RETAINED`. No valida 002–015 ni una actualización real.
+`OWNED_CLEANUP yes`, sin `MIRROR_RETAINED`.
+
+La prueba ahora incluye también el ensayo de 002 desde el objeto público
+`09b1931fa5f7e6bcf189589e55f9e391d75ffb08`: cambia `pin_fichaje` de
+`CHAR(4) NOT NULL` a `VARCHAR(255) NOT NULL`. Inserta personal sintético sin
+cuentas, comprueba la conservación de una fila con PIN anterior al aplicar 002,
+y después inserta un hash sintético y comprueba ambas filas y la configuración
+tras reaplicar. Verifica el hash con `password_verify` sin imprimir valores.
+La ejecución aislada de esta extensión terminó con código 0 e informó
+`OWNED_ROOT_CREATED yes`, `OWNED_IDENTITY yes`, `HISTORICAL_FIRST_STEP_DEFAULT ok`,
+`HISTORICAL_FIRST_STEP_CONSTRAINTS ok`, `HISTORICAL_FIRST_STEP_REPEAT ok`,
+`HISTORICAL_FIRST_STEP_CONTRACTS ok`, `HISTORICAL_SECOND_STEP_CONTRACTS ok`,
+`OWNED_PROCESS_STOPPED yes` y `OWNED_CLEANUP yes`, sin `MIRROR_RETAINED`.
+No valida 003–015 ni una actualización real.
 La validación posterior debe comparar los requisitos y resultados de cada migración
 y las diferencias finales con el esquema consolidado. Deben investigarse las dependencias, los fallos y la
 recuperación antes de declarar una cadena ejecutable; no se ha validado esa cadena
