@@ -34,6 +34,9 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
     <title><?= escape($pageTitle) ?></title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23eaf2eb' stroke='%231E4D2B' stroke-width='3'/%3E%3Cpath d='M32 50V26' stroke='%231E4D2B' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 33C20 33 14 24 14 15c10 0 18 7 18 18z' fill='%231E4D2B'/%3E%3Cpath d='M32 27c12 0 18-9 18-18-10 0-18 7-18 18z' fill='%232E7D32'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/operational-overview.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
@@ -51,31 +54,26 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
 <div class="header-nav-shell">
 <header class="institutional-header">
     <div class="institutional-header__inner">
-        <div class="institutional-header__row">
+        <div class="institutional-header__top">
             <div class="institutional-header__identity">
-                <!-- Isotipo Sol + Brote -->
-                <div class="institutional-header__logo" aria-hidden="true">
-                    <i class="fa-solid fa-sun institutional-header__sun"></i>
-                    <i class="fa-solid fa-seedling institutional-header__sprout"></i>
-                </div>
-                <div>
-                    <div class="institutional-header__meta">
-                        <span class="institutional-header__brand">S.G.I.E.L.</span>
-                        <span class="institutional-header__tagline">
-                            <i class="fa-solid fa-sprout"></i> Cuidar es Hacer Crecer &bull; Huerta Rayito de Luz
-                        </span>
-                        <span class="badge-online">
-                            <span class="status-dot online"></span> Red LAN Activa
-                        </span>
-                        <span class="institutional-header__clock-inline no-print" title="Hora oficial local">
-                            <i class="fa-regular fa-clock" aria-hidden="true"></i>
-                            <span id="live-clock-time"><?= date('H:i:s') ?></span>
-                        </span>
+                <div class="institutional-header__brand-row">
+                    <!-- Isotipo Sol + Brote -->
+                    <div class="institutional-header__logo" aria-hidden="true">
+                        <i class="fa-solid fa-sun institutional-header__sun"></i>
+                        <i class="fa-solid fa-seedling institutional-header__sprout"></i>
                     </div>
-                    <h1 class="institutional-header__title"><?= escape($pageHeading ?? $pageTitle) ?></h1>
-                    <p class="institutional-header__subtitle">
-                        Fundación "Esperanza de Luz" &bull; Jardín Maternal "Rayito de Luz" y Huerta Educativa &bull; Barrio A-4, Posadas, Misiones
-                    </p>
+                    <div class="institutional-header__brand-block">
+                        <span class="brand-acronym">
+                            <svg class="brand-acronym__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M12 20V11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                                <path d="M12 13.5C7.8 13.5 5 10.6 5 6.8C9.2 6.8 12 9.4 12 13.5Z" fill="#16A34A"/>
+                                <path d="M12 11.8C15.8 11.8 18.6 9.1 18.6 5.4C14.8 5.4 12 7.9 12 11.8Z" fill="#34D399"/>
+                                <circle cx="17.5" cy="5.5" r="2.1" fill="#F59E0B"/>
+                            </svg>
+                            <span>S.G.I.E.L.</span>
+                        </span>
+                        <p class="brand-subtitle">Sistema de Gestión Integral para la Fundación Esperanza de Luz</p>
+                    </div>
                 </div>
             </div>
 
@@ -125,6 +123,19 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
                     </button>
                 </form>
                 <?php endif; ?>
+            </div>
+        </div>
+
+        <div class="institutional-header__module-row">
+            <h1 class="page-module-title"><?= escape($pageHeading ?? $pageTitle) ?></h1>
+            <div class="institutional-header__status">
+                <span class="badge-online">
+                    <span class="status-dot online"></span> Red LAN Activa
+                </span>
+                <span class="institutional-header__clock-inline no-print" title="Hora oficial local">
+                    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                    <span id="live-clock-time"><?= date('H:i:s') ?></span>
+                </span>
             </div>
         </div>
     </div>

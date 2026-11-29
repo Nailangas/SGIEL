@@ -1,3 +1,5 @@
+@import url('assets/vendor/fontawesome/css/all.min.css');
+
 .infant-row-actions { white-space: nowrap; display: flex; align-items: center; gap: 0.35rem; }
 .infant-row-actions > .btn { white-space: nowrap; margin: 0; }
 
@@ -6,8 +8,6 @@
    Paleta Ginura: Verde Bosque Institucional (#1E4D2B), Púrpura Terciopelo (#4A235A)
    Soporte Completo: Modo Claro / Modo Oscuro (Dark Mode) y Animaciones de Alerta
 */
-
-@import url('assets/vendor/fontawesome/css/all.min.css');
 
 :root {
   --primary: #1e4d2b;
@@ -1080,7 +1080,7 @@ body.dark-mode .header-nav-shell {
   position: relative;
   z-index: 950;
   width: 100%;
-  padding: 0.9rem 1.45rem 0.75rem;
+  padding: 0.6rem 1.45rem 0.65rem;
   margin: 0;
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
@@ -1107,108 +1107,139 @@ body.dark-mode .institutional-header {
   max-width: 1440px;
   margin: 0 auto;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
 }
 
-.institutional-header__row {
+.institutional-header__top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.85rem 1rem;
+  gap: 0.65rem 1rem;
+  width: 100%;
 }
 
 .institutional-header__identity {
   display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 360px;
+}
+
+.institutional-header__brand-row {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
   min-width: 0;
   max-width: 100%;
 }
 
-.institutional-header__identity > div {
+.institutional-header__brand-block {
   min-width: 0;
-  flex: 1 1 0%;
   max-width: 100%;
+}
+
+.institutional-header__module-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  width: 100%;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(74, 35, 90, 0.12);
+  min-width: 0;
+  max-width: 100%;
+}
+
+html.dark .institutional-header__module-row,
+html.dark-mode .institutional-header__module-row,
+body.dark .institutional-header__module-row,
+body.dark-mode .institutional-header__module-row {
+  border-top-color: rgba(192, 132, 252, 0.18);
+}
+
+.institutional-header__status {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  flex-shrink: 0;
 }
 
 .institutional-header__logo {
   position: relative;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   background: linear-gradient(135deg, #1E4D2B 0%, #4A235A 100%);
   border: 1.5px solid rgba(167, 243, 208, 0.75);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 3px 10px rgba(30, 77, 43, 0.2);
+  box-shadow: 0 3px 10px rgba(30, 77, 43, 0.18);
 }
 
 .institutional-header__sun {
   color: #FDE047;
-  font-size: 1.55rem;
+  font-size: 1.38rem;
 }
 
 .institutional-header__sprout {
   color: #34D399;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   position: absolute;
   bottom: -4px;
   right: -4px;
   background: #4A235A;
-  padding: 3px;
+  padding: 2.5px;
   border-radius: 50%;
   border: 1.5px solid rgba(253, 224, 71, 0.7);
 }
 
-.institutional-header__meta {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.3rem;
-}
-
-.institutional-header__brand {
-  font-weight: 900;
-  font-size: 1.22rem;
-  letter-spacing: -0.02em;
-  color: #1E4D2B;
-}
-
-.institutional-header__tagline {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
+.brand-acronym {
+  font-family: 'Fraunces', 'Plus Jakarta Sans', Georgia, serif;
+  font-weight: 800;
+  font-size: 1.38rem;
   letter-spacing: 0.04em;
-  background: rgba(243, 232, 255, 0.85);
-  border: 1px solid rgba(74, 35, 90, 0.22);
-  padding: 0.18rem 0.65rem;
-  border-radius: 999px;
-  color: #4A235A;
+  line-height: 1.1;
+  font-optical-sizing: auto;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.institutional-header__title {
-  margin: 0;
-  font-size: 1.5rem;
+  gap: 0.45rem;
   color: #1E4D2B;
-  font-weight: 800;
-  text-shadow: none;
+}
+
+.brand-acronym__icon {
+  flex-shrink: 0;
+  display: block;
+}
+
+.brand-subtitle {
+  margin: 0.15rem 0 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 500;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  opacity: 0.88;
+  color: #1E4D2B;
   overflow-wrap: anywhere;
 }
 
-.institutional-header__subtitle {
-  margin: 0.2rem 0 0;
-  color: #4A235A;
-  font-size: 0.83rem;
-  font-weight: 600;
+.page-module-title {
+  margin: 0.35rem 0 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 700;
+  font-size: 1.45rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #1E4D2B;
+  text-shadow: none;
   overflow-wrap: anywhere;
 }
 
@@ -1437,31 +1468,31 @@ body.dark .user-role-capsule form button[name="role"] {
 }
 
 /* Textos, badges y botones de .institutional-header en Modo Oscuro */
-html.dark .institutional-header__brand,
-html.dark-mode .institutional-header__brand,
-body.dark .institutional-header__brand,
-body.dark-mode .institutional-header__brand,
-html.dark .institutional-header__title,
-html.dark-mode .institutional-header__title,
-body.dark .institutional-header__title,
-body.dark-mode .institutional-header__title {
+html.dark .brand-acronym,
+html.dark-mode .brand-acronym,
+body.dark .brand-acronym,
+body.dark-mode .brand-acronym,
+html.dark .page-module-title,
+html.dark-mode .page-module-title,
+body.dark .page-module-title,
+body.dark-mode .page-module-title {
   color: #F8FAFC;
 }
 
-html.dark .institutional-header__tagline,
-html.dark-mode .institutional-header__tagline,
-body.dark .institutional-header__tagline,
-body.dark-mode .institutional-header__tagline {
-  background: rgba(42, 21, 54, 0.8);
-  border-color: rgba(192, 132, 252, 0.38);
-  color: #C084FC;
+html.dark .brand-subtitle,
+html.dark-mode .brand-subtitle,
+body.dark .brand-subtitle,
+body.dark-mode .brand-subtitle {
+  color: #D1FAE5;
 }
 
-html.dark .institutional-header__subtitle,
-html.dark-mode .institutional-header__subtitle,
-body.dark .institutional-header__subtitle,
-body.dark-mode .institutional-header__subtitle {
-  color: #CBD5E1;
+html.dark .institutional-header .badge-online,
+html.dark-mode .institutional-header .badge-online,
+body.dark .institutional-header .badge-online,
+body.dark-mode .institutional-header .badge-online {
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #A7F3D0 !important;
+  border-color: rgba(52, 211, 153, 0.42) !important;
 }
 
 html.dark .institutional-header__btn--home,
@@ -3547,8 +3578,13 @@ body.dark .audit-modal-readable {
 .operational-shell .institutional-header .user-role-capsule form button[name="role"] {
   height: 38px; min-height: 38px; box-sizing: border-box;
 }
-.institutional-header .user-role-capsule { height: 38px; padding-block: 0; }
-.institutional-header .role-capsule-select { height: 38px; box-sizing: border-box; margin: 0; }
+@media (min-width: 641px) {
+  .institutional-header .user-role-capsule { height: 38px; padding-block: 0; }
+  .institutional-header .role-capsule-select { height: 38px; box-sizing: border-box; margin: 0; }
+}
+@media (max-width: 640px) {
+  .institutional-header .user-role-capsule { height: auto; min-height: 38px; padding: 0.35rem 0.72rem; }
+}
 .operational-shell .institutional-header .user-role-capsule form button[name="role"] { height: 38px; margin: 0; padding: 0 0.55rem; font-size: 0.75rem; }
 .institutional-header .user-role-capsule form { margin: 0; }
 body.dark-mode #sgiel-m12-root,
