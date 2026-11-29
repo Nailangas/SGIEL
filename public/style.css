@@ -1203,15 +1203,14 @@ body.dark-mode .institutional-header__module-row {
 }
 
 .brand-acronym {
-  font-family: 'Fraunces', 'Plus Jakarta Sans', Georgia, serif;
+  font-family: 'Syne', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-weight: 800;
-  font-size: 1.38rem;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  font-optical-sizing: auto;
+  font-size: 1.48rem;
+  letter-spacing: 0.06em;
+  line-height: 1.05;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   color: #1E4D2B;
 }
 
@@ -3589,9 +3588,9 @@ body.dark .audit-modal-readable {
 .institutional-header .user-role-capsule form { margin: 0; }
 body.dark-mode #sgiel-m12-root,
 [data-theme="dark"] #sgiel-m12-root { color: #F8FAFC; --text: #F8FAFC; --text-muted: #CBD5E1; --primary: #F8FAFC; --surface: #1E293B; --surface-alt: #334155; }
-:is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root :is(.annual-main, h2, label, .metric-val) { color: #F8FAFC !important; }
+:is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root .annual-main { color: #F8FAFC !important; }
 :is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root .annual-help { color: #CBD5E1 !important; }
-:is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root :is(.annual-surface, .annual-badge) { background: #334155 !important; color: #F8FAFC !important; }
+:is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root .annual-surface { background: #334155 !important; color: #F8FAFC !important; }
 :is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root :is(input, select, textarea) { background: #1E293B !important; color: #F8FAFC !important; }
 :is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root .annual-warning { background: rgba(245, 158, 11, 0.14) !important; color: #FDE68A !important; }
 :is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root .annual-warning * { color: #FDE68A !important; }
