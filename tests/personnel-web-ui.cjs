@@ -1,8 +1,9 @@
 const { chromium } = require('@playwright/test');
+const browserLaunchOptions = require('./helpers/browser-launch.cjs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.SGIEL_BROWSER_EXECUTABLE || 'C:/laragon/www/SGIEL/storage/playwright-browsers/chromium-1254/chrome-win64/chrome.exe' });
+  const browser = await chromium.launch(browserLaunchOptions());
   try {
     const page = await browser.newPage();
     await page.setContent(`<select id="alta_funcion_operativa"><option>Directora</option><option>Auxiliar de Sala</option><option>Cocina y Comedor</option><option>Mantenimiento y Limpieza</option><option>Gabinete Profesional</option></select><input id="alta_nombre"><input id="alta_apellido"><fieldset id="web-credentials"><input id="web_username"><input name="email"><input name="password"><button type="button" id="generate-web-password">Generar clave segura</button></fieldset>`);

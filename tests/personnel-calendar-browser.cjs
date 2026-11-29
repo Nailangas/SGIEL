@@ -3,6 +3,7 @@ const path = require('node:path');
 const net = require('node:net');
 const assert = require('node:assert/strict');
 const { chromium } = require('@playwright/test');
+const browserLaunchOptions = require('./helpers/browser-launch.cjs');
 
 (async () => {
   const root = path.resolve(__dirname, '..');
@@ -13,8 +14,7 @@ const { chromium } = require('@playwright/test');
   const server = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', root], { cwd: root, stdio: 'ignore' });
   let browser;
   try {
-    const executablePath = process.env.SGIEL_BROWSER_EXECUTABLE || path.join(root, 'storage/playwright-browsers/chromium-1254/chrome-win64/chrome.exe');
-    browser = await chromium.launch({ executablePath, timeout: 15000 });
+    browser = await chromium.launch({ ...browserLaunchOptions(), timeout: 15000 });
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
     page.setDefaultTimeout(5000);
     for (const theme of ['light', 'body-dark', 'data-dark']) {
