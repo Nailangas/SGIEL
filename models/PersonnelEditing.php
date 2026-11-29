@@ -8,7 +8,13 @@ final class PersonnelEditing
 
     public function find(int $id): ?array
     {
-        $q=$this->db->prepare('SELECT id_voluntario,dni,nombre,apellido,telefono_whatsapp,funcion_operativa,valor_hora,activo FROM personal_voluntario WHERE id_voluntario=?');
+        $q=$this->db->prepare('SELECT id_voluntario,dni,nombre,apellido,telefono_whatsapp,funcion_operativa,valor_hora,activo,id_usuario FROM personal_voluntario WHERE id_voluntario=?');
+        $q->execute([$id]);
+        return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+    public function credentials(int $id): ?array
+    {
+        $q=$this->db->prepare('SELECT u.id_usuario,u.username,u.email FROM personal_voluntario p JOIN usuario u ON u.id_usuario=p.id_usuario WHERE p.id_voluntario=?');
         $q->execute([$id]);
         return $q->fetch(PDO::FETCH_ASSOC) ?: null;
     }
@@ -33,7 +39,37 @@ final class PersonnelEditing
                 $same=$key==='valor_hora' ? (float)$row[$key]===(float)$values[$key] : (string)$row[$key]===$values[$key];
                 if (!$same) $changes[$key]=['before'=>(string)$row[$key],'after'=>$values[$key]];
             }
-            if (!$changes) { $this->db->commit(); return; }
+            $credentialChange=false;
+            if (array_key_exists('web_credentials',$input) && PersonnelWebCredentials::eligible($values['funcion_operativa'])) {
+                if (!is_array($input['web_credentials'])) throw new InvalidArgumentException();
+                $account=$this->credentials($id);
+                $credentials=PersonnelWebCredentials::validate($input['web_credentials'],$values,$account!==null);
+                $q=$this->db->prepare('SELECT id_usuario FROM usuario WHERE email=? AND id_usuario<>?');
+                $q->execute([$credentials['email'],$account['id_usuario']??0]);
+                if ($q->fetchColumn()!==false) throw new InvalidArgumentException();
+                if ($account) {
+                    $q=$this->db->prepare('SELECT id_usuario FROM usuario WHERE username=? AND id_usuario<>?');
+                    $q->execute([$credentials['username'],$account['id_usuario']]);
+                    if ($q->fetchColumn()!==false) throw new InvalidArgumentException();
+                    $credentialChange=$account['username']!==$credentials['username'] || $account['email']!==$credentials['email'] || $credentials['password']!=='';
+                    if ($credentialChange) {
+                        $q=$this->db->prepare('UPDATE usuario SET username=?,email=? WHERE id_usuario=?');
+                        $q->execute([$credentials['username'],$credentials['email'],$account['id_usuario']]);
+                        if ($credentials['password']!=='') {
+                            $q=$this->db->prepare('UPDATE usuario SET password_hash=?,debe_cambiar_password=1 WHERE id_usuario=?');
+                            $q->execute([password_hash($credentials['password'],PASSWORD_DEFAULT),$account['id_usuario']]);
+                        }
+                    }
+                } else {
+                    $accountId=PersonnelWebCredentials::create($this->db,$values['funcion_operativa'],$credentials);
+                    $q=$this->db->prepare('UPDATE personal_voluntario SET id_usuario=? WHERE id_voluntario=? AND id_usuario IS NULL');
+                    $q->execute([$accountId,$id]);
+                    if ($q->rowCount()!==1) throw new UnexpectedValueException();
+                    $credentialChange=true;
+                }
+            }
+            if (!$changes && !$credentialChange) { $this->db->commit(); return; }
+            if ($credentialChange) $changes['cuenta_web']='Credenciales modificadas; valores excluidos.';
             if ($row['funcion_operativa']==='Auxiliar de Sala' && $values['funcion_operativa']!=='Auxiliar de Sala') {
                 $q=$this->db->prepare("SELECT COUNT(*) FROM auxiliar_sala a JOIN asignacion_sala_turno s ON s.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=? AND s.fecha_asignacion>=? AND s.estado_cobertura='Activa'");
                 $q->execute([$id,date('Y-m-d')]);

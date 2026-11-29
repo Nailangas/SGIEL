@@ -31,6 +31,7 @@
         <i class="fa-solid fa-key"></i>
     </div>
     <h3 style="margin: 0 0 0.5rem; color: var(--primary); font-size: 1.15rem; font-weight: 800;">Credencial Temporal Generada</h3>
+    <p>Usuario: <?= escape($row['username'] ?? '') ?></p>
     <p style="margin: 0 0 0.75rem; color: var(--text-muted); font-size: 0.88rem;">Contraseña temporal de 8 dígitos (se muestra una sola vez). Seleccionala y copiala sin omitir ceros iniciales:</p>
     
     <div style="background: var(--surface); border: 1.5px dashed var(--primary); border-radius: var(--radius); padding: 0.85rem 1rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex-wrap: wrap;">
@@ -65,6 +66,9 @@
 <form method="post" action="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
 <input type="hidden" name="id" value="<?= (int)$row['id_voluntario'] ?>">
+<?php if (!$row['id_usuario']): ?>
+<label>Correo electrónico <input type="email" name="email" maxlength="100" required></label>
+<?php endif; ?>
 <div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
     <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; font-weight: 600; color: var(--accent); margin: 0; cursor: pointer;"><input type="checkbox" name="confirmar" value="1" required> Confirmo el restablecimiento</label>
 </div>

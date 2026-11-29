@@ -12,11 +12,11 @@ function actorCheck(bool $ok, string $label): void {
 }
 function actorFixture(): PDO {
     $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    $db->exec("CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, activo INTEGER, password_hash TEXT, debe_cambiar_password INTEGER);
+    $db->exec("CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY, activo INTEGER, password_hash TEXT, debe_cambiar_password INTEGER, username TEXT);
         CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER, nombre TEXT, apellido TEXT);
         CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT);
-        INSERT INTO usuario VALUES(7,1,'synthetic-actor-old',0),(8,1,'synthetic-target-old',0),(9,1,'synthetic-unrelated-old',0);
-        INSERT INTO personal_voluntario VALUES(11,7,'Directora',1,'Actor','Sintético'),(12,8,'Auxiliar',1,'Target','Sintético'),(13,9,'Auxiliar',1,'Other','Sintético');
+        INSERT INTO usuario VALUES(7,1,'synthetic-actor-old',0,'actor.synthetic'),(8,1,'synthetic-target-old',0,'target.synthetic'),(9,1,'synthetic-unrelated-old',0,'other.synthetic');
+        INSERT INTO personal_voluntario VALUES(11,7,'Directora',1,'Actor','Sintético'),(12,8,'Auxiliar de Sala',1,'Target','Sintético'),(13,9,'Auxiliar de Sala',1,'Other','Sintético');
         INSERT INTO log_auditoria VALUES(1,9,'Fixture','usuario',9,'Historia sintética','127.0.0.1');");
     return $db;
 }

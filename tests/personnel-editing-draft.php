@@ -72,7 +72,7 @@ function exercise(string $root,string $dir,string $controller,string $view,bool 
             foreach(['dni','nombre','apellido','telefono_whatsapp','valor_hora'] as $key) check($xpath->evaluate('string(//input[@name="'.$key.'"]/@value)')===($input[$key]??''),'draft exact '.$key);
             check($xpath->evaluate('string(//select[@name="funcion_operativa"]/option[@selected]/@value)')===($input['funcion_operativa']??''),'draft exact role');
             check($xpath->evaluate('string(//input[@name="snapshot"]/@value)')===$input['snapshot'],'original submitted snapshot retained');
-            check($xpath->query('//script[not(@src="/public/theme.js")]')->length===0 && !str_contains($response['body'],'onfocus="attack'),'no executable submitted markup');
+            check($xpath->query('//script[not(@src="/public/theme.js") and not(@src="/public/assets/js/personnel-web-credentials.js")]')->length===0 && !str_contains($response['body'],'onfocus="attack'),'no executable submitted markup');
         };
         if($draft){
             foreach([

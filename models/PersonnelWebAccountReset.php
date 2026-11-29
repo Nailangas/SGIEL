@@ -7,12 +7,12 @@ final class PersonnelWebAccountReset
 
     public function find(int $id): ?array
     {
-        $query = $this->db->prepare('SELECT p.id_voluntario, p.nombre, p.apellido, p.activo, u.id_usuario, u.activo AS usuario_activo FROM personal_voluntario p LEFT JOIN usuario u ON u.id_usuario = p.id_usuario WHERE p.id_voluntario = ?');
+        $query = $this->db->prepare('SELECT p.id_voluntario, p.nombre, p.apellido, p.funcion_operativa, p.activo, u.id_usuario, u.username, u.activo AS usuario_activo FROM personal_voluntario p LEFT JOIN usuario u ON u.id_usuario = p.id_usuario WHERE p.id_voluntario = ?');
         $query->execute([$id]);
         return $query->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    public function reset(int $id, int $actor, string $hash): int
+    public function reset(int $id, int $actor, string $hash, ?string $email = null, ?string $temporary = null): int
     {
         $this->db->beginTransaction();
         try {
@@ -29,11 +29,30 @@ final class PersonnelWebAccountReset
             $personnel->execute([$actor]);
             $personnel->fetchAll(PDO::FETCH_COLUMN);
             if ($active === false || (int)$active !== 1 || !(new DirectorPolicy($this->db))->isDirector($actor)) throw new DomainException();
+            $target = $this->db->prepare('SELECT id_voluntario,id_usuario,nombre,apellido,funcion_operativa,activo FROM personal_voluntario WHERE id_voluntario = ?' . $lock);
+            $target->execute([$id]);
+            $person = $target->fetch(PDO::FETCH_ASSOC);
+            require_once __DIR__ . '/PersonnelWebCredentials.php';
+            if (!$person || (int)$person['activo'] !== 1 || !PersonnelWebCredentials::eligible($person['funcion_operativa'])) throw new DomainException();
             $row = $this->find($id);
-            if (!$row || (int)$row['activo'] !== 1 || !$row['id_usuario'] || (int)$row['usuario_activo'] !== 1) throw new DomainException();
-            $update = $this->db->prepare('UPDATE usuario SET password_hash = ?, debe_cambiar_password = 1 WHERE id_usuario = ? AND activo = 1 AND EXISTS (SELECT 1 FROM personal_voluntario WHERE id_voluntario = ? AND id_usuario = usuario.id_usuario AND activo = 1)');
-            $update->execute([$hash, $row['id_usuario'], $id]);
-            if ($update->rowCount() !== 1) throw new DomainException();
+            if (!$row['id_usuario']) {
+                if ($email === null || $temporary === null || !password_verify($temporary, $hash)) throw new DomainException();
+                require_once __DIR__ . '/PersonnelWebCredentials.php';
+                if (!PersonnelWebCredentials::eligible($person['funcion_operativa'])) throw new DomainException();
+                $credentials = PersonnelWebCredentials::validate(['username'=>'','email'=>$email,'password'=>$temporary], $person);
+                $check = $this->db->prepare('SELECT id_usuario FROM usuario WHERE email = ?');
+                $check->execute([$credentials['email']]);
+                if ($check->fetchColumn() !== false) throw new InvalidArgumentException();
+                $row['id_usuario'] = PersonnelWebCredentials::create($this->db, $person['funcion_operativa'], $credentials);
+                $link = $this->db->prepare('UPDATE personal_voluntario SET id_usuario = ? WHERE id_voluntario = ? AND id_usuario IS NULL AND activo = 1');
+                $link->execute([$row['id_usuario'], $id]);
+                if ($link->rowCount() !== 1) throw new DomainException();
+            } else {
+                if ((int)$row['usuario_activo'] !== 1) throw new DomainException();
+                $update = $this->db->prepare('UPDATE usuario SET password_hash = ?, debe_cambiar_password = 1 WHERE id_usuario = ? AND activo = 1 AND EXISTS (SELECT 1 FROM personal_voluntario WHERE id_voluntario = ? AND id_usuario = usuario.id_usuario AND activo = 1)');
+                $update->execute([$hash, $row['id_usuario'], $id]);
+                if ($update->rowCount() !== 1) throw new DomainException();
+            }
             $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
             $audit->execute([$actor, 'Restablecer cuenta web', 'usuario', $row['id_usuario'], 'Credencial temporal emitida; cambio obligatorio.', $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
             $this->db->commit();

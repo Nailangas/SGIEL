@@ -2,6 +2,9 @@
 $pageHeading = 'Registrar Personal Voluntario (CU-07)';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
+$values = $values ?? [];
+$val = static fn(string $key): string => is_string($values[$key] ?? null) ? $values[$key] : '';
+$selectedRole = $val('funcion_operativa') ?: 'Auxiliar de Sala';
 $rateVal = $defaultRate ?? null;
 if ($rateVal === null) {
     $rateVal = '5000.00';
@@ -40,32 +43,42 @@ if ($rateVal === null) {
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem 1.35rem;">
             <label style="font-weight: 700; font-size: 0.9rem; color: var(--text); margin: 0;">1. DNI
-                <input type="text" id="alta_dni" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos numéricos" required>
+                <input type="text" id="alta_dni" name="dni" value="<?= escape($val('dni')) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos numéricos" required>
             </label>
             <label style="font-weight: 700; font-size: 0.9rem; color: var(--text); margin: 0;">2. Apellido
-                <input id="alta_apellido" name="apellido" maxlength="80" placeholder="Apellido" required>
+                <input id="alta_apellido" name="apellido" value="<?= escape($val('apellido')) ?>" maxlength="80" placeholder="Apellido" required>
             </label>
             <label style="font-weight: 700; font-size: 0.9rem; color: var(--text); margin: 0;">3. Nombre
-                <input id="alta_nombre" name="nombre" maxlength="80" placeholder="Nombre" required>
+                <input id="alta_nombre" name="nombre" value="<?= escape($val('nombre')) ?>" maxlength="80" placeholder="Nombre" required>
             </label>
             <label style="font-weight: 700; font-size: 0.9rem; color: var(--text); margin: 0;">4. WhatsApp
-                <input type="tel" id="alta_telefono_whatsapp" name="telefono_whatsapp" maxlength="25" placeholder="+54 9 3764 123456" required>
+                <input type="tel" id="alta_telefono_whatsapp" name="telefono_whatsapp" value="<?= escape($val('telefono_whatsapp')) ?>" maxlength="25" placeholder="+54 9 3764 123456" required>
             </label>
             <label style="font-weight: 700; font-size: 0.9rem; color: var(--text); margin: 0;">5. Función operativa
                 <select id="alta_funcion_operativa" name="funcion_operativa" class="form-control">
                     <?php foreach (PersonalVoluntario::ROLES as $role): ?>
-                        <option value="<?= escape($role) ?>" <?= $role === 'Auxiliar de Sala' ? 'selected' : '' ?>><?= escape($role) ?></option>
+                        <option value="<?= escape($role) ?>" <?= $role === $selectedRole ? 'selected' : '' ?>><?= escape($role) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
             <label style="font-weight: 700; font-size: 0.9rem; color: var(--text); margin: 0;">6. Valor hora ($)
-                <input id="alta_valor_hora" name="valor_hora" inputmode="decimal" value="<?= escape($rateVal) ?>" required>
+                <input id="alta_valor_hora" name="valor_hora" inputmode="decimal" value="<?= escape($val('valor_hora') !== '' ? $val('valor_hora') : $rateVal) ?>" required>
             </label>
             <label style="font-weight: 700; font-size: 0.9rem; color: var(--text); margin: 0;">7. PIN de fichaje (4 dígitos)
                 <input type="password" id="alta_pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password" placeholder="••••" required>
             </label>
         </div>
 
+        <noscript><button type="submit" name="choose_role" value="1" formnovalidate>Seleccionar función y continuar</button></noscript>
+        <fieldset id="web-credentials" style="margin-top: 1rem;" <?= in_array($selectedRole, ['Directora', 'Auxiliar de Sala'], true) ? '' : 'hidden disabled' ?>>
+            <legend>Credenciales de Acceso Web (Solo Directora y Auxiliar de Sala)</legend>
+            <p>Completá estos campos únicamente para Directora o Auxiliar de Sala.</p>
+            <label>Usuario <input id="web_username" name="username" value="<?= escape($val('username')) ?>" maxlength="50" autocomplete="off" placeholder="nombre.apellido"></label>
+            <label>Correo electrónico <input type="email" name="email" value="<?= escape($val('email')) ?>" maxlength="100" autocomplete="off"></label>
+            <label>Contraseña inicial <input type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
+            <button type="button" id="generate-web-password">Generar clave segura</button>
+        </fieldset>
+        <script src="<?= escape(BASE_PATH) ?>/public/assets/js/personnel-web-credentials.js" defer></script>
         <div style="display: flex; justify-content: flex-end; margin-top: 1.5rem;">
             <button type="submit" class="btn btn-accent" style="margin: 0; background-color: var(--accent); color: #ffffff; font-weight: 700; padding: 0.65rem 1.5rem;">
                 <i class="fa-solid fa-user-plus mr-1"></i> Registrar Personal

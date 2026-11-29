@@ -14,8 +14,12 @@ final class PersonnelEditingController
         if(!$row){http_response_code(404);echo 'Personal no encontrado.';return;}
         if(!(int)$row['activo']){http_response_code(409);echo 'Sólo se puede editar personal activo.';return;}
         $error='';
-        if($save){
-            try{$this->editing->save($id,$_POST,(int)$user['id_usuario']);redirectTo('/personal/ficha?id='.$id);}
+        if($save && !isset($_POST['choose_role'])){
+            try{
+                $input=$_POST;
+                if (isset($_POST['web_credentials']) && is_array($_POST['web_credentials'])) $input['web_credentials']=$_POST['web_credentials'];
+                $this->editing->save($id,$input,(int)$user['id_usuario']);redirectTo('/personal/ficha?id='.$id);
+            }
             catch(InvalidArgumentException|DomainException){http_response_code(422);$error='Datos inválidos o DNI ya registrado. Revisá los campos.';}
             catch(UnexpectedValueException){http_response_code(409);$error='El registro cambió o tiene asignaciones vigentes. Recargá la ficha y revisá la función.';}
             catch(OutOfBoundsException){http_response_code(404);echo 'Personal no encontrado.';return;}
@@ -29,6 +33,9 @@ final class PersonnelEditingController
             }
             $snapshot=is_string($_POST['snapshot']??null)?$_POST['snapshot']:'';
         }
-        renderView('personnel/edit',['row'=>$row,'values'=>$values,'snapshot'=>$snapshot,'error'=>$error]);
+        $account=$row['id_usuario'] ? $this->editing->credentials($id) : null;
+        $credentials=['username'=>$account['username']??'','email'=>$account['email']??''];
+        if ($save && is_array($_POST['web_credentials']??null)) foreach (['username','email'] as $key) $credentials[$key]=is_string($_POST['web_credentials'][$key]??null)?$_POST['web_credentials'][$key]:'';
+        renderView('personnel/edit',['row'=>$row,'values'=>$values,'snapshot'=>$snapshot,'error'=>$error,'account'=>$account,'credentials'=>$credentials]);
     }
 }

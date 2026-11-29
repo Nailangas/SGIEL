@@ -17,11 +17,11 @@
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.15rem 1.5rem;">
             <?php foreach(['dni'=>'DNI','nombre'=>'Nombre','apellido'=>'Apellido','telefono_whatsapp'=>'Teléfono WhatsApp','valor_hora'=>'Valor por hora'] as $key=>$label): ?>
             <label style="font-weight: 600; font-size: 0.9rem;"><?= escape($label) ?>
-                <input type="text" <?= $key === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" title="El DNI debe contener exactamente 8 dígitos."' : '' ?> name="<?= escape($key) ?>" value="<?= escape((string)$values[$key]) ?>" maxlength="<?= ['dni'=>8,'nombre'=>80,'apellido'=>80,'telefono_whatsapp'=>25,'valor_hora'=>11][$key] ?>" required>
+                <input type="text" <?= $key === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" title="El DNI debe contener exactamente 8 dígitos."' : '' ?> id="alta_<?= escape($key) ?>" name="<?= escape($key) ?>" value="<?= escape((string)$values[$key]) ?>" maxlength="<?= ['dni'=>8,'nombre'=>80,'apellido'=>80,'telefono_whatsapp'=>25,'valor_hora'=>11][$key] ?>" required>
             </label>
             <?php endforeach; ?>
             <label style="font-weight: 600; font-size: 0.9rem;">Función
-                <select name="funcion_operativa">
+                <select id="alta_funcion_operativa" name="funcion_operativa">
                     <?php if(!in_array($values['funcion_operativa'],PersonalVoluntario::ROLES,true)): ?>
                         <option value="<?= escape($values['funcion_operativa']) ?>" selected><?= escape($values['funcion_operativa']) ?></option>
                     <?php endif; ?>
@@ -31,8 +31,17 @@
                 </select>
             </label>
         </div>
+        <noscript><button type="submit" name="choose_role" value="1" formnovalidate>Seleccionar función y continuar</button></noscript>
+        <fieldset id="web-credentials" data-existing-account="<?= $account ? '1' : '0' ?>" <?= in_array($values['funcion_operativa'], ['Directora', 'Auxiliar de Sala'], true) ? '' : 'hidden disabled' ?>>
+            <legend>Credenciales de Acceso Web (Solo Directora y Auxiliar de Sala)</legend>
+            <label>Usuario <input id="web_username" name="web_credentials[username]" value="<?= escape($credentials['username']) ?>" maxlength="50"></label>
+            <label>Correo electrónico <input type="email" name="web_credentials[email]" value="<?= escape($credentials['email']) ?>" maxlength="100"></label>
+            <label>Contraseña <?= $account ? '(dejar vacía para conservar)' : 'inicial' ?> <input type="password" name="web_credentials[password]" minlength="8" maxlength="72" autocomplete="new-password"></label>
+            <button type="button" id="generate-web-password">Generar clave segura</button>
+        </fieldset>
+        <script src="<?= escape(BASE_PATH) ?>/public/assets/js/personnel-web-credentials.js" defer></script>
         <div style="background: var(--surface-alt); padding: 0.85rem 1.15rem; border-radius: var(--radius); margin: 1.5rem 0; border: 1px solid var(--border);">
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0; line-height: 1.45;">Corregir el DNI conserva el mismo legajo e historial y se audita. No se cambia el PIN ni la cuenta web. No se puede quitar la función de auxiliar con asignaciones vigentes.</p>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0; line-height: 1.45;">Corregir el DNI conserva el mismo legajo e historial y se audita. No se cambia el PIN. No se puede quitar la función de auxiliar con asignaciones vigentes.</p>
         </div>
         <div style="display: flex; gap: 0.75rem; justify-content: flex-end; align-items: center;">
             <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary">Cancelar</a>
