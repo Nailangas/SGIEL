@@ -25,11 +25,8 @@ final class InfantBatch
         if ($action!=='baja') {
             if (!$validId($input['id_espacio'] ?? null) || !in_array($input['turno'] ?? null,['Manana','Tarde'],true)) throw new InvalidArgumentException();
             $space=(int)$input['id_espacio']; $shift=$input['turno'];
-        } else {
-            $reason=$input['motivo'] ?? null;
-            if (!is_string($reason) || !mb_check_encoding($reason,'UTF-8') || trim($reason)==='' || mb_strlen($reason)>255 || preg_match('/[\x00-\x1f\x7f]/',$reason)) throw new InvalidArgumentException();
         }
-        if (($input['individual'] ?? null) === '1') {
+        if ($action === 'baja' || ($input['individual'] ?? null) === '1') {
             $reason = $input['motivo'] ?? null;
             if (!is_string($reason) || !mb_check_encoding($reason,'UTF-8') || trim($reason)==='' || mb_strlen($reason)>255 || preg_match('/[\x00-\x1f\x7f]/',$reason)) throw new InvalidArgumentException();
         }

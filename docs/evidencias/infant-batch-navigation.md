@@ -1,0 +1,8 @@
+# Navegación PRG del lote de infantes
+
+- RED: `node tests/infant-batch-navigation.cjs` terminó con código 1: el destino real no tenía filtros (`{}` frente a DNI, nombre, espacio, turno y estado esperados). Para alcanzar el defecto se inyectó temporalmente el CSRF en la prueba RED; la prueba final no lo inyecta.
+- La primera ejecución no llegó a navegación: el botón permaneció oculto porque el fixture omitía `result.limit` y `$page` exigidos por la vista de paginación; la ejecución PHP se interrumpía antes del script que registra los manejadores. El fixture ahora provee ambos valores.
+- GREEN: `node tests/infant-batch-navigation.cjs` terminó con código 0, `CHECKS 1 FAILURES 0`: POST único, destino filtrado y flash una sola vez. El formulario incluye CSRF y navega mediante POST nativo, dejando al servidor aplicar su 303.
+- Regresión: `php tests/infant-batch.php` código 0, 63 comprobaciones; `php tests/infant-archival-http.php` código 0, 46; `php tests/infant-state-modal.php` código 0, 5.
+- Comparación diferencial de `InfantBatch::input()` público y puro: `php tests/infant-batch-reason-differential.php` código 0, 288 casos, 96 excepciones, 192 retornos, 0 diferencias entre modelos de HEAD `8e3f86d` y el árbol actual. Cubre baja, reactivar y trasladar, banderas individuales tipadas, motivos vacíos, límites ASCII/UTF-8, codificación inválida y controles; compara el valor completo o clase y mensaje de excepción en procesos separados. No accede a base de datos; no demuestra equivalencia de `apply()` ni de todos los valores posibles. La extracción completa de `models` resolvió la ausencia previa de `ParametroSistema.php`.
+- No se ejecutaron migraciones ni se accedió a base productiva. La evidencia del navegador utiliza SQLite descartable.

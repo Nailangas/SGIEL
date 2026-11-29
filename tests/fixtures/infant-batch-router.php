@@ -44,6 +44,13 @@ if ($path === '/infantes') {
     require_once $root . '/models/InfantRegistry.php';
     $filters = array_fill_keys(['dni','nombre','dni_tutor','id_espacio','turno','estado'], '');
     $spaces = []; $result = ['total'=>0, 'rows'=>[]]; $canManageInfants = false;
+    if (getenv('BATCH_NAVIGATION_FIXTURE') === '1') {
+        $filters = array_replace($filters, array_intersect_key($_GET, $filters));
+        $spaces = $db->query('SELECT * FROM espacio_formativo')->fetchAll(PDO::FETCH_ASSOC);
+        $page = 1;
+        $result = ['total'=>1, 'limit'=>20, 'rows'=>[['id_infante'=>1,'id_matricula'=>1,'dni'=>'00000101','nombre'=>'Uno','apellido'=>'Prueba','edad'=>4,'nombre_espacio'=>'Origen','turno'=>'Manana','estado_expediente'=>'Activo','tutor_nombre'=>'Tutor','tutor_apellido'=>'Prueba','tutor_telefono'=>'']]];
+        $canManageInfants = true;
+    }
     renderView('infants/index', compact('filters', 'spaces', 'result', 'canManageInfants'));
     return;
 }

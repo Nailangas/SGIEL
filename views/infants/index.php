@@ -346,6 +346,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var bodyHtml =
                 '<form id="infant-modal-batch-form" method="post" action="' + esc(basePath) + '/infantes/lote">' +
                     hiddenInputs +
+                    '<input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">' +
                     '<div id="infant-batch-error" role="alert" style="display:none;margin-bottom:0.85rem;"></div>' +
                     '<div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.95rem;margin-bottom:1rem;font-size:0.85rem;">' +
                         '<strong>Infantes seleccionados (' + selected.length + '):</strong> ' + selected.map(function(s) { return esc(s.label); }).join(', ') +
@@ -415,29 +416,14 @@ document.addEventListener('DOMContentLoaded', function() {
             var bForm = document.getElementById('infant-modal-batch-form');
             if (bForm) {
                 bForm.addEventListener('submit', function(ev) {
-                    ev.preventDefault();
                     var errBox = document.getElementById('infant-batch-error');
                     if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
-                    var batchData = new FormData(bForm);
                     new FormData(document.getElementById('infant-filters')).forEach(function(value, key) {
-                        if (['dni', 'nombre', 'dni_tutor', 'apellido_tutor', 'id_espacio', 'turno', 'estado'].indexOf(key) !== -1) batchData.append('return_filters[' + key + ']', value);
+                        if (['dni', 'nombre', 'dni_tutor', 'apellido_tutor', 'id_espacio', 'turno', 'estado'].indexOf(key) === -1) return;
+                        var input = document.createElement('input');
+                        input.type = 'hidden'; input.name = 'return_filters[' + key + ']'; input.value = value;
+                        bForm.appendChild(input);
                     });
-                    fetch(bForm.action, { method: 'POST', body: batchData, redirect: 'manual' })
-                        .then(function(r) { if (r.type === 'opaqueredirect' || r.status === 303) { window.location.reload(); return null; } return r.text().then(function(txt) { return { ok: r.ok, txt: txt }; }); })
-                        .then(function(res) {
-                            if (!res) return;
-                            if (res.ok) {
-                                window.SGIELModal.close();
-                                if (typeof window.showToast === 'function') window.showToast(res.txt || 'Lote procesado.', 'success');
-                                setTimeout(function() { window.location.reload(); }, 650);
-                            } else if (errBox) {
-                                errBox.textContent = res.txt || 'No se pudo procesar el lote.';
-                                errBox.style.display = 'flex';
-                            }
-                        })
-                        .catch(function() {
-                            if (errBox) { errBox.textContent = 'Error de conexión al procesar el lote.'; errBox.style.display = 'flex'; }
-                        });
                 });
             }
         });
