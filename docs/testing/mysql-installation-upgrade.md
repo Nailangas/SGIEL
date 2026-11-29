@@ -43,3 +43,31 @@ Una reaplicación histórica observada sobre el esquema consolidado completó 00
 pero 003 falló por la columna duplicada `tipo_novedad`. Esa observación no demuestra
 el historial de una base existente ni valida una actualización. No omita migraciones
 ni elimine columnas para forzar el resultado. No se volvió a ejecutar esa prueba aquí.
+
+## Evidencia histórica y próximo ensayo
+
+Sí existe un esquema histórico público: en `22a1043d7281983843132ffa452fbb9f5a25d3c1`
+(2026-11-10), `database/schema.sql` ya define `aviso_inasistencia`, pero no contiene
+`parametro_sistema` ni `tipo_novedad`. La migración
+`database/migrations/001_system_settings.sql`, incorporada en
+`b3f3864137e9e0b1fbee706c35e741317f3ab769` el mismo día, crea
+`parametro_sistema` si no existe e inserta el registro id 1; según la comparación
+histórica, ese cambio no modificó `database/schema.sql`.
+
+El `database/schema.sql` del padre de `c11fe351f499f728b8b953e595ff2bcac0170c30`
+tampoco contiene `tipo_novedad`. En ese commit (2026-11-14),
+`database/migrations/003_aviso_inasistencia.sql` incorpora esa columna; otras
+migraciones añadidas allí también alteran o crean estructuras. Esto explica la
+incompatibilidad observada al reaplicar 003 sobre el esquema consolidado, pero no
+prueba que toda la secuencia 001–015 sea una actualización coherente desde el primer
+esquema: podría incluir cambios de puesta al día respecto de distintas instantáneas.
+Una búsqueda acotada en `database` de nombres habituales de registro de migraciones
+no identificó tal registro; no demuestra que nunca haya existido.
+
+El esquema de `22a1043` es una **línea base histórica candidata**, no una línea base
+válida ensayada. El próximo diseño de validación debe reconstruirlo en un servidor
+propio desechable, comparar sus metadatos con los requisitos de cada migración y
+ensayar en orden 001–015, registrando cada resultado y las diferencias finales con
+el esquema consolidado. Deben investigarse las dependencias, los fallos y la
+recuperación antes de declarar una cadena ejecutable; no se ejecutó SQL en esta
+investigación ni se ha validado esa cadena para bases existentes.
