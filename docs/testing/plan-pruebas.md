@@ -2,14 +2,14 @@
 **Sistema de Gestión Integral "Esperanza de Luz"**  
 **Cátedra:** Proyecto de Software / Trabajo Final de Grado (FCEQyN - UNaM)  
 **Metodología:** Proceso Unificado (Unified Process - UP) &bull; Fase de Transición  
-**Versión:** 2.0 (Certificación de Punta a Punta sobre MySQL 8.4 y PHP 8.2)  
+**Versión:** 2.0 (registro histórico; no certificación integral vigente)  
 **Fecha de Emisión:** Noviembre 2026  
 
 ---
 
 ## 1. Alcance y Estrategia de Aseguramiento de Calidad (QA)
 
-El presente artefacto documenta la estrategia, diseño, ejecución y evidencias objetivas de la batería de pruebas automatizadas del sistema **S.G.I.E.L.**, validando el cumplimiento estricto de las reglas de negocio (RN), requisitos funcionales (RF), requisitos no funcionales (RNF) y normativas legales (Ley N° 25.326 de Protección de Datos Personales).
+El presente artefacto documenta la estrategia, diseño, ejecución y evidencias objetivas de la batería de pruebas automatizadas del sistema **S.G.I.E.L.**, sin que sus resultados aislados acrediten cumplimiento integral funcional o normativo. El estado vigente y sus límites constan en el [diagnóstico urgente](../evidencias/urgent-defense-comparison.md).
 
 ### Niveles de Prueba Implementados
 
@@ -37,7 +37,7 @@ flowchart TD
 
 ## 2. Matriz de Batería de Pruebas Críticas Ejecutadas por Módulo
 
-A continuación se detalla la batería representativa ejecutada para certificar los 12 módulos operativos:
+La tabla siguiente y su nomenclatura de módulos son históricas, no certificación vigente ni correspondencia actual M1–M12. Ver el mapeo del diagnóstico urgente:
 
 | Módulo Operativo | Archivo de Prueba | Tipo de Prueba | Verificaciones Clave | Resultado |
 | :--- | :--- | :---: | :--- | :---: |
@@ -73,12 +73,12 @@ A continuación se detalla la batería representativa ejecutada para certificar 
 
 ```
 ======================================================================
-RESUMEN DE EJECUCIÓN (EVIDENCIA OFICIAL):
+RESUMEN HISTÓRICO (NO REEJECUTADO NI CERTIFICACIÓN ACTUAL):
 Total de suites críticas ejecutadas: 25
 Suites Aprobadas:                    25 (100.0%)
 Suites Fallidas:                     0 (0.0%)
 Aserciones Individuales Superadas:   > 350 checks
-Estado del Pipeline de QA:           VERDE / CERTIFICADO
+Estado histórico declarado:          VERDE (alcance histórico)
 ======================================================================
 ```
 
@@ -86,7 +86,7 @@ La evidencia completa con sellado de tiempo de ejecución se encuentra archivada
 
 ---
 
-## 4. Pruebas Especiales de Seguridad y Marco Normativo
+## 4. Pruebas Especiales históricas de Seguridad y Marco Normativo
 
 ### A. Verificación del Trigger de Inmutabilidad de Auditoría (Ley 25.326 / RF-08)
 Se ejecutó un script de ataque que intentó ejecutar `DELETE FROM log_auditoria WHERE id_log = 1` utilizando una conexión activa a la base de datos `sgiel`.
@@ -105,6 +105,6 @@ Se comprobó que la terminal de fichaje (`/fichaje`):
 
 ---
 
-## 5. Dictamen de Calidad de Software (QA Sign-Off)
+## 5. Dictamen histórico de Calidad de Software (no vigente)
 
-Tras solventar los casos borde en las pruebas de fechas relativas, el manejo de procesos concurrentes en entorno Windows y la parametrización SQL completa, se otorga la **Certificación de Calidad y Aprobación de Pruebas (QA Sign-Off)** para la defensa académica del Trabajo Final de Grado.
+Tras solventar los casos borde en las pruebas de fechas relativas, el manejo de procesos concurrentes en entorno Windows y la parametrización SQL completa, se registró históricamente una declaración de certificación de calidad y aprobación de pruebas para la defensa académica del Trabajo Final de Grado.

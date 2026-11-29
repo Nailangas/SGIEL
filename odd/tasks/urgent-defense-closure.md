@@ -56,11 +56,21 @@ S5. Bloque 4 y entregable:
 | ID | Specs | Resultado | Estado | Ruta | Commit | Riesgo |
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | S1,S2 | Bloque 1: seguridad, RBAC y minimización de datos; cierre acotado con brechas declaradas. | done | writer | 2e8bbc2 | item2 |
-| T2 | S1,S3 | Bloque 2: interfaz y cinco PDF; cierre acotado con límites declarados. | done | writer | pending | item3 sharedUI |
-| T3 | S1,S4 | Bloque 3: evidencia operativa y suites selectivas. | in_progress | writer | pending | item5 env |
-| T4 | S1,S5 | Bloque 4: documentación y diagnóstico comparativo. | pending | writer | pending | — |
+| T2 | S1,S3 | Bloque 2: interfaz y cinco PDF; cierre acotado con límites declarados. | done | writer | 9b23af2 | item3 sharedUI |
+| T3 | S1,S4 | Bloque 3: evidencia operativa y suites selectivas. | blocked | writer | c6973d5 | item5 env: visibilidad de triggers |
+| T4 | S1,S5 | Bloque 4: documentación y diagnóstico comparativo acotados. | done | writer | final reconciliation commit (`git log -- odd/tasks/urgent-defense-closure.md`) | T3 bloqueada; sin aceptación integral |
 
 ## Log
+
+L11. Padre comunica commit de evidencia operativa T3 `c6973d5`; T3 sigue blocked por inventario de triggers externo. T4 y JSON se incorporan al commit final de reconciliación pendiente del padre; identificarlo después mediante `git log -- odd/tasks/urgent-defense-closure.md`, sin anticipar un hash propio.
+
+L10. T4 done en alcance documental, candidato de código `9b23af2` más operaciones/documentos pendientes de commit; T3 permanece blocked por inventario externo de triggers. Padre comunica revisión completa del JSON: datos sintéticos y metadatos sin credenciales, datos personales ni rutas privadas, aprobado para versionado exacto; Node parseó 25/25/0 y 25 entradas históricas y comprobó cuatro destinos relativos de evidencia. Intento Python no disponible exit 49, alternativa Node PASS; no implica fallo de producto. Writer comprobó sintaxis PHP 10/10 y `git diff --check` exit 0; no se afirma aceptación visual humana ni cierre integral de los siete pendientes. Salidas T3 combinadas observadas, no separadas; sin logs persistentes de las once suites previas. Commit T4 pendiente del padre.
+
+L9. T4: reconciliación documental y diagnóstico acotado en curso; T3 bloqueada por inventario de triggers no visible, sin cambios de privilegios. Evidencia T1/T2 atribuida y JSON saneado para revisión de privacidad; commits T3/T4 pendientes del padre. No se afirma aceptación integral ni revisión visual humana.
+
+L8. PHPStan `./vendor/bin/phpstan analyse --no-progress` exit 0, sin errores en el alcance configurado. T3 continúa parcial hasta prueba externa de triggers por actor autorizado a leer metadatos; no se modificaron privilegios. T4 en curso.
+
+L7. T3 sigue parcial: CLI productivo copiado íntegramente y ejecutado con bootstrap SQLite aislado 3/3; nueve suites adicionales 539 comprobaciones, exit 0. Evidencia combinada en `storage/test_plan_evidence.json` y límites en [urgent-defense-operations.md](../../docs/evidencias/urgent-defense-operations.md). Conciliación de triggers bloqueada por visibilidad; PHPStan pendiente por caché fuera de superficie autorizada. Sin acceso adicional ni cambios productivos.
 
 L6. T2 cerrado con alcance acotado, no como aceptación manual integral de S3: verificación independiente UI 38/38, modal 14/14 y PDF 20/20 sobre `2e8bbc2` más cambios; límites y condiciones en [urgent-defense-ui-pdf.md](../../docs/evidencias/urgent-defense-ui-pdf.md). Revisión nativa `review-cc181b2cd259ff48` APPROVED, ACK consumido para target `7ea70db34c5c0defd326a4496c112c03210de6ad9ede4337b7ede912e03d9457` y revisión `b4a21ca75ed842bdcf37cda1bab1922bee31a25640f9111109af8ce7e2000467`. Commit T2 pendiente del padre; T3 en curso.
 

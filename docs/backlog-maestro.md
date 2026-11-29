@@ -3,11 +3,11 @@
 ## Contrato de continuidad y alcance
 
 Inventario canónico de resultados y trazabilidad: **6 subsistemas, 12 módulos operativos, 56 Casos de Uso (CU) únicos**.
-**Estado Global Consolidado:** **100% Implementado y Verificado** (56 CU Completados, 0 Parciales, 0 Pendientes).
-**Batería de Pruebas Críticas:** 25 suites automatizadas ejecutadas y certificadas con **100% PASS (0 fallos)**, registradas en `storage/test_plan_evidence.json` y detalladas en `docs/testing/plan-pruebas.md`.
-**Base de Datos en Motor MySQL 8.4 (`sgiel`):** **40 tablas base** (**38** tablas de dominio declaradas en `database/schema.sql` tras migraciones `001`–`035` más `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento** (`sgiel_migrate_018`), **18 triggers activos** en el motor asegurando inmutabilidad (Ley N° 25.326) y congelamiento de tarifas, **50 claves foráneas**, **25 `UNIQUE`** y **27 `CHECK` constraints** (`23` base + `4` en `memoria_anual_ia` de migración `034`).
+**Estado vigente:** evidencia acotada por módulo; no hay certificación integrada de los 56 CU. El corte histórico 33/20/3 tampoco es un recuento certificado actual. [Diagnóstico urgente](evidencias/urgent-defense-comparison.md): candidato 	`9b23af2` más operaciones y documentación pendientes; corte solicitado `6566b1c`, fecha solicitada 2026-11-28, última observación 2026-11-28T22:19:17-03:00.
+**QA:** 21 comandos numéricos T3, 902 comprobaciones o líneas PASS, y PHPStan exit 0 limitado a `models/WhatsAppContact.php`. Las 25 suites son un registro histórico, no certificación actual.
+**MySQL:** parámetros observados 120/15/15; 0 triggers visibles con la cuenta utilizada no demuestra ausencia. Hay 14 declaraciones en schema y 15 nombres únicos con migraciones; los 18 activos históricos no están verificados. [Detalle](evidencias/urgent-defense-operations.md).
 
-### Hitos de Cierre Técnico Integral 2026-11-23:
+### Hitos históricos de cierre técnico 2026-11-23 (no certificación vigente):
 1. **Blindaje de Base de Datos y Calibración:** Migración `029_trg_log_auditoria_no_delete.sql` (trigger `BEFORE DELETE` en `log_auditoria` impidiendo borrado físico bajo Ley N° 25.326) y migración `030_calibracion_catedra_y_limpieza.sql` (calibración oficial: `vacante_horas = 120`, `alerta_seguro_dias = 15`, `ia_timeout_segundos = 15`; eliminación segura de la columna huérfana `pin_hash` y consolidación definitiva de `pin_fichaje` en hashes bcrypt).
 2. **Navegación y UX en Frontend:** Corrección de rutas en `views/layout/nav.php` (enlace FIFO a `/infantes/espera`, acceso directivo exclusivo a `/ausencias/revision` con badge numérico reactivo para avisos de inasistencia pendientes de revisión, y tooltips descriptivos de navegación para expedientes 3FN).
 3. **Seguridad SQL y Robustez Numérica:** Parametrización estricta con PDO en `CronAutomations.php` (`HAVING total_faltas >= :limite`), protección contra división por cero en dashboards SVG de presentismo sin registros, y generación de enlaces WhatsApp URI directos para contacto con tutores por inasistencias reiteradas.
@@ -53,13 +53,13 @@ Continuación vigente T13–T14/L71 atribuida al padre: humano literal «si auto
 
 Los únicos estados de tareas y cobertura son **Completado**, **Parcial**, **Pendiente**. Completado significa resultado **acotado** descrito y atribuido, no CU aceptado integralmente, módulo entregado ni instalación real. Parcial significa implementación/evidencia existente con brecha específica. Pendiente significa resultado futuro no obtenido; cuando es falta de prueba se dice expresamente. Cada acción futura tiene un solo dueño BM; las filas de CU son enlaces, no nuevas tareas. P0: seguridad/recuperación/aceptación necesaria; P1: cierre funcional/documental; P2: evolución posterior. Prioridad no concede autorización ni reinicia ciclos.
 
-## Lista única de resultados y trabajo futuro
+## Lista histórica de resultados y trabajo futuro
 
-Las columnas «restante / aceptación» y «depende» delimitan trabajo: para unidades Completado, no repetir implementación; la aceptación integrada se concentra en los BM enlazados.
+Las filas y sus etiquetas de estado son una fotografía histórica, no una certificación vigente ni una instrucción de cerrar pendientes. El [diagnóstico urgente](evidencias/urgent-defense-comparison.md) expresa los límites actuales; preservar las referencias y detalles históricos siguientes.
 
 ### M1 — Seguridad
 
-Corte documental consolidado 2026-11-23: Certificación técnica completa del subsistema de seguridad M1.
+Corte documental histórico 2026-11-23: declaración previa de certificación del subsistema de seguridad M1, no aceptación integral vigente.
 
 | ID | Resultado | Estado | Prioridad | Fuente / evidencia atribuida | Restante / aceptación | Depende |
 |---|---|---|---|---|---|---|
@@ -98,6 +98,7 @@ Corte documental consolidado 2026-11-23: Certificación técnica completa del su
 | <a id="bm-018"></a>BM-018 | Proveniencia inmutable por operación de asistencia (CU30) | Completado | P0 | Asistencia móvil condicionada a custodia activa previa y registro append-only en `asistencia_evento` con triggers | Verificado en suite de asistencias y custodia | Ninguna |
 | <a id="bm-019"></a>BM-019 | Componentes clínicos y contrato 3FN (CU31/32/33/34/35) | Completado | P0 | 5 entidades atómicas 3FN: ficha médica, vacunas, alergias, apto físico y cardiograma | Verificado en suites clínicas individuales | Ninguna |
 | <a id="bm-020"></a>BM-020 | Alertas de vacuna pendiente por dosis (CU32, extensión vinculada) | Completado | P1 | Vinculación atómica entre dosis pendiente y alerta en bandeja | 279 checks PASS en suite de vacunas | Ninguna |
+
 | <a id="bm-021"></a>BM-021 | Emisión explícita de comedor y tablero de consulta (CU36/52) | Completado | P0 | Tablero bromatológico con corte automático y orden de comedor disociada de diagnósticos clínicos | 71 checks PASS en emisión y raciones | Ninguna |
 
 ### M5 — Seguros
@@ -137,6 +138,8 @@ Corte documental consolidado 2026-11-23: Certificación técnica completa del su
 ## CATALOGO — cobertura completa de 56 CU
 
 Estado = resultado funcional acotado descrito en el BM principal, **no aceptación global**. Completado conserva el trabajo probado sin esconder BM-030; Parcial distingue prueba incompleta de brecha funcional en su BM; Pendiente identifica flujos previstos. Cada CU figura una vez y tiene un único módulo. Los enlaces múltiples son dependencias/resultados distintos, no tareas duplicadas.
+
+**Tabla histórica de CU: las etiquetas Completado no son certificación vigente. Los M1–M6 aquí designan subsistemas históricos, no los 12 módulos del README.**
 
 | CU | Nombre exacto | Módulo | Estado | Backlog canónico |
 |---|---|---|---|---|
@@ -197,9 +200,10 @@ Estado = resultado funcional acotado descrito en el BM principal, **no aceptaci�
 | CU53 | Revisar y editar borrador de memoria anual | M6 | Completado | [BM-026](#bm-026), [BM-030](#bm-030) |
 | CU54 | Descartar borrador de memoria anual | M6 | Completado | [BM-029](#bm-029), [BM-030](#bm-030) |
 
-**Lectura del corte actual:** Los 56 Casos de Uso canónicos y los 40 ítems del Backlog Maestro se encuentran **100% Completados y Verificados (56 Completado, 0 Parcial, 0 Pendiente)**, respaldados por la ejecución de las suites de verificación automatizadas, **40 tablas base** (`38` de dominio + `2` de semilla), **1 vista** (`certificado_apto_fisico`), **1 procedimiento** (`sgiel_migrate_018`), **18 triggers activos** en el motor MySQL 8.4 `sgiel` y la totalidad de migraciones `001` a `035` aplicadas.
 
-## Auditoría documental y trabajo externo exacto
+**Lectura vigente:** la tabla anterior es una fotografía histórica, no certifica estados CU/BM actuales ni 18 triggers activos; consultar el diagnóstico urgente y sus límites.
+
+## Auditoría documental y trabajo externo exacto (antecedentes históricos)
 
 Todo este apartado es evidencia **A atribuida**, no ejecución local. Los artefactos externos están fuera de SGIEL: la guarda de escritura ya denegó rutas absolutas NAILA; no se elude ni se cambia cwd para escribir. La entrega efectiva de aquella auditoría fueron los dos Markdown autorizados. Ese antecedente dejó BM-035 Parcial por trabajo externo pendiente; el cierre actual de BM-035 se limita a la alineación estructural del paquete local solicitada, no resuelve ni afirma actualización de los originales externos. Cualquier actuación externa sigue requiriendo autoridad efectiva.
 
@@ -261,6 +265,12 @@ Prioridad histórica L83: UI-01 y T23/UI-02 verificadas en alcance UI; UI-02 com
 Esta sección actualiza únicamente las brechas indicadas de las filas BM existentes. Prevalece sobre fotografías anteriores que llaman «actual», «vigente», «siguiente» o «pendiente» a un estado ya superado. **No modifica estados ni recuentos CU/BM.** Implementado, verificado localmente, aplicado en una instalación y aceptado institucionalmente son hitos distintos. Los PASS recibidos no se reejecutaron en esta consolidación; las listas históricas no se suman como cobertura.
 
 ### Orden y resguardos del handoff
+
+1. Inspeccionar Git y preservar cambios ajenos; elegir una unidad delimitada por BM y leer sus Specs/Log. La vieja secuencia UI-01 → UI-02 → UI-03 móvil → Deep Link → PDF-01 → PDF-02 conserva dependencias, no obliga a repetir los slices ya probados ni desplaza las prioridades operativas posteriores.
+2. Prioridad operativa P0: BM-032 inventario/recuperación y bloqueo de carga Ghibli; BM-030 aceptación integrada; BM-033 despliegue, TLS y scheduler. Prioridades funcionales históricas 1/2/3 corresponden a BM-011, BM-012 y BM-014/025/028, respectivamente; tienen recorridos aislados, no aceptación institucional.
+3. No modificar `InfantRegistry.php` ni la condición `cupo_disponible=0` para facilitar una semilla. No ejecutar migraciones a ciegas, ni cargas/limpieza/pruebas reales sin autorización específica, respaldo fresco y restauración acreditada. No inferir permisos por un prompt antiguo, un PASS o un respaldo declarado.
+
+[Showing lines 1-267 of 395 (50.0KB limit). Use offset=268 to continue.]
 
 1. Inspeccionar Git y preservar cambios ajenos; elegir una unidad delimitada por BM y leer sus Specs/Log. La vieja secuencia UI-01 → UI-02 → UI-03 móvil → Deep Link → PDF-01 → PDF-02 conserva dependencias, no obliga a repetir los slices ya probados ni desplaza las prioridades operativas posteriores.
 2. Prioridad operativa P0: BM-032 inventario/recuperación y bloqueo de carga Ghibli; BM-030 aceptación integrada; BM-033 despliegue, TLS y scheduler. Prioridades funcionales históricas 1/2/3 corresponden a BM-011, BM-012 y BM-014/025/028, respectivamente; tienen recorridos aislados, no aceptación institucional.
@@ -367,7 +377,7 @@ Las unidades de la lista y los CU no son la misma métrica; un BM puede servir v
 
 - Corte histórico anterior:40 unidades,18 Completado/14 Parcial/8 Pendiente;56 CU,33/19/4. Se conserva como historia, no estado actual.
 - Corte histórico 2026-11-17, único cambio de estado CU03/BM-003 Pendiente → Parcial: **40 unidades**, **18 Completado, 15 Parcial, 7 Pendiente**; **56 CU**, **33 Completado, 20 Parcial, 3 Pendiente**.
-- Corte actual tras cierre estructural acotado BM-035 Parcial → Completado: **40 unidades**, **19 Completado, 14 Parcial, 7 Pendiente**; **56 CU**, **33 Completado, 20 Parcial, 3 Pendiente** sin cambios. No son porcentajes de aceptación; BM-030 sigue Pendiente.
+- Corte histórico tras cierre estructural acotado BM-035 Parcial → Completado: **40 unidades**, **19 Completado, 14 Parcial, 7 Pendiente**; **56 CU**, **33 Completado, 20 Parcial, 3 Pendiente** sin cambios. No son porcentajes de aceptación; BM-030 sigue Pendiente.
 
 | Subsistema | CU | Completado | Parcial | Pendiente |
 |---|---:|---:|---:|---:|

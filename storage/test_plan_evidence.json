@@ -123,8 +123,8 @@
             "stream_attribution": "unavailable; combined output",
             "scope": "models/WhatsAppContact.php"
         },
-        "t3_commit": "pending",
-        "t4_commit": "pending"
+        "t3_commit": "c6973d5",
+        "t4_commit": "included in final reconciliation commit; resolve with git log path"
     },
     "total": 25,
     "passed": 25,
