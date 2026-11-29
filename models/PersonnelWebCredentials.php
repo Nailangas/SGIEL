@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 final class PersonnelWebCredentials
 {
+    private const USERNAME_MAX_LENGTH = 50;
+    // Preserve the existing bounded search: the base, then suffixes 2 through 9999.
+    private const SUFFIX_EXCLUSIVE_LIMIT = 10000;
+
     public static function eligible(string $role): bool
     {
         return in_array($role, ['Directora', 'Auxiliar de Sala'], true);
@@ -41,10 +45,10 @@ final class PersonnelWebCredentials
         if ($roleId === false) throw new DomainException();
         $base = $credentials['username'];
         $hash = password_hash($credentials['password'], PASSWORD_DEFAULT);
-        for ($suffix = 1; $suffix < 10000; ++$suffix) {
+        for ($suffix = 1; $suffix < self::SUFFIX_EXCLUSIVE_LIMIT; ++$suffix) {
             $insert = $db->prepare('INSERT INTO usuario (id_rol,username,email,password_hash,activo,debe_cambiar_password) VALUES (?,?,?,?,1,1)');
             $tail = $suffix === 1 ? '' : (string)$suffix;
-            $username = substr($base, 0, 50 - strlen($tail)) . $tail;
+            $username = substr($base, 0, self::USERNAME_MAX_LENGTH - strlen($tail)) . $tail;
             try {
                 $insert->execute([$roleId,$username,$credentials['email'],$hash]);
                 return (int)$db->lastInsertId();

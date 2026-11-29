@@ -36,4 +36,30 @@ try {
  $account=$db->query('SELECT u.* FROM usuario u JOIN personal_voluntario p ON p.id_usuario=u.id_usuario WHERE p.id_voluntario=2')->fetch(PDO::FETCH_ASSOC);
  check($account['username']==='edited.synthetic' && $account['email']==='edited@example.test' && $account['password_hash']===$before,'edit account and preserve blank password');
 } catch(Throwable $e) {check(false,'edit account: '.get_class($e).' '.$e->getMessage());}
+// Exercise collisions through registration with a synthetic, uniquely constrained database.
+$collisionDb=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+foreach ($db->query("SELECT sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid")->fetchAll(PDO::FETCH_COLUMN) as $sql) {
+ if (str_starts_with($sql,'CREATE TABLE usuario(')) $sql=str_replace('email TEXT,','email TEXT UNIQUE,',$sql);
+ $collisionDb->exec($sql);
+}
+$collisionDb->exec("INSERT INTO rol VALUES(1,'SuperAdmin'),(2,'PersonalPedagogico')");
+$collisionRegistration=new PersonnelRegistration($collisionDb);
+$long=str_repeat('a',50);
+for ($n=1;$n<=10;$n++) {
+ $candidate=['dni'=>(string)(31000000+$n),'nombre'=>'Ándrea','apellido'=>'Móttá','telefono_whatsapp'=>'+5491123456789','funcion_operativa'=>'Directora','valor_hora'=>'0','pin'=>'1234','username'=>$long,'email'=>"collision$n@example.test",'password'=>'synthetic-secret'];
+ try {
+  $id=$collisionRegistration->create(PersonnelRegistration::validate($candidate,true),7);
+  $actual=$collisionDb->query("SELECT u.username FROM usuario u JOIN personal_voluntario p ON p.id_usuario=u.id_usuario WHERE p.id_voluntario=$id")->fetchColumn();
+  $tail=$n===1?'':(string)$n;
+  check($actual===substr($long,0,50-strlen($tail)).$tail && strlen($actual)===50,"50-character collision $n");
+ } catch(Throwable $e) {check(false,"50-character collision $n: ".get_class($e));}
+}
+$before=snapshot($collisionDb);$candidate['dni']='31000011';$candidate['username']='different.name';$candidate['email']='collision1@example.test';
+try { $collisionRegistration->create(PersonnelRegistration::validate($candidate,true),7); check(false,'unique email rejected'); }
+catch(PDOException $e) {check(snapshot($collisionDb)===$before && !$collisionDb->inTransaction(),'unique email rejected unchanged');}
+catch(Throwable $e) {check(false,'unique email wrong exception');}
+$collisionEditing=new PersonnelEditing($collisionDb);$person=$collisionEditing->find(2);$edit=$person;$edit['snapshot']=PersonnelEditing::fingerprint($person);$edit['web_credentials']=['username'=>$long,'email'=>'collision2@example.test','password'=>''];$before=snapshot($collisionDb);
+try {$collisionEditing->save(2,$edit,7);check(false,'edit duplicate username rejected');}
+catch(InvalidArgumentException $e) {check(snapshot($collisionDb)===$before && !$collisionDb->inTransaction(),'edit duplicate username unchanged');}
+catch(Throwable $e) {check(false,'edit duplicate username wrong exception');}
 echo "CHECKS $checks FAILURES $fails\n";exit($fails?1:0);
