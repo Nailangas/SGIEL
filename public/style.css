@@ -368,7 +368,7 @@ html.dark table td, body.dark table td {
   margin: 0;
   box-shadow: none !important;
   white-space: nowrap;
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 
 .btn-theme-toggle:hover,
@@ -385,7 +385,7 @@ html.dark .btn-theme-toggle,
 html.dark-mode .btn-theme-toggle,
 body.dark .btn-theme-toggle,
 body.dark-mode .btn-theme-toggle {
-  background-color: #241835 !important;
+  background: #241835 !important;
   color: #F8FAFC !important;
   border: 1.5px solid #A855F7 !important;
   font-weight: 600;
@@ -399,7 +399,7 @@ body.dark .btn-theme-toggle:hover,
 body.dark .btn-theme-toggle:focus-visible,
 body.dark-mode .btn-theme-toggle:hover,
 body.dark-mode .btn-theme-toggle:focus-visible {
-  background-color: #32214A !important;
+  background: #32214A !important;
   color: #F8FAFC !important;
   border-color: #A855F7 !important;
   box-shadow: 0 2px 10px rgba(168, 85, 247, 0.28) !important;

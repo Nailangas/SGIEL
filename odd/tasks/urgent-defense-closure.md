@@ -55,12 +55,16 @@ S5. Bloque 4 y entregable:
 
 | ID | Specs | Resultado | Estado | Ruta | Commit | Riesgo |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1 | S1,S2 | Bloque 1: seguridad, RBAC y minimización de datos; cierre acotado con brechas declaradas. | done | writer | pending | item2 |
-| T2 | S1,S3 | Bloque 2: interfaz y cinco PDF. | in_progress | writer | pending | item3 sharedUI |
-| T3 | S1,S4 | Bloque 3: evidencia operativa y suites selectivas. | pending | writer | pending | item5 env |
+| T1 | S1,S2 | Bloque 1: seguridad, RBAC y minimización de datos; cierre acotado con brechas declaradas. | done | writer | 2e8bbc2 | item2 |
+| T2 | S1,S3 | Bloque 2: interfaz y cinco PDF; cierre acotado con límites declarados. | done | writer | pending | item3 sharedUI |
+| T3 | S1,S4 | Bloque 3: evidencia operativa y suites selectivas. | in_progress | writer | pending | item5 env |
 | T4 | S1,S5 | Bloque 4: documentación y diagnóstico comparativo. | pending | writer | pending | — |
 
 ## Log
+
+L6. T2 cerrado con alcance acotado, no como aceptación manual integral de S3: verificación independiente UI 38/38, modal 14/14 y PDF 20/20 sobre `2e8bbc2` más cambios; límites y condiciones en [urgent-defense-ui-pdf.md](../../docs/evidencias/urgent-defense-ui-pdf.md). Revisión nativa `review-cc181b2cd259ff48` APPROVED, ACK consumido para target `7ea70db34c5c0defd326a4496c112c03210de6ad9ede4337b7ede912e03d9457` y revisión `b4a21ca75ed842bdcf37cda1bab1922bee31a25640f9111109af8ce7e2000467`. Commit T2 pendiente del padre; T3 en curso.
+
+L5. T2 espera verificación del padre: `php tests/urgent-defense-pdfs.php` 20/20, cinco PDF oficiales sintéticos con páginas individuales 4/4/4/3/3 y cero diagnósticos capturados por caso; evidencia y límites en [urgent-defense-ui-pdf.md](../../docs/evidencias/urgent-defense-ui-pdf.md). UI 38/38 y modal 14/14 son resultados previos, no reejecutados en esta unidad.
 
 L4. T1 cerrado con alcance acotado: matriz principal de rutas verificada y brechas explícitas, sin atribuirles cumplimiento; evidencia en [urgent-defense-rbac.md](../../docs/evidencias/urgent-defense-rbac.md). Commit pendiente del padre. T2 en curso, pendiente de writer.
 
