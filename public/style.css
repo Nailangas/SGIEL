@@ -3518,6 +3518,21 @@ body.dark .audit-modal-readable {
 .annual-preview-surface { background: #FFFFFF; color: #1E293B; }
 .annual-preview-heading { color: #1E4D2B; }
 .annual-preview-help { color: #64748B; }
+/* Personnel weekly calendar and compact row actions. */
+.personnel-day-filters, .personnel-availability { display: flex; align-items: center; gap: .35rem; flex-wrap: nowrap; }
+.personnel-day-filters { flex-wrap: wrap; }
+.personnel-day-filter { border: 1px solid var(--border); border-radius: 999px; padding: .3rem .65rem; color: var(--text); text-decoration: none; }
+.personnel-day-filter.is-active { background: #E8F5E9; border-color: #2E7D32; color: #143322; }
+.personnel-availability__day { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 2rem; min-height: 2.5rem; border: 1px solid var(--border); border-radius: .5rem; opacity: .55; font-weight: 700; }
+.personnel-availability__day small { font-size: .65rem; line-height: 1; }
+.personnel-availability__day.is-active { opacity: 1; background: #E8F5E9; border-color: #2E7D32; color: #143322; }
+.personnel-availability-empty { white-space: nowrap; }
+.personnel-actions { display: flex; align-items: center; gap: .4rem; justify-content: flex-end; white-space: nowrap; word-break: normal; }
+.personnel-actions .personnel-action-icon,
+.operational-shell .personnel-actions .personnel-action-icon { width: 34px; height: 34px; min-width: 34px; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0; margin: 0; }
+.personnel-actions .btn-personnel-baja { color: var(--danger); }
+:is(body.dark-mode, [data-theme="dark"]) :is(.personnel-availability__day.is-active, .personnel-day-filter.is-active) { background: #143322; border-color: #34D399; color: #E8F5E9; }
+
 :is(body.dark-mode, [data-theme="dark"]) .annual-preview-surface { background: #334155; color: #F8FAFC; }
 :is(body.dark-mode, [data-theme="dark"]) .annual-preview-heading { color: #F8FAFC; }
 :is(body.dark-mode, [data-theme="dark"]) .annual-preview-help { color: #CBD5E1; }

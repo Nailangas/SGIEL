@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/availability_pills.php';
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
     $pageHeading = $detail ? 'Ficha de Personal Voluntario' : 'Nómina y Búsqueda de Personal Voluntario (CU-06)';
@@ -73,6 +74,14 @@ $selectedDia = (string)($filters['dia'] ?? '');
 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0 0.5rem;">
     <p style="font-weight: 800; color: var(--primary); margin: 0;"><i class="fa-solid fa-users mr-1"></i> Total: <?= $result['total'] ?></p>
     <?php if (!$detail): ?>
+    <nav class="personnel-day-filters" aria-label="Filtrar por día">
+    <?php foreach ([''=>'Todos'] + array_slice($dayOptions, 0, 5, true) as $value => $label):
+        $dayQuery = $_GET; unset($dayQuery['dia'], $dayQuery['pagina'], $dayQuery['page']);
+        if ($value !== '') $dayQuery['dia'] = $value;
+        $dayUrl = BASE_PATH . '/personal' . ($dayQuery ? '?' . http_build_query($dayQuery) : ''); ?>
+        <a class="personnel-day-filter<?= $selectedDia === $value ? ' is-active' : '' ?>" href="<?= escape($dayUrl) ?>"<?= $selectedDia === $value ? ' aria-current="page"' : '' ?>><?= escape($label) ?></a>
+    <?php endforeach; ?>
+    </nav>
     <div style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; color: var(--text-muted); flex-wrap: wrap;">
         <label for="personnel-page-size" style="margin: 0; font-size: 0.84rem; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 0.35rem;">
             <i class="fa-solid fa-list-ol text-purple-600"></i> Filas por página:
@@ -150,8 +159,8 @@ try {
         <a href="<?= escape($contactUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp" style="color: #25D366; font-weight: 700; text-decoration: none; white-space: nowrap;"><i class="fa-brands fa-whatsapp mr-1"></i> <?= escape((string)$row[$key]) ?></a>
     <?php elseif ($key === 'asignaciones' && trim((string)$row[$key]) === ''): ?>
         <span class="badge" style="background: rgba(245, 238, 248, 0.9); color: #4A235A; font-size: 0.75rem; padding: 0.25rem 0.55rem; border-radius: 9999px; border: 1.5px dashed #d8b4fe; font-weight: 800;"><i class="fa-solid fa-clock-rotate-left mr-1 text-amber-500"></i> Sin asignar</span>
-    <?php elseif ($key === 'disponibilidad' && trim((string)$row[$key]) === ''): ?>
-        <span class="badge" style="background: rgba(254, 242, 242, 0.9); color: #991b1b; font-size: 0.75rem; padding: 0.25rem 0.55rem; border-radius: 9999px; border: 1.5px dashed #fca5a5; font-weight: 800;"><i class="fa-regular fa-calendar-xmark mr-1"></i> No cargada</span>
+    <?php elseif ($key === 'disponibilidad'): ?>
+        <?= personnelAvailabilityPills((string)$row[$key]) ?>
     <?php else: ?>
         <?= escape((string)$row[$key] . ($key === 'apellido' ? ', ' . $row['nombre'] : '')) ?>
     <?php endif; ?>
@@ -171,6 +180,7 @@ try {
     $editSnap = '';
     $deactSnap = '';
     $hasWebAccount = false;
+    $wRow = null;
     $deactWarnings = [];
     $deactJornadas = false;
     try {
@@ -206,8 +216,11 @@ try {
         'estado' => (int)$row['activo'] === 1 ? 'Activo' : 'Inactivo',
         'activo' => (int)$row['activo'] === 1,
         'disponibilidad' => trim((string)($row['disponibilidad'] ?? '')),
+        'availability_html' => personnelAvailabilityPills((string)($row['disponibilidad'] ?? '')),
         'asignaciones' => trim((string)($row['asignaciones'] ?? '')),
         'has_web_account' => $hasWebAccount,
+        'web_username' => $wRow['username'] ?? null,
+        'web_eligible' => (function () use ($row) { require_once dirname(__DIR__, 2) . '/models/PersonnelWebCredentials.php'; return PersonnelWebCredentials::eligible($row['funcion_operativa']); })(),
         'edit_snapshot' => $editSnap,
         'deact_snapshot' => $deactSnap,
         'deact_assignments' => array_map(static fn($a) => ($a['nombre_espacio'] ?? '') . ' (' . ($a['fecha_asignacion'] ?? '') . ' ' . ($a['turno'] ?? '') . ')', $deactWarnings),
@@ -215,11 +228,11 @@ try {
     ];
     $payloadAttr = escape(json_encode($quickPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     ?>
-    <div style="display: inline-flex; gap: 0.3rem; align-items: center; flex-wrap: nowrap;">
-        <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= $idVol ?>" class="btn btn-primary btn-personnel-ficha" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; background-color: #1E4D2B; color: #ffffff; text-decoration: none;"><i class="fa-solid fa-id-card"></i> Ver ficha</a>
+    <div class="personnel-actions">
+        <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= $idVol ?>" class="btn btn-primary btn-personnel-ficha" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; background-color: #1E4D2B; color: #ffffff; text-decoration: none;"><i class="fa-solid fa-eye"></i> Ver ficha</a>
         <?php if ((int)$row['activo'] === 1): ?>
-            <a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= $idVol ?>" class="btn btn-secondary btn-personnel-edit" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; text-decoration: none;"><i class="fa-solid fa-pen-to-square"></i> Editar</a>
-            <a href="<?= escape(BASE_PATH) ?>/personal/baja?id=<?= $idVol ?>" class="btn btn-secondary btn-personnel-baja" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; color: var(--danger); text-decoration: none;"><i class="fa-solid fa-user-xmark"></i> Baja</a>
+            <a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= $idVol ?>" class="btn btn-secondary btn-personnel-edit personnel-action-icon" title="Editar datos" aria-label="Editar datos" data-personnel-payload="<?= $payloadAttr ?>"><i class="fa-solid fa-pen-to-square"></i></a>
+            <a href="<?= escape(BASE_PATH) ?>/personal/baja?id=<?= $idVol ?>" class="btn btn-secondary btn-personnel-baja personnel-action-icon" title="Dar de baja" aria-label="Dar de baja" data-personnel-payload="<?= $payloadAttr ?>"><i class="fa-solid fa-user-minus"></i></a>
         <?php else: ?>
             <span class="badge" style="font-size: 0.72rem; opacity: 0.7;">Inactivo</span>
         <?php endif; ?>
@@ -245,12 +258,15 @@ try {
 </nav>
 <?php endif; ?>
 
+<?php require_once dirname(__DIR__, 2) . '/models/PersonnelWebCredentials.php'; ?>
 <?php if($detail && isset($result['rows'][0]) && (int)$result['rows'][0]['activo']===1): ?>
 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1.5rem;">
 <a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar datos</a>
 <a href="<?= escape(BASE_PATH) ?>/personal/baja?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary" style="color: var(--danger);"><i class="fa-solid fa-user-xmark mr-1"></i> Dar de Baja</a>
 <a href="<?= escape(BASE_PATH) ?>/personal/pin?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-secondary"><i class="fa-solid fa-key mr-1"></i> Regenerar PIN de fichaje</a>
+<?php if (PersonnelWebCredentials::eligible($result['rows'][0]['funcion_operativa'])): ?>
 <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-accent" style="background-color: var(--accent); color: #ffffff;"><i class="fa-solid fa-user-shield mr-1"></i> Restablecer cuenta web</a>
+<?php endif; ?>
 </div>
 <?php endif; ?>
 
@@ -384,13 +400,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 '<div class="audit-modal-summary">' +
                     '<div><span class="audit-modal-kv__label">DNI</span><span class="audit-modal-kv__value" style="font-family:monospace;">' + esc(p.dni) + '</span></div>' +
                     '<div><span class="audit-modal-kv__label">Función Operativa</span><span class="audit-modal-kv__value">' + esc(p.rol) + '</span></div>' +
+                    '<div><span class="audit-modal-kv__label">Usuario web</span><span class="audit-modal-kv__value">' + (p.web_username ? '@' + esc(p.web_username) : 'Sin cuenta web') + '</span></div>' +
                     '<div><span class="audit-modal-kv__label">WhatsApp</span><span class="audit-modal-kv__value">' + waHtml + '</span></div>' +
                     '<div><span class="audit-modal-kv__label">Valor Hora</span><span class="audit-modal-kv__value">' + (p.valor_hora ? '$ ' + esc(p.valor_hora) : 'No definido') + '</span></div>' +
                     '<div><span class="audit-modal-kv__label">Estado</span><span class="audit-modal-kv__value"><span class="badge ' + (p.activo ? 'badge-success' : 'badge-danger') + '">' + esc(p.estado) + '</span></span></div>' +
                 '</div>' +
                 '<div class="audit-modal-section-title"><i class="fa-regular fa-calendar-check"></i> Disponibilidad Semanal</div>' +
                 '<div style="padding:0.7rem 0.9rem;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border);margin-bottom:0.9rem;">' +
-                    (p.disponibilidad ? esc(p.disponibilidad) : '<em class="text-muted">Sin disponibilidad semanal cargada</em>') +
+                    p.availability_html +
                 '</div>' +
                 '<div class="audit-modal-section-title"><i class="fa-solid fa-chalkboard-user"></i> Sala / Turno Asignado Hoy</div>' +
                 '<div style="padding:0.7rem 0.9rem;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border);">' +
@@ -399,9 +416,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
             var footerButtons = '';
             if (p.activo) {
+                footerButtons += '<a class="btn btn-secondary" href="' + esc(basePath) + '/personal/editar?id=' + encodeURIComponent(p.id) + '">Editar datos</a>';
                 footerButtons += '<button type="button" id="ficha-btn-pin" class="btn btn-secondary" style="margin:0;"><i class="fa-solid fa-key"></i> Regenerar PIN</button>';
-                if (p.has_web_account) {
-                    footerButtons += '<button type="button" id="ficha-btn-web" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-user-shield"></i> Restablecer cuenta web</button>';
+                if (p.web_eligible) {
+                    footerButtons += '<a class="btn btn-accent" href="' + esc(basePath) + '/personal/restablecer-cuenta?id=' + encodeURIComponent(p.id) + '"><i class="fa-solid fa-user-shield"></i> Restablecer cuenta web</a>';
                 }
             }
             footerButtons += '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>';
