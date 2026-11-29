@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+final class AnnualReportHistoryMissing extends PDOException {}
+
 final class AnnualReportAI
 {
     public const TEMPLATES = [
@@ -1103,6 +1105,9 @@ final class AnnualReportAI
             if (!$report || $report['estado_documento'] !== 'Aprobado Oficial' || !hash_equals(self::discardSnapshot($report), $snapshot)) {
                 throw new DomainException('La memoria cambió o no está disponible para reapertura.');
             }
+            if (!$this->hasTable('annual_report_reopenings')) {
+                throw new AnnualReportHistoryMissing('Falta la tabla de historial de reaperturas.');
+            }
             $q = $this->db->prepare('SELECT COALESCE(MAX(version), 0) FROM annual_report_reopenings WHERE year = ?');
             $q->execute([$year]);
             $version = (int)$q->fetchColumn() + 1;
@@ -1121,6 +1126,9 @@ final class AnnualReportAI
 
     public function listReopenings(int $year): array
     {
+        if (!$this->hasTable('annual_report_reopenings')) {
+            throw new AnnualReportHistoryMissing('Falta la tabla de historial de reaperturas.');
+        }
         $q = $this->db->prepare('SELECT * FROM annual_report_reopenings WHERE year = ? ORDER BY version');
         $q->execute([$year]);
         return $q->fetchAll(PDO::FETCH_ASSOC);

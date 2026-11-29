@@ -48,8 +48,10 @@ final class AnnualReportController
         if ($canDiscard) {
             try {
                 $history = $this->model->listReopenings($year);
+            } catch (AnnualReportHistoryMissing $e) {
+                $historyError = 'Falta el historial de reaperturas. Contactá a administración para revisar y desplegar la migración 032.';
             } catch (Throwable $e) {
-                $historyError = 'Historial no disponible; se requiere la migración de reapertura antes de utilizar esta función.';
+                $historyError = 'Historial no disponible; intentá nuevamente o contactá a administración.';
             }
         }
 
@@ -219,10 +221,13 @@ final class AnnualReportController
         $templateKey = AnnualReportAI::normalizeTemplate(is_string($_POST['tipo_plantilla'] ?? null) ? $_POST['tipo_plantilla'] : null);
         $month = AnnualReportAI::normalizeMonth($templateKey, (int)($_POST['periodo_mes'] ?? 0));
         $reason = is_string($_POST['motivo'] ?? null) ? $_POST['motivo'] : '';
+        if (trim($reason) === '') $reason = 'Reapertura solicitada por Dirección';
         $snapshot = is_string($_POST['snapshot'] ?? null) ? $_POST['snapshot'] : '';
         try {
             $this->model->reopen($id, $year, (int)$user['id_usuario'], ($_POST['confirmar'] ?? null) === '1', $reason, $snapshot);
             $_SESSION['rep_success'] = "Memoria anual $year reabierta; se conservó la copia oficial anterior.";
+        } catch (AnnualReportHistoryMissing $e) {
+            $_SESSION['rep_error'] = 'No se pudo reabrir la memoria: falta el historial. Contactá a administración para revisar y desplegar la migración 032.';
         } catch (DomainException | InvalidArgumentException $e) {
             $_SESSION['rep_error'] = $e->getMessage();
         } catch (Throwable $e) {
