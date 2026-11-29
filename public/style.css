@@ -3514,6 +3514,40 @@ body.dark .audit-modal-readable {
   color: #E2E8F0;
 }
 
+/* Annual preview modal is mounted outside the annual page root. */
+.annual-preview-surface { background: #FFFFFF; color: #1E293B; }
+.annual-preview-heading { color: #1E4D2B; }
+.annual-preview-help { color: #64748B; }
+:is(body.dark-mode, [data-theme="dark"]) .annual-preview-surface { background: #334155; color: #F8FAFC; }
+:is(body.dark-mode, [data-theme="dark"]) .annual-preview-heading { color: #F8FAFC; }
+:is(body.dark-mode, [data-theme="dark"]) .annual-preview-help { color: #CBD5E1; }
+
+/* Annual preview visual fixes */
+.institutional-header .header-utilities { padding-right: 16px; }
+.institutional-header .header-utilities .institutional-header__btn,
+.institutional-header .header-utilities .btn-theme-toggle,
+.operational-shell .institutional-header .user-role-capsule form button[name="role"] {
+  height: 38px; min-height: 38px; box-sizing: border-box;
+}
+.institutional-header .user-role-capsule { height: 38px; padding-block: 0; }
+.institutional-header .role-capsule-select { height: 38px; box-sizing: border-box; margin: 0; }
+.operational-shell .institutional-header .user-role-capsule form button[name="role"] { height: 38px; margin: 0; padding: 0 0.55rem; font-size: 0.75rem; }
+.institutional-header .user-role-capsule form { margin: 0; }
+body.dark-mode #sgiel-m12-root,
+[data-theme="dark"] #sgiel-m12-root { color: #F8FAFC; --text: #F8FAFC; --text-muted: #CBD5E1; --primary: #F8FAFC; --surface: #1E293B; --surface-alt: #334155; }
+:is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root :is(.annual-main, h2, label, .metric-val) { color: #F8FAFC !important; }
+:is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root .annual-help { color: #CBD5E1 !important; }
+:is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root :is(.annual-surface, .annual-badge) { background: #334155 !important; color: #F8FAFC !important; }
+:is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root :is(input, select, textarea) { background: #1E293B !important; color: #F8FAFC !important; }
+:is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root .annual-warning { background: rgba(245, 158, 11, 0.14) !important; color: #FDE68A !important; }
+:is(body.dark-mode, [data-theme="dark"]) #sgiel-m12-root .annual-warning * { color: #FDE68A !important; }
+#sgiel-a4-print-sheet { background: #FFFFFF !important; color: #111827 !important; }
+#sgiel-a4-print-sheet * { color: #111827 !important; }
+body.dark-mode #sgiel-m12-root #sgiel-a4-print-sheet,
+[data-theme="dark"] #sgiel-m12-root #sgiel-a4-print-sheet { background: #FFFFFF !important; color: #111827 !important; }
+body.dark-mode #sgiel-m12-root #sgiel-a4-print-sheet *,
+[data-theme="dark"] #sgiel-m12-root #sgiel-a4-print-sheet * { color: #111827 !important; }
+
 .audit-modal-json {
   margin: 0;
   padding: 0.9rem 1rem;

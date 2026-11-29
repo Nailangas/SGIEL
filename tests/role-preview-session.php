@@ -35,7 +35,7 @@ try {
     check($response[0] === 303 && $response[1] === '' && in_array('Location: /', $response[2], true), 'director enters preview with fixed redirect');
     $entered = state();
     check($entered['user_id'] === $before['user_id'] && $entered['password_binding'] === $before['password_binding'], 'identity and password binding unchanged');
-    check(req('/admin')[0] === 403 && req('/infantes')[0] === 403 && req('/infantes/medica')[0] === 403, 'unsafe routes denied');
+    check(req('/infantes')[0] === 200 && req('/admin')[0] === 403 && req('/infantes/medica/basica', ['csrf'=>'fixture'])[0] === 403, 'minimized infant read allowed; privileged routes and medical write denied');
     check(req('/disponibilidad')[0] === 200 && req('/ausencias')[0] === 200 && req('/asistencia')[0] === 200 && req('/salud-preventiva')[0] === 200, 'guarded operational routes allowed');
     foreach ([[], ['role'=>'bogus'], ['role'=>['Directora']], ['role'=>'Directora','csrf'=>'wrong']] as $input) {
         $input += ['csrf'=>'fixture']; $prior=state(); $response=req('/vista-rol',$input);
