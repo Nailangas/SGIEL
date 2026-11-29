@@ -162,8 +162,6 @@ if ($hasLayout) {
                         'salita' => $row['nombre_espacio'] ? ($row['nombre_espacio'] . ' (' . $turnoLabel . ')') : 'Sin salita asignada',
                         'estado' => (string)$row['estado_expediente'],
                         'tutor_nombre' => trim((string)$row['tutor_apellido'] . ', ' . (string)$row['tutor_nombre']),
-                        'tutor_parentesco' => (string)($row['tutor_parentesco'] ?? ''),
-                        'tutor_domicilio' => (string)($row['tutor_domicilio'] ?? ''),
                         'tutor_telefono' => (string)($row['tutor_telefono'] ?? ''),
                         'tutor_wa' => $tutorWa,
                         'preventivo' => $row['preventivo'] ?? [],
@@ -173,6 +171,8 @@ if ($hasLayout) {
                         'is_admin' => ($canManageInfants ?? false),
                     ];
                     if ($canManageInfants ?? false) {
+                        $infantQuick['tutor_parentesco'] = (string)($row['tutor_parentesco'] ?? '');
+                        $infantQuick['tutor_domicilio'] = (string)($row['tutor_domicilio'] ?? '');
                         $infantQuick['edit_url'] = BASE_PATH . '/infantes/editar?id=' . $idInf;
                         $infantQuick['matricular_url'] = BASE_PATH . '/infantes/matricular?id_infante=' . $idInf;
                     }
@@ -203,7 +203,7 @@ if ($hasLayout) {
                                 <em style="color: #94a3b8;">Sin salita asignada</em>
                             <?php endif; ?>
                         </td>
-                        <td><?= escape($row['tutor_apellido'] . ', ' . $row['tutor_nombre'] . ' (DNI ' . $row['tutor_dni'] . ')') ?></td>
+                        <td><?= escape($row['tutor_apellido'] . ', ' . $row['tutor_nombre'] . (($canManageInfants ?? false) ? ' (DNI ' . $row['tutor_dni'] . ')' : '')) ?></td>
                         <td><?= escape($row['tutor_telefono'] ?? '-') ?></td>
                         <td><?= escape($row['estado_expediente']) ?></td>
                         <td style="white-space: nowrap;">

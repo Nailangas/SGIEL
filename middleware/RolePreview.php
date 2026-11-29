@@ -40,6 +40,7 @@ final class RolePreview
             '/cambiar-contrasena' => ['GET', 'POST'], '/logout' => ['POST'],
             '/vista-rol' => ['POST'], '/asistencia' => ['GET'],
             '/asistencia/guardar' => ['POST'], '/salud-preventiva' => ['GET'],
+            '/infantes' => ['GET'],
         ];
         return in_array($method, $allowed[$path] ?? [], true);
     }

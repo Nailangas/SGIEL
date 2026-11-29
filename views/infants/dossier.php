@@ -41,8 +41,8 @@ if ($hasLayout) {
 
     <div class="dossier-box">
         <h2 class="dossier-title">Tutor Responsable</h2>
-        <p><strong>Nombre completo:</strong> <?= escape($d['tutor_apellido'] . ', ' . $d['tutor_nombre']) ?> (DNI <?= escape($d['tutor_dni']) ?>)</p>
-        <p><strong>Parentesco:</strong> <?= escape($d['tutor_parentesco'] ?? 'No especificado') ?></p>
+        <p><strong>Nombre completo:</strong> <?= escape($d['tutor_apellido'] . ', ' . $d['tutor_nombre']) ?><?php if ($userRole === 'SuperAdmin'): ?> (DNI <?= escape($d['tutor_dni']) ?>)<?php endif; ?></p>
+        <?php if ($userRole === 'SuperAdmin'): ?><p><strong>Parentesco:</strong> <?= escape($d['tutor_parentesco'] ?? 'No especificado') ?></p><?php endif; ?>
         <p><strong>Teléfono WhatsApp:</strong>
             <?php if (!empty($d['tutor_telefono'])):
                 $wUrl = WhatsAppContact::url((string)$d['tutor_telefono']);
@@ -55,7 +55,7 @@ if ($hasLayout) {
                 <em>Sin teléfono registrado</em>
             <?php endif; ?>
         </p>
-        <p><strong>Domicilio / Barrio:</strong> <?= escape($d['tutor_domicilio'] ?? '-') ?></p>
+        <?php if ($userRole === 'SuperAdmin'): ?><p><strong>Domicilio / Barrio:</strong> <?= escape($d['tutor_domicilio'] ?? '-') ?></p><?php endif; ?>
     </div>
 
     <div class="dossier-box">

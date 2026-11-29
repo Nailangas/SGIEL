@@ -146,7 +146,8 @@ final class MatriculationController
         renderView('infants/dossier', [
             'd' => $dossier,
             'userRole' => $user['role'],
-            'canArchive' => (new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario']),
+            'canArchive' => empty($user['preview_role'])
+                && (new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario']),
             'success' => $success,
         ]);
     }
