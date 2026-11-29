@@ -46,31 +46,31 @@ if ($hasLayout) {
 
 <div id="sgiel-m12-root">
     <!-- Indicador de Motor IA y Arquitectura Nivel 1/2 -->
-    <div class="annual-main" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; background: linear-gradient(120deg, #1E4D2B 0%, #3b1c47 100%); color: #ffffff; border-radius: 10px; padding: 0.85rem 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+    <div class="" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; background: linear-gradient(120deg, #1E4D2B 0%, #3b1c47 100%); color: #ffffff; border-radius: 10px; padding: 0.85rem 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
         <div style="display: flex; align-items: center; gap: 0.65rem;">
-            <i class="annual-main fa-solid fa-shield-halved" style="color: #fde047; font-size: 1.15rem;"></i>
+            <i class="fa-solid fa-shield-halved text-amber-300" style="color: #fde047; font-size: 1.15rem;"></i>
             <div>
                 <div style="font-weight: 800; font-size: 0.95rem;">Secretario Administrativo Institucional — Nivel 1 Activo</div>
-                <div class="annual-main" style="font-size: 0.78rem; color: rgba(255,255,255,0.88);">Privacidad estricta Ley N° 25.326: ningún nombre propio ni DNI es enviado a la IA</div>
+                <div class="" style="font-size: 0.78rem; color: rgba(255,255,255,0.88);">Privacidad estricta Ley N° 25.326: ningún nombre propio ni DNI es enviado a la IA</div>
             </div>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;">
             <?php if ($activeIaModel !== ''): ?>
-                <span class="annual-main annual-badge" style="display: inline-flex; align-items: center; gap: 0.35rem; background: rgba(134,239,172,0.16); border: 1px solid rgba(134,239,172,0.45); border-radius: 9999px; padding: 0.3rem 0.75rem; font-size: 0.78rem; font-weight: 800; color: #dcfce7;">
+                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.35rem; background: rgba(134,239,172,0.16); border: 1px solid rgba(134,239,172,0.45); border-radius: 9999px; padding: 0.3rem 0.75rem; font-size: 0.78rem; font-weight: 800; color: #dcfce7;">
                     <i class="fa-solid fa-robot"></i> Modelo activo: <?= escape($activeIaModel) ?>
                 </span>
             <?php endif; ?>
             <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); border-radius: 9999px; padding: 0.3rem 0.85rem; font-size: 0.78rem; font-weight: 700;">
-                <i class="annual-main fa-solid fa-microchip" style="color: #86efac;"></i> Motor IA: Ollama Local (Offline) | Arquitectura Multi-Proveedor lista (Fase 2)
+                <i class="fa-solid fa-microchip" style="color: #86efac;"></i> Motor IA: Ollama Local (Offline) | Arquitectura Multi-Proveedor lista (Fase 2)
             </span>
         </div>
     </div>
 
     <?php if ($error !== ''): ?>
-        <p class="annual-main annual-surface" role="alert" style="color: #b91c1c; background: #fef2f2; border-left: 4px solid #ef4444; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; margin-bottom: 1.25rem;"><?= escape($error) ?></p>
+        <p class="" role="alert" style="color: #b91c1c; background: #fef2f2; border-left: 4px solid #ef4444; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; margin-bottom: 1.25rem;"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p class="annual-main alert alert-success" style="color: <?= $usedFallbackNotice ? '#92400e' : '#15803d' ?>; background: <?= $usedFallbackNotice ? '#fffbeb' : '#f0fdf4' ?>; border-left: 4px solid <?= $usedFallbackNotice ? '#d97706' : '#1E4D2B' ?>; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; margin-bottom: 1.25rem;"><?= escape($success) ?></p>
+        <p class="<?= $usedFallbackNotice ? 'alert-warning annual-warning' : 'alert-success' ?>" style="color: <?= $usedFallbackNotice ? '#92400e' : '#15803d' ?>; background: <?= $usedFallbackNotice ? '#fffbeb' : '#f0fdf4' ?>; border-left: 4px solid <?= $usedFallbackNotice ? '#d97706' : '#1E4D2B' ?>; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; margin-bottom: 1.25rem;"><?= escape($success) ?></p>
     <?php endif; ?>
 
     <!-- Selector de Ciclo, Plantilla Legal y Período -->
@@ -118,7 +118,7 @@ if ($hasLayout) {
                         $ydUrl = BASE_PATH . '/memoria-anual?anio=' . (int)$year . '&plantilla=' . urlencode($ydKey) . '&mes=' . $ydMonth;
                         $isCurrent = ($ydKey === $templateKey && $ydMonth === $month);
                     ?>
-                        <a class="annual-main annual-badge" href="<?= escape($ydUrl) ?>" style="text-decoration: none; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid <?= $isCurrent ? '#1E4D2B' : 'var(--border)' ?>; background: <?= $isCurrent ? '#dcfce7' : 'var(--surface-alt)' ?>; color: <?= $isCurrent ? '#14532d' : 'var(--text)' ?>;">
+                        <a class="annual-badge" href="<?= escape($ydUrl) ?>" style="text-decoration: none; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid <?= $isCurrent ? '#1E4D2B' : 'var(--border)' ?>; background: <?= $isCurrent ? '#dcfce7' : 'var(--surface-alt)' ?>; color: <?= $isCurrent ? '#14532d' : 'var(--text)' ?>;">
                             <?= escape($ydShort) ?> &middot; <?= escape((string)$yd['estado_documento']) ?>
                         </a>
                     <?php endforeach; ?>
@@ -159,10 +159,10 @@ if ($hasLayout) {
     <!-- Checklist Legal Preventivo (No bloqueante) -->
     <?php if (!empty($checklistWarnings)): ?>
         <div class="annual-warning" style="background: #fffbeb; border: 1.5px solid #fcd34d; border-left: 5px solid #d97706; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
-            <div class="annual-main" style="font-weight: 800; color: #92400e; font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.45rem;">
+            <div class="" style="font-weight: 800; color: #92400e; font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.45rem;">
                 <i class="fa-solid fa-triangle-exclamation"></i> Checklist Legal Preventivo (Verificaciones Previas No Bloqueantes)
             </div>
-            <ul class="annual-main" style="margin: 0; padding-left: 1.25rem; font-size: 0.86rem; color: #78350f; display: flex; flex-direction: column; gap: 0.35rem;">
+            <ul class="" style="margin: 0; padding-left: 1.25rem; font-size: 0.86rem; color: #78350f; display: flex; flex-direction: column; gap: 0.35rem;">
                 <?php foreach ($checklistWarnings as $warn): ?>
                     <li><strong><?= escape($warn['title']) ?>:</strong> <?= escape($warn['message']) ?></li>
                 <?php endforeach; ?>
@@ -185,7 +185,7 @@ if ($hasLayout) {
                 <h2 class="annual-main" style="color: var(--primary); font-size: 1.18rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fa-solid fa-wand-magic-sparkles"></i> Redacción Asistida con IA Local — <?= escape($templateMeta['short_label']) ?>
                 </h2>
-                <span class="annual-main annual-surface annual-badge" style="font-size: 0.78rem; font-weight: 700; color: #4A235A; background: #f3e8ff; border: 1px solid #d8b4fe; padding: 0.22rem 0.65rem; border-radius: 9999px;">
+                <span class="annual-badge" style="font-size: 0.78rem; font-weight: 700; color: #4A235A; background: #f3e8ff; border: 1px solid #d8b4fe; padding: 0.22rem 0.65rem; border-radius: 9999px;">
                     Período: <?= escape($periodLabel) ?>
                 </span>
             </div>
@@ -232,9 +232,9 @@ if ($hasLayout) {
                     <label class="annual-main" for="txt-notas-crudas" style="font-weight: 800; font-size: 0.9rem; color: var(--text); margin: 0;">
                         Notas Crudas / Relato Libre del Período (Semanas 1 a 5 o hitos institucionales):
                     </label>
-                    <button class="annual-main" type="button" onclick="window.openVoiceHookModal()" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; font-size: 0.78rem; font-weight: 700; border-radius: 6px; border: 1.5px solid #cbd5e1; background: var(--surface-alt); color: var(--text); cursor: pointer;">
-                        <i class="annual-main fa-solid fa-microphone" style="color: #4A235A;"></i> Dictar por voz (Micrófono)
-                        <span class="annual-main annual-surface annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 9999px;">Fase 2</span>
+                    <button class="" type="button" onclick="window.openVoiceHookModal()" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; font-size: 0.78rem; font-weight: 700; border-radius: 6px; border: 1.5px solid #cbd5e1; background: var(--surface-alt); color: var(--text); cursor: pointer;">
+                        <i class="fa-solid fa-microphone" style="color: #4A235A;"></i> Dictar por voz (Micrófono)
+                        <span class="annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 9999px;">Fase 2</span>
                     </button>
                 </div>
                 <textarea id="txt-notas-crudas" name="notas_crudas" rows="5" placeholder="Pegá o escribí aquí tu relato libre en notas sueltas sobre actividades de Semana 1 a 5, articulaciones con CAPS N° 23, INTA, NENI 2007, Escuela N° 809, tareas de desmalezamiento o resoluciones del período. Evitá ingresar nombres propios o DNI de infantes o tutores." style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.9rem; line-height: 1.5; background: var(--surface); color: var(--text); margin-bottom: 1rem;"><?= escape($savedNotes) ?></textarea>
@@ -268,7 +268,7 @@ if ($hasLayout) {
                             <span class="annual-main" style="font-size: 0.82rem; font-weight: 800; color: #334155;">
                                 <i class="fa-solid fa-images text-sky-600"></i> Evidencia Fotográfica Semanal (Auto-agrupamiento por Fecha EXIF)
                             </span>
-                            <span class="annual-main annual-surface annual-badge" style="background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;">Escalabilidad Nivel 2 - Lista para activar</span>
+                            <span class="annual-badge" style="background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;">Escalabilidad Nivel 2 - Lista para activar</span>
                         </div>
                         <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem; margin-top: 0.55rem;">
                             <?php for ($w = 1; $w <= 5; $w++): ?>
@@ -283,7 +283,7 @@ if ($hasLayout) {
                 </div>
 
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
-                    <button type="submit" class="annual-main btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; padding: 0.7rem 1.45rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
+                    <button type="submit" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; padding: 0.7rem 1.45rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
                         <i class="fa-solid fa-microchip"></i> <?= $report ? 'Regenerar Borrador con IA Local (Ollama + Fallback Offline)' : 'Generar Borrador Preliminar con Ollama Local' ?>
                     </button>
                     <span class="annual-help" style="font-size: 0.78rem; color: var(--text-muted);">Si Ollama está apagado o excede el timeout parametrizado, se genera borrador determinístico offline sin error.</span>
@@ -304,19 +304,19 @@ if ($hasLayout) {
                 </h2>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                     <?php if ((int)($report['generado_fallback'] ?? 0) === 1): ?>
-                        <span class="annual-main annual-surface annual-badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; padding: 0.25rem 0.65rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700;">Fallback Offline</span>
+                        <span class="annual-badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; padding: 0.25rem 0.65rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700;">Fallback Offline</span>
                     <?php endif; ?>
-                    <span class="annual-main annual-surface annual-badge status-badge <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'badge-approved' : 'badge-draft' ?>" style="display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.3rem 0.75rem; border-radius: 9999px; font-weight: 700; font-size: 0.85rem; <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'background: #dcfce7; color: #15803d; border: 1px solid #86efac;' : ($report['estado_documento'] === 'Descartado' ? 'background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;' : 'background: #fef9c3; color: #854d0e; border: 1px solid #fde047;') ?>">
+                    <span class="annual-badge status-badge <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'badge-approved' : 'badge-draft' ?>" style="display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.3rem 0.75rem; border-radius: 9999px; font-weight: 700; font-size: 0.85rem; <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'background: #dcfce7; color: #15803d; border: 1px solid #86efac;' : ($report['estado_documento'] === 'Descartado' ? 'background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;' : 'background: #fef9c3; color: #854d0e; border: 1px solid #fde047;') ?>">
                         <?= escape($report['estado_documento']) ?>
                     </span>
                 </div>
             </div>
 
             <?php if ($report['estado_documento'] === 'Descartado'): ?>
-                <div class="annual-main annual-surface" style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1.25rem; margin-bottom: 1.5rem; color: #991b1b;">
+                <div class="" style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1.25rem; margin-bottom: 1.5rem; color: #991b1b;">
                     <p style="margin-top: 0; font-weight: 700;">Descartado el <span data-iso="<?= escape((string)$report['fecha_hora_descarte']) ?>" title="<?= escape((string)$report['fecha_hora_descarte']) ?>"><?= escape(format_datetime_ar((string)$report['fecha_hora_descarte'])) ?></span> por el usuario responsable #<?= (int)$report['descartado_por_directora'] ?>.</p>
                     <p style="margin-bottom: 0.5rem;"><strong>Motivo:</strong> <?= escape((string)$report['motivo_descarte']) ?></p>
-                    <p class="annual-main" style="font-size: 0.85rem; color: #b91c1c; margin-bottom: 0;">El documento se conserva como registro histórico. No puede regenerarse ni aprobarse.</p>
+                    <p class="" style="font-size: 0.85rem; color: #b91c1c; margin-bottom: 0;">El documento se conserva como registro histórico. No puede regenerarse ni aprobarse.</p>
                 </div>
                 <div class="annual-main annual-surface" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1.75rem; font-family: Georgia, serif; line-height: 1.7; white-space: pre-wrap; color: #334155;"><?= escape($draftTextValue) ?></div>
 
@@ -334,7 +334,7 @@ if ($hasLayout) {
                             <textarea id="txt-save-draft" name="texto_final" class="report-textarea watermark-ia" style="width: 100%; min-height: 260px; font-family: monospace; font-size: 0.94rem; line-height: 1.5; padding: 0.85rem; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);" oninput="window.syncReportDraftText(this.value, 'txt-approve-final')" required><?= escape($draftTextValue) ?></textarea>
                         </label>
                         <div style="margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">
-                            <button type="submit" class="annual-main btn btn-secondary" style="margin: 0; background: var(--primary); color: #ffffff; border: none; padding: 0.6rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                            <button type="submit" class="btn btn-secondary" style="margin: 0; background: var(--primary); color: #ffffff; border: none; padding: 0.6rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
                                 <i class="fa-solid fa-floppy-disk"></i> Guardar Borrador
                             </button>
                             <button type="button" class="btn btn-secondary" onclick="window.previewDraftInModal()" style="margin: 0; padding: 0.58rem 1.05rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
@@ -374,7 +374,7 @@ if ($hasLayout) {
                         <button type="button" class="btn btn-secondary" onclick="window.printCurrentDraftA4()" style="margin: 0; padding: 0.68rem 1.15rem; font-weight: 700; border-radius: 8px; display: inline-flex; align-items: center; gap: 0.4rem;">
                             <i class="fa-solid fa-print text-emerald-700"></i> Imprimir A4
                         </button>
-                        <button type="submit" id="btn-approve-pdf" class="annual-main btn btn-accent" style="margin: 0; background-color: var(--accent); color: #ffffff; padding: 0.72rem 1.45rem; font-weight: 700; font-size: 0.96rem; border: none; border-radius: 8px; cursor: not-allowed; display: inline-flex; align-items: center; gap: 0.5rem; opacity: 0.5;" disabled>
+                        <button type="submit" id="btn-approve-pdf" class="btn btn-accent" style="margin: 0; background-color: var(--accent); color: #ffffff; padding: 0.72rem 1.45rem; font-weight: 700; font-size: 0.96rem; border: none; border-radius: 8px; cursor: not-allowed; display: inline-flex; align-items: center; gap: 0.5rem; opacity: 0.5;" disabled>
                             <i class="fa-solid fa-stamp text-amber-300"></i> Aprobar y Descargar PDF
                         </button>
                     </div>
@@ -394,7 +394,7 @@ if ($hasLayout) {
                                 <textarea name="motivo" maxlength="255" required style="width: 100%; min-height: 75px; padding: 0.55rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.9rem; background: var(--surface); color: var(--text);"></textarea>
                             </label>
                             <p class="annual-help" style="font-size: 0.82rem; color: var(--text-muted); margin: 0.4rem 0 0.75rem;">Se conserva el contenido almacenado. No podrá regenerarse ni aprobarse el descartado.</p>
-                            <button type="submit" class="annual-main btn btn-secondary" style="background: var(--surface); color: var(--danger); border: 1.5px solid var(--danger); padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                            <button type="submit" class="btn btn-danger" style="background: var(--surface); color: var(--danger); border: 1.5px solid var(--danger); padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
                                 <i class="fa-solid fa-trash-can"></i> Descartar Borrador (CU-54)
                             </button>
                         </form>
@@ -404,7 +404,7 @@ if ($hasLayout) {
             <?php else: ?>
                 <!-- Estado Aprobado Oficial: Bloquea edición directa y habilita salida oficial + Reabrir documento aprobado -->
                 <div class="annual-surface" style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem;">
-                    <div class="annual-main" style="color: #14532d; font-size: 0.9rem; font-weight: 600;">
+                    <div class="" style="color: #14532d; font-size: 0.9rem; font-weight: 600;">
                         <i class="fa-solid fa-check-double"></i> Aprobado oficialmente el
                         <span data-iso="<?= escape((string)$report['fecha_hora_aprobacion']) ?>" title="<?= escape((string)$report['fecha_hora_aprobacion']) ?>"><?= escape(format_datetime_ar((string)$report['fecha_hora_aprobacion'])) ?></span>
                         con revisión humana declarada. La edición directa está bloqueada hasta reapertura auditada.
@@ -416,7 +416,7 @@ if ($hasLayout) {
                         <button type="button" class="btn btn-secondary" onclick="window.printCurrentDraftA4()" style="margin: 0; padding: 0.55rem 0.95rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
                             <i class="fa-solid fa-print text-emerald-700"></i> Imprimir A4
                         </button>
-                        <a href="<?= escape($pdfDownloadUrl . '&download=1') ?>" class="annual-main btn btn-accent" style="margin: 0; text-decoration: none; background: #4A235A; color: #ffffff; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
+                        <a href="<?= escape($pdfDownloadUrl . '&download=1') ?>" class="btn btn-accent" style="margin: 0; text-decoration: none; background: #4A235A; color: #ffffff; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
                             <i class="fa-solid fa-file-pdf"></i> Descargar PDF Oficial
                         </a>
                         <?php if ($canDiscard && ($historyError ?? '') === ''): ?>
@@ -447,7 +447,7 @@ if ($hasLayout) {
                     <div class="annual-main" style="white-space: pre-wrap; font-size: 0.98rem; line-height: 1.75; color: var(--text); text-align: justify;"><?= escape($report['texto_final_editado']) ?></div>
                     <div class="annual-help" style="margin-top: 2.25rem; padding-top: 0.85rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-muted);">
                         <div>Resguardado bajo confidencialidad Ley Nacional N° 25.326 &middot; Revisión humana obligatoria verificada</div>
-                        <div style="font-weight: 700; color: var(--primary);"><i class="annual-main fa-solid fa-stamp"></i> Documento Institucional Foliado</div>
+                        <div style="font-weight: 700; color: var(--primary);"><i class="fa-solid fa-stamp"></i> Documento Institucional Foliado</div>
 
 [55 more lines in file. Use offset=451 to continue.]
                     </div>
@@ -460,12 +460,12 @@ if ($hasLayout) {
     <?php if ($report && $report['estado_documento'] !== 'Aprobado Oficial'): ?>
         <div id="sgiel-a4-print-sheet" style="display: none;">
             <div style="text-align: center; border-bottom: 2px solid #1E4D2B; padding-bottom: 12px; margin-bottom: 18px;">
-                <div class="annual-main" style="font-size: 11px; font-weight: bold; color: #1E4D2B;">FUNDACIÓN "ESPERANZA DE LUZ" · JARDÍN MATERNAL "RAYITO DE LUZ" · BARRIO A-4, POSADAS, MISIONES · PERSONERÍA JURÍDICA A-3288</div>
-                <h2 class="annual-main" style="margin: 8px 0 4px; font-size: 16px; color: #111827;"><?= escape(mb_strtoupper($templateMeta['pdf_title'], 'UTF-8')) ?></h2>
-                <div class="annual-main" style="font-size: 12px; color: #475569;"><?= escape($periodLabel) ?> · BORRADOR PRELIMINAR PARA REVISIÓN HUMANA</div>
+                <div class="" style="font-size: 11px; font-weight: bold; color: #1E4D2B;">FUNDACIÓN "ESPERANZA DE LUZ" · JARDÍN MATERNAL "RAYITO DE LUZ" · BARRIO A-4, POSADAS, MISIONES · PERSONERÍA JURÍDICA A-3288</div>
+                <h2 class="" style="margin: 8px 0 4px; font-size: 16px; color: #111827;"><?= escape(mb_strtoupper($templateMeta['pdf_title'], 'UTF-8')) ?></h2>
+                <div class="" style="font-size: 12px; color: #475569;"><?= escape($periodLabel) ?> · BORRADOR PRELIMINAR PARA REVISIÓN HUMANA</div>
             </div>
             <div id="sgiel-print-draft-body" style="white-space: pre-wrap; font-family: Georgia, serif; font-size: 12pt; line-height: 1.65;"><?= escape($report['texto_final_editado'] ?: $report['borrador_generado_ollama']) ?></div>
-            <div class="annual-main" style="margin-top: 24px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 10px; color: #475569;">Documento sujeto a validación humana obligatoria · Confidencialidad Ley Nacional N° 25.326</div>
+            <div class="" style="margin-top: 24px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 10px; color: #475569;">Documento sujeto a validación humana obligatoria · Confidencialidad Ley Nacional N° 25.326</div>
         </div>
     <?php endif; ?>
 
@@ -489,18 +489,19 @@ if ($hasLayout) {
     <?php endif; ?>
 
     <!-- Escalabilidad Nivel 2: Capacidades Listas para Fase 2 -->
+
     <div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 2rem;">
         <div style="background: var(--surface-alt); border-bottom: 1px solid var(--border); padding: 0.8rem 1.25rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-            <strong style="color: var(--primary); font-size: 0.95rem;"><i class="annual-main fa-solid fa-layer-group"></i> Escalabilidad Nivel 2 — Extensiones Preparadas para Fase 2</strong>
-            <span class="annual-main annual-surface annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.74rem; font-weight: 800; border-radius: 9999px; padding: 0.2rem 0.65rem;">Arquitectura Modular Activa</span>
+            <strong style="color: var(--primary); font-size: 0.95rem;"><i class="fa-solid fa-layer-group"></i> Escalabilidad Nivel 2 — Extensiones Preparadas para Fase 2</strong>
+            <span class="annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.74rem; font-weight: 800; border-radius: 9999px; padding: 0.2rem 0.65rem;">Arquitectura Modular Activa</span>
         </div>
         <div class="annual-help" style="padding: 1rem 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.85rem; font-size: 0.82rem; color: var(--text-muted);">
             <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
-                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="annual-main fa-solid fa-microphone text-purple-600"></i> Dictado por Voz es-AR</strong>
+                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-microphone text-purple-600"></i> Dictado por Voz es-AR</strong>
                 Web Speech API conectado directamente al campo Notas Crudas (Fase 2).
             </div>
             <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
-                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="annual-main fa-solid fa-camera text-sky-600"></i> Galería Semanal EXIF</strong>
+                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-camera text-sky-600"></i> Galería Semanal EXIF</strong>
                 Auto-agrupamiento de evidencia fotográfica por Semana 1–5 según metadato EXIF.
             </div>
 
