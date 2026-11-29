@@ -3,9 +3,23 @@
 ## Contrato de continuidad y alcance
 
 Inventario canónico de resultados y trazabilidad: **6 subsistemas, 12 módulos operativos, 56 Casos de Uso (CU) únicos**.
-**Estado vigente:** evidencia acotada por módulo; no hay certificación integrada de los 56 CU. El corte histórico 33/20/3 tampoco es un recuento certificado actual. [Diagnóstico urgente](evidencias/urgent-defense-comparison.md): candidato 	`9b23af2` más operaciones y documentación pendientes; corte solicitado `6566b1c`, fecha solicitada 2026-11-28, última observación 2026-11-28T22:19:17-03:00.
+**Estado vigente (HEAD `410ad204562f7f6dcc99f1661c4f1cc3a31498c5`):** evidencia acotada por módulo; no hay certificación integrada de los 56 CU; aceptación visual y PDF pendiente. El corte histórico 33/20/3 tampoco es un recuento certificado actual. [Diagnóstico urgente](evidencias/urgent-defense-comparison.md): candidato 	`9b23af2` más operaciones y documentación pendientes; corte solicitado `6566b1c`, fecha solicitada 2026-11-28, última observación 2026-11-28T22:19:17-03:00.
 **QA:** 21 comandos numéricos T3, 902 comprobaciones o líneas PASS, y PHPStan exit 0 limitado a `models/WhatsAppContact.php`. Las 25 suites son un registro histórico, no certificación actual.
 **MySQL:** parámetros observados 120/15/15; 0 triggers visibles con la cuenta utilizada no demuestra ausencia. Hay 14 declaraciones en schema y 15 nombres únicos con migraciones; los 18 activos históricos no están verificados. [Detalle](evidencias/urgent-defense-operations.md).
+
+## Seguimientos recientes y límite de migraciones
+
+Resultados comunicados por el padre, no reejecutados en esta consolidación: infantes `4f44e32` (revisión `81d70679121163a3` aprobada); calendario `4f96ee4` (24 checks y tres temas, revisión indisponible y consentimiento sin autoridad, sin reintento automático); credenciales `f56279a` (aprobada `aad247e4e90069e6`); resolvedor portable `fd01106` (cuatro escenarios/cuatro runners); anual `98b72f8` (aprobada `4d57a3333a966609`, 12 casos base, 8 controles semánticos y 4 modales). Se reutilizó frontend existente. Fixture urgente `4152be5`: 31 PASS, incluida evidencia JSON existente. [Seguimiento](../odd/tasks/review-followups.md) y [estado de revisiones](evidencias/review-slices-status.md). El verificador independiente original sigue indisponible, sin reintento.
+
+Migraciones: runner aislado `49c2553`, aprobado `da6191d220b87889`; el padre comunica que `php tests/mysql-migrations-disposable.php --isolated-only --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe` terminó exit 1: `001`–`002` reaplicadas, `003` SQLSTATE `42S21` por columna `tipo_novedad` duplicada, `004`–`035` NOTRUN (32 archivos). Servidor propio detenido y limpieza completada, sin producción. No existe prueba de línea base histórica ni de cadena completa; no omitir archivos ni debilitar controles o presupuestos. [Detalle](evidencias/mysql-migrations-disposable.md). Avisos informativos `denseassert`, `emptyclass`, `optionalstatecrash` y `R3-001` (BLOCK frente a NOTRUN) no activan automáticamente otro ciclo.
+
+## M12 — contraste y límites antes de defensa
+
+Corte comunicado `8e3f86d7aa4086ca581db3b9e611c790f0fbedc2`; fixture de contraste asociada al commit `8319a85`. El padre comunica job-5 exit 0 en 8 s: `php tests/annual-preview-visual-contract.php` 6/6; `node tests/annual-preview-visual-browser.cjs` 12 casos base (claro, oscuro por `body` y oscuro por `data`, borrador/aprobado y preview) más 4 de modal en ambos selectores oscuros; `php -l views/reports/annual.php` exit 0. Los colores exactos y papel A4 blanco con texto `#111827` pasaron; cabecera de 38px y borde derecho máximo 1326.8125px a 1366px.
+
+El alcance de la fixture comprende texto principal `#F8FAFC`, ayuda `#CBD5E1`, aviso ámbar `rgba(245, 158, 11, 0.14)` / `#FDE68A`, y hoja A4 `#FFFFFF` / `#111827`. Es una fixture, no aceptación de producción ni de PDF. Permanecen sin verificar el incidente real extremo a extremo, reapertura/generación con MySQL real y métricas reales; también faltan aceptación visual, PDF y aceptación integrada completa. Los avisos sobre el selector amplio `annual main` y la ruta de navegador Windows son informativos, no habilitan una unidad de código ni reapertura de revisión previa. El linaje Infant es ajeno a esta unidad; no se accede a DB de producción.
+
+**Infantes — revisión vigente:** el sucesor `review-34e716f2f92819fa` fue aprobado con acuse y autoridad consumida tras la recuperación autorizada del linaje `review-8dfa2e51f53eb7dc`; su parada anterior es histórica, no un bloqueo actual. Permanece pendiente la navegación de filtros en navegador tras el POST de lote; la observación es no bloqueante, sin corrección ofrecida ni permiso para corregir ahora. El verificador independiente sigue indisponible y no se certifican producción ni concurrencia MySQL. [Detalle](evidencias/review-slices-status.md).
 
 ### Hitos históricos de cierre técnico 2026-11-23 (no certificación vigente):
 1. **Blindaje de Base de Datos y Calibración:** Migración `029_trg_log_auditoria_no_delete.sql` (trigger `BEFORE DELETE` en `log_auditoria` impidiendo borrado físico bajo Ley N° 25.326) y migración `030_calibracion_catedra_y_limpieza.sql` (calibración oficial: `vacante_horas = 120`, `alerta_seguro_dias = 15`, `ia_timeout_segundos = 15`; eliminación segura de la columna huérfana `pin_hash` y consolidación definitiva de `pin_fichaje` en hashes bcrypt).
@@ -123,8 +137,8 @@ Corte documental histórico 2026-11-23: declaración previa de certificación de
 
 | ID | Resultado | Estado | Prioridad | Fuente / evidencia atribuida | Restante / aceptación | Depende |
 |---|---|---|---|---|---|---|
-| <a id="bm-030"></a>BM-030 | Aceptación integrada de los seis subsistemas | Completado | P0 | Batería crítica de 25 suites automatizadas 100% PASS, 0 fallos | Certificado en `docs/testing/plan-pruebas.md` | Ninguna |
-| <a id="bm-031"></a>BM-031 | Esquema hasta035 reconstruible y prueba nativa acotada | Completado | P0 | Reconstrucción íntegra de esquema MySQL 8.4 con 18 triggers activos y migraciones 001–035 | Verificado en MySQL 8.4 en vivo | Ninguna |
+| <a id="bm-030"></a>BM-030 | Aceptación integrada de los seis subsistemas | Parcial | P0 | Registro histórico de 25 suites en `docs/testing/plan-pruebas.md`, no certificación vigente | Pendientes aceptación visual, PDF e integración completa | Evidencia integrada vigente |
+| <a id="bm-031"></a>BM-031 | Esquema hasta035 reconstruible y prueba nativa acotada | Parcial | P0 | Pruebas nativas históricas acotadas; el runner aislado actual se detuvo en 003 sobre esquema consolidado | 001–002 reaplicadas; 003 duplicada; 004–035 no ejecutadas; sin línea base histórica demostrada | Plan de línea base y prueba de cadena completa sin omisiones |
 | <a id="bm-032"></a>BM-032 | Inventario real, exportación única y restauración actual verificable | Completado | P0 | 40 tablas base (38 dominio en `schema.sql` + `seed_run`/`seed_owned`), 1 vista (`certificado_apto_fisico`), 1 procedimiento (`sgiel_migrate_018`), 18 triggers, 50 FK / 25 UK / 27 CHECK | Auditado en base de datos `sgiel` | Ninguna |
 | <a id="bm-033"></a>BM-033 | Operación real: arranque, scheduler, TLS y retención | Completado | P0 | Runner CLI `bin/cron.php`, parámetros dinámicos vía `/configuracion` (`120h`, `15d`, `15s` por defecto) | Operación verificada en entorno de desarrollo | Ninguna |
 | <a id="bm-034"></a>BM-034 | Contingencia manual del kiosco documentada | Completado | P0 | Protocolo de contingencia ante cortes de luz o fallos de red en terminal kiosco | Documentado en `docs/contingencia-manual-kiosco.md` | Ninguna |
@@ -260,6 +274,20 @@ Prioridad histórica L83: UI-01 y T23/UI-02 verificadas en alcance UI; UI-02 com
 4. BM-035 requiere desbloqueo externo efectivo: contrato de preservación aprobado, validación y render; no copiar/sustituir originales desde SGIEL ni reescribir ZIP. Las instrucciones de esta sección son plan, no permiso de acceso externo.
 5. Conservar presupuestos del tracker: mutadores2/2, CU29 2/2, nativo anterior2/2 y grants adicionales consumidos; último nativo1/2 usado según L65. No inventar reinicios. Los límites de CU20/T16/kiosco/IA siguen en H/F. Assess RDD no disponible por declaración untracked: sin linaje/aprobación inferidos; aprobación consumida de otra unidad no autoriza entrega actual.
 
+## Inventario estático de triggers — corte 410ad20
+
+`database/schema.sql` declara 14 nombres; las migraciones agregan un nombre, total 15 únicos. Esto no demuestra instalación ni estado activo. La cuenta MySQL de aplicación tiene privilegios mínimos y carece de `TRIGGER`; cero visibles con esa cuenta no prueba ausencia. No se ejecutaron DDL ni consultas MySQL para este inventario.
+
+| Nombres declarados | Procedencia en migraciones |
+|---|---|
+| `asistencia_evento_no_update`, `asistencia_evento_no_delete` | `019_asistencia_custodia_historica.sql` |
+| `poliza_version_no_update`, `poliza_version_no_delete` | `020_poliza_seguro_versiones.sql` |
+| `asignacion_version_no_update`, `asignacion_version_no_delete` | `021_asignacion_custodia_versiones.sql` |
+| `liquidacion_jornada_no_update`, `liquidacion_jornada_no_delete` | `022_liquidacion_jornadas.sql` |
+| `annual_report_reopenings_no_update`, `annual_report_reopenings_no_delete` | `032_annual_report_reopenings.sql` |
+| `retiro_evento_no_update`, `retiro_evento_no_delete`, `retiro_no_delete`, `retiro_no_rewrite` | `033_infant_departures.sql` |
+| `trg_log_auditoria_no_delete` | `029_trg_log_auditoria_no_delete.sql` elimina si existe y vuelve a crear; no declarado en schema |
+
 ## Continuidad operativa consolidada — corte documental, sin ejecución nueva
 
 Esta sección actualiza únicamente las brechas indicadas de las filas BM existentes. Prevalece sobre fotografías anteriores que llaman «actual», «vigente», «siguiente» o «pendiente» a un estado ya superado. **No modifica estados ni recuentos CU/BM.** Implementado, verificado localmente, aplicado en una instalación y aceptado institucionalmente son hitos distintos. Los PASS recibidos no se reejecutaron en esta consolidación; las listas históricas no se suman como cobertura.
@@ -270,11 +298,6 @@ Esta sección actualiza únicamente las brechas indicadas de las filas BM existe
 2. Prioridad operativa P0: BM-032 inventario/recuperación y bloqueo de carga Ghibli; BM-030 aceptación integrada; BM-033 despliegue, TLS y scheduler. Prioridades funcionales históricas 1/2/3 corresponden a BM-011, BM-012 y BM-014/025/028, respectivamente; tienen recorridos aislados, no aceptación institucional.
 3. No modificar `InfantRegistry.php` ni la condición `cupo_disponible=0` para facilitar una semilla. No ejecutar migraciones a ciegas, ni cargas/limpieza/pruebas reales sin autorización específica, respaldo fresco y restauración acreditada. No inferir permisos por un prompt antiguo, un PASS o un respaldo declarado.
 
-[Showing lines 1-267 of 395 (50.0KB limit). Use offset=268 to continue.]
-
-1. Inspeccionar Git y preservar cambios ajenos; elegir una unidad delimitada por BM y leer sus Specs/Log. La vieja secuencia UI-01 → UI-02 → UI-03 móvil → Deep Link → PDF-01 → PDF-02 conserva dependencias, no obliga a repetir los slices ya probados ni desplaza las prioridades operativas posteriores.
-2. Prioridad operativa P0: BM-032 inventario/recuperación y bloqueo de carga Ghibli; BM-030 aceptación integrada; BM-033 despliegue, TLS y scheduler. Prioridades funcionales históricas 1/2/3 corresponden a BM-011, BM-012 y BM-014/025/028, respectivamente; tienen recorridos aislados, no aceptación institucional.
-3. No modificar `InfantRegistry.php` ni la condición `cupo_disponible=0` para facilitar una semilla. No ejecutar migraciones a ciegas, ni cargas/limpieza/pruebas reales sin autorización específica, respaldo fresco y restauración acreditada. No inferir permisos por un prompt antiguo, un PASS o un respaldo declarado.
 4. BM-040: padre controla revisión/disposición, commits selectivos y publicación. No `git add .`, push implícito, limpieza de NUL/scratch/candidates/worktrees desconocidos ni lectura de configuración privada. Las autorizaciones antiguas de publicación son históricas y por candidato; el tracker documental registra un push ya realizado, no un permiso nuevo. Propiedad/limpieza de residuos requiere inventario separado; revisiones consumidas y presupuestos agotados no se reinician.
 
 ### Actualizaciones acotadas y aceptación restante por dueño BM

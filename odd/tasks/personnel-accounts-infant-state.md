@@ -90,10 +90,12 @@ Las citas S1–S3 reproducen literalmente los bloques correspondientes de la sol
 |---|---|---|
 | T1 | S1: credenciales, creación y restablecimiento de cuentas de personal. | Parcial: commit `42a5917398e0829da442cf0074dca5da094f3343`, revisión nativa aprobada con acuse; subsisten límites de sufijos, carga de helper y verificación integral. |
 | T2 | S2: filtros, disponibilidad, acciones y ficha de personal; coordinar con T1. | Parcial: commit `9f3338281f4cca7edd6c7686439a5b3424d98a9d`, revisión nativa aprobada con acuse; subsisten dudas de elegibilidad duplicada y disponibilidad malformada. |
-| T3 | S3: redirección, gestión individual de estado y acciones de infantes; coordinar CSS compartido con T2. | Bloqueado: commit `ea9a6e27408c04a0519089d8242b86f0b1742bef` no aprobado; parada nativa obligatoria. |
+| T3 | S3: redirección, gestión individual de estado y acciones de infantes; coordinar CSS compartido con T2. | Parcial: sucesor `review-34e716f2f92819fa` aprobado con acuse y autoridad consumida; la parada anterior es histórica. Pendiente navegación de filtros en navegador y verificación independiente e integral. |
 | T4 | S1, S2 y S3: verificación funcional y `php -l` de todos los PHP modificados; listar archivos y flujo de Motta, Andrea. | Parcial: pruebas frescas y lint informados por el padre; verificador independiente indisponible sin reintento, integración y concurrencia sin verificar. |
 
 ## Log
+
+L19. T3/S3: recuperación nativa autorizada por `naila.lesiw` del linaje `review-8dfa2e51f53eb7dc` al sucesor `review-34e716f2f92819fa`; candidato congelado `sha256:362bfe484081e55391681956688031b40ad576ed99b67f3d63ad912a61b89f9a`, rango `9f3338281f4cca7edd6c7686439a5b3424d98a9d`–`8e3f86d`, aprobado con acuse y autoridad consumida, revisión `28f4e2e3eec4d534ba739c902d9ab930e5c684b1f4970d35ca36ce00a1058a03`. La parada de L18 queda histórica. Observaciones no bloqueantes sin corrección ofrecida: validación de motivo duplicada y navegación PRG que no aplica filtros en navegador; detalle literal en `docs/evidencias/review-slices-status.md`. No se autoriza corregirlas ahora. Verificador independiente indisponible; producción y concurrencia MySQL no certificadas; estado global parcial.
 
 L18. Usuario: «continua». Continuación real y disposición de los cinco cortes, pruebas frescas y parada nativa de infantes registradas en `docs/evidencias/review-slices-status.md`. S1–S3 y T4 no se declaran completos.
 
