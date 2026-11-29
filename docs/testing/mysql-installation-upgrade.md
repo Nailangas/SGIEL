@@ -65,7 +65,7 @@ Una búsqueda acotada en `database` de nombres habituales de registro de migraci
 no identificó tal registro; no demuestra que nunca haya existido.
 
 El esquema de `22a1043` es una línea base histórica candidata. Se validó de forma
-aislada desde ese esquema hasta las migraciones 001 de `b3f3864` y 002:
+aislada desde ese esquema hasta las migraciones 001 de `b3f3864`, 002 y 003:
 
 ```text
 php tests/mysql-historical-first-step-disposable.php --isolated-only --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe
@@ -94,7 +94,17 @@ La ejecución aislada de esta extensión terminó con código 0 e informó
 `HISTORICAL_FIRST_STEP_CONSTRAINTS ok`, `HISTORICAL_FIRST_STEP_REPEAT ok`,
 `HISTORICAL_FIRST_STEP_CONTRACTS ok`, `HISTORICAL_SECOND_STEP_CONTRACTS ok`,
 `OWNED_PROCESS_STOPPED yes` y `OWNED_CLEANUP yes`, sin `MIRROR_RETAINED`.
-No valida 003–015 ni una actualización real.
+El ensayo de 003 usa exclusivamente el blob histórico
+`ee3c8894e87775c3c858b32e782fff19b7ac7e87`, con avisos sintéticos y su
+auxiliar existente. La ejecución aislada desde el esquema histórico, tras 001 y 002,
+terminó con código 0 e informó `OWNED_IDENTITY yes`, los cuatro resultados de 001,
+`HISTORICAL_SECOND_STEP_CONTRACTS ok`, `HISTORICAL_THIRD_STEP_CONTRACTS ok`,
+`OWNED_PROCESS_STOPPED yes` y `OWNED_CLEANUP yes`. Comprueba siete columnas nuevas,
+claves y datos existentes, valores predeterminados y restricciones. La primera
+aplicación de 003 tuvo éxito; la segunda produjo el error esperado de columna
+duplicada sin cambiar las filas. Esto es distinto del fallo previo al aplicar 003
+sobre el esquema consolidado. Las migraciones históricas no son en general
+reaplicables. No valida 004–035 ni una actualización real.
 La validación posterior debe comparar los requisitos y resultados de cada migración
 y las diferencias finales con el esquema consolidado. Deben investigarse las dependencias, los fallos y la
 recuperación antes de declarar una cadena ejecutable; no se ha validado esa cadena
