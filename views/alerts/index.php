@@ -12,10 +12,17 @@ $priorityBadge = static function (string $p): string {
 };
 
 $moduleLink = static function (array $alert): ?array {
+    if ($alert['tipo_alerta'] === 'Vencimiento Seguro EBY') {
+        $url = '/seguros';
+        $msg = (string)($alert['mensaje'] ?? '');
+        if (preg_match('/P[óo]liza\s+([^\s(]+)/u', $msg, $m)) {
+            $url = '/seguros?q=' . rawurlencode(trim($m[1]));
+        }
+        return ['url' => $url, 'label' => 'Ir a Póliza en Seguros EBY', 'icon' => 'fa-shield-halved'];
+    }
     return match ($alert['tipo_alerta']) {
         'Sala Descubierta' => ['url' => '/asignaciones', 'label' => 'Ver Custodia y Salas', 'icon' => 'fa-clipboard-list'],
         'Alergia Comedor' => ['url' => '/comedor', 'label' => 'Abrir Tablero Comedor', 'icon' => 'fa-utensils'],
-        'Vencimiento Seguro EBY' => ['url' => '/seguros', 'label' => 'Gestionar Pólizas EBY', 'icon' => 'fa-shield-halved'],
         'Vacante FIFO Expirada' => ['url' => '/infantes/espera', 'label' => 'Ver Lista de Espera FIFO', 'icon' => 'fa-list-ol'],
         'Jornada Inconclusa' => ['url' => '/jornadas/inconclusas', 'label' => 'Regularizar Jornadas', 'icon' => 'fa-clock'],
         'Apto Fisico Vencido' => ['url' => '/alertas/aptos-vencidos', 'label' => 'Ver Aptos Vencidos', 'icon' => 'fa-heart-pulse'],

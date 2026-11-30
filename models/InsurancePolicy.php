@@ -58,6 +58,37 @@ final class InsurancePolicy
         return $grouped;
     }
 
+    /** Read configured advance alert window (days) from parametro_sistema, defaulting safely. */
+    public function alertDays(): int
+    {
+        try {
+            $val = $this->db->query('SELECT alerta_seguro_dias FROM parametro_sistema WHERE id = 1')->fetchColumn();
+            if ($val !== false && preg_match('/^[1-9][0-9]{0,2}$/D', (string)$val) && (int)$val <= 365) {
+                return (int)$val;
+            }
+        } catch (Throwable) {
+            // Isolated fixtures may omit parametro_sistema.
+        }
+        return 15;
+    }
+
+    /** Load unread EBY insurance expiry alerts when alerta_sistema exists. */
+    public function pendingAlerts(): array
+    {
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT id_alerta, prioridad, mensaje, fecha_creacion
+                 FROM alerta_sistema
+                 WHERE tipo_alerta = 'Vencimiento Seguro EBY' AND leida = 0
+                 ORDER BY fecha_creacion DESC, id_alerta DESC"
+            );
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     public function update(int $id, array $data, int $actor, string $expectedRevision): int
     {
         return $this->change($id, $data, $actor, $expectedRevision, false);

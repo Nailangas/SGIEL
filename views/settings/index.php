@@ -87,6 +87,8 @@ $disponibilidadTimeValue = (string) ($settings['disponibilidad_horas_time'] ?? P
                     30 => '30s — Rendimiento Estándar',
                     45 => '45s — Predeterminado (Recomendado)',
                     60 => '60s — CPU sin GPU (Tolerancia extendida)',
+                    90 => '90s — CPU con carga pesada (8B en frío)',
+                    120 => '120s — Máxima tolerancia local',
                 ];
                 ?>
                 <label for="ia_timeout_segundos" style="font-weight: 700; font-size: 0.88rem; color: var(--text); display: flex; align-items: center; margin-bottom: 0.35rem;">
@@ -162,7 +164,7 @@ $disponibilidadTimeValue = (string) ($settings['disponibilidad_horas_time'] ?? P
                     </span>
                 </label>
                 <input id="alerta_seguro_dias" type="number" name="alerta_seguro_dias" class="form-control" value="<?= escape((string) ($settings['alerta_seguro_dias'] ?? '')) ?>" required min="1" max="365" step="1" placeholder="30" style="width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius); font-size: 0.92rem; margin: 0;">
-                <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Anticipación preventiva para la renovación de póliza colectiva EBY.</small>
+                <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.25rem;">Anticipación preventiva para la renovación de póliza colectiva EBY. <a href="<?= escape(BASE_PATH) ?>/seguros" style="color: var(--primary); font-weight: 700; text-decoration: underline;">Ir a Pólizas EBY &rarr;</a></small>
             </div>
 
             <div>

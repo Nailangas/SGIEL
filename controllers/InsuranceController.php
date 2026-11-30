@@ -7,15 +7,60 @@ final class InsuranceController
 
     public function list(array $user): void
     {
-        $policies = $this->model->list();
+        $allPolicies = $this->model->list();
+        $filters = [
+            'q' => is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '',
+            'cobertura' => is_string($_GET['cobertura'] ?? null) ? trim($_GET['cobertura']) : '',
+            'estado' => is_string($_GET['estado'] ?? null) ? trim($_GET['estado']) : '',
+        ];
+        if (!in_array($filters['cobertura'], array_merge([''], InsurancePolicy::COVERAGES), true)) {
+            $filters['cobertura'] = '';
+        }
+        if (!in_array($filters['estado'], ['', 'Vigente', 'Proxima a Vencer', 'Vencida'], true)) {
+            $filters['estado'] = '';
+        }
+
+        $policies = array_values(array_filter($allPolicies, static function (array $p) use ($filters): bool {
+            if ($filters['q'] !== '') {
+                $needle = mb_strtolower($filters['q'], 'UTF-8');
+                $haystack = mb_strtolower(($p['numero_poliza'] ?? '') . ' ' . ($p['compania_aseguradora'] ?? ''), 'UTF-8');
+                if (!str_contains($haystack, $needle)) {
+                    return false;
+                }
+            }
+            if ($filters['cobertura'] !== '' && ($p['tipo_cobertura'] ?? '') !== $filters['cobertura']) {
+                return false;
+            }
+            if ($filters['estado'] !== '' && ($p['estado_poliza'] ?? '') !== $filters['estado']) {
+                return false;
+            }
+            return true;
+        }));
+
         $versionsByPolicy = $this->model->allVersionsGrouped();
+        $revisionsByPolicy = [];
+        foreach ($allPolicies as $row) {
+            $id = (int)$row['id_poliza'];
+            try {
+                $revisionsByPolicy[$id] = $this->model->revision($id);
+            } catch (Throwable) {
+                $revisionsByPolicy[$id] = '';
+            }
+        }
+        $alertDays = $this->model->alertDays();
+        $pendingAlerts = $this->model->pendingAlerts();
         $error = $_SESSION['ins_error'] ?? '';
         $success = $_SESSION['ins_success'] ?? '';
         unset($_SESSION['ins_error'], $_SESSION['ins_success']);
 
         renderView('insurance/index', [
             'policies' => $policies,
+            'allPolicies' => $allPolicies,
+            'filters' => $filters,
             'versionsByPolicy' => $versionsByPolicy,
+            'revisionsByPolicy' => $revisionsByPolicy,
+            'alertDays' => $alertDays,
+            'pendingAlerts' => $pendingAlerts,
             'coverages' => InsurancePolicy::COVERAGES,
             'error' => $error,
             'success' => $success,

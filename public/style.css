@@ -3360,6 +3360,18 @@ body.dark .glass-modal__close:hover {
   line-height: 1.5;
 }
 
+.glass-modal__body .sgiel-tooltip-content {
+  top: calc(100% + 8px);
+  bottom: auto;
+  z-index: 1400;
+}
+
+.glass-modal__body .sgiel-tooltip-content::after {
+  top: auto;
+  bottom: 100%;
+  border-color: transparent transparent #171424 transparent;
+}
+
 .glass-modal__footer {
   display: flex;
   align-items: center;

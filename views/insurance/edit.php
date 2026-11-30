@@ -12,7 +12,7 @@ if ($hasLayout) {
     <a href="<?= escape(BASE_PATH) ?>/seguros" style="display: inline-flex; align-items: center; gap: 0.35rem; color: var(--accent); font-weight: 600; text-decoration: none; font-size: 0.9rem;"><i class="fa-solid fa-arrow-left"></i> Volver a pólizas</a>
 </div>
 
-<div style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); box-shadow: var(--shadow-sm); padding: 1.5rem 2rem; margin-bottom: 2rem;">
+<div class="sgiel-settings-card" style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); box-shadow: var(--shadow-sm); padding: 1.5rem 2rem; margin-bottom: 2rem;">
     <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 0; margin-bottom: 1rem; line-height: 1.5;">El número identifica el contrato y no puede cambiar. Se conserva cada versión anterior.</p>
     <?php if ($action === 'renovar'): ?>
     <p style="color: var(--primary); background: var(--surface-alt); border-left: 4px solid var(--primary); padding: 0.75rem 1rem; border-radius: var(--radius); font-weight: 600; font-size: 0.9rem; margin-bottom: 1.25rem;">Indique las fechas del contrato renovado: el vencimiento debe ser posterior al actual. Las fechas no se cambian automáticamente.</p>
@@ -23,14 +23,17 @@ if ($hasLayout) {
         <input type="hidden" name="id" value="<?= escape((string)$policy['id_poliza']) ?>">
         <input type="hidden" name="accion" value="<?= escape($action) ?>">
         <input type="hidden" name="revision" value="<?= escape($revision) ?>">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
-            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">Número de Póliza:
+        <div class="sgiel-settings-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">
+                <span style="display: inline-flex; align-items: center;">Número de Póliza: <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0"></i><span class="sgiel-tooltip-content">Identificador único del contrato; permanece bloqueado para preservar trazabilidad.</span></span></span>
                 <input name="numero_poliza" value="<?= escape($policy['numero_poliza']) ?>" readonly style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface-alt); color: var(--text-muted); cursor: not-allowed;">
             </label>
-            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">Compañía Aseguradora:
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">
+                <span style="display: inline-flex; align-items: center;">Compañía Aseguradora: <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0"></i><span class="sgiel-tooltip-content">Nombre de la compañía emisora de la póliza (ej. Nación Seguros, Sancor Seguros).</span></span></span>
                 <input name="compania_aseguradora" value="<?= escape($policy['compania_aseguradora']) ?>" required maxlength="100" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
             </label>
-            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">Tipo de Cobertura:
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">
+                <span style="display: inline-flex; align-items: center;">Tipo de Cobertura: <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0"></i><span class="sgiel-tooltip-content">Cobertura obligatoria del Convenio EBY asignada a este contrato.</span></span></span>
                 <select name="tipo_cobertura" class="form-control" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
                     <?php foreach ($coverages as $coverage): ?>
                     <option value="<?= escape($coverage) ?>" <?= $coverage === $policy['tipo_cobertura'] ? 'selected' : '' ?>><?= escape($coverage === 'Edilicio EBY' ? 'Edificio EBY' : $coverage) ?></option>
@@ -38,11 +41,13 @@ if ($hasLayout) {
                 </select>
             </label>
         </div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
-            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">Vigencia Desde:
+        <div class="sgiel-settings-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">
+                <span style="display: inline-flex; align-items: center;">Vigencia Desde: <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0"></i><span class="sgiel-tooltip-content">Fecha de inicio del período de vigencia.</span></span></span>
                 <input type="date" name="fecha_vigencia_desde" value="<?= escape($policy['fecha_vigencia_desde']) ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
             </label>
-            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">Fecha Vencimiento:
+            <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">
+                <span style="display: inline-flex; align-items: center;">Fecha Vencimiento: <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0"></i><span class="sgiel-tooltip-content"><?= $action === 'renovar' ? 'Debe ser posterior al vencimiento actual.' : 'Fecha de finalización del contrato.' ?></span></span></span>
                 <input type="date" name="fecha_vencimiento" value="<?= escape($policy['fecha_vencimiento']) ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
             </label>
         </div>
