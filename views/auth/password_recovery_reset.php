@@ -23,7 +23,7 @@
             <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600; line-height: 1.2;">Fundación "Esperanza de Luz"</div>
         </div>
     </div>
-    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()">🌙 Modo Oscuro</button>
+    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
 <h1 class="login-title"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Restablecer contraseña</h1>
 
@@ -57,7 +57,7 @@
         <span style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--accent); letter-spacing: 0.04em;">
             <i class="fa-solid fa-shield-halved mr-1"></i> Paso 2: Código de Verificación (6 dígitos)
         </span>
-        <button type="button" id="btn-paste-otp" onclick="navigator.clipboard?.readText().then(function(t) { if (t) document.getElementById('code').value = t.trim(); })" style="padding: 0.2rem 0.55rem; font-size: 0.72rem; margin: 0; background: var(--surface); color: var(--accent); border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer; font-weight: 600;">
+        <button type="button" id="btn-paste-otp" onclick="if (navigator.clipboard && navigator.clipboard.readText) { navigator.clipboard.readText().then(function(t) { if (t) document.getElementById('code').value = t.trim(); }).catch(function(){}); }" style="padding: 0.2rem 0.55rem; font-size: 0.72rem; margin: 0; background: var(--surface); color: var(--accent); border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer; font-weight: 600;">
             <i class="fa-solid fa-paste mr-1"></i> Pegar código
         </button>
     </div>

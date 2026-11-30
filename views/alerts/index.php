@@ -207,10 +207,8 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!window.SGIELModal) return;
             var a;
             try { a = JSON.parse(btn.getAttribute('data-alert-detail') || '{}'); } catch (e) { return; }
-            var esc = function(s) {
-                return String(s === null || s === undefined ? '' : s)
-                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            var esc = (window.SgielUI && window.SgielUI.escapeHtml) ? window.SgielUI.escapeHtml : function(s) {
+                return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             };
             var bodyHtml = '' +
                 '<div class="audit-modal-summary">' +
@@ -244,8 +242,8 @@ document.addEventListener('DOMContentLoaded', function() {
             footerParts.push('<button type="button" class="btn btn-secondary" data-modal-close>Cerrar</button>');
 
             window.SGIELModal.open({
-                title: esc(a.tipo),
-                subtitle: 'Detalle de alerta preventiva · M11',
+                title: a.tipo || 'Detalle de Alerta',
+                subtitle: 'Detalle de alerta preventiva',
                 badge: a.prioridad,
                 bodyHtml: bodyHtml,
                 footerHtml: footerParts.join('')

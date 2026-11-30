@@ -23,7 +23,7 @@
             <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600; line-height: 1.2;">Fundación "Esperanza de Luz"</div>
         </div>
     </div>
-    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()">🌙 Modo Oscuro</button>
+    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
 <h1 class="login-title"><i class="fa-solid fa-shield-halved mr-1" style="color: var(--primary);"></i> <?= ($forced ?? true) ? 'Cambiar contraseña obligatoriamente' : 'Cambiar contraseña institucional' ?></h1>
 <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1.25rem;"><?= ($forced ?? true) ? 'Por motivos de seguridad, debe actualizar su contraseña temporal antes de continuar utilizando el sistema.' : 'Actualice su contraseña institucional. La nueva clave regirá de inmediato para sus próximos inicios de sesión.' ?></p>

@@ -120,7 +120,7 @@ $selectedDia = (string)($filters['dia'] ?? '');
     <div style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; color: var(--text-muted); flex-wrap: wrap;">
         <label for="personnel-page-size" style="margin: 0; font-size: 0.84rem; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 0.35rem;">
             <i class="fa-solid fa-list-ol text-purple-600"></i> Filas por página:
-            <select id="personnel-page-size" name="per_page" onchange="var f = document.querySelector('form[action$=\'/personal\']'); if(f){ var i = f.querySelector('input[name=per_page]') || document.createElement('input'); i.type='hidden'; i.name='per_page'; i.value=this.value; f.appendChild(i); f.submit(); } else { window.location.href = '<?= escape(BASE_PATH) ?>/personal?per_page=' + this.value; }" style="width: auto; padding: 0.25rem 0.5rem; margin: 0; font-size: 0.82rem; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text);">
+            <select id="personnel-page-size" name="per_page" onchange="var f = document.querySelector('form[action$=\'/personal\']'); if(f){ var i = f.querySelector('input[name=per_page]') || document.createElement('input'); i.type='hidden'; i.name='per_page'; i.value=this.value; f.appendChild(i); f.submit(); } else { window.location.href = '<?= escape(BASE_PATH) ?>/personal?per_page=' + this.value; }" style="width: auto; padding: 0.25rem 0.5rem; margin: 0; font-size: 0.82rem; border-radius: 6px; border: 1.5px solid var(--border); background-color: var(--surface); color: var(--text);">
                 <?php if ($result['limit'] > 0 && !in_array($result['limit'], [10, 20, 25, 50, 100], true)): ?>
                 <option value="<?= (int)$result['limit'] ?>" selected><?= (int)$result['limit'] ?></option>
                 <?php endif; ?>
@@ -318,11 +318,12 @@ document.addEventListener('DOMContentLoaded', function() {
     var clearBtn = document.getElementById('btn-clear-selection');
     var copyDniBtn = document.getElementById('btn-copy-selected-dnis');
 
-    function esc(s) {
+    var csrfVal = <?= json_encode(csrfToken(), JSON_UNESCAPED_SLASHES) ?>;
+    var esc = (window.SgielUI && window.SgielUI.escapeHtml) ? window.SgielUI.escapeHtml : function(s) {
         return String(s === null || s === undefined ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+    };
 
     function updateBatchBar() {
         var checked = document.querySelectorAll('.personnel-select-check:checked');
@@ -358,8 +359,8 @@ document.addEventListener('DOMContentLoaded', function() {
             document.querySelectorAll('.personnel-select-check:checked').forEach(function(chk) {
                 if (chk.dataset.dni) dnis.push(chk.dataset.dni);
             });
-            if (dnis.length > 0 && navigator.clipboard) {
-                navigator.clipboard.writeText(dnis.join(', ')).then(function() {
+            if (dnis.length > 0 && window.SgielUI && window.SgielUI.copyText) {
+                window.SgielUI.copyText(dnis.join(', '), function() {
                     if (typeof window.showToast === 'function') window.showToast(dnis.length + ' DNIs copiados al portapapeles.', 'success');
                 });
             }
@@ -369,9 +370,10 @@ document.addEventListener('DOMContentLoaded', function() {
     function openPinModal(p) {
         var bodyHtml =
             '<form id="modal-pin-form" method="post" action="' + esc(basePath) + '/personal/pin">' +
+                '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
                 '<input type="hidden" name="id" value="' + esc(p.id) + '">' +
                 '<div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:0.9rem 1rem;margin-bottom:1rem;">' +
-                    '<div style="font-weight:700;margin-bottom:0.6rem;">Modalidad de asignación de PIN (CU-45):</div>' +
+                    '<div style="font-weight:700;margin-bottom:0.6rem;">Modalidad de asignación de PIN:</div>' +
                     '<label style="display:flex;align-items:center;gap:0.5rem;margin:0.35rem 0;cursor:pointer;"><input type="radio" name="modo" value="generar" checked> Generar PIN aleatorio de 4 dígitos</label>' +
                     '<label style="display:flex;align-items:center;gap:0.5rem;margin:0.35rem 0;cursor:pointer;"><input type="radio" name="modo" value="ingresar"> Ingresar PIN manual</label>' +
                 '</div>' +
@@ -384,11 +386,11 @@ document.addEventListener('DOMContentLoaded', function() {
             '</form>';
         window.SGIELModal.open({
             title: 'Regenerar PIN — ' + p.nombre_completo,
-            subtitle: 'Credenciales de terminal quiosco (CU-45)',
+            subtitle: 'Credenciales de terminal quiosco',
             badge: 'Seguridad',
             size: 'md',
             bodyHtml: bodyHtml,
-            footerHtml: '<button type="submit" form="modal-pin-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-key"></i> Confirmar Regeneración</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+            footerHtml: '<button type="submit" form="modal-pin-form" class="btn btn-accent" style="margin:0;"><i class="fa-solid fa-key mr-1"></i> Confirmar Regeneración</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
         });
         var pinInp = document.getElementById('modal-pin-input');
         document.querySelectorAll('#modal-pin-form input[name="modo"]').forEach(function(rad) {
@@ -403,27 +405,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    function openWebResetModal(p) {
-        var bodyHtml =
-            '<form id="modal-web-reset-form" method="post" action="' + esc(basePath) + '/personal/restablecer-cuenta">' +
-                '<input type="hidden" name="id" value="' + esc(p.id) + '">' +
-                '<div style="background:var(--surface-alt);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:0.9rem 1rem;margin-bottom:1rem;">' +
-                    '<p style="margin:0;font-size:0.9rem;">Se generará una contraseña temporal de 8 dígitos (válida una sola vez) con cambio obligatorio al iniciar sesión. Las sesiones previas se invalidarán.</p>' +
-                '</div>' +
-                '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--accent);cursor:pointer;">' +
-                    '<input type="checkbox" name="confirmar" value="1" required> Confirmo el restablecimiento de la cuenta web' +
-                '</label>' +
-            '</form>';
-        window.SGIELModal.open({
-            title: 'Restablecer Cuenta Web — ' + p.nombre_completo,
-            subtitle: 'Acceso al sistema S.G.I.E.L. (CU-56)',
-            badge: 'Cuenta Web',
-            size: 'md',
-            bodyHtml: bodyHtml,
-            footerHtml: '<button type="submit" form="modal-web-reset-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-user-shield"></i> Emitir Contraseña Temporal</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
-        });
-    }
-
     document.querySelectorAll('.btn-personnel-ficha').forEach(function(btn) {
         btn.addEventListener('click', function(e) {
             if (!window.SGIELModal) return;
@@ -431,7 +412,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var p;
             try { p = JSON.parse(btn.getAttribute('data-personnel-payload') || '{}'); } catch (e) { return; }
             var waHtml = p.wa_url
-                ? '<a href="' + esc(p.wa_url) + '" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:700;text-decoration:none;"><i class="fa-brands fa-whatsapp"></i> ' + esc(p.telefono) + '</a>'
+                ? '<a href="' + esc(p.wa_url) + '" target="_blank" rel="noopener noreferrer" style="color:var(--success);font-weight:700;text-decoration:none;"><i class="fa-brands fa-whatsapp"></i> ' + esc(p.telefono) + '</a>'
                 : (p.telefono ? esc(p.telefono) : '<span class="text-muted">No registrado</span>');
             var bodyHtml =
                 '<div class="audit-modal-summary">' +
@@ -474,8 +455,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
             var pinBtn = document.getElementById('ficha-btn-pin');
             if (pinBtn) pinBtn.addEventListener('click', function() { openPinModal(p); });
-            var webBtn = document.getElementById('ficha-btn-web');
-            if (webBtn) webBtn.addEventListener('click', function() { openWebResetModal(p); });
             var reactBtn = document.getElementById('ficha-btn-reactivate');
             if (reactBtn) reactBtn.addEventListener('click', function() { openReactivateModal(p); });
         });
@@ -492,6 +471,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }).join('');
             var bodyHtml =
                 '<form id="modal-personnel-edit-form" method="post" action="' + esc(basePath) + '/personal/editar">' +
+                    '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
                     '<input type="hidden" name="id" value="' + esc(p.id) + '">' +
                     '<input type="hidden" name="snapshot" value="' + esc(p.edit_snapshot) + '">' +
                     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.85rem;">' +
@@ -529,6 +509,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 : '';
             var bodyHtml =
                 '<form id="modal-personnel-baja-form" method="post" action="' + esc(basePath) + '/personal/baja">' +
+                    '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
                     '<input type="hidden" name="id" value="' + esc(p.id) + '">' +
                     '<input type="hidden" name="snapshot" value="' + esc(p.deact_snapshot) + '">' +
                     '<div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem;">' +
@@ -560,15 +541,16 @@ document.addEventListener('DOMContentLoaded', function() {
             : '';
         var bodyHtml =
             '<form id="modal-personnel-reactivate-form" method="post" action="' + esc(basePath) + '/personal/reactivar">' +
+                '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
                 '<input type="hidden" name="id" value="' + esc(p.id) + '">' +
                 '<input type="hidden" name="snapshot" value="' + esc(p.react_snapshot) + '">' +
-                '<div style="background:var(--surface-alt);border:1px solid var(--border);border-left:4px solid #1E4D2B;border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem;">' +
+                '<div style="background:var(--surface-alt);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem;">' +
                     '<p style="margin:0;font-size:0.9rem;">El colaborador volverá a estado <strong>Activo</strong> conservando su historial y su PIN de fichaje previo.' + webNote + '</p>' +
                 '</div>' +
                 '<label style="font-weight:600;">Motivo de la reactivación (obligatorio):' +
                     '<input type="text" name="motivo" maxlength="500" placeholder="Motivo de la reincorporación en nómina..." required>' +
                 '</label>' +
-                '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:#1E4D2B;cursor:pointer;">' +
+                '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--primary);cursor:pointer;">' +
                     '<input type="checkbox" name="confirmar" value="1" required> Confirmo la reactivación lógica del colaborador' +
                 '</label>' +
             '</form>';
@@ -606,6 +588,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }).join('');
             var bodyHtml =
                 '<form id="modal-personnel-reactivate-batch-form" method="post" action="' + esc(basePath) + '/personal/reactivar-lote">' +
+                    '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
                     hiddenIds +
                     '<div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem;max-height:180px;overflow-y:auto;">' +
                         '<div style="font-weight:700;margin-bottom:0.35rem;">Colaboradores seleccionados (' + checked.length + '):</div>' +
@@ -614,7 +597,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     '<label style="font-weight:600;">Motivo de la reactivación (obligatorio):' +
                         '<input type="text" name="motivo" maxlength="500" placeholder="Motivo de la reincorporación en nómina..." required>' +
                     '</label>' +
-                    '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:#1E4D2B;cursor:pointer;">' +
+                    '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--primary);cursor:pointer;">' +
                         '<input type="checkbox" name="confirmar" value="1" required> Confirmo la reactivación de los colaboradores seleccionados' +
                     '</label>' +
                 '</form>';
@@ -636,14 +619,15 @@ document.addEventListener('DOMContentLoaded', function() {
             var totalInactive = reactAllBtn.getAttribute('data-inactive-total') || '0';
             var bodyHtml =
                 '<form id="modal-personnel-reactivate-all-form" method="post" action="' + esc(basePath) + '/personal/reactivar-lote">' +
+                    '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
                     '<input type="hidden" name="todos" value="1">' +
-                    '<div style="background:var(--surface-alt);border:1px solid var(--border);border-left:4px solid #1E4D2B;border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem;">' +
+                    '<div style="background:var(--surface-alt);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem;">' +
                         '<p style="margin:0;font-size:0.9rem;">Se reactivarán los <strong>' + esc(totalInactive) + '</strong> colaboradores actualmente inactivos, conservando su historial, PIN de fichaje previo y reactivando sus cuentas web vinculadas.</p>' +
                     '</div>' +
                     '<label style="font-weight:600;">Motivo de la reactivación (obligatorio):' +
                         '<input type="text" name="motivo" maxlength="500" placeholder="Motivo de la reincorporación general en nómina..." required>' +
                     '</label>' +
-                    '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:#1E4D2B;cursor:pointer;">' +
+                    '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--primary);cursor:pointer;">' +
                         '<input type="checkbox" name="confirmar" value="1" required> Confirmo la reactivación de todo el personal inactivo' +
                     '</label>' +
                 '</form>';

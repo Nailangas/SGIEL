@@ -67,7 +67,7 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
         padding: 0.45rem 0.75rem;
         border: 1.5px solid var(--border);
         border-radius: 8px;
-        background: var(--surface);
+        background-color: var(--surface);
         color: var(--text);
         font-size: 0.88rem;
         font-weight: 600;
@@ -226,8 +226,16 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
         padding: 0.2rem 0.5rem;
         border-radius: 6px;
     }
-    .space-badge--manana { background: #fef3c7; color: #92400e; }
-    .space-badge--tarde { background: #e0e7ff; color: #3730a3; }
+    .space-badge--manana { background: #eaf2eb; color: #1E4D2B; }
+    .space-badge--tarde { background: #fef3c7; color: #92400e; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card--green .kpi-card-icon { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card--blue .kpi-card-icon { background: rgba(59, 130, 246, 0.18); color: #93C5FD; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card--purple .kpi-card-icon { background: rgba(168, 85, 247, 0.2); color: #D8B4FE; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card--orange .kpi-card-icon { background: rgba(245, 158, 11, 0.18); color: #FCD34D; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card--rose .kpi-card-icon { background: rgba(244, 63, 94, 0.18); color: #FDA4AF; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .space-progress-bar { background: rgba(255, 255, 255, 0.12); }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .space-badge--manana { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .space-badge--tarde { background: rgba(245, 158, 11, 0.18); color: #FDE68A; }
 </style>
 
 <!-- Barra Superior de Filtros Parametrizables (M12) -->
@@ -400,19 +408,19 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
             <?php endforeach; ?>
         </div>
 
-        <!-- Gráfico SVG Comparativo General de Cupos y Presentismo -->
-        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; overflow-x: auto;">
-            <div style="font-weight: 800; font-size: 0.9rem; color: #1E4D2B; margin-bottom: 0.85rem; display: flex; align-items: center; justify-content: space-between;">
+        <!-- Gráfico SVG Comparativo General (colapsable para evitar doble densidad visual con las tarjetas) -->
+        <details style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem 1.2rem; overflow-x: auto;">
+            <summary style="cursor: pointer; font-weight: 800; font-size: 0.88rem; color: var(--primary); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
                 <span><i class="fa-solid fa-chart-column mr-1"></i> Comparativa Visual de Plazas y Presentismo</span>
                 <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">
                     <span style="display: inline-block; width: 10px; height: 10px; background: #16a34a; border-radius: 2px; margin-right: 3px;"></span> Matriculados
-                    <span style="display: inline-block; width: 10px; height: 10px; background: #e2e8f0; border: 1px solid #94a3b8; border-radius: 2px; margin: 0 3px 0 8px;"></span> Vacantes Disponibles
+                    <span style="display: inline-block; width: 10px; height: 10px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 2px; margin: 0 3px 0 8px;"></span> Vacantes Disponibles
                 </span>
-            </div>
+            </summary>
 
             <?php if (!empty($dashboard1['espacios'])): ?>
             <!-- SVG Bar Chart -->
-            <svg viewBox="0 0 800 <?= max(220, count($dashboard1['espacios']) * 36 + 40) ?>" width="100%" height="auto" style="overflow: visible; font-family: system-ui, sans-serif;">
+            <svg viewBox="0 0 800 <?= max(220, count($dashboard1['espacios']) * 36 + 40) ?>" width="100%" height="auto" style="overflow: visible; font-family: system-ui, sans-serif; margin-top: 0.85rem;">
                 <?php
                     $y = 20;
                     $barHeight = 18;
@@ -430,19 +438,15 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                         $turnoTag = $esp['turno'] === 'Manana' ? '[M]' : '[T]';
                     ?>
                     <g transform="translate(0, <?= $y ?>)">
-                        <!-- Etiqueta Nombre -->
                         <text x="210" y="<?= $barHeight - 4 ?>" text-anchor="end" font-size="11" font-weight="600" fill="currentColor" opacity="0.85">
                             <?= escape($labelName) ?> <?= $turnoTag ?>
                         </text>
-                        <!-- Barra Fondo Cupo Máximo -->
-                        <rect x="225" y="0" width="<?= max(4, $wMax) ?>" height="<?= $barHeight ?>" rx="4" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"></rect>
-                        <!-- Barra Matriculados -->
+                        <rect x="225" y="0" width="<?= max(4, $wMax) ?>" height="<?= $barHeight ?>" rx="4" fill="currentColor" fill-opacity="0.14"></rect>
                         <rect x="225" y="0" width="<?= max(0, $wMat) ?>" height="<?= $barHeight ?>" rx="4" fill="#16a34a"></rect>
-                        <!-- Texto Valores -->
                         <text x="<?= 235 + $wMax ?>" y="<?= $barHeight - 4 ?>" font-size="11" font-weight="700" fill="currentColor">
                             <?= $esp['matriculados'] ?>/<?= $esp['cupo_maximo'] ?>
                             <?php if ($esp['pct_presentismo'] !== null): ?>
-                                <tspan fill="#059669" font-weight="800"> (<?= $esp['pct_presentismo'] ?>% pres.)</tspan>
+                                <tspan fill="#16a34a" font-weight="800"> (<?= $esp['pct_presentismo'] ?>% pres.)</tspan>
                             <?php endif; ?>
                         </text>
                     </g>
@@ -450,11 +454,11 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                 <?php endforeach; ?>
             </svg>
             <?php else: ?>
-                <div style="font-size: 0.88rem; color: var(--text-muted); font-style: italic; text-align: center; padding: 2rem 0;">
+                <div style="font-size: 0.88rem; color: var(--text-muted); font-style: italic; text-align: center; padding: 1.5rem 0;">
                     <i class="fa-solid fa-circle-info mr-1"></i> No se registran espacios formativos para el filtro seleccionado.
                 </div>
             <?php endif; ?>
-        </div>
+        </details>
     </div>
 </section>
 
@@ -648,64 +652,44 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     </div>
 </section>
 
-<!-- 4. Monitoreo Preventivo en Tiempo Real (Reglas de Negocio Activas) -->
+<!-- 4. Accesos de Supervisión Preventiva -->
 <?php if ($role === 'SuperAdmin'): ?>
-<section aria-labelledby="monitoring-title" style="margin-top: 1.5rem; margin-bottom: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden;">
-    <div style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff; padding: 0.85rem 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-        <h2 id="monitoring-title" style="font-size: 0.95rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem; color: #ffffff;">
-            <i class="fa-solid fa-traffic-light text-amber-300"></i> Monitoreo Preventivo en Tiempo Real (Reglas de Negocio Activas)
+<section aria-labelledby="monitoring-title" class="sgiel-card" style="padding: 1.15rem 1.35rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem;">
+        <h2 id="monitoring-title" style="font-size: 0.98rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem; color: var(--primary);">
+            <i class="fa-solid fa-shield-halved"></i> Controles Preventivos Activos
         </h2>
-        <span style="font-size: 0.75rem; color: #fde047; font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem;">
-            <span class="status-dot online"></span> Reglas Activas en Memoria y Motor BD
-        </span>
+        <span class="badge badge-success"><span class="status-dot online"></span> Supervisión activa</span>
     </div>
-    <div style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
-        <!-- Tarjeta 1: Custodia Ex-Ante -->
-        <div style="padding: 1.15rem; border-radius: 12px; border: 1.5px solid rgba(225, 29, 72, 0.25); background: rgba(254, 242, 242, 0.5); display: flex; gap: 0.85rem; align-items: flex-start;">
-            <div style="width: 38px; height: 38px; border-radius: 10px; background: #e11d48; color: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; box-shadow: 0 2px 6px rgba(225,29,72,0.3);">
-                <i class="fa-solid fa-user-shield"></i>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.85rem;">
+        <div class="sgiel-callout sgiel-callout--danger" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.45rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                <strong style="font-size: 0.84rem;"><i class="fa-solid fa-user-shield mr-1"></i> Custodia de Salas</strong>
+                <span class="badge badge-danger">Supervisada</span>
             </div>
-            <div style="flex: 1; min-width: 0;">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem;">
-                    <span style="font-size: 0.82rem; font-weight: 800; text-transform: uppercase; color: #9f1239;">Custodia Ex-Ante (RN-02 / RN-03)</span>
-                    <span class="badge" style="background: #e11d48; color: #ffffff; font-size: 0.7rem; font-weight: 800; border-radius: 999px; padding: 0.15rem 0.5rem;">Supervisada</span>
-                </div>
-                <p style="margin: 0 0 0.65rem; font-size: 0.8rem; color: var(--text); line-height: 1.45;">Cobertura de salas obligatoria antes de habilitar asistencia infantil. Valida ratio docente/infante y titulación docente.</p>
-                <a href="<?= escape(BASE_PATH) ?>/asignaciones" style="font-size: 0.8rem; font-weight: 700; color: #9f1239; text-decoration: underline; display: inline-flex; align-items: center; gap: 0.25rem;">Ver Tablero de Custodia y Salas &rarr;</a>
-            </div>
+            <p style="margin: 0; font-size: 0.8rem; opacity: 0.92; line-height: 1.4;">Cobertura de salas obligatoria antes de habilitar asistencia diaria.</p>
+            <a href="<?= escape(BASE_PATH) ?>/asignaciones" style="font-size: 0.8rem; font-weight: 700; color: inherit; text-decoration: underline;">Ver Tablero de Custodia y Salas &rarr;</a>
         </div>
 
-        <!-- Tarjeta 2: Convenio EBY y Pólizas -->
-        <div style="padding: 1.15rem; border-radius: 12px; border: 1.5px solid rgba(245, 158, 11, 0.3); background: rgba(254, 243, 199, 0.45); display: flex; gap: 0.85rem; align-items: flex-start;">
-            <div style="width: 38px; height: 38px; border-radius: 10px; background: #d97706; color: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; box-shadow: 0 2px 6px rgba(217,119,6,0.3);">
-                <i class="fa-solid fa-shield-halved"></i>
+        <div class="sgiel-callout sgiel-callout--warning" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.45rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                <strong style="font-size: 0.84rem;"><i class="fa-solid fa-shield-halved mr-1"></i> Pólizas y Seguros EBY</strong>
+                <span class="badge badge-success"><?= (int)$kpis['polizas_vigentes'] > 0 ? 'Vigente' : 'Revisión' ?></span>
             </div>
-            <div style="flex: 1; min-width: 0;">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem;">
-                    <span style="font-size: 0.82rem; font-weight: 800; text-transform: uppercase; color: #92400e;">Convenio EBY y Pólizas (RN-05)</span>
-                    <span class="badge" style="background: #16a34a; color: #ffffff; font-size: 0.7rem; font-weight: 800; border-radius: 999px; padding: 0.15rem 0.5rem;">
-                        <?= (int)$kpis['polizas_vigentes'] > 0 ? 'Vigente' : 'Revisión' ?>
-                    </span>
-                </div>
-                <p style="margin: 0 0 0.65rem; font-size: 0.8rem; color: var(--text); line-height: 1.45;">Póliza de Responsabilidad Civil y Accidentes Personales vigente para todas las salas del Jardín y Huerta.</p>
-                <a href="<?= escape(BASE_PATH) ?>/seguros" style="font-size: 0.8rem; font-weight: 700; color: #92400e; text-decoration: underline; display: inline-flex; align-items: center; gap: 0.25rem;">Consultar Pólizas Oficiales &rarr;</a>
-            </div>
+            <p style="margin: 0; font-size: 0.8rem; opacity: 0.92; line-height: 1.4;">Control de vigencias de Edificio, Responsabilidad Civil y Voluntariado.</p>
+            <a href="<?= escape(BASE_PATH) ?>/seguros" style="font-size: 0.8rem; font-weight: 700; color: inherit; text-decoration: underline;">Consultar Pólizas Oficiales &rarr;</a>
         </div>
 
-        <!-- Tarjeta 3: Bromatología y Alérgenos -->
-        <div style="padding: 1.15rem; border-radius: 12px; border: 1.5px solid rgba(16, 185, 129, 0.3); background: rgba(236, 253, 245, 0.45); display: flex; gap: 0.85rem; align-items: flex-start;">
-            <div style="width: 38px; height: 38px; border-radius: 10px; background: #059669; color: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; box-shadow: 0 2px 6px rgba(5,150,105,0.3);">
-                <i class="fa-solid fa-utensils"></i>
+        <?php if (!array_key_exists('can_preview_role', $user) || !empty($user['can_preview_role'])): ?>
+        <div class="sgiel-callout sgiel-callout--success" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.45rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                <strong style="font-size: 0.84rem;"><i class="fa-solid fa-utensils mr-1"></i> Comedor y Dietas Especiales</strong>
+                <span class="badge badge-success">Controlado</span>
             </div>
-            <div style="flex: 1; min-width: 0;">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem;">
-                    <span style="font-size: 0.82rem; font-weight: 800; text-transform: uppercase; color: #065f46;">Bromatología y Alérgenos (RN-07)</span>
-                    <span class="badge" style="background: #059669; color: #ffffff; font-size: 0.7rem; font-weight: 800; border-radius: 999px; padding: 0.15rem 0.5rem;">Controlado</span>
-                </div>
-                <p style="margin: 0 0 0.65rem; font-size: 0.8rem; color: var(--text); line-height: 1.45;">Cálculo estricto de raciones según presentes y dietas especiales sin exponer alérgenos ni datos de salud reservados.</p>
-                <a href="<?= escape(BASE_PATH) ?>/comedor" style="font-size: 0.8rem; font-weight: 700; color: #065f46; text-decoration: underline; display: inline-flex; align-items: center; gap: 0.25rem;">Abrir Tablero de Comedor &rarr;</a>
-            </div>
+            <p style="margin: 0; font-size: 0.8rem; opacity: 0.92; line-height: 1.4;">Cálculo diario de raciones y dietas especiales resguardando privacidad clínica.</p>
+            <a href="<?= escape(BASE_PATH) ?>/comedor" style="font-size: 0.8rem; font-weight: 700; color: inherit; text-decoration: underline;">Abrir Tablero de Comedor &rarr;</a>
         </div>
+        <?php endif; ?>
     </div>
 </section>
 <?php endif; ?>

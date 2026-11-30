@@ -24,14 +24,14 @@
             <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600; line-height: 1.2;">Fundación "Esperanza de Luz"</div>
         </div>
     </div>
-    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()">🌙 Modo Oscuro</button>
+    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
 
 <h1 class="login-title"><i class="fa-solid fa-lock" style="color: var(--primary); font-size: 1.05rem;"></i> Iniciar sesión</h1>
 <h2 class="login-subtitle">Acceso al Sistema Institucional</h2>
 
-<?php if (($_SESSION['password_recovery_complete'] ?? false) === true): unset($_SESSION['password_recovery_complete']); ?><p role="status">Iniciar sesión</p><?php endif; ?>
-<?php if ($error !== ''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
+<?php if (($_SESSION['password_recovery_complete'] ?? false) === true): unset($_SESSION['password_recovery_complete']); ?><p role="status" class="alert alert-success">Contraseña actualizada correctamente. Ya podés iniciar sesión.</p><?php endif; ?>
+<?php if ($error !== ''): ?><p role="alert" class="alert alert-danger"><?= escape($error) ?></p><?php endif; ?>
 
 <form method="post" action="<?= escape(BASE_PATH) ?>/login" class="login-form">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">

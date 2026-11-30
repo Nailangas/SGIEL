@@ -39,7 +39,7 @@ foreach (['mixed','covered','empty','noaux','error','success','long'] as $state)
             && $q->query('.//input[@type="checkbox" and @name="forzar" and @value="1" and not(@checked)]', $form)->length === 1, "$state row $i availability/force preserved");
     }
     check(!str_contains($html, '<seguro>') && !str_contains($html, '<segura>') && !str_contains($html, '<correcta>'), "$state escaped content");
-    check($q->query('//script[not(@src="/sgiel/public/theme.js")]')->length === 0 && !str_contains($html, 'tiempo real'), "$state no new script/live claim");
+    check($q->query('//script[not(@src="/sgiel/public/theme.js") and not(@src="/sgiel/public/sgiel-ui.js")]')->length === 0 && !str_contains($html, 'tiempo real'), "$state no new script/live claim");
     if ($state === 'empty') check(str_contains($html, 'No hay salas'), 'explicit empty board');
     if ($state === 'noaux') check(str_contains($html, 'No hay auxiliares'), 'explicit empty availability');
 }

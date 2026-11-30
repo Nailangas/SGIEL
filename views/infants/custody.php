@@ -18,12 +18,19 @@ if (!function_exists('format_datetime_ar')) {
         return $ts !== false ? date('d/m/Y H:i:s', $ts) : $t;
     }
 }
-?>
+$hasLayout = is_file(dirname(__DIR__) . '/layout/header.php') && function_exists('currentUser') && (bool)currentUser();
+if ($hasLayout) {
+    $pageHeading = 'Historial de Custodia del Infante';
+    require dirname(__DIR__) . '/layout/header.php';
+    require dirname(__DIR__) . '/layout/nav.php';
+} else { ?>
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Consultar custodia</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
-<body class="operational-shell"><?php require __DIR__ . '/../layout/particles.php'; ?><main style="max-width: 850px; margin: 2.5rem auto; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
-    <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i> Consultar custodia</h1>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Consultar custodia</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css"><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"><script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script><script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js" defer></script></head>
+<body class="operational-shell"><?php if (is_file(__DIR__ . '/../layout/particles.php')) require __DIR__ . '/../layout/particles.php'; ?><main>
+<?php } ?>
+<div class="card" style="max-width: 880px; margin: 1rem auto; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 1.75rem 2rem; box-shadow: var(--shadow); background: var(--surface);">
+    <h2 style="color: var(--primary); font-size: 1.4rem; font-weight: 800; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i> Consultar custodia</h2>
     <p style="margin: 0 0 1.25rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
         <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int) $id ?>" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Volver al legajo</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">Buscar infante</a>
@@ -95,4 +102,5 @@ if (!function_exists('format_datetime_ar')) {
             </section>
         <?php endforeach; ?>
     <?php endif; ?>
-</main></body></html>
+</div>
+<?php if ($hasLayout): require dirname(__DIR__) . '/layout/footer.php'; else: ?></main></body></html><?php endif; ?>

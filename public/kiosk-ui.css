@@ -95,7 +95,7 @@ a { display: inline-block; min-height: 44px; color: var(--accent); }
     .kiosk-selectors, .kiosk-actions { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-    *:not(.login-particle):not(.login-sun-halo):not(.login-sun-beam),
+    *,
     *::before,
     *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

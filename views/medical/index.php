@@ -79,14 +79,14 @@ if ($hasLayout) {
             <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
             <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
             <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Grupo Sanguíneo:
-                <select name="grupo_sanguineo" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
+                <select name="grupo_sanguineo" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background-color: var(--surface); color: var(--text);">
                     <?php foreach (['A', 'B', 'AB', 'O'] as $g): ?>
                         <option value="<?= $g ?>" <?= ($r['ficha']['grupo_sanguineo'] ?? 'O') === $g ? 'selected' : '' ?>><?= $g ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
             <label style="flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Factor RH:
-                <select name="factor_rh" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
+                <select name="factor_rh" style="padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background-color: var(--surface); color: var(--text);">
                     <option value="+" <?= ($r['ficha']['factor_rh'] ?? '+') === '+' ? 'selected' : '' ?>>Positivo (+)</option>
                     <option value="-" <?= ($r['ficha']['factor_rh'] ?? '+') === '-' ? 'selected' : '' ?>>Negativo (-)</option>
                 </select>

@@ -89,7 +89,7 @@ if ($hasLayout) {
             </label>
             <label class="annual-main" style="margin: 0; grid-column: span 2; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
                 Plantilla Legal Oficial (6 Tipos Institucionales):
-                <select id="sel-plantilla-nav" name="plantilla" onchange="window.toggleMonthSelector(this)" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <select id="sel-plantilla-nav" name="plantilla" onchange="window.toggleMonthSelector(this)" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text);">
                     <?php foreach ($templatesCatalog as $tplKey => $tplInfo): ?>
                         <option value="<?= escape($tplKey) ?>" data-periodicidad="<?= escape($tplInfo['periodicidad']) ?>" <?= $templateKey === $tplKey ? 'selected' : '' ?>>
                             [<?= escape($tplInfo['periodicidad']) ?>] <?= escape($tplInfo['label']) ?>
@@ -99,7 +99,7 @@ if ($hasLayout) {
             </label>
             <label class="annual-main" id="wrap-mes-nav" style="margin: 0; display: <?= $templateMeta['periodicidad'] === 'Mensual' ? 'flex' : 'none' ?>; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
                 Mes (Informes EBY):
-                <select id="sel-mes-nav" name="mes" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <select id="sel-mes-nav" name="mes" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text);">
                     <?php foreach ($monthNames as $mNum => $mLabel): ?>
                         <option value="<?= (int)$mNum ?>" <?= ($month > 0 ? $month : (int)date('n')) === $mNum ? 'selected' : '' ?>><?= escape($mLabel) ?></option>
                     <?php endforeach; ?>
@@ -258,46 +258,43 @@ if ($hasLayout) {
                     </label>
                 </div>
 
-                <!-- Referencia de Glosario Comunitario + Hook Evidencia EXIF Nivel 2 -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.2rem;">
-                    <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; background: var(--surface-alt);">
-                        <div class="annual-main" style="font-size: 0.82rem; font-weight: 800; color: #1E4D2B; margin-bottom: 0.45rem;">
-                            <i class="fa-solid fa-book-open"></i> Glosario Comunitario Barrio A-4 (Inyectado al Prompt IA)
+                <!-- Referencia de Glosario Comunitario + Hook Evidencia EXIF (Colapsable para mantener el editor limpio) -->
+                <details class="sgiel-callout" style="margin-bottom: 1.15rem;">
+                    <summary style="cursor: pointer; font-weight: 700; font-size: 0.84rem; color: var(--primary); list-style: revert;">
+                        <i class="fa-solid fa-book-open mr-1"></i> Ver Glosario Comunitario Barrio A-4 y opciones de Fase 2
+                    </summary>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; margin-top: 0.85rem;">
+                        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem 0.95rem; background: var(--surface);">
+                            <div class="annual-main" style="font-size: 0.8rem; font-weight: 800; color: var(--primary); margin-bottom: 0.4rem;">
+                                <i class="fa-solid fa-book-open mr-1"></i> Glosario Comunitario Barrio A-4
+                            </div>
+                            <ul class="annual-help" style="margin: 0; padding-left: 1rem; font-size: 0.76rem; color: var(--text-muted); line-height: 1.45;">
+                                <?php foreach ($communityGlossary as $term => $desc): ?>
+                                    <li><strong><?= escape($term) ?>:</strong> <?= escape($desc) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
                         </div>
-                        <ul class="annual-help" style="margin: 0; padding-left: 1rem; font-size: 0.77rem; color: var(--text-muted); line-height: 1.45;">
-                            <?php foreach ($communityGlossary as $term => $desc): ?>
-                                <li><strong><?= escape($term) ?>:</strong> <?= escape($desc) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
+                        <div class="annual-surface" style="border: 1px dashed var(--border); border-radius: 8px; padding: 0.8rem 0.95rem; background: var(--surface);">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; margin-bottom: 0.4rem; flex-wrap: wrap;">
+                                <span class="annual-main" style="font-size: 0.8rem; font-weight: 800; color: var(--text);">
+                                    <i class="fa-solid fa-images text-sky-600 mr-1"></i> Evidencia Fotográfica Semanal (Auto-agrupamiento por Fecha EXIF)
+                                </span>
+                                <span class="badge badge-info">Escalabilidad Nivel 2 - Lista para activar</span>
+                            </div>
+                            <p class="annual-help" style="margin: 0; font-size: 0.76rem; color: var(--text-muted); line-height: 1.45;">En Fase 2 clasificará automáticamente fotografías de actividades por fecha EXIF (Semanas 1 a 5) sin almacenar rostros identificables.</p>
+                        </div>
                     </div>
-                    <div class="annual-surface" style="border: 1px dashed #94a3b8; border-radius: 8px; padding: 0.85rem 1rem; background: #f8fafc;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; margin-bottom: 0.45rem;">
-                            <span class="annual-main" style="font-size: 0.82rem; font-weight: 800; color: #334155;">
-                                <i class="fa-solid fa-images text-sky-600"></i> Evidencia Fotográfica Semanal (Auto-agrupamiento por Fecha EXIF)
-                            </span>
-                            <span class="annual-badge" style="background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;">Escalabilidad Nivel 2 - Lista para activar</span>
-                        </div>
-                        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem; margin-top: 0.55rem;">
-                            <?php for ($w = 1; $w <= 5; $w++): ?>
-                                <div class="annual-help annual-surface" style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 0.5rem 0.25rem; text-align: center; font-size: 0.72rem; color: #64748b; background: #ffffff;">
-                                    <i class="fa-regular fa-image" style="display: block; font-size: 0.95rem; margin-bottom: 0.2rem;"></i>
-                                    Sem. <?= $w ?>
-                                </div>
-                            <?php endfor; ?>
-                        </div>
-                        <p class="annual-help" style="margin: 0.5rem 0 0; font-size: 0.74rem; color: #64748b;">En Fase 2 clasificará automáticamente fotografías de actividades y desmalezamiento por fecha EXIF sin almacenar rostros identificables.</p>
-                    </div>
-                </div>
+                </details>
 
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
                     <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.65rem;">
-                        <button type="submit" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; padding: 0.7rem 1.45rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
-                            <i class="fa-solid fa-microchip"></i> <?= $report ? 'Regenerar Borrador con IA Local (Ollama + Fallback Offline)' : 'Generar Borrador Preliminar con Ollama Local' ?>
+                        <button type="submit" class="btn btn-primary" style="margin: 0; padding: 0.7rem 1.45rem; font-weight: 700; font-size: 0.92rem; display: inline-flex; align-items: center; gap: 0.5rem;">
+                            <i class="fa-solid fa-microchip"></i> <?= $report ? 'Regenerar Borrador con IA Local' : 'Generar Borrador Preliminar con IA Local' ?>
                         </button>
                         <?php if (!empty($ollamaStatus['online']) && !empty($ollamaStatus['installed'])): ?>
                             <label style="margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 700; color: var(--text);">
                                 Modelo Ollama:
-                                <select name="ia_modelo_override" style="margin: 0; padding: 0.45rem 0.65rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.84rem; background: var(--surface); color: var(--text);">
+                                <select name="ia_modelo_override" style="margin: 0; padding: 0.45rem 0.65rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.84rem; background-color: var(--surface); color: var(--text);">
                                     <?php foreach ($ollamaStatus['installed'] as $inst):
                                         $mName = (string)$inst['name'];
                                     ?>
@@ -350,50 +347,37 @@ if ($hasLayout) {
                 <div class="annual-main annual-surface" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1.75rem; font-family: Georgia, serif; line-height: 1.7; white-space: pre-wrap; color: #334155;"><?= escape($draftTextValue) ?></div>
 
             <?php elseif ($report['estado_documento'] !== 'Aprobado Oficial'): ?>
-                <!-- Guardar Borrador (CU-53) -->
+                <!-- Formulario auxiliar sincronizado para Guardar Borrador sin duplicar el editor -->
                 <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
-                    <form id="form-save-draft" method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/guardar" style="margin-bottom: 1.5rem; background: var(--surface-alt); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 1.25rem;">
+                    <form id="form-save-draft" method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/guardar" style="display: none;">
                         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                         <input type="hidden" name="anio" value="<?= (int)$year ?>">
                         <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
                         <input type="hidden" name="tipo_plantilla" value="<?= escape($templateKey) ?>">
                         <input type="hidden" name="periodo_mes" value="<?= (int)$month ?>">
                         <input type="hidden" name="snapshot" value="<?= escape(AnnualReportAI::discardSnapshot($report)) ?>">
-                        <label class="annual-main" style="display: block; font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">Edición del borrador sin aprobación:
-                            <textarea id="txt-save-draft" name="texto_final" class="report-textarea watermark-ia" style="width: 100%; min-height: 260px; font-family: monospace; font-size: 0.94rem; line-height: 1.5; padding: 0.85rem; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);" oninput="window.syncReportDraftText(this.value, 'txt-approve-final')" required><?= escape($draftTextValue) ?></textarea>
-                        </label>
-                        <div style="margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">
-                            <button type="submit" class="btn btn-secondary" style="margin: 0; background: var(--primary); color: #ffffff; border: none; padding: 0.6rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
-                                <i class="fa-solid fa-floppy-disk"></i> Guardar Borrador
-                            </button>
-                            <button type="button" class="btn btn-secondary" onclick="window.previewDraftInModal()" style="margin: 0; padding: 0.58rem 1.05rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
-                                <i class="fa-solid fa-eye text-purple-600"></i> Ver en Modal
-                            </button>
-                            <button type="button" class="btn btn-secondary" onclick="window.printCurrentDraftA4()" style="margin: 0; padding: 0.58rem 1.05rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
-                                <i class="fa-solid fa-print text-emerald-700"></i> Imprimir A4
-                            </button>
-                        </div>
-                        <p class="annual-help" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 0;">Guarda tu edición en borrador sin declaración jurada. Para emitir el PDF oficial primero tildá la validación humana debajo.</p>
+                        <input type="hidden" id="txt-save-draft" name="texto_final" value="<?= escape($draftTextValue) ?>">
                     </form>
                 <?php endif; ?>
 
-                <!-- Formulario de Aprobación Oficial (CU-43) con Barra de Salida Estándar -->
+                <!-- Editor Único de Revisión Humana y Barra de Salida Unificada -->
                 <form id="form-approve-report" method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/aprobar" style="margin-bottom: 1.5rem;">
                     <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                     <input type="hidden" name="anio" value="<?= (int)$year ?>">
                     <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
                     <input type="hidden" name="tipo_plantilla" value="<?= escape($templateKey) ?>">
                     <input type="hidden" name="periodo_mes" value="<?= (int)$month ?>">
-                    <label class="annual-main" style="display: block; font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">Texto Final para Aprobación Oficial y Exportación A4:
-                        <textarea id="txt-approve-final" name="texto_final" class="report-textarea watermark-ia" style="width: 100%; min-height: 260px; font-family: monospace; font-size: 0.94rem; line-height: 1.5; padding: 0.85rem; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);" oninput="window.syncReportDraftText(this.value, 'txt-save-draft')"><?= escape($draftTextValue) ?></textarea>
+                    <label class="annual-main" style="display: block; font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">Editor del Documento (Borrador y Versión Final A4):
+                        <textarea id="txt-approve-final" name="texto_final" class="report-textarea watermark-ia" style="width: 100%; min-height: 290px; font-family: monospace; font-size: 0.94rem; line-height: 1.55; padding: 0.9rem; border: 1.5px solid var(--border); border-radius: 8px; background-color: var(--surface); color: var(--text);" oninput="window.syncReportDraftText(this.value, 'txt-save-draft')" required><?= escape($draftTextValue) ?></textarea>
                     </label>
-                    <label class="annual-main" style="display: flex; align-items: flex-start; gap: 0.6rem; margin-top: 1rem; font-weight: 700; color: var(--accent); background: var(--surface-alt); border: 1.5px solid var(--border); border-radius: 8px; padding: 0.95rem 1.15rem; cursor: pointer;">
+                    <p class="annual-help" style="font-size: 0.8rem; color: var(--text-muted); margin: 0.35rem 0 0.85rem;">Podés editar libremente y usar <strong>Guardar Borrador</strong> las veces que necesites. Para emitir el PDF oficial tildá la declaración de revisión humana.</p>
+                    <label class="annual-main" style="display: flex; align-items: flex-start; gap: 0.6rem; margin-top: 0.75rem; font-weight: 700; color: var(--accent); background: var(--surface-alt); border: 1.5px solid var(--border); border-radius: 8px; padding: 0.9rem 1.1rem; cursor: pointer;">
                         <input type="checkbox" id="chk-human-declaration" name="declaracion_revision_humana" value="1" required style="margin-top: 0.2rem; cursor: pointer;" onchange="var btn = document.getElementById('btn-approve-pdf'); if (btn) { btn.disabled = !this.checked; btn.style.opacity = this.checked ? '1' : '0.5'; btn.style.cursor = this.checked ? 'pointer' : 'not-allowed'; }">
                         <span>Declaro bajo juramento que revisé y validé humanamente el contenido de este documento institucional antes de aprobar su exportación definitiva a PDF.</span>
                     </label>
                     <div style="display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border);">
                         <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
-                            <button type="submit" form="form-save-draft" class="btn btn-secondary" style="margin: 0; padding: 0.68rem 1.15rem; font-weight: 700; border-radius: 8px; display: inline-flex; align-items: center; gap: 0.4rem;">
+                            <button type="submit" form="form-save-draft" onclick="var s=document.getElementById('txt-approve-final'); if(s) window.syncReportDraftText(s.value,'txt-save-draft');" class="btn btn-primary" style="margin: 0; padding: 0.68rem 1.2rem; font-weight: 700; border-radius: 8px; display: inline-flex; align-items: center; gap: 0.4rem;">
                                 <i class="fa-solid fa-floppy-disk"></i> Guardar Borrador
                             </button>
                         <?php endif; ?>
@@ -403,7 +387,7 @@ if ($hasLayout) {
                         <button type="button" class="btn btn-secondary" onclick="window.printCurrentDraftA4()" style="margin: 0; padding: 0.68rem 1.15rem; font-weight: 700; border-radius: 8px; display: inline-flex; align-items: center; gap: 0.4rem;">
                             <i class="fa-solid fa-print text-emerald-700"></i> Imprimir A4
                         </button>
-                        <button type="submit" id="btn-approve-pdf" class="btn btn-accent" style="margin: 0; background-color: var(--accent); color: #ffffff; padding: 0.72rem 1.45rem; font-weight: 700; font-size: 0.96rem; border: none; border-radius: 8px; cursor: not-allowed; display: inline-flex; align-items: center; gap: 0.5rem; opacity: 0.5;" disabled>
+                        <button type="submit" id="btn-approve-pdf" class="btn btn-accent" style="margin: 0; padding: 0.72rem 1.45rem; font-weight: 700; font-size: 0.96rem; border-radius: 8px; cursor: not-allowed; display: inline-flex; align-items: center; gap: 0.5rem; opacity: 0.5;" disabled>
                             <i class="fa-solid fa-stamp text-amber-300"></i> Aprobar y Descargar PDF
                         </button>
                     </div>
@@ -517,29 +501,27 @@ if ($hasLayout) {
         </section>
     <?php endif; ?>
 
-    <!-- Escalabilidad Nivel 2: Capacidades Listas para Fase 2 -->
-
-    <div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 2rem;">
-        <div style="background: var(--surface-alt); border-bottom: 1px solid var(--border); padding: 0.8rem 1.25rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-            <strong style="color: var(--primary); font-size: 0.95rem;"><i class="fa-solid fa-layer-group"></i> Escalabilidad Nivel 2 — Extensiones Preparadas para Fase 2</strong>
-            <span class="annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.74rem; font-weight: 800; border-radius: 9999px; padding: 0.2rem 0.65rem;">Arquitectura Modular Activa</span>
-        </div>
-        <div class="annual-help" style="padding: 1rem 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.85rem; font-size: 0.82rem; color: var(--text-muted);">
+    <!-- Escalabilidad Nivel 2: Colapsado por defecto para mantener la vista despejada -->
+    <details class="sgiel-card" style="margin-bottom: 1.5rem;">
+        <summary style="cursor: pointer; font-weight: 800; font-size: 0.9rem; color: var(--primary); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+            <span><i class="fa-solid fa-layer-group mr-1"></i> Extensiones preparadas para Fase 2</span>
+            <span class="badge badge-purple">Arquitectura Modular</span>
+        </summary>
+        <div class="annual-help" style="padding-top: 0.9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.85rem; font-size: 0.82rem; color: var(--text-muted);">
             <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
-                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-microphone text-purple-600"></i> Dictado por Voz es-AR</strong>
+                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-microphone text-purple-600 mr-1"></i> Dictado por Voz es-AR</strong>
                 Web Speech API conectado directamente al campo Notas Crudas (Fase 2).
             </div>
             <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
-                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-camera text-sky-600"></i> Galería Semanal EXIF</strong>
+                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-camera text-sky-600 mr-1"></i> Galería Semanal EXIF</strong>
                 Auto-agrupamiento de evidencia fotográfica por Semana 1–5 según metadato EXIF.
             </div>
-
             <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
-                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-network-wired text-emerald-700"></i> Proveedor IA Híbrido</strong>
+                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-network-wired text-emerald-700 mr-1"></i> Proveedor IA Híbrido</strong>
                 Motor actual Ollama Local offline con capa desacoplada lista para multimodelos autorizados.
             </div>
         </div>
-    </div>
+    </details>
 </div>
 
 <script>
@@ -568,7 +550,7 @@ window.openVoiceHookModal = function() {
             subtitle: 'Secretario Administrativo Institucional S.G.I.E.L. · Nivel 2',
             badge: 'Fase 2',
             size: 'md',
-            bodyHtml: '<p style="margin-top:0;line-height:1.55;">En la <strong>Fase 2</strong> del rediseño, este control activará el reconocimiento de voz local <code>es-AR</code> (Web Speech API) para transcribir dictados directamente dentro de <strong>Notas Crudas / Relato Libre del Período</strong> sin enviar audio con datos personales a terceros.</p><p style="margin-bottom:0;font-size:0.85rem;color:#475569;">Actualmente en Nivel 1 podés escribir o pegar tus notas directamente en el cuadro de texto.</p>',
+            bodyHtml: '<p style="margin-top:0;line-height:1.55;">En la <strong>Fase 2</strong>, este control activará el reconocimiento de voz local <code>es-AR</code> (Web Speech API) para transcribir dictados directamente dentro de <strong>Notas Crudas / Relato Libre del Período</strong> sin enviar audio con datos personales a terceros.</p><p style="margin-bottom:0;font-size:0.85rem;color:var(--text-muted);">Actualmente podés escribir o pegar tus notas directamente en el cuadro de texto.</p>',
             footerHtml: '<button type="button" class="btn btn-primary" data-sgiel-modal-close style="margin:0;background:#1E4D2B;color:#ffffff;padding:0.5rem 1rem;">Entendido</button>'
         });
     } else if (typeof window.showToast === 'function') {
@@ -639,23 +621,24 @@ window.openReopenApprovedModal = function(btn) {
     var csrf = <?= json_encode(csrfToken(), JSON_UNESCAPED_UNICODE) ?>;
     var actionUrl = <?= json_encode(BASE_PATH . '/memoria-anual/reabrir', JSON_UNESCAPED_UNICODE) ?>;
 
-    var div = document.createElement('div');
-    div.textContent = docTitle;
-    var safeTitle = div.innerHTML;
+    var esc = (window.SgielUI && window.SgielUI.escapeHtml) ? window.SgielUI.escapeHtml : function(s) {
+        return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+    var safeTitle = esc(docTitle);
 
     var formHtml =
-        '<form id="sgiel-reopen-modal-form" method="post" action="' + actionUrl + '" style="display:flex;flex-direction:column;gap:0.85rem;">' +
-            '<input type="hidden" name="csrf" value="' + csrf + '">' +
-            '<input type="hidden" name="anio" value="' + anio + '">' +
-            '<input type="hidden" name="id_memoria" value="' + id + '">' +
-            '<input type="hidden" name="tipo_plantilla" value="' + tpl + '">' +
-            '<input type="hidden" name="periodo_mes" value="' + mes + '">' +
-            '<input type="hidden" name="snapshot" value="' + snapshot + '">' +
-            '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:0.75rem;font-size:0.85rem;color:#78350f;">' +
-                'Al confirmar, se resguardará automáticamente una copia oficial inmutable en <code>annual_report_reopenings</code> + <code>log_auditoria</code> y el documento <strong>' + safeTitle + '</strong> volverá a estado <em>Borrador Preliminar</em>.' +
+        '<form id="sgiel-reopen-modal-form" method="post" action="' + esc(actionUrl) + '" style="display:flex;flex-direction:column;gap:0.85rem;">' +
+            '<input type="hidden" name="csrf" value="' + esc(csrf) + '">' +
+            '<input type="hidden" name="anio" value="' + esc(anio) + '">' +
+            '<input type="hidden" name="id_memoria" value="' + esc(id) + '">' +
+            '<input type="hidden" name="tipo_plantilla" value="' + esc(tpl) + '">' +
+            '<input type="hidden" name="periodo_mes" value="' + esc(mes) + '">' +
+            '<input type="hidden" name="snapshot" value="' + esc(snapshot) + '">' +
+            '<div class="sgiel-callout sgiel-callout--warning" style="font-size:0.85rem;">' +
+                'Al confirmar, se resguardará automáticamente una copia oficial inmutable en el historial auditado y el documento <strong>' + safeTitle + '</strong> volverá a estado <em>Borrador Preliminar</em>.' +
             '</div>' +
             '<label style="display:block;font-weight:700;font-size:0.86rem;">Motivo obligatorio de reapertura (1 a 255 caracteres):' +
-                '<textarea name="motivo" maxlength="255" required rows="3" placeholder="Ej.: Corrección de fecha de cierre solicitada por Dirección / DGPJRP..." style="width:100%;margin-top:0.35rem;padding:0.6rem;border:1.5px solid #cbd5e1;border-radius:6px;font-size:0.9rem;"></textarea>' +
+                '<textarea name="motivo" maxlength="255" required rows="3" placeholder="Ej.: Corrección de fecha de cierre solicitada por Dirección / DGPJRP..." style="width:100%;margin-top:0.35rem;padding:0.6rem;border:1.5px solid var(--border);border-radius:6px;font-size:0.9rem;"></textarea>' +
             '</label>' +
             '<label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.85rem;font-weight:700;cursor:pointer;">' +
                 '<input type="checkbox" name="confirmar" value="1" required style="margin-top:0.15rem;">' +
@@ -665,8 +648,8 @@ window.openReopenApprovedModal = function(btn) {
 
     window.SGIELModal.open({
         title: 'Reabrir documento aprobado',
-        subtitle: 'Trazabilidad Auditada T11 — Fundación "Esperanza de Luz"',
-        badge: 'Auditoría T11',
+        subtitle: 'Reapertura auditada — Fundación "Esperanza de Luz"',
+        badge: 'Auditoría',
         size: 'md',
         bodyHtml: formHtml,
         footerHtml:

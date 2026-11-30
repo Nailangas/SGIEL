@@ -23,7 +23,7 @@
             <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600; line-height: 1.2;">Fundación "Esperanza de Luz"</div>
         </div>
     </div>
-    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()">🌙 Modo Oscuro</button>
+    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
 <h1 class="login-title"><i class="fa-solid fa-envelope-open-text mr-1" style="color: var(--primary);"></i> Recuperar contraseña</h1>
 <p style="color: var(--text-muted); font-size: 0.86rem; margin: 0 0 1rem;">Ingrese su DNI para solicitar el código de seis dígitos al correo registrado (validez de 15 minutos).</p>

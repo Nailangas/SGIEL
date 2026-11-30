@@ -1,25 +1,38 @@
+<?php
+$hasLayout = is_file(dirname(__DIR__) . '/layout/header.php') && function_exists('currentUser') && (bool)currentUser();
+if ($hasLayout) {
+    $pageHeading = 'Restablecer Cuenta Web';
+    require dirname(__DIR__) . '/layout/header.php';
+    require dirname(__DIR__) . '/layout/nav.php';
+} else { ?>
 <!doctype html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Restablecer cuenta — SGIEL</title>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
+    <script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js" defer></script>
 </head>
-<body><?php require __DIR__ . '/../layout/particles.php'; ?><main style="max-width: 520px; margin: 6vh auto 2rem; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem;">
+<body class="operational-shell"><?php if (is_file(__DIR__ . '/../layout/particles.php')) require __DIR__ . '/../layout/particles.php'; ?><main>
+<?php } ?>
+<div class="card" style="max-width: 540px; margin: 1.5rem auto 2rem; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2rem 2.25rem; background: var(--surface);">
+<?php if (!$hasLayout): ?>
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-light);">
     <div style="display: inline-flex; align-items: center; gap: 0.6rem;">
-        <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0;">
             <i class="fa-solid fa-seedling" style="color: #6ee7b7; font-size: 1.1rem;"></i>
         </div>
         <div>
             <div style="font-weight: 800; font-size: 0.92rem; color: var(--primary); letter-spacing: 0.02em;">S.G.I.E.L.</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted);">Acceso Web y Seguridad (CU-56)</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">Acceso Web y Seguridad</div>
         </div>
     </div>
-    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()">🌙 Modo Oscuro</button>
+    <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
+<?php endif; ?>
 <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.35rem;"><i class="fa-solid fa-user-shield mr-1" style="color: var(--primary);"></i> Restablecer cuenta web</h1>
 <div style="background: var(--surface-alt); padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1.25rem; border: 1px solid var(--border);">
     <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em;">Usuario asociado:</span>
@@ -27,7 +40,7 @@
 </div>
 <?php if ($temporary !== null): ?>
 <div style="background: var(--surface-alt); border: 2px solid var(--primary); border-radius: var(--radius-lg); padding: 1.75rem; text-align: center; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
-    <div style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #eaf2eb; color: #1E4D2B; font-size: 1.25rem; margin-bottom: 0.75rem;">
+    <div style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-size: 1.25rem; margin-bottom: 0.75rem;">
         <i class="fa-solid fa-key"></i>
     </div>
     <h3 style="margin: 0 0 0.5rem; color: var(--primary); font-size: 1.15rem; font-weight: 800;">Credencial Temporal Generada</h3>
@@ -35,22 +48,22 @@
     <p style="margin: 0 0 0.75rem; color: var(--text-muted); font-size: 0.88rem;">Contraseña temporal de 8 dígitos (se muestra una sola vez). Seleccionala y copiala sin omitir ceros iniciales:</p>
     
     <div style="background: var(--surface); border: 1.5px dashed var(--primary); border-radius: var(--radius); padding: 0.85rem 1rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex-wrap: wrap;">
-        <span style="font-family: monospace; font-size: 1.15rem; font-weight: 800; color: #4A235A; letter-spacing: 0.05em; word-break: break-all;"><strong><?= escape($temporary) ?></strong></span>
+        <span style="font-family: monospace; font-size: 1.15rem; font-weight: 800; color: var(--accent); letter-spacing: 0.05em; word-break: break-all;"><strong id="temp-web-password"><?= escape($temporary) ?></strong></span>
     </div>
 
     <div style="margin-bottom: 1rem;">
-        <button type="button" id="btn-copy-cred" class="btn btn-secondary" style="padding: 0.5rem 1.1rem; font-size: 0.88rem; font-weight: 700; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;" onclick="
-            var el = document.querySelector('strong');
-            if (el && navigator.clipboard) {
-                navigator.clipboard.writeText(el.textContent.trim()).then(function() {
-                    var b = document.getElementById('btn-copy-cred');
-                    var old = b.innerHTML;
-                    b.innerHTML = '<i class=\"fa-solid fa-check mr-1\"></i> ¡Copiada!';
-                    b.style.background = '#dcfce7';
-                    b.style.color = '#14532d';
-                    setTimeout(function() { b.innerHTML = old; b.style.background = ''; b.style.color = ''; }, 2500);
-                });
-            }
+        <button type="button" id="btn-copy-cred" class="btn btn-secondary" style="padding: 0.5rem 1.1rem; font-size: 0.88rem; font-weight: 700; border-radius: var(--radius); cursor: pointer;" onclick="
+            var el = document.getElementById('temp-web-password');
+            if (!el) return;
+            var text = el.textContent.trim();
+            var done = function() {
+                var b = document.getElementById('btn-copy-cred');
+                var old = b.innerHTML;
+                b.innerHTML = '<i class=&quot;fa-solid fa-check mr-1&quot;></i> ¡Copiada!';
+                setTimeout(function() { b.innerHTML = old; }, 2500);
+            };
+            if (window.SgielUI && window.SgielUI.copyText) { window.SgielUI.copyText(text, done); }
+            else if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done).catch(function(){}); }
         ">
             <i class="fa-regular fa-copy mr-1"></i> Copiar contraseña
         </button>
@@ -79,4 +92,5 @@
     <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int)$row['id_voluntario'] ?>" class="btn btn-secondary" style="margin: 0; padding: 0.5rem 1.1rem; font-size: 0.88rem; font-weight: 600; text-decoration: none; border-radius: var(--radius);"><i class="fa-solid fa-id-badge mr-1"></i> Volver a la ficha</a>
     <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary" style="margin: 0; padding: 0.5rem 1.1rem; font-size: 0.88rem; font-weight: 600; text-decoration: none; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left mr-1"></i> Volver</a>
 </div>
-</main></body></html>
+</div>
+<?php if ($hasLayout): require dirname(__DIR__) . '/layout/footer.php'; else: ?></main></body></html><?php endif; ?>

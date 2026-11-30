@@ -4,25 +4,15 @@
     <div class="login-sun-halo"></div>
     <div class="login-sun-beam"></div>
 
-    <!-- 20 partículas luminosas de polen / fotones flotantes con desfases escalonados (8s a 18s) -->
-    <span class="login-particle login-particle--gold" style="--x: 6%; --y: 84%; --size: 5px; --dur: 8.4s; --delay: -1.4s; --dx: 18px; --dy: -48px;"></span>
-    <span class="login-particle login-particle--green" style="--x: 11%; --y: 52%; --size: 4px; --dur: 11.2s; --delay: -4.6s; --dx: -16px; --dy: -42px;"></span>
-    <span class="login-particle login-particle--lilac" style="--x: 15%; --y: 26%; --size: 6px; --dur: 13.8s; --delay: -2.1s; --dx: 20px; --dy: -38px;"></span>
-    <span class="login-particle login-particle--gold" style="--x: 20%; --y: 72%; --size: 4px; --dur: 9.6s; --delay: -6.3s; --dx: -14px; --dy: -46px;"></span>
-    <span class="login-particle login-particle--green" style="--x: 24%; --y: 38%; --size: 7px; --dur: 15.4s; --delay: -8.2s; --dx: 22px; --dy: -54px;"></span>
-    <span class="login-particle login-particle--lilac" style="--x: 29%; --y: 88%; --size: 4px; --dur: 12.1s; --delay: -3.3s; --dx: -18px; --dy: -44px;"></span>
-    <span class="login-particle login-particle--gold" style="--x: 34%; --y: 18%; --size: 5px; --dur: 10.5s; --delay: -5.8s; --dx: 15px; --dy: -36px;"></span>
-    <span class="login-particle login-particle--green" style="--x: 42%; --y: 90%; --size: 5px; --dur: 14.2s; --delay: -9.4s; --dx: -20px; --dy: -50px;"></span>
-    <span class="login-particle login-particle--lilac" style="--x: 56%; --y: 14%; --size: 4px; --dur: 16.0s; --delay: -2.8s; --dx: 16px; --dy: -40px;"></span>
-    <span class="login-particle login-particle--gold" style="--x: 64%; --y: 86%; --size: 6px; --dur: 17.4s; --delay: -10.6s; --dx: -22px; --dy: -52px;"></span>
-    <span class="login-particle login-particle--green" style="--x: 70%; --y: 34%; --size: 4px; --dur: 8.9s; --delay: -4.1s; --dx: 14px; --dy: -38px;"></span>
-    <span class="login-particle login-particle--lilac" style="--x: 74%; --y: 66%; --size: 5px; --dur: 12.8s; --delay: -7.5s; --dx: -16px; --dy: -45px;"></span>
-    <span class="login-particle login-particle--gold" style="--x: 78%; --y: 22%; --size: 7px; --dur: 17.8s; --delay: -1.9s; --dx: 24px; --dy: -48px;"></span>
-    <span class="login-particle login-particle--green" style="--x: 82%; --y: 78%; --size: 4px; --dur: 10.2s; --delay: -6.9s; --dx: -15px; --dy: -42px;"></span>
-    <span class="login-particle login-particle--lilac" style="--x: 85%; --y: 44%; --size: 6px; --dur: 14.8s; --delay: -5.1s; --dx: 19px; --dy: -46px;"></span>
-    <span class="login-particle login-particle--gold" style="--x: 88%; --y: 16%; --size: 5px; --dur: 11.7s; --delay: -8.7s; --dx: -17px; --dy: -36px;"></span>
-    <span class="login-particle login-particle--green" style="--x: 91%; --y: 58%; --size: 5px; --dur: 16.5s; --delay: -3.6s; --dx: 16px; --dy: -44px;"></span>
-    <span class="login-particle login-particle--lilac" style="--x: 94%; --y: 30%; --size: 4px; --dur: 9.2s; --delay: -7.2s; --dx: -14px; --dy: -34px;"></span>
-    <span class="login-particle login-particle--gold" style="--x: 95%; --y: 84%; --size: 6px; --dur: 13.4s; --delay: -4.9s; --dx: 18px; --dy: -50px;"></span>
-    <span class="login-particle login-particle--green" style="--x: 49%; --y: 10%; --size: 4px; --dur: 10.9s; --delay: -6.1s; --dx: -15px; --dy: -38px;"></span>
+    <!-- 10 partículas luminosas sutiles (CSS liviano, se desactivan con prefers-reduced-motion) -->
+    <span class="login-particle login-particle--gold" style="--x: 8%; --y: 82%; --size: 5px; --dur: 10s; --delay: -1.4s; --dx: 16px; --dy: -42px;"></span>
+    <span class="login-particle login-particle--green" style="--x: 16%; --y: 36%; --size: 4px; --dur: 12.5s; --delay: -4.2s; --dx: -14px; --dy: -38px;"></span>
+    <span class="login-particle login-particle--lilac" style="--x: 26%; --y: 74%; --size: 5px; --dur: 14s; --delay: -2.6s; --dx: 18px; --dy: -40px;"></span>
+    <span class="login-particle login-particle--gold" style="--x: 38%; --y: 22%; --size: 4px; --dur: 11.4s; --delay: -5.8s; --dx: -14px; --dy: -36px;"></span>
+    <span class="login-particle login-particle--green" style="--x: 50%; --y: 86%; --size: 5px; --dur: 15s; --delay: -7.5s; --dx: 15px; --dy: -44px;"></span>
+    <span class="login-particle login-particle--lilac" style="--x: 64%; --y: 26%; --size: 4px; --dur: 13.2s; --delay: -3.1s; --dx: -16px; --dy: -38px;"></span>
+    <span class="login-particle login-particle--gold" style="--x: 74%; --y: 70%; --size: 6px; --dur: 16s; --delay: -6.4s; --dx: 18px; --dy: -44px;"></span>
+    <span class="login-particle login-particle--green" style="--x: 83%; --y: 40%; --size: 4px; --dur: 11.8s; --delay: -4.8s; --dx: -14px; --dy: -36px;"></span>
+    <span class="login-particle login-particle--lilac" style="--x: 90%; --y: 78%; --size: 5px; --dur: 14.4s; --delay: -8.2s; --dx: 16px; --dy: -40px;"></span>
+    <span class="login-particle login-particle--gold" style="--x: 92%; --y: 18%; --size: 4px; --dur: 12s; --delay: -2.2s; --dx: -15px; --dy: -34px;"></span>
 </div>

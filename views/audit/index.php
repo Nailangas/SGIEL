@@ -258,14 +258,10 @@ $classifyAction = static function (string $action): array {
         });
     }
 
-    function escapeHtml(val) {
+    var escapeHtml = (window.SgielUI && window.SgielUI.escapeHtml) ? window.SgielUI.escapeHtml : function(val) {
         return String(val === null || val === undefined ? '' : val)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
 
     function buildReadableSummary(entry, parsedJson) {
         var who = entry.usuario + ' (' + entry.rol + ')';
@@ -378,22 +374,10 @@ $classifyAction = static function (string $action): array {
                         window.showToast('Detalle de auditoría copiado al portapapeles.', 'success');
                     }
                 };
-                var fallbackCopy = function() {
-                    var ta = document.createElement('textarea');
-                    ta.value = copyText;
-                    ta.style.position = 'fixed';
-                    ta.style.opacity = '0';
-                    document.body.appendChild(ta);
-                    ta.select();
-                    try { document.execCommand('copy'); } catch (ex) {}
-                    document.body.removeChild(ta);
-                    markCopied();
-                };
-
-                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-                    navigator.clipboard.writeText(copyText).then(markCopied).catch(fallbackCopy);
-                } else {
-                    fallbackCopy();
+                if (window.SgielUI && window.SgielUI.copyText) {
+                    window.SgielUI.copyText(copyText, markCopied);
+                } else if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    navigator.clipboard.writeText(copyText).then(markCopied).catch(function(){});
                 }
             });
         }

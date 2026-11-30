@@ -237,11 +237,9 @@ require dirname(__DIR__) . '/layout/nav.php';
 document.addEventListener('DOMContentLoaded', function() {
     var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
     var csrfVal = <?= json_encode(csrfToken(), JSON_UNESCAPED_SLASHES) ?>;
-    function esc(s) {
-        return String(s === null || s === undefined ? '' : s)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+    var esc = (window.SgielUI && window.SgielUI.escapeHtml) ? window.SgielUI.escapeHtml : function(s) {
+        return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
 
     var btn = document.getElementById('btn-open-waitlist-modal');
     var tpl = document.getElementById('waitlist-enqueue-tpl');
@@ -249,52 +247,39 @@ document.addEventListener('DOMContentLoaded', function() {
         btn.addEventListener('click', function() {
             if (!window.SGIELModal) return;
             window.SGIELModal.open({
-                title: 'Inscribir Aspirante en Cola FIFO (CU-22)',
+                title: 'Inscribir Aspirante en Cola FIFO',
                 subtitle: 'Alta de postulante para salitas sin vacantes disponibles',
                 badge: 'Lista FIFO',
                 size: 'xl',
                 bodyHtml: tpl.innerHTML,
-                footerHtml: '<button type="submit" form="modal-waitlist-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-user-plus"></i> Verificar y Encolar Aspirante</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+                footerHtml: '<button type="submit" form="modal-waitlist-form" class="btn btn-accent" style="margin:0;"><i class="fa-solid fa-user-plus mr-1"></i> Verificar y Encolar Aspirante</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
             });
         });
     }
 
     document.querySelectorAll('.btn-tutor-email').forEach(function(emailBtn) {
         emailBtn.addEventListener('click', function() {
-            if (!window.SGIELModal) return;
+            if (!window.SgielUI || !window.SgielUI.openTutorEmailModal) return;
             var p;
             try { p = JSON.parse(emailBtn.getAttribute('data-tutor-email-payload') || '{}'); } catch (e) { return; }
             var offerInfo = p.is_notified_offer
-                ? '<div style="background:var(--surface-alt);border:1px solid var(--border);border-left:4px solid #1E4D2B;border-radius:10px;padding:0.75rem 0.95rem;margin-bottom:0.85rem;font-size:0.84rem;">El correo incluirá automáticamente botones de <strong>Aceptar Vacante</strong> y <strong>Rechazar Vacante</strong> (respuesta al correo de la Fundación y enlace directo en SGIEL).</div>'
+                ? '<div class="sgiel-callout sgiel-callout--success" style="margin-bottom:0.85rem;font-size:0.84rem;">El correo incluirá automáticamente botones de <strong>Aceptar Vacante</strong> y <strong>Rechazar Vacante</strong> (respuesta al correo de la Fundación y enlace directo en SGIEL).</div>'
                 : '';
-            var bodyHtml =
-                offerInfo +
-                '<form id="modal-tutor-email-form" method="post" action="' + esc(basePath) + '/tutores/notificar-correo">' +
-                    '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
-                    '<input type="hidden" name="id_tutor" value="' + esc(p.id_tutor) + '">' +
-                    '<input type="hidden" name="id_infante" value="' + esc(p.id_infante || '') + '">' +
-                    '<input type="hidden" name="id_espera" value="' + esc(p.id_espera || '') + '">' +
-                    '<input type="hidden" name="return_to" value="' + esc(p.return_to || '/infantes/espera') + '">' +
-                    '<label style="font-weight:600;">Correo electrónico del tutor:' +
-                        '<input type="email" name="destinatario" maxlength="120" value="' + esc(p.tutor_email || '') + '" placeholder="tutor@correo.com" required>' +
-                    '</label>' +
-                    '<label style="display:flex;align-items:center;gap:0.5rem;font-size:0.86rem;margin-bottom:0.85rem;cursor:pointer;">' +
-                        '<input type="checkbox" name="guardar_email" value="1" ' + (p.tutor_email ? '' : 'checked') + '> Guardar/actualizar este correo en la ficha del tutor' +
-                    '</label>' +
-                    '<label style="font-weight:600;">Asunto:' +
-                        '<input type="text" name="asunto" maxlength="150" value="' + esc(p.asunto || '') + '" required>' +
-                    '</label>' +
-                    '<label style="font-weight:600;">Mensaje:' +
-                        '<textarea name="mensaje" rows="6" maxlength="2000" required style="width:100%;padding:0.55rem 0.75rem;border:1.5px solid var(--border);border-radius:var(--radius);font-family:inherit;font-size:0.92rem;">' + esc(p.mensaje || '') + '</textarea>' +
-                    '</label>' +
-                '</form>';
-            window.SGIELModal.open({
-                title: 'Enviar Correo al Tutor — ' + (p.tutor_nombre || 'Responsable'),
-                subtitle: 'Notificación institucional vía SMTP (SGIEL)',
+            window.SgielUI.openTutorEmailModal({
+                formId: 'modal-tutor-email-form',
+                actionUrl: basePath + '/tutores/notificar-correo',
+                csrf: csrfVal,
+                idTutor: p.id_tutor,
+                idInfante: p.id_infante || '',
+                idEspera: p.id_espera || '',
+                returnTo: p.return_to || '/infantes/espera',
+                tutorName: p.tutor_nombre || 'Responsable',
+                tutorEmail: p.tutor_email || '',
+                defaultSubject: p.asunto || '',
+                defaultBody: p.mensaje || '',
+                offerBannerHtml: offerInfo,
                 badge: 'Correo SMTP',
-                size: 'md',
-                bodyHtml: bodyHtml,
-                footerHtml: '<button type="submit" form="modal-tutor-email-form" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-paper-plane"></i> Enviar Correo</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+                rows: 6
             });
         });
     });

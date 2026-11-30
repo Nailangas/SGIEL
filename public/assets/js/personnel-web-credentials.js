@@ -9,7 +9,7 @@
     const email = block.querySelector('[name=email], [name="web_credentials[email]"]');
     const password = block.querySelector('[name=password], [name="web_credentials[password]"]');
     const generator = document.getElementById('generate-web-password');
-    if (generator) {
+    if (generator && password) {
         generator.disabled = !window.crypto || !window.crypto.getRandomValues;
         generator.addEventListener('click', () => {
             if (!window.crypto || !window.crypto.getRandomValues) return;
@@ -27,8 +27,8 @@
         const eligible = ['Directora', 'Auxiliar de Sala'].includes(role.value);
         block.hidden = !eligible;
         block.disabled = !eligible;
-        email.required = eligible;
-        password.required = eligible && block.dataset.existingAccount !== '1';
+        if (email) email.required = eligible;
+        if (password) password.required = eligible && block.dataset.existingAccount !== '1';
     };
     role.addEventListener('change', update);
     update();

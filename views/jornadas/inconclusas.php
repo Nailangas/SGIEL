@@ -125,10 +125,8 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!window.SGIELModal) return;
             var j;
             try { j = JSON.parse(btn.getAttribute('data-resolve-jornada') || '{}'); } catch (e) { return; }
-            var esc = function(s) {
-                return String(s === null || s === undefined ? '' : s)
-                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            var esc = (window.SgielUI && window.SgielUI.escapeHtml) ? window.SgielUI.escapeHtml : function(s) {
+                return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             };
             var returnInputs = '';
             if (returnCtx.return_to === 'liquidacion') {
@@ -152,7 +150,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     returnInputs +
                     '<div id="jornada-modal-error" role="alert" style="display: none; padding: 0.65rem 0.85rem; border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); font-size: 0.86rem; font-weight: 600;"></div>' +
                     '<label style="display: flex; flex-direction: column; gap: 0.35rem; font-weight: 700; font-size: 0.88rem;">Acción directiva a aplicar:' +
-                        '<select name="accion_resolucion" id="jornada-accion-select" style="padding: 0.55rem 0.75rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600;">' +
+                        '<select name="accion_resolucion" id="jornada-accion-select" style="padding: 0.55rem 0.75rem; border-radius: 8px; border: 1.5px solid var(--border); background-color: var(--surface); color: var(--text); font-weight: 600;">' +
                             '<option value="regularizar">Regularizar hora de salida</option>' +
                             '<option value="anular">Anular fichaje por error (computa 0 horas)</option>' +
                         '</select>' +

@@ -2,7 +2,7 @@
 .operational-shell main { min-width: 0; }
 .operational-shell header > div { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .operational-shell .op-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 1.5rem; margin: 1.25rem 0; min-width: 0; transition: all 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
-.operational-shell .op-panel:hover { border-color: #4A235A; }
+.operational-shell .op-panel:hover { border-color: var(--accent); }
 .operational-shell .op-hero { border-top: 5px solid var(--primary); }
 .operational-shell .op-panel h2, .operational-shell .op-panel h3 { margin-top: 0; font-weight: 800; }
 .operational-shell .op-eyebrow { font-weight: 800; color: var(--accent); margin: 0 0 .5rem; }
@@ -24,7 +24,7 @@
   .operational-shell .op-actions > a { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .operational-shell *:not(.login-particle):not(.login-sun-halo):not(.login-sun-beam),
+  .operational-shell *,
   .operational-shell *::before,
   .operational-shell *::after { animation: none !important; transition: none !important; }
 }

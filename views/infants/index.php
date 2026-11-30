@@ -219,12 +219,12 @@ unset($_SESSION['flash_success']);
                         <td><?= escape($row['estado_expediente']) ?></td>
                         <td style="white-space: nowrap;">
                             <div class="infant-row-actions">
-                                <button type="button" class="btn btn-primary btn-infant-quick" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; background-color: #1E4D2B; color: #ffffff;">👁 Ficha</button>
+                                <button type="button" class="btn btn-primary btn-infant-quick" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px;"><i class="fa-solid fa-eye mr-1" aria-hidden="true"></i> Ficha</button>
                                 <?php if ($canManageInfants ?? false): ?>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-secondary" title="Ficha Médica 3FN" aria-label="Ficha Médica 3FN">🩺</a>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= $idInf ?>" class="btn btn-secondary" title="Editar expediente" aria-label="Editar expediente">✏️</a>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= $idInf ?>" class="btn btn-secondary" title="Consultar custodia" aria-label="Consultar custodia">🛡️</a>
-                                    <button type="button" class="btn btn-secondary btn-infant-state" title="Baja lógica / Reactivar" aria-label="Dar de baja / Cambiar estado" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"><?= $row['estado_expediente'] === 'Baja Logica' ? '♻️' : '🚫' ?></button>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-secondary" title="Ficha Médica" aria-label="Ficha Médica"><i class="fa-solid fa-notes-medical" aria-hidden="true"></i></a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= $idInf ?>" class="btn btn-secondary" title="Editar expediente" aria-label="Editar expediente"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= $idInf ?>" class="btn btn-secondary" title="Consultar custodia" aria-label="Consultar custodia"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></a>
+                                    <button type="button" class="btn btn-secondary btn-infant-state" title="Baja lógica / Reactivar" aria-label="Dar de baja / Cambiar estado" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"><i class="fa-solid <?= $row['estado_expediente'] === 'Baja Logica' ? 'fa-rotate-left' : 'fa-ban' ?>" aria-hidden="true"></i></button>
                                 <?php endif; ?>
                             </div>
                         </td>
@@ -234,16 +234,17 @@ unset($_SESSION['flash_success']);
         </table>
         </div>
 
-        <nav aria-label="Paginación">
-            <?php
-            $totalPages = (int)ceil($result['total'] / $result['limit']);
-            $extraPage = $isMedicalContext ? ['contexto' => 'medica'] : [];
-            if ($page > 1): ?>
-                <a href="<?= escape(BASE_PATH . '/infantes?' . http_build_query(array_merge($filters, $extraPage, ['pagina' => $page - 1]))) ?>">Anterior</a>
+        <nav class="sgiel-pagination" aria-label="Paginación">
+            <?php $totalPages = max(1, (int)ceil($result['total'] / $result['limit'])); $extraPage = $isMedicalContext ? ['contexto' => 'medica'] : []; ?>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Página <strong><?= (int)$page ?></strong> de <strong><?= $totalPages ?></strong> (<?= (int)$result['total'] ?> registros)</span>
+            <div class="sgiel-pagination__links">
+            <?php if ($page > 1): ?>
+                <a class="btn btn-secondary" style="margin: 0; padding: 0.35rem 0.8rem; font-size: 0.84rem;" href="<?= escape(BASE_PATH . '/infantes?' . http_build_query(array_merge($filters, $extraPage, ['pagina' => $page - 1]))) ?>">&larr; Anterior</a>
             <?php endif; ?>
             <?php if ($page < $totalPages): ?>
-                <a href="<?= escape(BASE_PATH . '/infantes?' . http_build_query(array_merge($filters, $extraPage, ['pagina' => $page + 1]))) ?>">Siguiente</a>
+                <a class="btn btn-secondary" style="margin: 0; padding: 0.35rem 0.8rem; font-size: 0.84rem;" href="<?= escape(BASE_PATH . '/infantes?' . http_build_query(array_merge($filters, $extraPage, ['pagina' => $page + 1]))) ?>">Siguiente &rarr;</a>
             <?php endif; ?>
+            </div>
         </nav>
     <?php endif; ?>
 </div>
@@ -270,10 +271,17 @@ document.addEventListener('DOMContentLoaded', function() {
     var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
     var quickList = <?= json_encode($infantQuickJumpList, JSON_UNESCAPED_UNICODE) ?>;
 
-    function esc(s) {
+    var esc = (window.SgielUI && window.SgielUI.escapeHtml) ? window.SgielUI.escapeHtml : function(s) {
         return String(s === null || s === undefined ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+
+    var filterForm = document.getElementById('infant-filters');
+    if (filterForm) {
+        filterForm.querySelectorAll('select').forEach(function(sel) {
+            sel.addEventListener('change', function() { filterForm.submit(); });
+        });
     }
 
     <?php if ($canManageInfants ?? false): ?>
@@ -404,6 +412,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (wrapTur) wrapTur.style.display = isBaja ? 'none' : '';
                 if (wrapCic) wrapCic.style.display = isReact ? '' : 'none';
                 if (wrapMot) wrapMot.style.display = isBaja ? 'block' : 'none';
+                if (espSel) espSel.disabled = isBaja;
+                if (turSel) turSel.disabled = isBaja;
+                var motInput = wrapMot ? wrapMot.querySelector('input, textarea') : null;
+                if (motInput) { motInput.disabled = !isBaja; motInput.required = isBaja; }
             }
             if (accionSel) accionSel.addEventListener('change', syncBatchFields);
             if (espSel && turSel) {
@@ -534,32 +546,19 @@ document.addEventListener('DOMContentLoaded', function() {
             if (stateButton) stateButton.addEventListener('click', function() { openInfantState(d); });
             var emailButton = document.getElementById('infant-quick-email');
             if (emailButton) emailButton.addEventListener('click', function() {
-                var emailBody =
-                    '<form id="infant-modal-tutor-email-form" method="post" action="' + esc(basePath) + '/tutores/notificar-correo">' +
-                        '<input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">' +
-                        '<input type="hidden" name="id_tutor" value="' + esc(d.tutor_id) + '">' +
-                        '<input type="hidden" name="id_infante" value="' + esc(d.id) + '">' +
-                        '<input type="hidden" name="return_to" value="/infantes">' +
-                        '<label style="font-weight:600;">Correo electrónico del tutor:' +
-                            '<input type="email" name="destinatario" maxlength="120" value="' + esc(d.tutor_email || '') + '" placeholder="tutor@correo.com" required>' +
-                        '</label>' +
-                        '<label style="display:flex;align-items:center;gap:0.5rem;font-size:0.86rem;margin-bottom:0.85rem;cursor:pointer;">' +
-                            '<input type="checkbox" name="guardar_email" value="1" ' + (d.tutor_email ? '' : 'checked') + '> Guardar/actualizar este correo en la ficha del tutor' +
-                        '</label>' +
-                        '<label style="font-weight:600;">Asunto:' +
-                            '<input type="text" name="asunto" maxlength="150" value="Comunicación institucional — ' + esc(d.nombre_completo) + '" required>' +
-                        '</label>' +
-                        '<label style="font-weight:600;">Mensaje:' +
-                            '<textarea name="mensaje" rows="5" maxlength="2000" required placeholder="Escribí el mensaje para el tutor responsable..." style="width:100%;padding:0.55rem 0.75rem;border:1.5px solid var(--border);border-radius:var(--radius);font-family:inherit;font-size:0.92rem;"></textarea>' +
-                        '</label>' +
-                    '</form>';
-                window.SGIELModal.open({
-                    title: 'Enviar Correo al Tutor — ' + d.tutor_nombre,
-                    subtitle: 'Notificación institucional vía SMTP (SGIEL)',
+                if (!window.SgielUI || !window.SgielUI.openTutorEmailModal) return;
+                window.SgielUI.openTutorEmailModal({
+                    formId: 'infant-modal-tutor-email-form',
+                    actionUrl: basePath + '/tutores/notificar-correo',
+                    csrf: <?= json_encode(csrfToken(), JSON_UNESCAPED_SLASHES) ?>,
+                    idTutor: d.tutor_id,
+                    idInfante: d.id,
+                    returnTo: '/infantes',
+                    tutorName: d.tutor_nombre,
+                    tutorEmail: d.tutor_email || '',
+                    defaultSubject: 'Comunicación institucional — ' + d.nombre_completo,
                     badge: 'Correo SMTP',
-                    size: 'md',
-                    bodyHtml: emailBody,
-                    footerHtml: '<button type="submit" form="infant-modal-tutor-email-form" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-paper-plane"></i> Enviar Correo</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+                    rows: 5
                 });
             });
             <?php endif; ?>

@@ -423,15 +423,18 @@ if ($hasLayout) {
                     </div>
                 </div>
 
-                <!-- Línea mensual de cobertura y renovación -->
-                <div class="ins-month-strip" aria-label="Calendario mensual de cobertura">
-                    <?php foreach ($covSchedule['months'] as $mc): ?>
-                        <span class="ins-month-chip ins-month-chip--<?= escape($mc['state']) ?>" title="<?= escape($mc['title']) ?>">
-                            <?php if ($mc['state'] === 'covered'): ?>✓<?php elseif ($mc['state'] === 'current'): ?>●<?php elseif ($mc['state'] === 'due' || $mc['state'] === 'renewal'): ?>🔔<?php elseif ($mc['state'] === 'overdue'): ?>⚠<?php endif; ?>
-                            <?= escape($mc['label']) ?>
-                        </span>
-                    <?php endforeach; ?>
-                </div>
+                <!-- Línea mensual de cobertura y renovación (desplegable para evitar sobrecarga visual) -->
+                <details style="font-size: 0.78rem;">
+                    <summary style="cursor: pointer; font-weight: 700; color: var(--text-muted); margin-bottom: 0.35rem;">Ver calendario mensual de cobertura</summary>
+                    <div class="ins-month-strip" aria-label="Calendario mensual de cobertura">
+                        <?php foreach ($covSchedule['months'] as $mc): ?>
+                            <span class="ins-month-chip ins-month-chip--<?= escape($mc['state']) ?>" title="<?= escape($mc['title']) ?>">
+                                <?php if ($mc['state'] === 'covered'): ?>✓<?php elseif ($mc['state'] === 'current'): ?>●<?php elseif ($mc['state'] === 'due' || $mc['state'] === 'renewal'): ?>🔔<?php elseif ($mc['state'] === 'overdue'): ?>⚠<?php endif; ?>
+                                <?= escape($mc['label']) ?>
+                            </span>
+                        <?php endforeach; ?>
+                    </div>
+                </details>
             <?php else: ?>
                 <div style="font-size: 0.84rem; color: var(--text-muted); background: var(--surface-alt); border-radius: 8px; padding: 0.7rem; border: 1px dashed var(--border);">
                     <em>Todavía no hay póliza cargada para esta cobertura obligatoria. Hacé clic en <strong>Cargar póliza</strong> para registrarla.</em>
@@ -712,11 +715,11 @@ document.addEventListener('DOMContentLoaded', function() {
     var coverages = <?= json_encode(array_values($coverages), JSON_UNESCAPED_UNICODE) ?>;
     var allPoliciesData = <?= json_encode(array_values($allPayloads), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
 
-    function esc(s) {
+    var esc = (window.SgielUI && window.SgielUI.escapeHtml) ? window.SgielUI.escapeHtml : function(s) {
         return String(s === null || s === undefined ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+    };
     function covLabel(c) {
         return c === 'Edilicio EBY' ? 'Edificio EBY' : c;
     }

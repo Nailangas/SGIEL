@@ -2,6 +2,7 @@
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
     $pageHeading = 'Tablero de Asignación de Salas y Custodia (CU-12)';
+    $extraStylesheet = '/public/assignments-ui.css';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
@@ -11,7 +12,11 @@ if ($hasLayout) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tablero de asignaciones — SGIEL</title>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assignments-ui.css">
+    <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
+    <script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js" defer></script>
 </head>
 <body>
 <main>
@@ -24,7 +29,6 @@ if ($hasLayout) {
 $turnoLabel = $turno === 'Manana' ? 'Mañana' : 'Tarde';
 $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignacion'] || $sala['asignacion']['estado_cobertura'] !== 'Activa'));
 ?>
-<link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assignments-ui.css">
 <section class="assignments-ui" aria-label="Organización de salas y custodia">
     <?php if ($error !== ''): ?>
         <p class="alert alert-danger" role="alert"><?= escape($error) ?></p>
@@ -136,7 +140,7 @@ $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignac
                     <input type="hidden" name="fecha" value="<?= escape($fecha) ?>">
                     <input type="hidden" name="turno" value="<?= escape($turno) ?>">
                     <label style="font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 0.35rem;">Asignar / Reubicar auxiliar
-                        <select name="id_auxiliar" required style="width: 100%; padding: 0.55rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.88rem; background: var(--surface); color: var(--text); margin-top: 0.25rem;">
+                        <select name="id_auxiliar" required style="width: 100%; padding: 0.55rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.88rem; background-color: var(--surface); color: var(--text); margin-top: 0.25rem;">
                             <option value="">Seleccionar auxiliar...</option>
                             <?php foreach ($auxiliares as $aux): ?>
                                 <option value="<?= (int)$aux['id_auxiliar'] ?>">
@@ -153,43 +157,6 @@ $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignac
         <?php endforeach; ?>
     </div>
 </section>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    function esc(s) {
-        return String(s === null || s === undefined ? '' : s)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-    document.querySelectorAll('.btn-assignment-history').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            if (!window.SGIELModal) return;
-            var d;
-            try { d = JSON.parse(btn.getAttribute('data-assign-history') || '{}'); } catch (e) { return; }
-            var versions = Array.isArray(d.versions) ? d.versions : [];
-            var html = versions.length
-                ? versions.map(function(v) {
-                    var before = v.anterior ? ('Auxiliar #' + esc(v.anterior.id_auxiliar || '-') + ' · ' + esc(v.anterior.estado_cobertura || '-')) : 'Sin asignación previa';
-                    var after = v.posterior ? ('Auxiliar #' + esc(v.posterior.id_auxiliar || '-') + ' · ' + esc(v.posterior.estado_cobertura || '-')) : '-';
-                    return '<section style="border:1px solid var(--border);background:var(--surface-alt);border-radius:10px;padding:0.75rem;margin-bottom:0.7rem;">' +
-                        '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.4rem;">' +
-                            '<strong>Versión ' + esc(v.version) + '</strong>' +
-                            '<span style="font-size:0.78rem;color:var(--text-muted);">' + esc(v.capturado_en) + ' · Actor #' + esc(v.id_usuario) + ' (' + esc(v.origen) + ')</span>' +
-                        '</div>' +
-                        '<div style="font-size:0.84rem;"><strong>Antes:</strong> ' + before + '<br><strong>Después:</strong> ' + after + '</div>' +
-                    '</section>';
-                }).join('')
-                : '<p style="margin:0;color:var(--text-muted);">No hay cambios versionados registrados para esta asignación todavía.</p>';
-            window.SGIELModal.open({
-                title: 'Historial de Custodia — ' + esc(d.room || 'Sala'),
-                subtitle: 'Asignación #' + esc(d.id_asignacion) + ' · ' + esc(d.fecha) + ' · Turno ' + esc(d.turno === 'Manana' ? 'Mañana' : d.turno),
-                badge: versions.length + ' versión(es)',
-                bodyHtml: html,
-                footerHtml: '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>'
-            });
-        });
-    });
-});
-</script>
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>
 <?php else: ?>

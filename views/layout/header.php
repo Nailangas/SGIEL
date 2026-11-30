@@ -34,14 +34,14 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
     <title><?= escape($pageTitle) ?></title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23eaf2eb' stroke='%231E4D2B' stroke-width='3'/%3E%3Cpath d='M32 50V26' stroke='%231E4D2B' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 33C20 33 14 24 14 15c10 0 18 7 18 18z' fill='%231E4D2B'/%3E%3Cpath d='M32 27c12 0 18-9 18-18-10 0-18 7-18 18z' fill='%232E7D32'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Syne:wght@700;800&display=swap">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/operational-overview.css">
+    <?php if (!empty($extraStylesheet)): ?>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH . (string)$extraStylesheet) ?>">
+    <?php endif; ?>
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
-    <?php if (($pageHeading ?? '') !== 'Tablero de Asignación de Salas y Custodia (CU-12)'): ?>
     <script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js" defer></script>
+    <?php if (($pageHeading ?? '') !== 'Tablero de Asignación de Salas y Custodia (CU-12)'): ?>
     <script src="<?= escape(BASE_PATH) ?>/public/assets/vendor/tailwind/tailwind.min.js"></script>
     <?php endif; ?>
 </head>
@@ -63,15 +63,7 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
                         <i class="fa-solid fa-seedling institutional-header__sprout"></i>
                     </div>
                     <div class="institutional-header__brand-block">
-                        <span class="brand-acronym">
-                            <svg class="brand-acronym__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <path d="M12 20V11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-                                <path d="M12 13.5C7.8 13.5 5 10.6 5 6.8C9.2 6.8 12 9.4 12 13.5Z" fill="#16A34A"/>
-                                <path d="M12 11.8C15.8 11.8 18.6 9.1 18.6 5.4C14.8 5.4 12 7.9 12 11.8Z" fill="#34D399"/>
-                                <circle cx="17.5" cy="5.5" r="2.1" fill="#F59E0B"/>
-                            </svg>
-                            <span>S.G.I.E.L.</span>
-                        </span>
+                        <span class="brand-acronym"><span>S.G.I.E.L.</span></span>
                         <p class="brand-subtitle">Sistema de Gestión Integral para la Fundación Esperanza de Luz</p>
                     </div>
                 </div>
@@ -79,10 +71,7 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
 
             <div class="header-utilities no-print">
                 <div class="header-utilities__quick">
-                    <a href="<?= escape(BASE_PATH) ?>/" class="institutional-header__btn institutional-header__btn--home" title="Ir a la pantalla de Inicio">
-                        <i class="fa-solid fa-house" aria-hidden="true"></i> Inicio
-                    </a>
-                    <?php if (($u['role'] ?? '') === 'SuperAdmin'): ?>
+                    <?php if (($u['role'] ?? '') === 'SuperAdmin' && (!array_key_exists('can_preview_role', $u) || !empty($u['can_preview_role']))): ?>
                     <a href="<?= escape(BASE_PATH) ?>/terminal" class="institutional-header__btn institutional-header__btn--terminal" title="Habilitar Terminal Única de Fichaje">
                         <i class="fa-solid fa-desktop" aria-hidden="true"></i> Terminal
                     </a>

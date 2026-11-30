@@ -14,7 +14,11 @@ if ($hasLayout) {
 <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
     <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Padrón de Infantes</a>
     <a href="<?= escape(BASE_PATH) ?>/infantes/observaciones?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-book-open mr-1"></i> Observaciones pedagógicas</a>
-    <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica y Vacunas</a>
+    <?php if ($userRole === 'SuperAdmin'): ?>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica y Vacunas</a>
+    <?php else: ?>
+        <a href="<?= escape(BASE_PATH) ?>/salud-preventiva?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-heart-pulse mr-1"></i> Salud preventiva</a>
+    <?php endif; ?>
     <?php if ($userRole === 'SuperAdmin'): ?>
         <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar infante</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-shield-halved mr-1"></i> Historial de custodia</a>
@@ -33,7 +37,7 @@ if ($hasLayout) {
 </style>
 
     <?php if ($success !== ''): ?>
-        <p role="status" style="color: green; font-weight: bold;"><?= escape($success) ?></p>
+        <div role="status" class="alert alert-success" style="margin-bottom: 1rem;"><i class="fa-solid fa-circle-check mr-1"></i> <?= escape($success) ?></div>
     <?php endif; ?>
 
     <div class="dossier-box">

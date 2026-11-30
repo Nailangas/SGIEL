@@ -160,6 +160,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             <?php endif; ?>
         <?php endif; ?>
 
+            <div class="sgiel-table-wrap">
             <table>
                 <thead>
                     <tr>
@@ -182,8 +183,8 @@ require dirname(__DIR__) . '/layout/nav.php';
                             <td>
                                 <?php if (!empty($inf['alergias'])): ?>
                                     <?php foreach ($inf['alergias'] as $al): ?>
-                                        <span class="badge badge-danger" style="background: #fee2e2; color: #991b1b; border: 1.5px solid #f87171; font-weight: 800; padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 0.35rem; margin: 2px;">
-                                            <i class="fa-solid fa-triangle-exclamation text-rose-600 animate-pulse"></i> <?= escape($al['alergeno_prohibido']) ?>: Dieta <?= escape($al['dieta_sustituta']) ?>
+                                        <span class="badge badge-danger" style="margin: 2px;">
+                                            <i class="fa-solid fa-triangle-exclamation"></i> <?= escape($al['alergeno_prohibido']) ?>: Dieta <?= escape($al['dieta_sustituta']) ?>
                                         </span>
                                     <?php endforeach; ?>
                                 <?php else: ?>
@@ -211,45 +212,55 @@ require dirname(__DIR__) . '/layout/nav.php';
                     <?php endforeach; ?>
                 </tbody>
             </table>
+            </div>
 
         <?php if ($canSubmitAttendance): ?>
-            <button type="submit" class="btn btn-accent" style="padding: 14px 28px; font-size: 1.05rem; margin-top: 18px; background-color: #4A235A; color: #ffffff; font-weight: 800; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 14px rgba(74,35,90,0.3); display: inline-flex; align-items: center; gap: 0.5rem;">
-                <i class="fa-solid fa-check-double text-amber-300"></i> Guardar Asistencia y Sincronizar Comedor (CU-36)
+            <button type="submit" class="btn btn-accent" style="padding: 0.8rem 1.65rem; font-size: 1rem; margin-top: 1.1rem; font-weight: 800; border-radius: 12px; display: inline-flex; align-items: center; gap: 0.5rem;">
+                <i class="fa-solid fa-check-double text-amber-300"></i> Guardar Asistencia y Sincronizar Comedor
             </button>
         </form>
         <?php endif; ?>
     <?php endif; ?>
 
     <?php if (($departure['available'] ?? false) && !empty($departure['rows'])): ?>
-    <section aria-label="Retiros y presencia física">
-        <h2>Retiros y presencia física</h2>
+    <section aria-label="Retiros y presencia física" class="sgiel-card" style="margin-top: 1.5rem;">
+        <h2 style="margin: 0 0 1rem; font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 0.45rem;">
+            <i class="fa-solid fa-person-walking-arrow-right"></i> Retiros y presencia física
+        </h2>
+        <div style="display: grid; gap: 0.85rem;">
         <?php foreach ($infants as $inf): $id=(int)($inf['id_asistencia'] ?? 0); $row=$departure['rows'][$id] ?? null; if (!$row) continue; ?>
-            <div>
-                <strong><?= escape($inf['apellido'] . ', ' . $inf['nombre']) ?></strong>:
-                <?= $row['present'] ? 'Presente físicamente' : 'Retirado' ?>
-                <?php if ($row['can_register']): ?>
-                <form method="post" action="<?= escape(BASE_PATH) ?>/asistencia/retiro">
-                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                    <input type="hidden" name="id_asistencia" value="<?= $id ?>">
-                    <input type="hidden" name="id_asignacion" value="<?= (int)$custody['id_asignacion'] ?>">
-                    <button type="submit">Registrar Retiro / Salida anticipada</button>
-                </form>
-                <?php endif; ?>
+            <div class="sgiel-callout" style="display: flex; flex-direction: column; gap: 0.55rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                    <div>
+                        <strong><?= escape($inf['apellido'] . ', ' . $inf['nombre']) ?></strong>:
+                        <span class="badge <?= $row['present'] ? 'badge-success' : 'badge-warning' ?>"><?= $row['present'] ? 'Presente físicamente' : 'Retirado' ?></span>
+                    </div>
+                    <?php if ($row['can_register']): ?>
+                    <form method="post" action="<?= escape(BASE_PATH) ?>/asistencia/retiro" style="margin: 0;">
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <input type="hidden" name="id_asistencia" value="<?= $id ?>">
+                        <input type="hidden" name="id_asignacion" value="<?= (int)$custody['id_asignacion'] ?>">
+                        <button type="submit" class="btn btn-secondary" style="margin: 0; padding: 0.35rem 0.8rem; font-size: 0.82rem; font-weight: 700;">Registrar Retiro / Salida anticipada</button>
+                    </form>
+                    <?php endif; ?>
+                </div>
                 <?php foreach ($row['history'] as $item): ?>
-                <p>Retiro: <?= escape((string)$item['registrado_en']) ?><?= $item['activo'] === null ? ' (anulado)' : '' ?></p>
+                <p style="margin: 0; font-size: 0.85rem;">Retiro: <?= escape((string)$item['registrado_en']) ?><?= $item['activo'] === null ? ' (anulado)' : '' ?></p>
                 <?php foreach ($item['eventos'] as $event): ?>
-                    <p><?= escape((string)$event['tipo']) ?> — <?= escape((string)$event['registrado_en']) ?> — Actor <?= escape((string)$event['id_usuario']) ?> <?= escape((string)($event['motivo'] ?? '')) ?></p>
+                    <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);"><?= escape((string)$event['tipo']) ?> — <?= escape((string)$event['registrado_en']) ?> — Actor <?= escape((string)$event['id_usuario']) ?> <?= escape((string)($event['motivo'] ?? '')) ?></p>
                 <?php endforeach; ?>
                 <?php if ($departure['director'] && $item['activo'] !== null): ?>
-                <form method="post" action="<?= escape(BASE_PATH) ?>/asistencia/retiro/anular">
+                <form method="post" action="<?= escape(BASE_PATH) ?>/asistencia/retiro/anular" style="display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; margin: 0.25rem 0 0;">
                     <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                     <input type="hidden" name="id_retiro" value="<?= (int)$item['id_retiro'] ?>">
-                    <label>Motivo <input name="motivo" required></label><button type="submit">Anular retiro</button>
+                    <label style="margin: 0; font-size: 0.82rem; font-weight: 600; flex: 1; min-width: 200px;">Motivo <input name="motivo" required style="margin-top: 0.2rem;"></label>
+                    <button type="submit" class="btn btn-danger" style="margin: 0; padding: 0.45rem 0.85rem; font-size: 0.82rem;">Anular retiro</button>
                 </form>
                 <?php endif; ?>
                 <?php endforeach; ?>
             </div>
         <?php endforeach; ?>
+        </div>
     </section>
     <?php endif; ?>
 

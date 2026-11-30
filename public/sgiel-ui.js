@@ -71,10 +71,43 @@
     }
 
     function escapeHtml(str) {
-        if (!str) return '';
-        var div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function copyText(text, onSuccess, onError) {
+        var value = String(text || '');
+        if (!value) return;
+        function fallbackCopy() {
+            try {
+                var ta = document.createElement('textarea');
+                ta.value = value;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                var ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                if (ok && typeof onSuccess === 'function') onSuccess();
+                else if (!ok && typeof onError === 'function') onError();
+            } catch (err) {
+                if (typeof onError === 'function') onError(err);
+            }
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(value).then(function() {
+                if (typeof onSuccess === 'function') onSuccess();
+            }).catch(fallbackCopy);
+        } else {
+            fallbackCopy();
+        }
     }
 
     // =========================================================================
@@ -222,8 +255,8 @@
                         var dni = chk.dataset.dni || chk.value;
                         if (dni && !dnis.includes(dni)) dnis.push(dni);
                     });
-                    if (dnis.length && navigator.clipboard) {
-                        navigator.clipboard.writeText(dnis.join(', ')).then(function() {
+                    if (dnis.length) {
+                        copyText(dnis.join(', '), function() {
                             window.showToast('¡' + dnis.length + ' DNIs copiados al portapapeles!', 'success');
                         });
                     }
@@ -287,6 +320,18 @@
         var navItems = document.querySelectorAll('.op-nav-system .nav-item');
         if (!navItems.length) return;
 
+        function alignDropdown(item) {
+            var dropdown = item.querySelector('.nav-dropdown-content');
+            if (!dropdown) return;
+            dropdown.classList.remove('nav-dropdown-content--align-right');
+            var rect = item.getBoundingClientRect();
+            var vw = window.innerWidth || document.documentElement.clientWidth;
+            var estimatedWidth = Math.max(dropdown.offsetWidth || 0, 250);
+            if (rect.left + estimatedWidth > vw - 12 && rect.right - estimatedWidth >= 8) {
+                dropdown.classList.add('nav-dropdown-content--align-right');
+            }
+        }
+
         function closeAllDropdowns() {
             navItems.forEach(function(item) {
                 item.classList.remove('is-open');
@@ -304,13 +349,18 @@
 
             if (!dropdown || !btn) return;
 
-            // Asegurar accesibilidad
             btn.setAttribute('aria-haspopup', 'true');
             if (!btn.hasAttribute('aria-expanded')) {
                 btn.setAttribute('aria-expanded', 'false');
             }
 
-            // Click para alternar apertura/cierre
+            // Sincronizar hover con alineación de viewport
+            item.addEventListener('mouseenter', function() {
+                item.classList.remove('is-closed');
+                alignDropdown(item);
+            });
+
+            // Click para alternar apertura/cierre sin desync con hover
             btn.addEventListener('click', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -320,16 +370,50 @@
 
                 if (!isOpen) {
                     item.classList.remove('is-closed');
+                    alignDropdown(item);
                     item.classList.add('is-open');
                     btn.setAttribute('aria-expanded', 'true');
                 }
             });
 
-            // Al salir el cursor del ítem, limpiar el estado is-closed para permitir hover posterior
+            // Al salir el cursor del ítem, limpiar estados
             item.addEventListener('mouseleave', function() {
                 item.classList.remove('is-closed');
                 item.classList.remove('is-open');
                 btn.setAttribute('aria-expanded', 'false');
+            });
+
+            // Al salir el foco por teclado, limpiar is-closed para permitir reabrir con Tab
+            item.addEventListener('focusout', function(e) {
+                if (!item.contains(e.relatedTarget)) {
+                    item.classList.remove('is-closed');
+                    item.classList.remove('is-open');
+                    btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            // Navegación con flechas dentro del desplegable
+            item.addEventListener('keydown', function(e) {
+                if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+                var links = Array.prototype.slice.call(dropdown.querySelectorAll('a[href]'));
+                if (!links.length) return;
+                if (e.target === btn && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                    e.preventDefault();
+                    closeAllDropdowns();
+                    item.classList.remove('is-closed');
+                    alignDropdown(item);
+                    item.classList.add('is-open');
+                    btn.setAttribute('aria-expanded', 'true');
+                    (e.key === 'ArrowDown' ? links[0] : links[links.length - 1]).focus();
+                    return;
+                }
+                var idx = links.indexOf(e.target);
+                if (idx === -1) return;
+                e.preventDefault();
+                if (e.key === 'ArrowDown') links[(idx + 1) % links.length].focus();
+                else if (e.key === 'ArrowUp') links[(idx - 1 + links.length) % links.length].focus();
+                else if (e.key === 'Home') links[0].focus();
+                else if (e.key === 'End') links[links.length - 1].focus();
             });
         });
 
@@ -346,20 +430,24 @@
             }
         });
 
-        // Cerrar con la tecla Escape
+        // Cerrar con la tecla Escape devolviendo el foco al botón del menú
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape' || e.key === 'Esc') {
+                var activeEl = document.activeElement;
+                var triggerBtn = null;
                 var anyOpen = false;
                 navItems.forEach(function(item) {
                     if (item.classList.contains('is-open') || item.matches(':hover') || item.matches(':focus-within')) {
                         anyOpen = true;
+                        if (activeEl && item.contains(activeEl)) {
+                            triggerBtn = item.querySelector('button.nav-item-btn');
+                        }
                     }
                 });
                 if (anyOpen) {
                     closeAllDropdowns();
-                    var activeEl = document.activeElement;
-                    if (activeEl && activeEl.closest('.op-nav-system')) {
-                        activeEl.blur();
+                    if (triggerBtn && activeEl !== triggerBtn) {
+                        triggerBtn.focus();
                     }
                 }
             }
@@ -369,19 +457,25 @@
     // =========================================================================
     // 7. POSICIONAMIENTO AUTOMÁTICO DE TOOLTIPS (.sgiel-tooltip-wrapper)
     // =========================================================================
-    function initTooltips() {
-        var wrappers = document.querySelectorAll('.sgiel-tooltip-wrapper');
+    function initTooltips(root) {
+        var scope = root || document;
+        var wrappers = scope.querySelectorAll('.sgiel-tooltip-wrapper');
         if (!wrappers.length) return;
         wrappers.forEach(function(wrapper) {
+            if (wrapper.dataset.sgielTooltipBound === '1') return;
             var content = wrapper.querySelector('.sgiel-tooltip-content');
             if (!content) return;
-            wrapper.addEventListener('mouseenter', function() {
+            wrapper.dataset.sgielTooltipBound = '1';
+            var reposition = function() {
+                wrapper.classList.remove('sgiel-tooltip-wrapper--right');
                 var rect = wrapper.getBoundingClientRect();
                 var vw = window.innerWidth || document.documentElement.clientWidth;
-                if (rect.left + 150 > vw - 16) {
+                if (rect.left + 170 > vw - 16) {
                     wrapper.classList.add('sgiel-tooltip-wrapper--right');
                 }
-            });
+            };
+            wrapper.addEventListener('mouseenter', reposition);
+            wrapper.addEventListener('focusin', reposition);
         });
     }
 
@@ -462,7 +556,9 @@
         var els = getModalEls();
         if (!els.backdrop || !els.dialog) return;
 
-        modalLastTrigger = document.activeElement;
+        if (!els.backdrop.classList.contains('is-open')) {
+            modalLastTrigger = document.activeElement;
+        }
         els.title.textContent = options.title || 'Detalle';
 
         els.dialog.classList.remove('glass-modal--md', 'glass-modal--lg', 'glass-modal--xl');
@@ -504,6 +600,7 @@
 
         var csrfTokenVal = els.backdrop.getAttribute('data-csrf') || '';
         injectModalCsrf(els.dialog, csrfTokenVal);
+        initTooltips(els.dialog);
 
         els.backdrop.classList.add('is-open');
         els.backdrop.setAttribute('aria-hidden', 'false');
@@ -619,6 +716,86 @@
     });
 
     // =========================================================================
+    // 8C. MODALES REUTILIZABLES COMPARTIDOS (TUTOR EMAIL / HISTORIAL CUSTODIA)
+    // =========================================================================
+    function openTutorEmailModal(config) {
+        config = config || {};
+        var formId = config.formId || 'sgiel-tutor-email-form';
+        var actionUrl = config.actionUrl || '/tutores/notificar-correo';
+        var returnTo = config.returnTo || window.location.pathname;
+        var csrfVal = config.csrf || '';
+        var subjectPlaceholder = config.subjectPlaceholder || 'Comunicación institucional — Jardín Maternal Rayito de Luz';
+        var defaultSubject = config.defaultSubject || '';
+        var defaultBody = config.defaultBody || '';
+        var tutorEmail = config.tutorEmail || '';
+        var rows = config.rows || 5;
+        var bannerHtml = config.offerBannerHtml || '';
+
+        var bodyHtml =
+            bannerHtml +
+            '<form id="' + escapeHtml(formId) + '" method="post" action="' + escapeHtml(actionUrl) + '" style="display:flex;flex-direction:column;gap:0.8rem;">' +
+                '<input type="hidden" name="csrf" value="' + escapeHtml(csrfVal) + '">' +
+                '<input type="hidden" name="id_tutor" value="' + escapeHtml(config.idTutor || '') + '">' +
+                (config.idInfante !== undefined && config.idInfante !== '' ? '<input type="hidden" name="id_infante" value="' + escapeHtml(config.idInfante) + '">' : '') +
+                (config.idEspera !== undefined && config.idEspera !== '' ? '<input type="hidden" name="id_espera" value="' + escapeHtml(config.idEspera) + '">' : '') +
+                '<input type="hidden" name="return_to" value="' + escapeHtml(returnTo) + '">' +
+                '<label style="margin:0;font-weight:600;">Correo electrónico del tutor' +
+                    '<input type="email" name="destinatario" maxlength="120" value="' + escapeHtml(tutorEmail) + '" placeholder="tutor@correo.com" required>' +
+                '</label>' +
+                '<label style="display:flex;align-items:center;gap:0.45rem;font-size:0.85rem;margin:0;cursor:pointer;">' +
+                    '<input type="checkbox" name="guardar_email" value="1"' + (!tutorEmail ? ' checked' : '') + '> Guardar/actualizar este correo en la ficha del tutor' +
+                '</label>' +
+                '<label style="margin:0;font-weight:600;">Asunto' +
+                    '<input type="text" name="asunto" maxlength="150" required value="' + escapeHtml(defaultSubject) + '" placeholder="' + escapeHtml(subjectPlaceholder) + '">' +
+                '</label>' +
+                '<label style="margin:0;font-weight:600;">Mensaje' +
+                    '<textarea name="mensaje" rows="' + rows + '" maxlength="2000" required placeholder="Escribí el mensaje para el tutor responsable..." style="width:100%;padding:0.55rem 0.75rem;border:1.5px solid var(--border);border-radius:var(--radius);font-family:inherit;font-size:0.92rem;">' + escapeHtml(defaultBody) + '</textarea>' +
+                '</label>' +
+            '</form>';
+
+        var footerHtml =
+            '<button type="submit" form="' + escapeHtml(formId) + '" class="btn btn-primary" style="margin:0;"><i class="fa-solid fa-paper-plane mr-1"></i> Enviar Correo</button>' +
+            '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>';
+
+        openGlobalModal({
+            title: config.title || ('Enviar Correo al Tutor — ' + (config.tutorName || 'Responsable')),
+            subtitle: config.subtitle || 'Notificación institucional vía SMTP (SGIEL)',
+            badge: config.badge || 'Correo',
+            size: 'md',
+            bodyHtml: bodyHtml,
+            footerHtml: footerHtml
+        });
+    }
+
+    document.addEventListener('click', function(e) {
+        var histBtn = e.target.closest('.btn-assignment-history');
+        if (!histBtn) return;
+        var d;
+        try { d = JSON.parse(histBtn.getAttribute('data-assign-history') || '{}'); } catch (err) { return; }
+        var versions = Array.isArray(d.versions) ? d.versions : [];
+        var html = versions.length
+            ? versions.map(function(v) {
+                var before = v.anterior ? ('Auxiliar #' + escapeHtml(v.anterior.id_auxiliar || '-') + ' · ' + escapeHtml(v.anterior.estado_cobertura || '-')) : 'Sin asignación previa';
+                var after = v.posterior ? ('Auxiliar #' + escapeHtml(v.posterior.id_auxiliar || '-') + ' · ' + escapeHtml(v.posterior.estado_cobertura || '-')) : '-';
+                return '<section style="border:1px solid var(--border);background:var(--surface-alt);border-radius:10px;padding:0.75rem;margin-bottom:0.7rem;">' +
+                    '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.4rem;">' +
+                        '<strong>Versión ' + escapeHtml(v.version) + '</strong>' +
+                        '<span style="font-size:0.78rem;color:var(--text-muted);">' + escapeHtml(v.capturado_en) + ' · Actor #' + escapeHtml(v.id_usuario) + ' (' + escapeHtml(v.origen) + ')</span>' +
+                    '</div>' +
+                    '<div style="font-size:0.84rem;"><strong>Antes:</strong> ' + before + '<br><strong>Después:</strong> ' + after + '</div>' +
+                '</section>';
+            }).join('')
+            : '<p style="margin:0;color:var(--text-muted);">No hay cambios versionados registrados para esta asignación todavía.</p>';
+        openGlobalModal({
+            title: 'Historial de Custodia — ' + (d.room || 'Sala'),
+            subtitle: 'Asignación #' + (d.id_asignacion || '') + ' · ' + (d.fecha || '') + ' · Turno ' + (d.turno === 'Manana' ? 'Mañana' : (d.turno || '')),
+            badge: versions.length + ' versión(es)',
+            bodyHtml: html,
+            footerHtml: '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>'
+        });
+    });
+
+    // =========================================================================
     // 9. INICIALIZACIÓN GLOBAL AL CARGAR EL DOM
     // =========================================================================
     document.addEventListener('DOMContentLoaded', function() {
@@ -631,6 +808,9 @@
 
     // Exponer API global
     window.SgielUI = {
+        escapeHtml: escapeHtml,
+        copyText: copyText,
+        openTutorEmailModal: openTutorEmailModal,
         initEyeToggles: initEyeToggles,
         initFooterQuotes: initFooterQuotes,
         initNavDropdowns: initNavDropdowns,

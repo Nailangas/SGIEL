@@ -63,7 +63,7 @@ if ($hasLayout) {
                     <input type="date" name="fecha" value="<?= escape($date) ?>" required style="margin: 0; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
                 </label>
                 <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; font-size: 0.86rem; color: var(--text); margin: 0;">Turno:
-                    <select name="turno" style="margin: 0; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                    <select name="turno" style="margin: 0; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.92rem; background-color: var(--surface); color: var(--text);">
                         <option value="Manana" <?= $shift === 'Manana' ? 'selected' : '' ?>>Mañana</option>
                         <option value="Tarde" <?= $shift === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
                     </select>

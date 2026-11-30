@@ -3,6 +3,7 @@
     const form = document.getElementById('kioskForm');
     const dni = document.getElementById('kioskDni');
     const pin = document.getElementById('kioskPin');
+    if (!form || !dni || !pin) return;
     const dialog = document.getElementById('kioskConfirmation');
     const status = document.getElementById('kioskStatus');
     const submits = form.querySelectorAll('[type="submit"]');

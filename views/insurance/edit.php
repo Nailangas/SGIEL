@@ -34,7 +34,7 @@ if ($hasLayout) {
             </label>
             <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--text);">
                 <span style="display: inline-flex; align-items: center;">Tipo de Cobertura: <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0"></i><span class="sgiel-tooltip-content">Cobertura obligatoria del Convenio EBY asignada a este contrato.</span></span></span>
-                <select name="tipo_cobertura" class="form-control" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);">
+                <select name="tipo_cobertura" class="form-control" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background-color: var(--surface); color: var(--text);">
                     <?php foreach ($coverages as $coverage): ?>
                     <option value="<?= escape($coverage) ?>" <?= $coverage === $policy['tipo_cobertura'] ? 'selected' : '' ?>><?= escape($coverage === 'Edilicio EBY' ? 'Edificio EBY' : $coverage) ?></option>
                     <?php endforeach; ?>

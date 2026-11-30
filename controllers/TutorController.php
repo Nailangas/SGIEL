@@ -35,9 +35,15 @@ final class TutorController
         if ($dni !== '' && !Dni::valid($dni)) {
             http_response_code(422); echo 'El DNI debe contener exactamente 8 dígitos.'; return;
         }
+        $success = '';
+        if (!empty($_SESSION['mat_success'])) {
+            $success = (string) $_SESSION['mat_success'];
+            unset($_SESSION['mat_success']);
+        }
         renderView('tutors/create', [
             'dni' => $dni,
             'tutors' => $this->registry->search($dni),
+            'success' => $success,
         ]);
     }
 }

@@ -13,8 +13,14 @@ if ($hasLayout) {
 
 <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
     <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="margin: 0;"><i class="fa-solid fa-arrow-left mr-1"></i> Padrón de Infantes</a>
-    <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; text-decoration: none;"><i class="fa-solid fa-child-reaching mr-1"></i> + Registrar Infante</a>
+    <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-primary" style="margin: 0; text-decoration: none;"><i class="fa-solid fa-child-reaching mr-1"></i> + Registrar Infante</a>
 </div>
+
+<?php if (!empty($success)): ?>
+<div class="alert alert-success" role="status" style="margin-bottom: 1rem;">
+    <i class="fa-solid fa-circle-check mr-1"></i> <?= escape((string)$success) ?>
+</div>
+<?php endif; ?>
 
 <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
     <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap;">
@@ -159,27 +165,22 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.querySelectorAll('.btn-tutor-mail').forEach(function(btn) {
         btn.addEventListener('click', function() {
-            if (!window.SGIELModal) return;
+            if (!window.SgielUI || !window.SgielUI.openTutorEmailModal) return;
             var tid = btn.getAttribute('data-tutor-id');
             var t = tutorsMap[tid];
             if (!t) return;
-            var bodyHtml =
-                '<form id="modal-tutor-mail-form" method="post" action="' + esc(basePath) + '/tutores/notificar-correo" style="display:flex;flex-direction:column;gap:0.8rem;">' +
-                    '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
-                    '<input type="hidden" name="id_tutor" value="' + esc(t.id) + '">' +
-                    '<input type="hidden" name="return_to" value="/tutores/alta">' +
-                    '<label style="margin:0;font-weight:600;">Correo destinatario <input type="email" name="destinatario" maxlength="120" value="' + esc(t.email || '') + '" placeholder="tutor@correo.com" required></label>' +
-                    '<label style="display:flex;align-items:center;gap:0.45rem;font-size:0.84rem;margin:0;cursor:pointer;"><input type="checkbox" name="guardar_email" value="1"' + (!t.email ? ' checked' : '') + '> Guardar/actualizar este correo en la ficha del tutor</label>' +
-                    '<label style="margin:0;font-weight:600;">Asunto <input type="text" name="asunto" maxlength="150" value="Comunicación institucional — Jardín Maternal Rayito de Luz" required></label>' +
-                    '<label style="margin:0;font-weight:600;">Mensaje <textarea name="mensaje" rows="4" maxlength="2000" required placeholder="Escribí el mensaje para el tutor responsable..." style="width:100%;padding:0.55rem 0.75rem;border:1.5px solid var(--border);border-radius:var(--radius);font-family:inherit;"></textarea></label>' +
-                '</form>';
-            window.SGIELModal.open({
+            window.SgielUI.openTutorEmailModal({
+                formId: 'modal-tutor-mail-form',
+                actionUrl: basePath + '/tutores/notificar-correo',
+                csrf: csrfVal,
+                idTutor: t.id,
+                returnTo: '/tutores/alta',
+                tutorName: t.apellido + ', ' + t.nombre,
+                tutorEmail: t.email || '',
                 title: 'Enviar Correo — ' + t.apellido + ', ' + t.nombre,
                 subtitle: 'Notificación institucional a tutor responsable',
-                badge: 'Correo',
-                size: 'md',
-                bodyHtml: bodyHtml,
-                footerHtml: '<button type="submit" form="modal-tutor-mail-form" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-paper-plane"></i> Enviar Correo</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+                defaultSubject: 'Comunicación institucional — Jardín Maternal Rayito de Luz',
+                rows: 4
             });
         });
     });

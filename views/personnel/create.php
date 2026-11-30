@@ -65,7 +65,9 @@ if ($rateVal === null) {
                 <input id="alta_valor_hora" name="valor_hora" inputmode="decimal" value="<?= escape($val('valor_hora') !== '' ? $val('valor_hora') : $rateVal) ?>" required>
             </label>
             <label style="font-weight: 700; font-size: 0.9rem; color: var(--text); margin: 0;">7. PIN de fichaje (4 dígitos)
-                <input type="password" id="alta_pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password" placeholder="••••" required>
+                <span style="position: relative; display: block;">
+                    <input type="password" id="alta_pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password" placeholder="••••" required style="padding-right: 2.4rem;">
+                </span>
             </label>
         </div>
 
@@ -75,7 +77,7 @@ if ($rateVal === null) {
             <p>Completá estos campos únicamente para Directora o Auxiliar de Sala.</p>
             <label>Usuario <input id="web_username" name="username" value="<?= escape($val('username')) ?>" maxlength="50" autocomplete="off" placeholder="nombre.apellido"></label>
             <label>Correo electrónico <input type="email" name="email" value="<?= escape($val('email')) ?>" maxlength="100" autocomplete="off"></label>
-            <label>Contraseña inicial <input type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
+            <label>Contraseña inicial <span style="position: relative; display: block;"><input type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" style="padding-right: 2.4rem;"></span></label>
             <button type="button" id="generate-web-password">Generar clave segura</button>
         </fieldset>
         <script src="<?= escape(BASE_PATH) ?>/public/assets/js/personnel-web-credentials.js" defer></script>
