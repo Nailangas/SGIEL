@@ -19,6 +19,26 @@ if ($hasLayout) {
 </div>
 <?php endif; ?>
 
+<?php
+$pdoMeta = null;
+$editHelper = null;
+$deactHelper = null;
+$reactHelper = null;
+$webHelper = null;
+$inactiveCount = 0;
+try {
+    if (class_exists('Database')) {
+        $pdoMeta = Database::getConexion();
+        if (class_exists('PersonnelEditing')) $editHelper = new PersonnelEditing($pdoMeta);
+        if (class_exists('PersonnelDeactivation')) $deactHelper = new PersonnelDeactivation($pdoMeta);
+        if (class_exists('PersonnelReactivation')) {
+            $reactHelper = new PersonnelReactivation($pdoMeta);
+            $inactiveCount = $reactHelper->countInactive();
+        }
+        if (class_exists('PersonnelWebAccountReset')) $webHelper = new PersonnelWebAccountReset($pdoMeta);
+    }
+} catch (Throwable) {}
+?>
 <?php if (!$detail): ?>
 <?php
 $dayOptions = [
@@ -59,6 +79,14 @@ $selectedDia = (string)($filters['dia'] ?? '');
 <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
 <button type="submit" class="btn btn-primary" style="margin: 0; background-color: var(--primary);"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar</button>
 <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary" style="margin: 0;">Limpiar filtros</a>
+<?php if (($filters['estado'] ?? '1') === '1'): ?>
+<a href="<?= escape(BASE_PATH) ?>/personal?estado=0" class="btn btn-secondary" style="margin: 0;"><i class="fa-solid fa-user-clock mr-1"></i> Ver personal inactivo<?= $inactiveCount > 0 ? ' (' . $inactiveCount . ')' : '' ?></a>
+<?php else: ?>
+<a href="<?= escape(BASE_PATH) ?>/personal?estado=1" class="btn btn-secondary" style="margin: 0;"><i class="fa-solid fa-users mr-1"></i> Ver personal activo</a>
+<?php if ($result['total'] > 0): ?>
+<button type="button" id="btn-reactivate-all-inactive" class="btn btn-primary" data-inactive-total="<?= (int)($inactiveCount > 0 ? $inactiveCount : $result['total']) ?>" style="margin: 0; background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-user-check mr-1"></i> Reactivar todo el personal inactivo (<?= (int)($inactiveCount > 0 ? $inactiveCount : $result['total']) ?>)</button>
+<?php endif; ?>
+<?php endif; ?>
 <a href="<?= escape(BASE_PATH) ?>/personal/alta" class="btn btn-accent" style="margin: 0; margin-left: auto; background-color: var(--accent); color: #ffffff;"><i class="fa-solid fa-user-plus mr-1"></i> + Registrar personal</a>
 <a href="<?= escape(BASE_PATH . '/personal/exportar-pdf?' . http_build_query($filters)) ?>" data-pdf-modal data-pdf-title="Nómina Oficial de Personal Voluntario (CU-06)" class="btn btn-pdf" style="margin: 0;"><i class="fa-solid fa-file-pdf"></i> Reporte PDF (A4)</a>
 <a href="<?= escape(BASE_PATH . '/personal/exportar?' . http_build_query($filters)) ?>" class="text-muted" style="margin-left: 0.35rem; font-size: 0.85rem;"><i class="fa-solid fa-file-csv mr-1"></i> Exportar CSV</a>
@@ -70,6 +98,12 @@ $selectedDia = (string)($filters['dia'] ?? '');
 
 <?php if($detail && isset($_SESSION['personnel_deactivated']) && (int)($_GET['id']??0)===(int)$_SESSION['personnel_deactivated']): unset($_SESSION['personnel_deactivated']); ?>
 <p role="status" class="alert alert-success"><i class="fa-solid fa-circle-check mr-1"></i> El colaborador ha sido dado de baja correctamente conservando su historial</p>
+<?php endif; ?>
+<?php if($detail && isset($_SESSION['personnel_reactivated']) && (int)($_GET['id']??0)===(int)$_SESSION['personnel_reactivated']): unset($_SESSION['personnel_reactivated']); ?>
+<p role="status" class="alert alert-success"><i class="fa-solid fa-circle-check mr-1"></i> El colaborador ha sido reactivado correctamente conservando su historial</p>
+<?php endif; ?>
+<?php if(!$detail && isset($_SESSION['personnel_batch_reactivated'])): $batchReactCount = (int)$_SESSION['personnel_batch_reactivated']; unset($_SESSION['personnel_batch_reactivated']); ?>
+<p role="status" class="alert alert-success"><i class="fa-solid fa-circle-check mr-1"></i> <?= $batchReactCount === 1 ? 'Se reactivó 1 colaborador correctamente.' : 'Se reactivaron ' . $batchReactCount . ' colaboradores correctamente.' ?></p>
 <?php endif; ?>
 
 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0 0.5rem;">
@@ -107,27 +141,15 @@ $selectedDia = (string)($filters['dia'] ?? '');
         <span style="font-weight: 700; color: var(--accent); font-size: 0.92rem;"><span id="selected-personnel-count">0</span> colaboradores seleccionados</span>
     </div>
     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+        <?php if (($filters['estado'] ?? '1') === '0'): ?>
+        <button type="button" id="btn-reactivate-selected" class="btn btn-primary" style="margin: 0; font-size: 0.8rem; padding: 0.35rem 0.75rem; background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-user-check mr-1"></i> Reactivar seleccionados</button>
+        <?php endif; ?>
         <button type="button" id="btn-copy-selected-dnis" class="btn btn-secondary" style="margin: 0; font-size: 0.8rem; padding: 0.35rem 0.7rem;"><i class="fa-regular fa-copy mr-1"></i> Copiar DNIs</button>
         <a href="<?= escape(BASE_PATH . '/personal/exportar-pdf?' . http_build_query($filters)) ?>" data-pdf-modal data-pdf-title="Nómina Oficial de Personal Voluntario (CU-06)" class="btn btn-secondary" style="margin: 0; font-size: 0.8rem; padding: 0.35rem 0.7rem;"><i class="fa-solid fa-file-pdf mr-1 text-red-600"></i> Reporte PDF</a>
         <button type="button" id="btn-clear-selection" class="btn btn-secondary" style="margin: 0; font-size: 0.8rem; padding: 0.35rem 0.7rem; color: var(--danger);"><i class="fa-solid fa-xmark mr-1"></i> Deseleccionar</button>
     </div>
 </div>
 <?php endif; ?>
-
-<?php
-$pdoMeta = null;
-$editHelper = null;
-$deactHelper = null;
-$webHelper = null;
-try {
-    if (class_exists('Database')) {
-        $pdoMeta = Database::getConexion();
-        if (class_exists('PersonnelEditing')) $editHelper = new PersonnelEditing($pdoMeta);
-        if (class_exists('PersonnelDeactivation')) $deactHelper = new PersonnelDeactivation($pdoMeta);
-        if (class_exists('PersonnelWebAccountReset')) $webHelper = new PersonnelWebAccountReset($pdoMeta);
-    }
-} catch (Throwable) {}
-?>
 
 <div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow);">
 <table style="width: 100%; border-collapse: collapse; margin: 0;">
@@ -180,6 +202,8 @@ try {
     $waUrl = class_exists('WhatsAppContact') ? WhatsAppContact::url((string)($row['telefono_whatsapp'] ?? '')) : null;
     $editSnap = '';
     $deactSnap = '';
+    $reactSnap = '';
+    $reactUsername = null;
     $hasWebAccount = false;
     $wRow = null;
     $deactWarnings = [];
@@ -195,6 +219,13 @@ try {
                 $deactSnap = PersonnelDeactivation::snapshot($dRow);
                 $deactWarnings = $dRow['assignments'] ?? [];
                 $deactJornadas = !empty($dRow['jornadas']);
+            }
+        }
+        if ($reactHelper && (int)$row['activo'] === 0) {
+            $rRow = $reactHelper->preview($idVol);
+            if ($rRow) {
+                $reactSnap = PersonnelReactivation::snapshot($rRow);
+                $reactUsername = !empty($rRow['id_usuario']) ? ($rRow['username'] ?? null) : null;
             }
         }
         if ($webHelper) {
@@ -224,6 +255,8 @@ try {
         'web_eligible' => $webEligibility[$rowIndex],
         'edit_snapshot' => $editSnap,
         'deact_snapshot' => $deactSnap,
+        'react_snapshot' => $reactSnap,
+        'react_username' => $reactUsername,
         'deact_assignments' => array_map(static fn($a) => ($a['nombre_espacio'] ?? '') . ' (' . ($a['fecha_asignacion'] ?? '') . ' ' . ($a['turno'] ?? '') . ')', $deactWarnings),
         'deact_jornadas' => $deactJornadas,
     ];
@@ -235,7 +268,7 @@ try {
             <a href="<?= escape(BASE_PATH) ?>/personal/editar?id=<?= $idVol ?>" class="btn btn-secondary btn-personnel-edit personnel-action-icon" title="Editar datos" aria-label="Editar datos" data-personnel-payload="<?= $payloadAttr ?>"><i class="fa-solid fa-pen-to-square"></i></a>
             <a href="<?= escape(BASE_PATH) ?>/personal/baja?id=<?= $idVol ?>" class="btn btn-secondary btn-personnel-baja personnel-action-icon" title="Dar de baja" aria-label="Dar de baja" data-personnel-payload="<?= $payloadAttr ?>"><i class="fa-solid fa-user-minus"></i></a>
         <?php else: ?>
-            <span class="badge" style="font-size: 0.72rem; opacity: 0.7;">Inactivo</span>
+            <a href="<?= escape(BASE_PATH) ?>/personal/reactivar?id=<?= $idVol ?>" class="btn btn-primary btn-personnel-reactivate" title="Reactivar colaborador" aria-label="Reactivar colaborador" data-personnel-payload="<?= $payloadAttr ?>" style="margin: 0; padding: 0.32rem 0.62rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px; background-color: #1E4D2B; color: #ffffff; text-decoration: none;"><i class="fa-solid fa-user-check"></i> Reactivar</a>
         <?php endif; ?>
     </div>
 </td>
@@ -267,6 +300,10 @@ try {
 <?php if ($webEligibility[0]): ?>
 <a href="<?= escape(BASE_PATH) ?>/personal/restablecer-cuenta?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-accent" style="background-color: var(--accent); color: #ffffff;"><i class="fa-solid fa-user-shield mr-1"></i> Restablecer cuenta web</a>
 <?php endif; ?>
+</div>
+<?php elseif($detail && isset($result['rows'][0]) && (int)$result['rows'][0]['activo']===0): ?>
+<div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1.5rem;">
+<a href="<?= escape(BASE_PATH) ?>/personal/reactivar?id=<?= (int)$result['rows'][0]['id_voluntario'] ?>" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-user-check mr-1"></i> Reactivar colaborador</a>
 </div>
 <?php endif; ?>
 
@@ -421,6 +458,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (p.web_eligible) {
                     footerButtons += '<a class="btn btn-accent" href="' + esc(basePath) + '/personal/restablecer-cuenta?id=' + encodeURIComponent(p.id) + '"><i class="fa-solid fa-user-shield"></i> Restablecer cuenta web</a>';
                 }
+            } else {
+                footerButtons += '<button type="button" id="ficha-btn-reactivate" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-user-check"></i> Reactivar colaborador</button>';
             }
             footerButtons += '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>';
 
@@ -437,6 +476,8 @@ document.addEventListener('DOMContentLoaded', function() {
             if (pinBtn) pinBtn.addEventListener('click', function() { openPinModal(p); });
             var webBtn = document.getElementById('ficha-btn-web');
             if (webBtn) webBtn.addEventListener('click', function() { openWebResetModal(p); });
+            var reactBtn = document.getElementById('ficha-btn-reactivate');
+            if (reactBtn) reactBtn.addEventListener('click', function() { openReactivateModal(p); });
         });
     });
 
@@ -512,6 +553,110 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     });
+
+    function openReactivateModal(p) {
+        var webNote = p.react_username
+            ? ' También se reactivará su cuenta web asociada (<strong>@' + esc(p.react_username) + '</strong>).'
+            : '';
+        var bodyHtml =
+            '<form id="modal-personnel-reactivate-form" method="post" action="' + esc(basePath) + '/personal/reactivar">' +
+                '<input type="hidden" name="id" value="' + esc(p.id) + '">' +
+                '<input type="hidden" name="snapshot" value="' + esc(p.react_snapshot) + '">' +
+                '<div style="background:var(--surface-alt);border:1px solid var(--border);border-left:4px solid #1E4D2B;border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem;">' +
+                    '<p style="margin:0;font-size:0.9rem;">El colaborador volverá a estado <strong>Activo</strong> conservando su historial y su PIN de fichaje previo.' + webNote + '</p>' +
+                '</div>' +
+                '<label style="font-weight:600;">Motivo de la reactivación (obligatorio):' +
+                    '<input type="text" name="motivo" maxlength="500" placeholder="Motivo de la reincorporación en nómina..." required>' +
+                '</label>' +
+                '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:#1E4D2B;cursor:pointer;">' +
+                    '<input type="checkbox" name="confirmar" value="1" required> Confirmo la reactivación lógica del colaborador' +
+                '</label>' +
+            '</form>';
+        window.SGIELModal.open({
+            title: 'Reactivar Colaborador — ' + p.nombre_completo,
+            subtitle: 'Reincorporación en nómina activa (conserva historial y auditoría)',
+            badge: 'Reactivación',
+            size: 'md',
+            bodyHtml: bodyHtml,
+            footerHtml: '<button type="submit" form="modal-personnel-reactivate-form" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-user-check"></i> Confirmar Reactivación</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+        });
+    }
+
+    document.querySelectorAll('.btn-personnel-reactivate').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            if (!window.SGIELModal) return;
+            e.preventDefault();
+            var p;
+            try { p = JSON.parse(btn.getAttribute('data-personnel-payload') || '{}'); } catch (err) { return; }
+            openReactivateModal(p);
+        });
+    });
+
+    var reactBatchBtn = document.getElementById('btn-reactivate-selected');
+    if (reactBatchBtn) {
+        reactBatchBtn.addEventListener('click', function() {
+            var checked = Array.prototype.slice.call(document.querySelectorAll('.personnel-select-check:checked'));
+            if (!checked.length) return;
+            if (!window.SGIELModal) return;
+            var hiddenIds = checked.map(function(chk) {
+                return '<input type="hidden" name="ids[]" value="' + esc(chk.value) + '">';
+            }).join('');
+            var namesList = checked.map(function(chk) {
+                return '<li>' + esc(chk.dataset.name || ('ID ' + chk.value)) + ' (DNI ' + esc(chk.dataset.dni || '') + ')</li>';
+            }).join('');
+            var bodyHtml =
+                '<form id="modal-personnel-reactivate-batch-form" method="post" action="' + esc(basePath) + '/personal/reactivar-lote">' +
+                    hiddenIds +
+                    '<div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem;max-height:180px;overflow-y:auto;">' +
+                        '<div style="font-weight:700;margin-bottom:0.35rem;">Colaboradores seleccionados (' + checked.length + '):</div>' +
+                        '<ul style="margin:0;padding-left:1.2rem;font-size:0.88rem;">' + namesList + '</ul>' +
+                    '</div>' +
+                    '<label style="font-weight:600;">Motivo de la reactivación (obligatorio):' +
+                        '<input type="text" name="motivo" maxlength="500" placeholder="Motivo de la reincorporación en nómina..." required>' +
+                    '</label>' +
+                    '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:#1E4D2B;cursor:pointer;">' +
+                        '<input type="checkbox" name="confirmar" value="1" required> Confirmo la reactivación de los colaboradores seleccionados' +
+                    '</label>' +
+                '</form>';
+            window.SGIELModal.open({
+                title: 'Reactivar Personal Seleccionado',
+                subtitle: 'Reactivación en lote (conserva historial, PIN y cuenta web vinculada)',
+                badge: 'Lote (' + checked.length + ')',
+                size: 'md',
+                bodyHtml: bodyHtml,
+                footerHtml: '<button type="submit" form="modal-personnel-reactivate-batch-form" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-user-check"></i> Confirmar Reactivación</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+            });
+        });
+    }
+
+    var reactAllBtn = document.getElementById('btn-reactivate-all-inactive');
+    if (reactAllBtn) {
+        reactAllBtn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            var totalInactive = reactAllBtn.getAttribute('data-inactive-total') || '0';
+            var bodyHtml =
+                '<form id="modal-personnel-reactivate-all-form" method="post" action="' + esc(basePath) + '/personal/reactivar-lote">' +
+                    '<input type="hidden" name="todos" value="1">' +
+                    '<div style="background:var(--surface-alt);border:1px solid var(--border);border-left:4px solid #1E4D2B;border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem;">' +
+                        '<p style="margin:0;font-size:0.9rem;">Se reactivarán los <strong>' + esc(totalInactive) + '</strong> colaboradores actualmente inactivos, conservando su historial, PIN de fichaje previo y reactivando sus cuentas web vinculadas.</p>' +
+                    '</div>' +
+                    '<label style="font-weight:600;">Motivo de la reactivación (obligatorio):' +
+                        '<input type="text" name="motivo" maxlength="500" placeholder="Motivo de la reincorporación general en nómina..." required>' +
+                    '</label>' +
+                    '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:700;color:#1E4D2B;cursor:pointer;">' +
+                        '<input type="checkbox" name="confirmar" value="1" required> Confirmo la reactivación de todo el personal inactivo' +
+                    '</label>' +
+                '</form>';
+            window.SGIELModal.open({
+                title: 'Reactivar Todo el Personal Inactivo',
+                subtitle: 'Reactivación masiva institucional (conserva historial y auditoría)',
+                badge: 'Masiva (' + totalInactive + ')',
+                size: 'md',
+                bodyHtml: bodyHtml,
+                footerHtml: '<button type="submit" form="modal-personnel-reactivate-all-form" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-user-check"></i> Confirmar Reactivación</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+            });
+        });
+    }
 });
 </script>
 

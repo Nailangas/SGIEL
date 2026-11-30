@@ -56,6 +56,35 @@ if ($hasLayout) {
             <?php endif; ?>
         </p>
         <?php if ($userRole === 'SuperAdmin'): ?><p><strong>Domicilio / Barrio:</strong> <?= escape($d['tutor_domicilio'] ?? '-') ?></p><?php endif; ?>
+        <?php if ($userRole === 'SuperAdmin'): ?>
+            <p><strong>Correo electrónico:</strong> <?= !empty($d['tutor_email']) ? escape((string)$d['tutor_email']) : '<em>Sin correo registrado</em>' ?></p>
+            <?php if (!empty($d['id_tutor'])): ?>
+                <details style="margin-top: 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem;">
+                    <summary style="cursor: pointer; font-weight: 700; color: #1E4D2B;"><i class="fa-solid fa-envelope mr-1"></i> Enviar correo electrónico al tutor</summary>
+                    <form method="post" action="<?= escape(BASE_PATH) ?>/tutores/notificar-correo" style="margin-top: 0.85rem; display: flex; flex-direction: column; gap: 0.65rem;">
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <input type="hidden" name="id_tutor" value="<?= (int)$d['id_tutor'] ?>">
+                        <input type="hidden" name="id_infante" value="<?= (int)$d['id_infante'] ?>">
+                        <input type="hidden" name="return_to" value="/infantes/legajo?id=<?= (int)$d['id_infante'] ?>">
+                        <label style="margin: 0; font-weight: 600; font-size: 0.88rem;">Correo destinatario
+                            <input type="email" name="destinatario" maxlength="120" value="<?= escape((string)($d['tutor_email'] ?? '')) ?>" placeholder="tutor@correo.com" required>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; margin: 0; cursor: pointer;">
+                            <input type="checkbox" name="guardar_email" value="1" <?= empty($d['tutor_email']) ? 'checked' : '' ?>> Guardar/actualizar este correo en la ficha del tutor
+                        </label>
+                        <label style="margin: 0; font-weight: 600; font-size: 0.88rem;">Asunto
+                            <input type="text" name="asunto" maxlength="150" value="Comunicación institucional — <?= escape($d['apellido'] . ', ' . $d['nombre']) ?>" required>
+                        </label>
+                        <label style="margin: 0; font-weight: 600; font-size: 0.88rem;">Mensaje
+                            <textarea name="mensaje" rows="4" maxlength="2000" placeholder="Escribí el mensaje para el tutor responsable..." required style="width: 100%; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-family: inherit;"></textarea>
+                        </label>
+                        <div>
+                            <button type="submit" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff; margin: 0;"><i class="fa-solid fa-paper-plane mr-1"></i> Enviar correo</button>
+                        </div>
+                    </form>
+                </details>
+            <?php endif; ?>
+        <?php endif; ?>
     </div>
 
     <div class="dossier-box">

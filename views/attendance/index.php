@@ -111,6 +111,8 @@ require dirname(__DIR__) . '/layout/nav.php';
             <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;"><strong>Fecha:</strong> <time datetime="<?= date('Y-m-d') ?>" data-iso="<?= date('Y-m-d') ?>" title="<?= date('Y-m-d') ?>"><?= date('d/m/Y') ?></time>
                 <?php if ($custody): ?>
                     &bull; <strong>Cadena de Custodia:</strong> Asignación directiva Nº <?= (int)$custody['id_asignacion'] ?>
+                <?php elseif (($userRole ?? '') === 'SuperAdmin'): ?>
+                    &bull; <strong>Modo Dirección:</strong> Podés tomar asistencia directamente sin asignación previa de auxiliar.
                 <?php else: ?>
                     &bull; Solo consulta: aún no hay custodia activa para esta salita y turno. Dirección debe asignar una custodia antes de guardar asistencia.
                 <?php endif; ?>
@@ -132,10 +134,16 @@ require dirname(__DIR__) . '/layout/nav.php';
     <?php elseif (empty($infants)): ?>
         <p><em>No hay infantes matriculados con estado activo en esta salita.</em></p>
     <?php else: ?>
-        <?php if ($custody): ?>
+        <?php $canSubmitAttendance = (bool)$custody || (($userRole ?? '') === 'SuperAdmin'); ?>
+        <?php if ($canSubmitAttendance): ?>
         <form method="post" action="<?= escape(BASE_PATH) ?>/asistencia/guardar">
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-            <input type="hidden" name="id_asignacion" value="<?= (int)$custody['id_asignacion'] ?>">
+            <?php if ($custody): ?>
+                <input type="hidden" name="id_asignacion" value="<?= (int)$custody['id_asignacion'] ?>">
+            <?php else: ?>
+                <input type="hidden" name="id_espacio" value="<?= (int)$rosterSpace['id_espacio'] ?>">
+                <input type="hidden" name="turno" value="<?= escape((string)$rosterSpace['turno']) ?>">
+            <?php endif; ?>
         <?php endif; ?>
 
             <table>
@@ -164,7 +172,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                                 <?php endif; ?>
                             </td>
                             <td>
-                                <?php if (!$custody): ?>
+                                <?php if (!$canSubmitAttendance): ?>
                                     <?= escape($inf['estado_presentismo'] ?? 'Sin registrar') ?>
                                 <?php else: ?>
                                 <?php $actual = $inf['estado_presentismo'] ?? 'Presente'; ?>
@@ -185,7 +193,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                 </tbody>
             </table>
 
-        <?php if ($custody): ?>
+        <?php if ($canSubmitAttendance): ?>
             <button type="submit" class="btn btn-accent" style="padding: 14px 28px; font-size: 1.05rem; margin-top: 18px; background-color: #4A235A; color: #ffffff; font-weight: 800; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 14px rgba(74,35,90,0.3); display: inline-flex; align-items: center; gap: 0.5rem;">
                 <i class="fa-solid fa-check-double text-amber-300"></i> Guardar Asistencia y Sincronizar Comedor (CU-36)
             </button>

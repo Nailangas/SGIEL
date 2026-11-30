@@ -19,6 +19,9 @@
         <?php foreach (['dni' => ['DNI', 8], 'nombre' => ['Nombre', 80], 'apellido' => ['Apellido', 80], 'parentesco' => ['Parentesco', 40], 'telefono_whatsapp' => ['WhatsApp', 25], 'domicilio_barrio' => ['Domicilio o barrio', 150]] as $field => [$label, $max]): ?>
             <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);"><?= escape($label) ?> <input type="text" <?= $field === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" title="El DNI debe contener exactamente 8 dígitos."' : '' ?> name="<?= escape($field) ?>" maxlength="<?= $max ?>" value="<?= escape($row[$field]) ?>" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);"></label>
         <?php endforeach; ?>
+        <?php if (array_key_exists('email', $row)): ?>
+            <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Correo electrónico (opcional) <input type="email" name="email" maxlength="120" value="<?= escape((string)($row['email'] ?? '')) ?>" placeholder="tutor@correo.com" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);"></label>
+        <?php endif; ?>
         </div>
         <button class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">Guardar</button>
     </form>

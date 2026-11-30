@@ -180,6 +180,8 @@ unset($_SESSION['flash_success']);
                     ];
                     if ($canManageInfants ?? false) {
                         $infantQuick['matricula'] = $idMat;
+                        $infantQuick['tutor_id'] = (int)($row['id_tutor'] ?? 0);
+                        $infantQuick['tutor_email'] = (string)($row['tutor_email'] ?? '');
                         $infantQuick['tutor_parentesco'] = (string)($row['tutor_parentesco'] ?? '');
                         $infantQuick['tutor_domicilio'] = (string)($row['tutor_domicilio'] ?? '');
                         $infantQuick['edit_url'] = BASE_PATH . '/infantes/editar?id=' . $idInf;
@@ -495,6 +497,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     '<div><div class="audit-modal-kv__label">Parentesco</div><div class="audit-modal-kv__value">' + (d.tutor_parentesco ? esc(d.tutor_parentesco) : 'No especificado') + '</div></div>' +
                     '<div><div class="audit-modal-kv__label">Domicilio / Barrio</div><div class="audit-modal-kv__value">' + (d.tutor_domicilio ? esc(d.tutor_domicilio) : 'No registrado') + '</div></div>' +
                     '<div><div class="audit-modal-kv__label">WhatsApp</div><div class="audit-modal-kv__value">' + waBtn + '</div></div>' +
+                    (d.is_admin ? '<div><div class="audit-modal-kv__label">Correo Electrónico</div><div class="audit-modal-kv__value">' + (d.tutor_email ? esc(d.tutor_email) : '<span style="color: var(--text-muted);">No registrado</span>') + '</div></div>' : '') +
                 '</div>' +
                 '<div class="audit-modal-section-title"><i class="fa-solid fa-heart-pulse mr-1"></i> Resumen Preventivo Seguro (Ley N° 25.326)</div>' +
                 '<div style="padding: 0.75rem 0.9rem; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.5rem;">' +
@@ -507,6 +510,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var adminLinks = d.is_admin
                 ? '<a href="' + esc(d.edit_url) + '" class="btn btn-secondary" style="margin:0;text-decoration:none;"><i class="fa-solid fa-pen-to-square"></i> Editar</a>' +
                   '<a href="' + esc(d.matricular_url) + '" class="btn btn-secondary" style="margin:0;text-decoration:none;"><i class="fa-solid fa-graduation-cap"></i> Matricular</a>' +
+                  (d.tutor_id ? '<button type="button" id="infant-quick-email" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-envelope"></i> Enviar correo</button>' : '') +
                   '<button type="button" id="infant-quick-state" class="btn btn-secondary">' + (d.estado === 'Baja Logica' ? 'Reactivar' : 'Baja Lógica') + '</button>'
                 : '';
             var secondaryHealthLink = d.is_admin
@@ -528,6 +532,36 @@ document.addEventListener('DOMContentLoaded', function() {
             <?php if ($canManageInfants ?? false): ?>
             var stateButton = document.getElementById('infant-quick-state');
             if (stateButton) stateButton.addEventListener('click', function() { openInfantState(d); });
+            var emailButton = document.getElementById('infant-quick-email');
+            if (emailButton) emailButton.addEventListener('click', function() {
+                var emailBody =
+                    '<form id="infant-modal-tutor-email-form" method="post" action="' + esc(basePath) + '/tutores/notificar-correo">' +
+                        '<input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">' +
+                        '<input type="hidden" name="id_tutor" value="' + esc(d.tutor_id) + '">' +
+                        '<input type="hidden" name="id_infante" value="' + esc(d.id) + '">' +
+                        '<input type="hidden" name="return_to" value="/infantes">' +
+                        '<label style="font-weight:600;">Correo electrónico del tutor:' +
+                            '<input type="email" name="destinatario" maxlength="120" value="' + esc(d.tutor_email || '') + '" placeholder="tutor@correo.com" required>' +
+                        '</label>' +
+                        '<label style="display:flex;align-items:center;gap:0.5rem;font-size:0.86rem;margin-bottom:0.85rem;cursor:pointer;">' +
+                            '<input type="checkbox" name="guardar_email" value="1" ' + (d.tutor_email ? '' : 'checked') + '> Guardar/actualizar este correo en la ficha del tutor' +
+                        '</label>' +
+                        '<label style="font-weight:600;">Asunto:' +
+                            '<input type="text" name="asunto" maxlength="150" value="Comunicación institucional — ' + esc(d.nombre_completo) + '" required>' +
+                        '</label>' +
+                        '<label style="font-weight:600;">Mensaje:' +
+                            '<textarea name="mensaje" rows="5" maxlength="2000" required placeholder="Escribí el mensaje para el tutor responsable..." style="width:100%;padding:0.55rem 0.75rem;border:1.5px solid var(--border);border-radius:var(--radius);font-family:inherit;font-size:0.92rem;"></textarea>' +
+                        '</label>' +
+                    '</form>';
+                window.SGIELModal.open({
+                    title: 'Enviar Correo al Tutor — ' + d.tutor_nombre,
+                    subtitle: 'Notificación institucional vía SMTP (SGIEL)',
+                    badge: 'Correo SMTP',
+                    size: 'md',
+                    bodyHtml: emailBody,
+                    footerHtml: '<button type="submit" form="infant-modal-tutor-email-form" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-paper-plane"></i> Enviar Correo</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+                });
+            });
             <?php endif; ?>
         });
     });

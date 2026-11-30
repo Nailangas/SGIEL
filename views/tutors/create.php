@@ -38,7 +38,7 @@ if ($hasLayout) {
     <div style="overflow-x: auto;">
     <table>
         <thead>
-            <tr><th>DNI</th><th>Nombre</th><th>Parentesco</th><th>WhatsApp</th><th>Domicilio</th><th>Acciones</th></tr>
+            <tr><th>DNI</th><th>Nombre</th><th>Parentesco</th><th>WhatsApp</th><th>Correo</th><th>Domicilio</th><th>Acciones</th></tr>
         </thead>
         <tbody>
         <?php
@@ -52,6 +52,7 @@ if ($hasLayout) {
                 'apellido' => (string)$tutor['apellido'],
                 'parentesco' => (string)$tutor['parentesco'],
                 'telefono_whatsapp' => (string)$tutor['telefono_whatsapp'],
+                'email' => (string)($tutor['email'] ?? ''),
                 'domicilio_barrio' => (string)$tutor['domicilio_barrio'],
             ];
         ?>
@@ -60,6 +61,7 @@ if ($hasLayout) {
                 <td><?= escape($tutor['apellido'] . ', ' . $tutor['nombre']) ?></td>
                 <td><span class="badge" style="background: var(--primary-light); color: var(--primary); font-weight: 600;"><?= escape($tutor['parentesco']) ?></span></td>
                 <td><?= escape($tutor['telefono_whatsapp']) ?></td>
+                <td><?= !empty($tutor['email']) ? escape((string)$tutor['email']) : '<span class="text-muted">—</span>' ?></td>
                 <td><?= escape($tutor['domicilio_barrio']) ?></td>
                 <td style="white-space: nowrap;">
                     <button type="button" class="btn btn-secondary btn-tutor-edit" data-tutor-id="<?= $tid ?>" style="margin: 0; padding: 0.3rem 0.65rem; font-size: 0.82rem;"><i class="fa-solid fa-pen-to-square mr-1"></i> Modificar</button>
@@ -67,7 +69,7 @@ if ($hasLayout) {
             </tr>
         <?php endforeach; ?>
         <?php if (empty($tutors)): ?>
-            <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No se registraron tutores con el DNI consultado.</td></tr>
+            <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No se registraron tutores con el DNI consultado.</td></tr>
         <?php endif; ?>
         </tbody>
     </table>
@@ -83,6 +85,7 @@ if ($hasLayout) {
             <label style="margin: 0; font-weight: 600;">Apellido <input name="apellido" maxlength="80" placeholder="Ej: González" required></label>
             <label style="margin: 0; font-weight: 600;">Parentesco <input name="parentesco" maxlength="40" placeholder="Ej: Madre / Padre / Tutor Legal" required></label>
             <label style="margin: 0; font-weight: 600;">WhatsApp <input name="telefono_whatsapp" maxlength="25" placeholder="Ej: +5493764123456" required></label>
+            <label style="margin: 0; font-weight: 600;">Correo electrónico (opcional) <input type="email" name="email" maxlength="120" placeholder="Ej: tutor@correo.com"></label>
             <label style="margin: 0; font-weight: 600;">Domicilio o barrio <input name="domicilio_barrio" maxlength="150" placeholder="Ej: Barrio A-4, Manzana 12" required></label>
         </div>
     </form>
@@ -129,6 +132,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         '<label style="margin:0;font-weight:600;">Apellido <input type="text" name="apellido" maxlength="80" value="' + esc(t.apellido) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">Parentesco <input type="text" name="parentesco" maxlength="40" value="' + esc(t.parentesco) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">WhatsApp <input type="text" name="telefono_whatsapp" maxlength="25" value="' + esc(t.telefono_whatsapp) + '" required></label>' +
+                        '<label style="margin:0;font-weight:600;">Correo electrónico (opcional) <input type="email" name="email" maxlength="120" value="' + esc(t.email || '') + '" placeholder="tutor@correo.com"></label>' +
                         '<label style="margin:0;font-weight:600;">Domicilio o barrio <input type="text" name="domicilio_barrio" maxlength="150" value="' + esc(t.domicilio_barrio) + '" required></label>' +
                     '</div>' +
                 '</form>';

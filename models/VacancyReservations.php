@@ -99,12 +99,131 @@ final class VacancyReservations
     /** Read-only manual offers, deliberately excluding confirmation tokens. */
     public function listPending(?int $space = null): array
     {
-        $q = $this->db->prepare("SELECT le.id_espera, le.id_espacio_solicitado, le.estado_espera, le.fecha_hora_vencimiento,
-            i.nombre, i.apellido, e.nombre_espacio FROM lista_espera le
-            JOIN infante i ON i.id_infante=le.id_infante JOIN espacio_formativo e ON e.id_espacio=le.id_espacio_solicitado
+        $hasEmail = false;
+        try {
+            $this->db->query('SELECT email FROM tutor_responsable WHERE 1 = 0');
+            $hasEmail = true;
+        } catch (Throwable) {}
+        $emailCol = $hasEmail ? ', t.email AS tutor_email' : '';
+        $q = $this->db->prepare("SELECT le.id_espera, le.id_infante, le.id_espacio_solicitado, le.estado_espera, le.fecha_hora_vencimiento,
+            i.nombre, i.apellido, i.dni AS infante_dni, e.nombre_espacio,
+            t.id_tutor, t.nombre AS tutor_nombre, t.apellido AS tutor_apellido, t.telefono_whatsapp AS tutor_telefono$emailCol
+            FROM lista_espera le
+            JOIN infante i ON i.id_infante=le.id_infante
+            LEFT JOIN tutor_responsable t ON t.id_tutor=i.id_tutor
+            JOIN espacio_formativo e ON e.id_espacio=le.id_espacio_solicitado
             WHERE le.estado_espera IN ('Vacante Notificada','Confirmada')" . ($space ? ' AND le.id_espacio_solicitado=?' : '') . ' ORDER BY le.fecha_hora_inscripcion, le.id_espera');
         $q->execute($space ? [$space] : []);
         return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function findByToken(string $token): ?array
+    {
+        if (preg_match('/^[a-f0-9]{32}$/D', $token) !== 1) {
+            return null;
+        }
+        $q = $this->db->prepare(
+            'SELECT le.id_espera, le.id_infante, le.id_espacio_solicitado, le.estado_espera, le.fecha_hora_notificacion, le.fecha_hora_vencimiento,
+                    i.nombre AS infante_nombre, i.apellido AS infante_apellido,
+                    e.nombre_espacio, e.turno,
+                    t.nombre AS tutor_nombre, t.apellido AS tutor_apellido
+             FROM lista_espera le
+             JOIN infante i ON i.id_infante = le.id_infante
+             JOIN espacio_formativo e ON e.id_espacio = le.id_espacio_solicitado
+             LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
+             WHERE le.token_confirmacion_tutor = ?
+             LIMIT 1'
+        );
+        $q->execute([$token]);
+        $row = $q->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return null;
+        }
+        $row['expired'] = false;
+        if ($row['estado_espera'] === 'Vacante Notificada') {
+            $notification = $this->parse($row['fecha_hora_notificacion']);
+            $hours = $this->hours();
+            $expiry = $row['fecha_hora_vencimiento'] === null
+                ? ($notification ? $notification->modify("+$hours hours") : null)
+                : $this->parse($row['fecha_hora_vencimiento']);
+            $row['expired'] = !$expiry || $expiry <= $this->now();
+        }
+        return $row;
+    }
+
+    public function respondByToken(string $token, bool $accept): array
+    {
+        if (preg_match('/^[a-f0-9]{32}$/D', $token) !== 1) {
+            throw new OutOfBoundsException('El enlace de confirmación no es válido.');
+        }
+        $this->db->beginTransaction();
+        try {
+            $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $q = $this->db->prepare('SELECT id_espera, id_espacio_solicitado FROM lista_espera WHERE token_confirmacion_tutor = ? LIMIT 1' . $lock);
+            $q->execute([$token]);
+            $seed = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$seed) {
+                throw new OutOfBoundsException('Oferta de vacante no encontrada.');
+            }
+            $id = (int)$seed['id_espera'];
+            $space = (int)$seed['id_espacio_solicitado'];
+
+            $q = $this->db->prepare('SELECT cupo_disponible, nombre_espacio FROM espacio_formativo WHERE id_espacio = ?' . $lock);
+            $q->execute([$space]);
+            $spaceRow = $q->fetch(PDO::FETCH_ASSOC);
+            $q = $this->db->prepare('SELECT * FROM lista_espera WHERE id_espera = ? AND id_espacio_solicitado = ?' . $lock);
+            $q->execute([$id, $space]);
+            $row = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$spaceRow || !$row) {
+                throw new OutOfBoundsException('Oferta de vacante no encontrada.');
+            }
+
+            $target = $accept ? 'Confirmada' : 'Rechazada';
+            if ($row['estado_espera'] === $target) {
+                $this->db->commit();
+                return ['estado_espera' => $target, 'nombre_espacio' => $spaceRow['nombre_espacio'], 'already' => true];
+            }
+            if ($row['estado_espera'] === 'Expirada') {
+                throw new DomainException('El plazo para responder esta vacante ya expiró.');
+            }
+            if ($row['estado_espera'] !== 'Vacante Notificada') {
+                throw new DomainException('Esta oferta de vacante ya fue resuelta anteriormente.');
+            }
+
+            $active = $this->offers($space);
+            $matching = array_filter($active, static fn(array $offer): bool => (int)$offer['id_espera'] === $id);
+            if (!$matching) {
+                throw new DomainException('El plazo para responder esta vacante ya expiró.');
+            }
+            if ($accept && $this->unreserved((int)$spaceRow['cupo_disponible'], array_filter($active, static fn(array $offer): bool => (int)$offer['id_espera'] !== $id)) < 1) {
+                throw new DomainException('Sin cupo disponible para confirmar la vacante.');
+            }
+
+            $q = $this->db->prepare("UPDATE lista_espera SET estado_espera = ? WHERE id_espera = ? AND estado_espera = 'Vacante Notificada'");
+            $q->execute([$target, $id]);
+            if ($q->rowCount() !== 1) {
+                throw new RuntimeException('La oferta cambió durante la respuesta.');
+            }
+            if (!$accept) {
+                $this->promoteAvailable($space, 1);
+            }
+            $q = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
+            $q->execute([
+                null,
+                $accept ? 'Confirmar Vacante Tutor' : 'Rechazar Vacante Tutor',
+                'lista_espera',
+                $id,
+                json_encode(['estado_espera' => $target, 'canal' => 'enlace_correo_tutor'], JSON_THROW_ON_ERROR),
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+            ]);
+            $this->db->commit();
+            return ['estado_espera' => $target, 'nombre_espacio' => $spaceRow['nombre_espacio'], 'already' => false];
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     private function parse(?string $value): ?DateTimeImmutable

@@ -10,6 +10,7 @@ $complementary = $complementary ?? [];
 $checklistWarnings = $checklistWarnings ?? [];
 $yearDocuments = $yearDocuments ?? [];
 $activeIaModel = $activeIaModel ?? '';
+$ollamaStatus = $ollamaStatus ?? ['online' => false, 'installed' => [], 'models' => [], 'error' => ''];
 $usedFallbackNotice = $usedFallbackNotice ?? false;
 $periodLabel = AnnualReportAI::formatPeriodLabel((int)$year, $templateKey, $month);
 
@@ -60,9 +61,15 @@ if ($hasLayout) {
                     <i class="fa-solid fa-robot"></i> Modelo activo: <?= escape($activeIaModel) ?>
                 </span>
             <?php endif; ?>
-            <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); border-radius: 9999px; padding: 0.3rem 0.85rem; font-size: 0.78rem; font-weight: 700;">
-                <i class="fa-solid fa-microchip" style="color: #86efac;"></i> Motor IA: Ollama Local (Offline) | Arquitectura Multi-Proveedor lista (Fase 2)
-            </span>
+            <?php if (!empty($ollamaStatus['online'])): ?>
+                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(22,163,74,0.28); border: 1px solid rgba(134,239,172,0.6); border-radius: 9999px; padding: 0.3rem 0.85rem; font-size: 0.78rem; font-weight: 800; color: #dcfce7;">
+                    <i class="fa-solid fa-circle-check" style="color: #86efac;"></i> Ollama Local Activo (<?= count($ollamaStatus['installed']) ?> modelo<?= count($ollamaStatus['installed']) === 1 ? '' : 's' ?>)
+                </span>
+            <?php else: ?>
+                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); border-radius: 9999px; padding: 0.3rem 0.85rem; font-size: 0.78rem; font-weight: 700;">
+                    <i class="fa-solid fa-microchip" style="color: #86efac;"></i> Motor IA: Ollama Local (Offline) | Arquitectura Multi-Proveedor lista (Fase 2)
+                </span>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -283,10 +290,32 @@ if ($hasLayout) {
                 </div>
 
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
-                    <button type="submit" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; padding: 0.7rem 1.45rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
-                        <i class="fa-solid fa-microchip"></i> <?= $report ? 'Regenerar Borrador con IA Local (Ollama + Fallback Offline)' : 'Generar Borrador Preliminar con Ollama Local' ?>
-                    </button>
-                    <span class="annual-help" style="font-size: 0.78rem; color: var(--text-muted);">Si Ollama está apagado o excede el timeout parametrizado, se genera borrador determinístico offline sin error.</span>
+                    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.65rem;">
+                        <button type="submit" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; padding: 0.7rem 1.45rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
+                            <i class="fa-solid fa-microchip"></i> <?= $report ? 'Regenerar Borrador con IA Local (Ollama + Fallback Offline)' : 'Generar Borrador Preliminar con Ollama Local' ?>
+                        </button>
+                        <?php if (!empty($ollamaStatus['online']) && !empty($ollamaStatus['installed'])): ?>
+                            <label style="margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 700; color: var(--text);">
+                                Modelo Ollama:
+                                <select name="ia_modelo_override" style="margin: 0; padding: 0.45rem 0.65rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.84rem; background: var(--surface); color: var(--text);">
+                                    <?php foreach ($ollamaStatus['installed'] as $inst):
+                                        $mName = (string)$inst['name'];
+                                    ?>
+                                        <option value="<?= escape($mName) ?>" <?= $activeIaModel === $mName ? 'selected' : '' ?>><?= escape($mName) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                        <?php endif; ?>
+                    </div>
+                    <span class="annual-help" style="font-size: 0.78rem; color: var(--text-muted);">
+                        <?php if (!empty($ollamaStatus['online']) && empty($ollamaStatus['installed'])): ?>
+                            Ollama está encendido pero sin modelos descargados (ejecutá <code>ollama pull llama3.2:3b</code>).
+                        <?php elseif (empty($ollamaStatus['online'])): ?>
+                            Si Ollama está apagado o excede el timeout parametrizado, se genera borrador determinístico offline sin error.
+                        <?php else: ?>
+                            Ollama listo en <code>127.0.0.1:11434</code>. Si el modelo tarda demasiado, genera borrador determinístico offline.
+                        <?php endif; ?>
+                    </span>
                 </div>
             </form>
         </div>

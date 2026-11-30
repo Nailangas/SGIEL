@@ -115,11 +115,31 @@ final class AttendanceController
             http_response_code(403); echo 'Solicitud inválida.'; return;
         }
 
-        $idCustodia = filter_input(INPUT_POST, 'id_asignacion', FILTER_VALIDATE_INT);
+        $idCustodia = filter_var($_POST['id_asignacion'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $asistencias = $_POST['asistencia'] ?? [];
 
-        if (!$idCustodia || !is_array($asistencias)) {
+        if (!is_array($asistencias)) {
             http_response_code(400); echo 'Datos incompletos.'; return;
+        }
+
+        if (!$idCustodia) {
+            if (($user['role'] ?? '') !== 'SuperAdmin' || !empty($user['preview_role']) || (int)($user['activo'] ?? 0) !== 1) {
+                http_response_code(400); echo 'Datos incompletos.'; return;
+            }
+            $spaceId = filter_var($_POST['id_espacio'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $shift = $_POST['turno'] ?? null;
+            if (!$spaceId || !is_string($shift) || !in_array($shift, ['Manana', 'Tarde'], true)) {
+                http_response_code(400); echo 'Datos incompletos.'; return;
+            }
+            try {
+                $custody = $this->model->ensureDirectoraCustody((int)$user['id_usuario'], $spaceId, $shift);
+            } catch (Throwable) {
+                http_response_code(503); echo 'No se pudo habilitar la asistencia para la sala seleccionada.'; return;
+            }
+            if (!$custody) {
+                http_response_code(409); echo 'No se pudo habilitar la custodia de la sala seleccionada.'; return;
+            }
+            $idCustodia = (int)$custody['id_asignacion'];
         }
 
         try {

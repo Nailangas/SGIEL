@@ -97,6 +97,8 @@ final class AnnualReportAI
 
     private ?array $memoriaColsCache = null;
     private bool $lastGenerationUsedFallback = false;
+    private string $lastOllamaDiagnostic = '';
+    private string $lastUsedIaModel = '';
 
     public function __construct(private PDO $db, private ?Closure $transport = null) {}
 
@@ -141,6 +143,16 @@ final class AnnualReportAI
     public function didLastGenerationUseFallback(): bool
     {
         return $this->lastGenerationUsedFallback;
+    }
+
+    public function lastOllamaDiagnostic(): string
+    {
+        return $this->lastOllamaDiagnostic;
+    }
+
+    public function lastUsedIaModel(): string
+    {
+        return $this->lastUsedIaModel;
     }
 
     private function getMemoriaColumns(): array
@@ -501,33 +513,65 @@ final class AnnualReportAI
             $isLegacyCall
         );
 
-        $payload = json_encode([
-            'model' => $model,
-            'prompt' => $prompt,
-            'stream' => false,
-        ], JSON_THROW_ON_ERROR);
+        $this->lastGenerationUsedFallback = false;
+        $this->lastOllamaDiagnostic = '';
+        $this->lastUsedIaModel = (string)$model;
+
+        $encodePayload = static function (string $targetModel, bool $includeOptions) use ($prompt): string {
+            $data = [
+                'model' => $targetModel,
+                'prompt' => $prompt,
+                'stream' => false,
+            ];
+            if ($includeOptions) {
+                $data['options'] = [
+                    'num_predict' => 750,
+                    'temperature' => 0.35,
+                ];
+            }
+            return json_encode($data, JSON_THROW_ON_ERROR);
+        };
 
         $httpCode = 200;
+        $errno = 0;
         if ($this->transport !== null) {
+            $payload = $encodePayload((string)$model, false);
             [$response, $err] = ($this->transport)($payload, $timeout);
         } else {
-            $ch = curl_init('http://127.0.0.1:11434/api/generate');
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
-                CURLOPT_TIMEOUT => $timeout,
-                CURLOPT_POST => true,
-                CURLOPT_POSTFIELDS => $payload,
-                CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-            ]);
-            $response = curl_exec($ch);
-            $err = curl_error($ch);
-            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $effectiveTimeout = max(60, $timeout);
+            @set_time_limit(max(90, $effectiveTimeout + 30));
+            $payload = $encodePayload((string)$model, true);
+            [$response, $err, $errno, $httpCode, $baseOrigin] = $this->callOllamaGenerate($payload, $effectiveTimeout);
+
+            // Si el modelo configurado no existe (HTTP 404), intentar con un modelo instalado en /api/tags
+            if ($httpCode === 404 && class_exists('ParametroSistema')) {
+                $tagsInfo = ParametroSistema::detectOllamaModels($baseOrigin . '/api/tags', 2);
+                $fallbackModel = $this->pickInstalledOllamaModel((string)$model, $tagsInfo['installed'] ?? []);
+                if ($fallbackModel !== null && $fallbackModel !== $model) {
+                    $this->lastUsedIaModel = $fallbackModel;
+                    $retryPayload = $encodePayload($fallbackModel, true);
+                    [$response, $err, $errno, $httpCode] = $this->callOllamaGenerate($retryPayload, $effectiveTimeout, $baseOrigin);
+                }
+            }
         }
 
-        $this->lastGenerationUsedFallback = false;
-        if ($response === false || $err !== '' || ($this->transport === null && $httpCode >= 400)) {
+        $decoded = ($response !== false && $err === '' && ($this->transport !== null || $httpCode < 400))
+            ? json_decode((string)$response, true)
+            : null;
+        $validResponse = is_array($decoded) && is_string($decoded['response'] ?? null) && trim($decoded['response']) !== '';
+
+        if (!$validResponse) {
             $this->lastGenerationUsedFallback = true;
+            if ($this->transport === null) {
+                $this->lastOllamaDiagnostic = $this->describeOllamaFailure(
+                    (string)$this->lastUsedIaModel,
+                    $effectiveTimeout ?? $timeout,
+                    $response,
+                    $err,
+                    $errno,
+                    $httpCode
+                );
+            }
             $draft = $this->buildOfflineFallbackDraft(
                 $year,
                 $templateKey,
@@ -541,24 +585,7 @@ final class AnnualReportAI
                 $isLegacyCall
             );
         } else {
-            $json = json_decode((string)$response, true);
-            if (!is_array($json) || !is_string($json['response'] ?? null) || trim($json['response']) === '') {
-                $this->lastGenerationUsedFallback = true;
-                $draft = $this->buildOfflineFallbackDraft(
-                    $year,
-                    $templateKey,
-                    $periodLabel,
-                    $rawNotes,
-                    $includeDdjj,
-                    $includeMetrics,
-                    $metrics,
-                    $policiesSnapshot,
-                    $complementary,
-                    $isLegacyCall
-                );
-            } else {
-                $draft = $json['response'];
-            }
+            $draft = $decoded['response'];
         }
 
         // Lock and compare the complete pre-transport row before writing.
@@ -776,6 +803,85 @@ final class AnnualReportAI
         }
 
         return implode("\n\n", $parts);
+    }
+
+    /**
+     * @return array{0: string|false, 1: string, 2: int, 3: int, 4: string}
+     */
+    private function callOllamaGenerate(string $payload, int $timeout, ?string $forcedOrigin = null): array
+    {
+        $origins = $forcedOrigin !== null ? [$forcedOrigin] : ['http://127.0.0.1:11434', 'http://localhost:11434'];
+        $last = [false, 'No se pudo inicializar cURL.', 0, 0, $origins[0]];
+
+        foreach ($origins as $origin) {
+            $ch = curl_init($origin . '/api/generate');
+            if ($ch === false) {
+                continue;
+            }
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
+                CURLOPT_TIMEOUT => $timeout,
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => $payload,
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            ]);
+            $response = curl_exec($ch);
+            $err = curl_error($ch);
+            $errno = curl_errno($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $last = [$response, $err, $errno, $httpCode, $origin];
+            if ($errno !== 7 && $response !== false) {
+                break;
+            }
+        }
+        return $last;
+    }
+
+    /**
+     * @param list<array{name: string}> $installed
+     */
+    private function pickInstalledOllamaModel(string $requested, array $installed): ?string
+    {
+        if ($installed === []) {
+            return null;
+        }
+        $names = array_values(array_filter(array_map(static fn(array $m): string => (string)($m['name'] ?? ''), $installed)));
+        if ($names === []) {
+            return null;
+        }
+        if (in_array($requested, $names, true)) {
+            return $requested;
+        }
+        $base = explode(':', $requested, 2)[0];
+        foreach ($names as $name) {
+            if ($base !== '' && str_starts_with($name, $base)) {
+                return $name;
+            }
+        }
+        return $names[0];
+    }
+
+    private function describeOllamaFailure(string $model, int $timeout, string|false $response, string $err, int $errno, int $httpCode): string
+    {
+        if ($errno === 28 || stripos($err, 'timed out') !== false) {
+            return "Ollama excedió el tiempo límite de {$timeout}s generando con '{$model}'. Probá subir el tiempo máximo en Configuración o elegir un modelo más liviano (ej. llama3.2:3b).";
+        }
+        if ($errno === 7 || ($response === false && $httpCode === 0)) {
+            return 'No se detectó el servicio de Ollama encendido en el puerto 11434 (iniciá Ollama en Windows antes de generar).';
+        }
+        if ($httpCode >= 400) {
+            $errJson = is_string($response) ? json_decode($response, true) : null;
+            $apiError = is_array($errJson) && is_string($errJson['error'] ?? null) ? trim($errJson['error']) : '';
+            if ($httpCode === 404 || stripos($apiError, 'not found') !== false) {
+                return "El modelo '{$model}' no está descargado en Ollama. Ejecutá 'ollama pull {$model}' o seleccioná un modelo instalado.";
+            }
+            return 'Ollama respondió HTTP ' . $httpCode . ($apiError !== '' ? " ({$apiError})" : '') . '.';
+        }
+        if ($err !== '') {
+            return 'Error de comunicación con Ollama: ' . $err;
+        }
+        return 'Ollama devolvió una respuesta vacía o inválida.';
     }
 
     private function buildOfflineFallbackDraft(

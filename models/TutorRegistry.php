@@ -6,12 +6,24 @@ final class TutorRegistry
 {
     public function __construct(private PDO $db) {}
 
+    public static function hasEmailColumn(PDO $db): bool
+    {
+        try {
+            $db->query('SELECT email FROM tutor_responsable WHERE 1 = 0');
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
     public function search(string $dni): array
     {
         if ($dni !== '') Dni::validate($dni);
+        $cols = 'id_tutor,dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio'
+            . (self::hasEmailColumn($this->db) ? ',email' : '');
         $query = $this->db->prepare(
-            'SELECT id_tutor,dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio
-             FROM tutor_responsable WHERE (? = ? OR dni = ?) ORDER BY apellido,nombre,id_tutor'
+            "SELECT $cols
+             FROM tutor_responsable WHERE (? = ? OR dni = ?) ORDER BY apellido,nombre,id_tutor"
         );
         $query->execute([$dni, '', $dni]);
         return $query->fetchAll(PDO::FETCH_ASSOC);
@@ -37,6 +49,20 @@ final class TutorRegistry
         if (strlen($values['telefono_whatsapp']) > 25 || WhatsAppContact::url($values['telefono_whatsapp']) === null) {
             throw new InvalidArgumentException();
         }
+        if (array_key_exists('email', $input)) {
+            if (!is_string($input['email'])) {
+                throw new InvalidArgumentException();
+            }
+            $email = trim($input['email']);
+            if ($email === '') {
+                $values['email'] = null;
+            } else {
+                if (strlen($email) > 120 || preg_match('/[\r\n\x00-\x1F\x7F]/', $email) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                    throw new InvalidArgumentException();
+                }
+                $values['email'] = $email;
+            }
+        }
         return $values;
     }
 
@@ -44,11 +70,35 @@ final class TutorRegistry
     {
         $this->db->beginTransaction();
         try {
-            $insert = $this->db->prepare(
-                'INSERT INTO tutor_responsable (dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio)
-                 VALUES (?,?,?,?,?,?)'
-            );
-            $insert->execute(array_values($values));
+            $withEmail = array_key_exists('email', $values) && self::hasEmailColumn($this->db);
+            if ($withEmail) {
+                $insert = $this->db->prepare(
+                    'INSERT INTO tutor_responsable (dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio,email)
+                     VALUES (?,?,?,?,?,?,?)'
+                );
+                $insert->execute([
+                    $values['dni'],
+                    $values['nombre'],
+                    $values['apellido'],
+                    $values['parentesco'],
+                    $values['telefono_whatsapp'],
+                    $values['domicilio_barrio'],
+                    $values['email'],
+                ]);
+            } else {
+                $insert = $this->db->prepare(
+                    'INSERT INTO tutor_responsable (dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio)
+                     VALUES (?,?,?,?,?,?)'
+                );
+                $insert->execute([
+                    $values['dni'],
+                    $values['nombre'],
+                    $values['apellido'],
+                    $values['parentesco'],
+                    $values['telefono_whatsapp'],
+                    $values['domicilio_barrio'],
+                ]);
+            }
             $id = (int) $this->db->lastInsertId();
             $audit = $this->db->prepare(
                 'INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen)

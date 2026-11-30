@@ -21,6 +21,7 @@ if (is_file(dirname(__DIR__) . '/models/PersonnelWebAccountReset.php')) require_
 if (is_file(dirname(__DIR__) . '/controllers/PersonnelWebAccountResetController.php')) require_once dirname(__DIR__) . '/controllers/PersonnelWebAccountResetController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelPinResetController.php';
 require_once dirname(__DIR__) . '/models/PersonnelDeactivation.php';
+require_once dirname(__DIR__) . '/models/PersonnelReactivation.php';
 require_once dirname(__DIR__) . '/models/AuxiliaryAvailability.php';
 require_once dirname(__DIR__) . '/models/NoticeOfAbsence.php';
 require_once dirname(__DIR__) . '/controllers/NoticeOfAbsenceController.php';
@@ -40,8 +41,10 @@ require_once dirname(__DIR__) . '/models/SpaceRegistry.php';
 require_once dirname(__DIR__) . '/controllers/SpaceController.php';
 require_once dirname(__DIR__) . '/models/TutorRegistry.php';
 require_once dirname(__DIR__) . '/models/TutorEditing.php';
+require_once dirname(__DIR__) . '/models/TutorNotification.php';
 require_once dirname(__DIR__) . '/controllers/TutorEditingController.php';
 require_once dirname(__DIR__) . '/controllers/TutorController.php';
+require_once dirname(__DIR__) . '/controllers/TutorNotificationController.php';
 require_once dirname(__DIR__) . '/models/PedagogicalObservation.php';
 require_once dirname(__DIR__) . '/controllers/PedagogicalObservationController.php';
 require_once dirname(__DIR__) . '/models/InfantEditing.php';
@@ -64,6 +67,7 @@ require_once dirname(__DIR__) . '/controllers/AnnualReportController.php';
 require_once dirname(__DIR__) . '/models/InfantAttendance.php';
 require_once dirname(__DIR__) . '/controllers/AttendanceController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelDeactivationController.php';
+require_once dirname(__DIR__) . '/controllers/PersonnelReactivationController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelEditingController.php';
 require_once dirname(__DIR__) . '/controllers/PersonnelRegistrationController.php';
 if (is_file(dirname(__DIR__) . '/models/SystemAlert.php')) require_once dirname(__DIR__) . '/models/SystemAlert.php';
@@ -74,15 +78,17 @@ if (is_file(dirname(__DIR__) . '/models/PasswordRecovery.php')) require_once dir
 if (is_file(dirname(__DIR__) . '/services/MailTransport.php')) require_once dirname(__DIR__) . '/services/MailTransport.php';
 if (is_file(dirname(__DIR__) . '/controllers/PasswordRecoveryController.php')) require_once dirname(__DIR__) . '/controllers/PasswordRecoveryController.php';
 
+function mailTransport(): MailTransport
+{
+    $path = __DIR__ . '/mail.local.php';
+    $config = is_file($path) ? require $path : [];
+    return new MailTransport(is_array($config) ? $config : []);
+}
+
 /** Explicit offline injection; production dependencies remain lazy and private config is runtime-only. */
 function passwordRecoveryController(?PDO $db = null, ?MailTransport $mail = null, ?callable $clock = null): PasswordRecoveryController
 {
-    $transport = static function () use ($mail): MailTransport {
-        if ($mail !== null) return $mail;
-        $path = __DIR__ . '/mail.local.php';
-        $config = is_file($path) ? require $path : [];
-        return new MailTransport(is_array($config) ? $config : []);
-    };
+    $transport = static fn(): MailTransport => $mail ?? mailTransport();
     return new PasswordRecoveryController(static function () use ($db, $transport, $clock): PasswordRecovery {
         $mail = $transport();
         return new PasswordRecovery($db ?? Database::getConexion(), $clock,

@@ -251,13 +251,19 @@ final class InfantMatriculation
 
     public function dossier(int $idInfante, int $actor = 0, string $webRole = ''): ?array
     {
+        $hasEmail = false;
+        try {
+            $this->db->query('SELECT email FROM tutor_responsable WHERE 1 = 0');
+            $hasEmail = true;
+        } catch (Throwable) {}
+        $emailCol = $hasEmail ? ', t.email AS tutor_email' : '';
         $q = $this->db->prepare(
-            'SELECT i.id_infante, i.dni, i.nombre, i.apellido, i.fecha_nacimiento, i.escuela_contra_turno, i.estado_expediente,
+            "SELECT i.id_infante, i.dni, i.nombre, i.apellido, i.fecha_nacimiento, i.escuela_contra_turno, i.estado_expediente,
                     t.id_tutor, t.dni AS tutor_dni, t.nombre AS tutor_nombre, t.apellido AS tutor_apellido,
-                    t.parentesco AS tutor_parentesco, t.telefono_whatsapp AS tutor_telefono, t.domicilio_barrio AS tutor_domicilio
+                    t.parentesco AS tutor_parentesco, t.telefono_whatsapp AS tutor_telefono, t.domicilio_barrio AS tutor_domicilio$emailCol
              FROM infante i
              LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
-             WHERE i.id_infante = ?'
+             WHERE i.id_infante = ?"
         );
         $q->execute([$idInfante]);
         $row = $q->fetch(PDO::FETCH_ASSOC);

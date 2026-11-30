@@ -129,4 +129,79 @@ final class InfantController
             return;
         }
     }
+
+    public function vacancyTokenForm(): void
+    {
+        $token = is_string($_GET['token'] ?? null) ? trim($_GET['token']) : '';
+        $preDecision = is_string($_GET['decision'] ?? null) ? trim($_GET['decision']) : '';
+        if (!in_array($preDecision, ['aceptar', 'rechazar'], true)) {
+            $preDecision = '';
+        }
+        $offer = $token !== '' ? (new VacancyReservations($this->db))->findByToken($token) : null;
+        if (!$offer) {
+            http_response_code(404);
+        }
+        renderView('infants/vacancy_response', [
+            'token' => $token,
+            'offer' => $offer,
+            'preDecision' => $preDecision,
+            'error' => '',
+            'result' => null,
+        ]);
+    }
+
+    public function vacancyTokenSubmit(): void
+    {
+        if (!validCsrf()) {
+            http_response_code(403);
+            echo 'Solicitud inválida.';
+            return;
+        }
+        $token = is_string($_POST['token'] ?? null) ? trim($_POST['token']) : '';
+        $decision = is_string($_POST['decision'] ?? null) ? trim($_POST['decision']) : '';
+        $reservations = new VacancyReservations($this->db);
+        $offer = $token !== '' ? $reservations->findByToken($token) : null;
+
+        if (!$offer || !in_array($decision, ['aceptar', 'rechazar'], true)) {
+            http_response_code(400);
+            renderView('infants/vacancy_response', [
+                'token' => $token,
+                'offer' => $offer,
+                'preDecision' => '',
+                'error' => 'La solicitud de respuesta es inválida.',
+                'result' => null,
+            ]);
+            return;
+        }
+
+        try {
+            $res = $reservations->respondByToken($token, $decision === 'aceptar');
+            $updated = $reservations->findByToken($token);
+            renderView('infants/vacancy_response', [
+                'token' => $token,
+                'offer' => $updated ?? $offer,
+                'preDecision' => $decision,
+                'error' => '',
+                'result' => $res,
+            ]);
+        } catch (DomainException|OutOfBoundsException $e) {
+            http_response_code($e instanceof OutOfBoundsException ? 404 : 409);
+            renderView('infants/vacancy_response', [
+                'token' => $token,
+                'offer' => $offer,
+                'preDecision' => $decision,
+                'error' => $e->getMessage(),
+                'result' => null,
+            ]);
+        } catch (Throwable) {
+            http_response_code(503);
+            renderView('infants/vacancy_response', [
+                'token' => $token,
+                'offer' => $offer,
+                'preDecision' => $decision,
+                'error' => 'No se pudo procesar tu respuesta. Intentá nuevamente más tarde.',
+                'result' => null,
+            ]);
+        }
+    }
 }

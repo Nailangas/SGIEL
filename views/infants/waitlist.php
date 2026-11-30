@@ -12,10 +12,10 @@ require dirname(__DIR__) . '/layout/nav.php';
 </div>
 
     <?php if ($error !== ''): ?>
-        <p role="alert"><?= escape($error) ?></p>
+        <p role="alert" class="alert alert-danger"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p class="alert alert-success"><?= escape($success) ?></p>
+        <p role="status" class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
     <section class="card" aria-labelledby="aspirant-lookup-heading">
@@ -46,15 +46,60 @@ require dirname(__DIR__) . '/layout/nav.php';
     <?php if (empty($offers)): ?>
         <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;"><em>No hay ofertas de vacante activas en este momento.</em></p>
     <?php endif; ?>
-    <?php foreach ($offers as $offer): ?>
+    <?php foreach ($offers as $offer):
+        $offerTutorId = (int)($offer['id_tutor'] ?? 0);
+        $offerTutorName = trim((string)($offer['tutor_apellido'] ?? '') . ', ' . (string)($offer['tutor_nombre'] ?? ''), ', ');
+        $offerTutorTel = (string)($offer['tutor_telefono'] ?? '');
+        $offerTutorEmail = (string)($offer['tutor_email'] ?? '');
+        $offerVencAr = !empty($offer['fecha_hora_vencimiento']) ? format_datetime_ar($offer['fecha_hora_vencimiento']) : '';
+        $offerWaBase = ($offerTutorTel !== '' && class_exists('WhatsAppContact')) ? WhatsAppContact::url($offerTutorTel) : null;
+        $offerWaMsg = 'Hola' . (!empty($offer['tutor_nombre']) ? ' ' . trim((string)$offer['tutor_nombre']) : '')
+            . ', te escribimos desde el Jardín Maternal "Rayito de Luz" (Fundación Esperanza de Luz). '
+            . ($offer['estado_espera'] === 'Vacante Notificada'
+                ? 'Se liberó una vacante en ' . $offer['nombre_espacio'] . ' para ' . $offer['nombre'] . ' ' . $offer['apellido'] . '.'
+                    . ($offerVencAr !== '' ? ' Por favor confirmanos antes del ' . $offerVencAr . ' para reservar el lugar.' : '')
+                : 'Te recordamos que la vacante en ' . $offer['nombre_espacio'] . ' para ' . $offer['nombre'] . ' ' . $offer['apellido'] . ' está confirmada y pendiente de matriculación.');
+        $offerWaUrl = $offerWaBase ? ($offerWaBase . '?text=' . rawurlencode($offerWaMsg)) : null;
+        $offerReturnTo = '/infantes/espera' . ($idEspacio ? ('?id_espacio=' . (int)$idEspacio) : '');
+        $offerEmailPayload = [
+            'id_tutor' => $offerTutorId,
+            'id_infante' => (int)($offer['id_infante'] ?? 0),
+            'id_espera' => (int)$offer['id_espera'],
+            'is_notified_offer' => $offer['estado_espera'] === 'Vacante Notificada',
+            'tutor_nombre' => $offerTutorName !== '' ? $offerTutorName : 'Tutor Responsable',
+            'tutor_email' => $offerTutorEmail,
+            'asunto' => 'Confirmación de vacante en ' . $offer['nombre_espacio'] . ' — SGIEL',
+            'mensaje' => "Nos comunicamos desde el Jardín Maternal \"Rayito de Luz\" (Fundación Esperanza de Luz) respecto a la postulación de {$offer['nombre']} {$offer['apellido']} en {$offer['nombre_espacio']}.\n\n"
+                . ($offer['estado_espera'] === 'Vacante Notificada'
+                    ? 'Informamos que se ha asignado una vacante disponible.' . ($offerVencAr !== '' ? " El plazo para confirmar vence el {$offerVencAr}." : '') . "\nUsá los botones de abajo para aceptar o rechazar la vacante."
+                    : 'Confirmamos la reserva de vacante. Por favor acercate a Dirección para completar la matriculación definitiva.'),
+            'return_to' => $offerReturnTo,
+        ];
+    ?>
         <section style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
             <div>
                 <p style="margin: 0; font-weight: 700; color: var(--text);"><?= escape($offer['apellido'] . ', ' . $offer['nombre'] . ' — ' . $offer['nombre_espacio']) ?>:
                     <span class="badge" style="background: var(--primary-light); color: var(--primary);"><?= escape($offer['estado_espera']) ?></span></p>
                 <p style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--text-muted);">Vencimiento: <span data-iso="<?= escape($offer['fecha_hora_vencimiento'] ?? '') ?>" title="<?= escape($offer['fecha_hora_vencimiento'] ?? '') ?>"><?= !empty($offer['fecha_hora_vencimiento']) ? escape(format_datetime_ar($offer['fecha_hora_vencimiento'])) : 'Legado: requiere comprobar el plazo' ?></span></p>
+                <?php if ($offerTutorName !== '' || $offerTutorEmail !== ''): ?>
+                <p style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--text-muted);">
+                    Tutor: <strong><?= escape($offerTutorName !== '' ? $offerTutorName : 'Responsable') ?></strong>
+                    <?= $offerTutorEmail !== '' ? '· <i class="fa-regular fa-envelope"></i> ' . escape($offerTutorEmail) : '· <em>Sin correo guardado</em>' ?>
+                </p>
+                <?php endif; ?>
             </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                <?php if ($offerWaUrl): ?>
+                    <a href="<?= escape($offerWaUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn" style="margin: 0; background-color: #25D366; color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 0.35rem 0.75rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
+                        <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                    </a>
+                <?php endif; ?>
+                <?php if ($offerTutorId > 0): ?>
+                    <button type="button" class="btn btn-primary btn-tutor-email" data-tutor-email-payload="<?= escape(json_encode($offerEmailPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="margin: 0; background-color: #1E4D2B; color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 0.35rem 0.75rem; display: inline-flex; align-items: center; gap: 0.35rem;">
+                        <i class="fa-solid fa-envelope"></i> Enviar correo
+                    </button>
+                <?php endif; ?>
             <?php if ($offer['estado_espera'] === 'Vacante Notificada'): ?>
-                <div style="display: flex; gap: 0.5rem;">
                 <?php foreach (['aceptar' => 'Aceptar vacante', 'rechazar' => 'Rechazar vacante'] as $action => $label): ?>
                     <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/<?= escape($action) ?>" style="margin: 0;">
                         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
@@ -63,8 +108,8 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <button type="submit" class="btn <?= $action === 'aceptar' ? 'btn-accent' : 'btn-secondary' ?>" style="margin: 0; <?= $action === 'aceptar' ? 'background-color: #4A235A; color: #fff;' : '' ?> font-size: 0.82rem; padding: 0.35rem 0.75rem;"><?= escape($label) ?></button>
                     </form>
                 <?php endforeach; ?>
-                </div>
             <?php endif; ?>
+            </div>
         </section>
     <?php endforeach; ?>
     </div>
@@ -83,12 +128,32 @@ require dirname(__DIR__) . '/layout/nav.php';
                     <th>Aspirante</th>
                     <th>DNI Infante</th>
                     <th>Tutor Responsable</th>
-                    <th>Teléfono</th>
+                    <th>Contacto</th>
                     <th>Estado</th>
+                    <th>Notificar</th>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($waitlist as $item): ?>
+                <?php foreach ($waitlist as $item):
+                    $waitTutorId = (int)($item['id_tutor'] ?? 0);
+                    $waitTutorEmail = (string)($item['tutor_email'] ?? '');
+                    $waitWaBase = (!empty($item['telefono_whatsapp']) && class_exists('WhatsAppContact')) ? WhatsAppContact::url((string)$item['telefono_whatsapp']) : null;
+                    $waitWaMsg = 'Hola ' . trim((string)$item['tutor_nombre']) . ', te escribimos desde el Jardín Maternal "Rayito de Luz" respecto a la inscripción de '
+                        . $item['infante_nombre'] . ' ' . $item['infante_apellido'] . ' en la lista de espera de ' . $item['nombre_espacio']
+                        . ' (posición actual #' . (int)$item['posicion'] . ').';
+                    $waitWaUrl = $waitWaBase ? ($waitWaBase . '?text=' . rawurlencode($waitWaMsg)) : null;
+                    $waitReturnTo = '/infantes/espera' . ($idEspacio ? ('?id_espacio=' . (int)$idEspacio) : '');
+                    $waitEmailPayload = [
+                        'id_tutor' => $waitTutorId,
+                        'id_infante' => (int)$item['id_infante'],
+                        'id_espera' => (int)$item['id_espera'],
+                        'tutor_nombre' => trim((string)$item['tutor_apellido'] . ', ' . (string)$item['tutor_nombre']),
+                        'tutor_email' => $waitTutorEmail,
+                        'asunto' => 'Estado en Lista de Espera (' . $item['nombre_espacio'] . ') — SGIEL',
+                        'mensaje' => "Nos comunicamos desde el Jardín Maternal \"Rayito de Luz\" (Fundación Esperanza de Luz) respecto a la solicitud de {$item['infante_nombre']} {$item['infante_apellido']} en {$item['nombre_espacio']}.\n\nActualmente se encuentra en la posición #" . (int)$item['posicion'] . " de la lista de espera FIFO.",
+                        'return_to' => $waitReturnTo,
+                    ];
+                ?>
                     <tr>
                         <td style="white-space: nowrap;"><strong>#<?= (int)$item['posicion'] ?></strong></td>
                         <td style="white-space: nowrap;" data-iso="<?= escape($item['fecha_hora_inscripcion']) ?>" title="<?= escape($item['fecha_hora_inscripcion']) ?>"><?= escape(format_datetime_ar($item['fecha_hora_inscripcion'])) ?></td>
@@ -96,8 +161,24 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <td><strong><?= escape($item['infante_apellido'] . ', ' . $item['infante_nombre']) ?></strong></td>
                         <td><?= escape($item['infante_dni']) ?></td>
                         <td><?= escape($item['tutor_apellido'] . ', ' . $item['tutor_nombre'] . ' (DNI ' . $item['tutor_dni'] . ')') ?></td>
-                        <td><?= escape($item['telefono_whatsapp']) ?></td>
+                        <td style="font-size: 0.84rem;">
+                            <?php if ($waitWaUrl): ?>
+                                <a href="<?= escape($waitWaUrl) ?>" target="_blank" rel="noopener noreferrer" style="color: #15803d; font-weight: 700; text-decoration: none; white-space: nowrap;"><i class="fa-brands fa-whatsapp"></i> <?= escape($item['telefono_whatsapp']) ?></a>
+                            <?php else: ?>
+                                <?= escape($item['telefono_whatsapp']) ?>
+                            <?php endif; ?>
+                            <?php if ($waitTutorEmail !== ''): ?>
+                                <div style="color: var(--text-muted); font-size: 0.78rem;"><i class="fa-regular fa-envelope"></i> <?= escape($waitTutorEmail) ?></div>
+                            <?php endif; ?>
+                        </td>
                         <td><span class="badge badge-purple"><?= escape($item['estado_espera']) ?></span></td>
+                        <td style="white-space: nowrap;">
+                            <?php if ($waitTutorId > 0): ?>
+                                <button type="button" class="btn btn-secondary btn-tutor-email" data-tutor-email-payload="<?= escape(json_encode($waitEmailPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="margin: 0; padding: 0.28rem 0.6rem; font-size: 0.78rem; color: #1E4D2B; border-color: #bbf7d0; background: #f0fdf4;">
+                                    <i class="fa-solid fa-envelope"></i> Correo
+                                </button>
+                            <?php endif; ?>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -134,6 +215,14 @@ require dirname(__DIR__) . '/layout/nav.php';
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
+    var csrfVal = <?= json_encode(csrfToken(), JSON_UNESCAPED_SLASHES) ?>;
+    function esc(s) {
+        return String(s === null || s === undefined ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     var btn = document.getElementById('btn-open-waitlist-modal');
     var tpl = document.getElementById('waitlist-enqueue-tpl');
     if (btn && tpl) {
@@ -149,6 +238,46 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     }
+
+    document.querySelectorAll('.btn-tutor-email').forEach(function(emailBtn) {
+        emailBtn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            var p;
+            try { p = JSON.parse(emailBtn.getAttribute('data-tutor-email-payload') || '{}'); } catch (e) { return; }
+            var offerInfo = p.is_notified_offer
+                ? '<div style="background:var(--surface-alt);border:1px solid var(--border);border-left:4px solid #1E4D2B;border-radius:10px;padding:0.75rem 0.95rem;margin-bottom:0.85rem;font-size:0.84rem;">El correo incluirá automáticamente botones de <strong>Aceptar Vacante</strong> y <strong>Rechazar Vacante</strong> (respuesta al correo de la Fundación y enlace directo en SGIEL).</div>'
+                : '';
+            var bodyHtml =
+                offerInfo +
+                '<form id="modal-tutor-email-form" method="post" action="' + esc(basePath) + '/tutores/notificar-correo">' +
+                    '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
+                    '<input type="hidden" name="id_tutor" value="' + esc(p.id_tutor) + '">' +
+                    '<input type="hidden" name="id_infante" value="' + esc(p.id_infante || '') + '">' +
+                    '<input type="hidden" name="id_espera" value="' + esc(p.id_espera || '') + '">' +
+                    '<input type="hidden" name="return_to" value="' + esc(p.return_to || '/infantes/espera') + '">' +
+                    '<label style="font-weight:600;">Correo electrónico del tutor:' +
+                        '<input type="email" name="destinatario" maxlength="120" value="' + esc(p.tutor_email || '') + '" placeholder="tutor@correo.com" required>' +
+                    '</label>' +
+                    '<label style="display:flex;align-items:center;gap:0.5rem;font-size:0.86rem;margin-bottom:0.85rem;cursor:pointer;">' +
+                        '<input type="checkbox" name="guardar_email" value="1" ' + (p.tutor_email ? '' : 'checked') + '> Guardar/actualizar este correo en la ficha del tutor' +
+                    '</label>' +
+                    '<label style="font-weight:600;">Asunto:' +
+                        '<input type="text" name="asunto" maxlength="150" value="' + esc(p.asunto || '') + '" required>' +
+                    '</label>' +
+                    '<label style="font-weight:600;">Mensaje:' +
+                        '<textarea name="mensaje" rows="6" maxlength="2000" required style="width:100%;padding:0.55rem 0.75rem;border:1.5px solid var(--border);border-radius:var(--radius);font-family:inherit;font-size:0.92rem;">' + esc(p.mensaje || '') + '</textarea>' +
+                    '</label>' +
+                '</form>';
+            window.SGIELModal.open({
+                title: 'Enviar Correo al Tutor — ' + (p.tutor_nombre || 'Responsable'),
+                subtitle: 'Notificación institucional vía SMTP (SGIEL)',
+                badge: 'Correo SMTP',
+                size: 'md',
+                bodyHtml: bodyHtml,
+                footerHtml: '<button type="submit" form="modal-tutor-email-form" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-paper-plane"></i> Enviar Correo</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+            });
+        });
+    });
 });
 </script>
 

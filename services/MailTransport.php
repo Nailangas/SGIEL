@@ -9,6 +9,12 @@ final class MailTransport
     {
     }
 
+    public function fromAddress(): string
+    {
+        $addr = $this->config['from_address'] ?? ($this->config['from_email'] ?? '');
+        return is_string($addr) && self::email($addr) ? $addr : '';
+    }
+
     /** Fixed, selectable OTP template. No account information, links or client-side scripts. */
     public function sendRecoveryCode(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $code): void
     {

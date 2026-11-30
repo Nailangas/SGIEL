@@ -26,7 +26,7 @@ CREATE TABLE `parametro_sistema` (
   `comedor_corte_turno_hora` varchar(5) NOT NULL DEFAULT '13:00',
   `kiosco_token_dias` int NOT NULL DEFAULT 30,
   `ia_modelo` varchar(100) NOT NULL DEFAULT 'llama3.1:8b',
-  `ia_timeout_segundos` int NOT NULL DEFAULT 15,
+  `ia_timeout_segundos` int NOT NULL DEFAULT 45,
   `paginacion_filas` int NOT NULL DEFAULT 20,
   CHECK (`id` = 1), CHECK (`version` > 0),
   CHECK (`vacante_horas` BETWEEN 1 AND 9999),

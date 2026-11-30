@@ -56,8 +56,10 @@ final class AnnualReportController
         }
 
         $settingsRow = [];
+        $ollamaStatus = ['online' => false, 'installed' => [], 'models' => [], 'error' => ''];
         try {
             $settingsRow = (new ParametroSistema($this->db))->current();
+            $ollamaStatus = ParametroSistema::detectOllamaModels();
         } catch (Throwable $e) {
             // Fixtures mínimas sin tabla parametro_sistema
         }
@@ -77,6 +79,7 @@ final class AnnualReportController
             'checklistWarnings' => $checklistWarnings,
             'yearDocuments' => $yearDocuments,
             'activeIaModel' => (string)($settingsRow['ia_modelo'] ?? ''),
+            'ollamaStatus' => $ollamaStatus,
             'usedFallbackNotice' => $usedFallbackNotice,
             'error' => $error,
             'success' => $success,
@@ -111,14 +114,23 @@ final class AnnualReportController
             'datos_complementarios' => $complementary,
         ];
 
+        $modelOverride = is_string($_POST['ia_modelo_override'] ?? null) ? trim($_POST['ia_modelo_override']) : '';
+        if ($modelOverride === '' || preg_match('~^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$~D', $modelOverride) !== 1) {
+            $modelOverride = null;
+        }
+
         try {
-            $this->model->generateDraftWithOllama($year, null, (int)$user['id_usuario'], $options);
+            $this->model->generateDraftWithOllama($year, $modelOverride, (int)$user['id_usuario'], $options);
             $label = AnnualReportAI::TEMPLATES[$templateKey]['short_label'];
             if ($this->model->didLastGenerationUseFallback()) {
                 $_SESSION['rep_fallback'] = true;
-                $_SESSION['rep_success'] = "Ollama local no respondió a tiempo o se encuentra apagado: se generó un borrador determinístico offline ({$label} — {$year}) listo para revisar.";
+                $reason = $this->model->lastOllamaDiagnostic();
+                $_SESSION['rep_success'] = "Se generó un borrador determinístico offline ({$label} — {$year}) porque Ollama no completó la solicitud"
+                    . ($reason !== '' ? ": {$reason}" : '.');
             } else {
-                $_SESSION['rep_success'] = "Borrador de {$label} ({$year}) generado exitosamente con Ollama Local.";
+                $usedModel = $this->model->lastUsedIaModel();
+                $_SESSION['rep_success'] = "Borrador de {$label} ({$year}) generado exitosamente con Ollama Local"
+                    . ($usedModel !== '' ? " (modelo: {$usedModel})" : '') . '.';
             }
         } catch (Exception $e) {
             $_SESSION['rep_error'] = $e->getMessage();

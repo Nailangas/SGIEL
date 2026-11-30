@@ -112,12 +112,19 @@ final class InfantRegistry
         if ($tutorIds !== []) {
             try {
                 $ph = implode(',', array_fill(0, count($tutorIds), '?'));
-                $qT = $this->db->prepare("SELECT id_tutor, parentesco, domicilio_barrio FROM tutor_responsable WHERE id_tutor IN ($ph)");
+                $hasEmail = false;
+                try {
+                    $this->db->query('SELECT email FROM tutor_responsable WHERE 1 = 0');
+                    $hasEmail = true;
+                } catch (Throwable) {}
+                $cols = 'id_tutor, parentesco, domicilio_barrio' . ($hasEmail ? ', email' : '');
+                $qT = $this->db->prepare("SELECT $cols FROM tutor_responsable WHERE id_tutor IN ($ph)");
                 $qT->execute($tutorIds);
                 foreach ($qT->fetchAll(PDO::FETCH_ASSOC) as $t) {
                     $tutorMeta[(int)$t['id_tutor']] = [
                         'parentesco' => (string)($t['parentesco'] ?? ''),
                         'domicilio' => (string)($t['domicilio_barrio'] ?? ''),
+                        'email' => (string)($t['email'] ?? ''),
                     ];
                 }
             } catch (Throwable) {
@@ -216,6 +223,7 @@ final class InfantRegistry
             $tid = (int)($r['id_tutor'] ?? 0);
             $r['tutor_parentesco'] = $tutorMeta[$tid]['parentesco'] ?? '';
             $r['tutor_domicilio'] = $tutorMeta[$tid]['domicilio'] ?? '';
+            $r['tutor_email'] = $tutorMeta[$tid]['email'] ?? '';
 
             $fid = $fichasByInfante[(int)$r['id_infante']] ?? null;
             $vac = $fid !== null ? ($vaccinesByFicha[$fid] ?? ['aplicadas' => 0, 'pendientes' => 0]) : ['aplicadas' => 0, 'pendientes' => 0];
@@ -260,10 +268,16 @@ final class InfantRegistry
             $params['id_espacio'] = $idEspacio;
         }
 
+        $hasEmail = false;
+        try {
+            $this->db->query('SELECT email FROM tutor_responsable WHERE 1 = 0');
+            $hasEmail = true;
+        } catch (Throwable) {}
+        $emailCol = $hasEmail ? ', t.email AS tutor_email' : '';
         $whereSql = 'WHERE ' . implode(' AND ', $where);
         $sql = "SELECT le.id_espera, le.fecha_hora_inscripcion, le.estado_espera,
                        i.id_infante, i.dni AS infante_dni, i.nombre AS infante_nombre, i.apellido AS infante_apellido, i.fecha_nacimiento,
-                       t.dni AS tutor_dni, t.nombre AS tutor_nombre, t.apellido AS tutor_apellido, t.telefono_whatsapp,
+                       t.id_tutor, t.dni AS tutor_dni, t.nombre AS tutor_nombre, t.apellido AS tutor_apellido, t.telefono_whatsapp$emailCol,
                        e.id_espacio, e.nombre_espacio, e.cupo_disponible
                 FROM lista_espera le
                 JOIN infante i ON i.id_infante = le.id_infante

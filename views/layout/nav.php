@@ -31,7 +31,7 @@ $isActiveGroup = function(array $routes) use ($currentPath): bool {
 
 $isAdmin = $u && in_array($u['role'] ?? '', ['SuperAdmin', 'Directora'], true);
 $isPedagogico = $u && in_array($u['role'] ?? '', ['Personal Pedagogico', 'Auxiliar de Sala'], true);
-$canAccessKitchen = $isAdmin && (int)($u['activo'] ?? 0) === 1 && class_exists('Database')
+$canAccessKitchen = $isAdmin && (int)($u['activo'] ?? 0) === 1 && class_exists('Database') && class_exists('DirectorPolicy')
     && (new DirectorPolicy(Database::getConexion()))->isDirector((int)($u['id_usuario'] ?? 0));
 
 $pendingAbsencesCount = 0;
@@ -70,7 +70,8 @@ if ($isAdmin && class_exists('Database')) {
                 <i class="fa-solid fa-users-gear"></i> 2. Personal y Fichaje (M2–M5) <i class="fa-solid fa-chevron-down"></i>
             </button>
             <div class="nav-dropdown-content glass-dropdown">
-                <a href="<?= escape(BASE_PATH) ?>/personal"<?= $dropdownAttrs('/personal') ?>><i class="fa-solid fa-users"></i> Padrón de Personal (CU-06)</a>
+                <a href="<?= escape(BASE_PATH) ?>/personal"<?= $dropdownAttrs('/personal', '', true) ?>><i class="fa-solid fa-users"></i> Padrón de Personal (CU-06)</a>
+                <a href="<?= escape(BASE_PATH) ?>/personal?estado=0" class="glass-dropdown-item<?= ($currentPath === '/personal' && ($_GET['estado'] ?? '') === '0') ? ' active' : '' ?>"><i class="fa-solid fa-user-check"></i> Personal Inactivo / Reactivar</a>
                 <a href="<?= escape(BASE_PATH) ?>/asignaciones"<?= $dropdownAttrs('/asignaciones') ?>><i class="fa-solid fa-clipboard-list"></i> Custodia y Salas UI-02</a>
                 <a href="<?= escape(BASE_PATH) ?>/ausencias/revision"<?= $dropdownAttrs('/ausencias/revision') ?>><i class="fa-solid fa-user-clock"></i> Revisar Inasistencias<?php if ($pendingAbsencesCount > 0): ?> <span class="badge" style="background: #e11d48; color: #fff; font-size: 0.65rem; border-radius: 999px; padding: 0.1rem 0.4rem; font-weight: 800;"><?= $pendingAbsencesCount ?></span><?php endif; ?></a>
                 <a href="<?= escape(BASE_PATH) ?>/terminal"<?= $dropdownAttrs('/terminal') ?>><i class="fa-solid fa-desktop"></i> Habilitar Terminal Única</a>
