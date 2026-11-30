@@ -13,6 +13,7 @@ if ($hasLayout) {
 
 <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
     <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="margin: 0;"><i class="fa-solid fa-arrow-left mr-1"></i> Padrón de Infantes</a>
+    <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; text-decoration: none;"><i class="fa-solid fa-child-reaching mr-1"></i> + Registrar Infante</a>
 </div>
 
 <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
@@ -64,7 +65,14 @@ if ($hasLayout) {
                 <td><?= !empty($tutor['email']) ? escape((string)$tutor['email']) : '<span class="text-muted">—</span>' ?></td>
                 <td><?= escape($tutor['domicilio_barrio']) ?></td>
                 <td style="white-space: nowrap;">
-                    <button type="button" class="btn btn-secondary btn-tutor-edit" data-tutor-id="<?= $tid ?>" style="margin: 0; padding: 0.3rem 0.65rem; font-size: 0.82rem;"><i class="fa-solid fa-pen-to-square mr-1"></i> Modificar</button>
+                    <div style="display: inline-flex; gap: 0.3rem; align-items: center;">
+                        <button type="button" class="btn btn-secondary btn-tutor-edit" data-tutor-id="<?= $tid ?>" style="margin: 0; padding: 0.3rem 0.65rem; font-size: 0.82rem;"><i class="fa-solid fa-pen-to-square mr-1"></i> Modificar</button>
+                        <?php $waUrl = (!empty($tutor['telefono_whatsapp']) && class_exists('WhatsAppContact')) ? WhatsAppContact::url((string)$tutor['telefono_whatsapp']) : null; ?>
+                        <?php if ($waUrl): ?>
+                            <a href="<?= escape($waUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.8rem; background-color: #25D366; color: #ffffff; text-decoration: none; font-weight: 700;" title="Contactar por WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+                        <?php endif; ?>
+                        <button type="button" class="btn btn-secondary btn-tutor-mail" data-tutor-id="<?= $tid ?>" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.8rem; color: #1E4D2B; border-color: #bbf7d0; background: #f0fdf4;" title="Enviar correo al tutor"><i class="fa-solid fa-envelope"></i></button>
+                    </div>
                 </td>
             </tr>
         <?php endforeach; ?>
@@ -94,6 +102,7 @@ if ($hasLayout) {
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
+    var csrfVal = <?= json_encode(csrfToken(), JSON_UNESCAPED_SLASHES) ?>;
     var tutorsMap = <?= json_encode($tutorsMap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
     function esc(s) {
         return String(s === null || s === undefined ? '' : s)
@@ -125,6 +134,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!t) return;
             var bodyHtml =
                 '<form id="modal-tutor-edit-form" method="post" action="' + esc(basePath) + '/tutores/editar">' +
+                    '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
                     '<input type="hidden" name="id" value="' + esc(t.id) + '">' +
                     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.85rem;">' +
                         '<label style="margin:0;font-weight:600;">DNI <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" value="' + esc(t.dni) + '" required></label>' +
@@ -143,6 +153,33 @@ document.addEventListener('DOMContentLoaded', function() {
                 size: 'lg',
                 bodyHtml: bodyHtml,
                 footerHtml: '<button type="submit" form="modal-tutor-edit-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
+            });
+        });
+    });
+
+    document.querySelectorAll('.btn-tutor-mail').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            var tid = btn.getAttribute('data-tutor-id');
+            var t = tutorsMap[tid];
+            if (!t) return;
+            var bodyHtml =
+                '<form id="modal-tutor-mail-form" method="post" action="' + esc(basePath) + '/tutores/notificar-correo" style="display:flex;flex-direction:column;gap:0.8rem;">' +
+                    '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
+                    '<input type="hidden" name="id_tutor" value="' + esc(t.id) + '">' +
+                    '<input type="hidden" name="return_to" value="/tutores/alta">' +
+                    '<label style="margin:0;font-weight:600;">Correo destinatario <input type="email" name="destinatario" maxlength="120" value="' + esc(t.email || '') + '" placeholder="tutor@correo.com" required></label>' +
+                    '<label style="display:flex;align-items:center;gap:0.45rem;font-size:0.84rem;margin:0;cursor:pointer;"><input type="checkbox" name="guardar_email" value="1"' + (!t.email ? ' checked' : '') + '> Guardar/actualizar este correo en la ficha del tutor</label>' +
+                    '<label style="margin:0;font-weight:600;">Asunto <input type="text" name="asunto" maxlength="150" value="Comunicación institucional — Jardín Maternal Rayito de Luz" required></label>' +
+                    '<label style="margin:0;font-weight:600;">Mensaje <textarea name="mensaje" rows="4" maxlength="2000" required placeholder="Escribí el mensaje para el tutor responsable..." style="width:100%;padding:0.55rem 0.75rem;border:1.5px solid var(--border);border-radius:var(--radius);font-family:inherit;"></textarea></label>' +
+                '</form>';
+            window.SGIELModal.open({
+                title: 'Enviar Correo — ' + t.apellido + ', ' + t.nombre,
+                subtitle: 'Notificación institucional a tutor responsable',
+                badge: 'Correo',
+                size: 'md',
+                bodyHtml: bodyHtml,
+                footerHtml: '<button type="submit" form="modal-tutor-mail-form" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#fff;"><i class="fa-solid fa-paper-plane"></i> Enviar Correo</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
             });
         });
     });

@@ -114,9 +114,17 @@ require dirname(__DIR__) . '/layout/nav.php';
         </p>
     </fieldset>
 
-    <button type="submit" class="btn btn-accent" style="padding: 12px 24px; font-size: 1.05rem;">
-        <i class="fa-solid fa-save mr-1"></i> Confirmar Alta del Infante y Expediente
-    </button>
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+        <button type="submit" class="btn btn-accent" style="margin: 0; padding: 12px 24px; font-size: 1.05rem;">
+            <i class="fa-solid fa-save mr-1"></i> Confirmar Alta del Infante y Expediente
+        </button>
+        <a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="margin: 0; padding: 10px 18px; text-decoration: none;">
+            <i class="fa-solid fa-user-plus mr-1"></i> Gestionar Tutores
+        </a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="margin: 0; padding: 10px 18px; text-decoration: none;">
+            Cancelar
+        </a>
+    </div>
 </form>
 
 <script>

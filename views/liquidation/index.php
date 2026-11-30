@@ -50,18 +50,23 @@ $buildRegularizeUrl = static function (array $vol, string $from, string $to): st
                     Período: <?= escape(format_date_ar((string)$dateFrom)) ?> al <?= escape(format_date_ar((string)$dateTo)) ?>
                 </span>
             </div>
-            <form method="get" action="<?= escape(BASE_PATH) ?>/liquidacion" style="display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; margin: 0;">
-                <?php if ($selectedId): ?><input type="hidden" name="id_voluntario" value="<?= (int)$selectedId ?>"><?php endif; ?>
-                <label style="margin: 0; font-size: 0.78rem; font-weight: 700;">Desde
-                    <input type="date" name="desde" value="<?= escape((string)$dateFrom) ?>" required style="margin: 0.2rem 0 0; padding: 0.35rem 0.55rem; font-size: 0.84rem;">
-                </label>
-                <label style="margin: 0; font-size: 0.78rem; font-weight: 700;">Hasta
-                    <input type="date" name="hasta" value="<?= escape((string)$dateTo) ?>" required style="margin: 0.2rem 0 0; padding: 0.35rem 0.55rem; font-size: 0.84rem;">
-                </label>
-                <button type="submit" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.8rem; font-size: 0.82rem; font-weight: 700;">
-                    <i class="fa-solid fa-rotate mr-1"></i> Consultar semana
-                </button>
-            </form>
+            <div style="display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap;">
+                <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas" class="btn btn-secondary" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Jornadas Inconclusas
+                </a>
+                <form method="get" action="<?= escape(BASE_PATH) ?>/liquidacion" style="display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; margin: 0;">
+                    <?php if ($selectedId): ?><input type="hidden" name="id_voluntario" value="<?= (int)$selectedId ?>"><?php endif; ?>
+                    <label style="margin: 0; font-size: 0.78rem; font-weight: 700;">Desde
+                        <input type="date" name="desde" value="<?= escape((string)$dateFrom) ?>" required style="margin: 0.2rem 0 0; padding: 0.35rem 0.55rem; font-size: 0.84rem;">
+                    </label>
+                    <label style="margin: 0; font-size: 0.78rem; font-weight: 700;">Hasta
+                        <input type="date" name="hasta" value="<?= escape((string)$dateTo) ?>" required style="margin: 0.2rem 0 0; padding: 0.35rem 0.55rem; font-size: 0.84rem;">
+                    </label>
+                    <button type="submit" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.8rem; font-size: 0.82rem; font-weight: 700;">
+                        <i class="fa-solid fa-rotate mr-1"></i> Consultar semana
+                    </button>
+                </form>
+            </div>
         </div>
         <?php if (empty($volunteers)): ?>
             <p style="margin: 0; color: var(--text-muted);"><em>No hay colaboradores activos registrados.</em></p>
@@ -129,6 +134,10 @@ $buildRegularizeUrl = static function (array $vol, string $from, string $to): st
                                     <?php elseif ($horasListas > 0): ?>
                                         <a href="<?= escape(BASE_PATH . '/liquidacion?' . http_build_query(['id_voluntario' => $vId, 'desde' => $dateFrom, 'hasta' => $dateTo])) ?>" class="btn btn-accent" style="margin: 0; padding: 0.35rem 0.85rem; font-size: 0.8rem; font-weight: 700; background-color: #4A235A; color: #ffffff; text-decoration: none; border-radius: 8px;">
                                             <i class="fa-solid fa-calculator mr-1"></i> Liquidar
+                                        </a>
+                                    <?php elseif ($horasYaLiq > 0 && !empty(($periodReceipts ?? [])[$vId])): ?>
+                                        <a href="<?= escape(BASE_PATH . '/liquidacion/recibo?id=' . (int)$periodReceipts[$vId]) ?>" class="btn btn-secondary" style="margin: 0; padding: 0.35rem 0.8rem; font-size: 0.8rem; font-weight: 700; text-decoration: none; border-radius: 8px;">
+                                            <i class="fa-solid fa-receipt mr-1"></i> Ver Recibo
                                         </a>
                                     <?php else: ?>
                                         <span style="color: var(--text-muted); font-size: 0.8rem;">&mdash;</span>
@@ -225,6 +234,10 @@ $buildRegularizeUrl = static function (array $vol, string $from, string $to): st
                                         <?php else: ?>
                                             <span class="badge badge-purple"><?= escape($j['estado_jornada']) ?></span>
                                         <?php endif; ?>
+                                        <?php $jNote = ($justifications ?? [])[(int)$j['id_jornada']] ?? ''; ?>
+                                        <?php if ($jNote !== ''): ?>
+                                            <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;" title="Justificación directiva"><i class="fa-solid fa-comment-dots mr-1"></i><?= escape($jNote) ?></div>
+                                        <?php endif; ?>
                                     </td>
                                     <td style="padding: 0.65rem 0.85rem; text-align: right; font-weight: 600;"><?= number_format((float)$j['horas_trabajadas'], 2) ?> hs</td>
                                 </tr>
@@ -255,5 +268,58 @@ $buildRegularizeUrl = static function (array $vol, string $from, string $to): st
             <?php endif; ?>
         </div>
     <?php endif; ?>
+
+    <!-- Historial de Liquidaciones Emitidas y Acceso a Recibos -->
+    <div class="card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius-lg); margin-bottom: 1.5rem; border: 1px solid var(--border); border-top: 4px solid #4A235A; box-shadow: var(--shadow);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+            <div>
+                <h3 style="margin: 0; color: var(--primary); font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="fa-solid fa-file-invoice-dollar"></i> Historial de Liquidaciones Emitidas
+                </h3>
+                <span style="font-size: 0.83rem; color: var(--text-muted);">Consultá o reimprimí recibos oficiales ya emitidos (con desglose inmutable en <code>liquidacion_jornada</code>).</span>
+            </div>
+        </div>
+        <?php if (empty($recentLiquidations)): ?>
+            <p style="margin: 0; color: var(--text-muted);"><em>Todavía no hay liquidaciones emitidas en el sistema.</em></p>
+        <?php else: ?>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin: 0; border-radius: var(--radius); overflow: hidden;">
+                    <thead>
+                        <tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
+                            <th style="padding: 0.65rem 0.8rem; text-align: left; font-size: 0.82rem;">Recibo #</th>
+                            <th style="padding: 0.65rem 0.8rem; text-align: left; font-size: 0.82rem;">Colaborador</th>
+                            <th style="padding: 0.65rem 0.8rem; text-align: left; font-size: 0.82rem;">Período</th>
+                            <th style="padding: 0.65rem 0.8rem; text-align: right; font-size: 0.82rem;">Horas</th>
+                            <th style="padding: 0.65rem 0.8rem; text-align: right; font-size: 0.82rem;">Monto</th>
+                            <th style="padding: 0.65rem 0.8rem; text-align: left; font-size: 0.82rem;">Emitido</th>
+                            <th style="padding: 0.65rem 0.8rem; text-align: right; font-size: 0.82rem;">Recibo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($recentLiquidations as $liq): $lid = (int)$liq['id_liquidacion']; ?>
+                            <tr style="border-bottom: 1px solid var(--border);">
+                                <td style="padding: 0.6rem 0.8rem; font-family: monospace; font-weight: 700;">#<?= str_pad((string)$lid, 6, '0', STR_PAD_LEFT) ?></td>
+                                <td style="padding: 0.6rem 0.8rem; font-weight: 700;"><?= escape($liq['apellido'] . ', ' . $liq['nombre']) ?> <span style="font-weight: 500; font-size: 0.78rem; color: var(--text-muted);">(DNI <?= escape($liq['dni']) ?>)</span></td>
+                                <td style="padding: 0.6rem 0.8rem; white-space: nowrap; font-size: 0.85rem;"><?= escape(format_date_ar((string)$liq['fecha_desde'])) ?> al <?= escape(format_date_ar((string)$liq['fecha_hasta'])) ?></td>
+                                <td style="padding: 0.6rem 0.8rem; text-align: right; font-weight: 600;"><?= escape($formatHoursShort((float)$liq['total_horas_liquidadas'])) ?> hs</td>
+                                <td style="padding: 0.6rem 0.8rem; text-align: right; font-weight: 800; color: var(--accent);">$<?= number_format((float)$liq['monto_total'], 2) ?></td>
+                                <td style="padding: 0.6rem 0.8rem; white-space: nowrap; font-size: 0.82rem; color: var(--text-muted);"><?= escape(format_datetime_ar((string)$liq['fecha_emision'])) ?></td>
+                                <td style="padding: 0.6rem 0.8rem; text-align: right; white-space: nowrap;">
+                                    <div style="display: inline-flex; gap: 0.35rem;">
+                                        <a href="<?= escape(BASE_PATH . '/liquidacion/recibo?id=' . $lid) ?>" class="btn btn-secondary" style="margin: 0; padding: 0.3rem 0.65rem; font-size: 0.78rem; font-weight: 700; text-decoration: none;">
+                                            <i class="fa-solid fa-eye"></i> Ver
+                                        </a>
+                                        <a href="<?= escape(BASE_PATH . '/liquidacion/recibo?id=' . $lid . '&pdf=1') ?>" data-pdf-modal data-pdf-title="Recibo Interno de Liquidación #<?= $lid ?>" class="btn btn-pdf" style="margin: 0; padding: 0.3rem 0.65rem; font-size: 0.78rem; font-weight: 700; text-decoration: none;">
+                                            <i class="fa-solid fa-file-pdf"></i> PDF
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

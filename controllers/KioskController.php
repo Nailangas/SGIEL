@@ -10,7 +10,13 @@ final class KioskController
         if (!$this->directors->isDirector((int) $user['id_usuario'])) {
             $this->manageError('Solo la Directora activa puede habilitar la terminal.'); return;
         }
-        if (!$post) { renderView('kiosk/terminal'); return; }
+        if (!$post) {
+            renderView('kiosk/terminal', [
+                'terminals' => $this->terminal->recentTerminals(10),
+                'currentValid' => $this->terminal->valid(),
+            ]);
+            return;
+        }
         if (!validCsrf()) { $this->manageError('Solicitud inválida.'); return; }
         if (!$this->terminal->transportAllowed()) {
             http_response_code(403);

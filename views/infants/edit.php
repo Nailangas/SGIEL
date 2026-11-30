@@ -3,7 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modificar infante — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"><script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script></head>
 <body><?php require __DIR__ . '/../layout/particles.php'; ?><main style="max-width: 600px; margin: 3rem auto; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
     <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin-top: 0;">Modificar datos de infante</h1>
-    <div style="margin-bottom: 1.5rem;"><a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Buscar infante</a></div>
+    <div style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int) $row['id_infante'] ?>" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Volver al legajo</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">Buscar infante</a>
+    </div>
     <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/editar">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
         <input type="hidden" name="id" value="<?= (int) $row['id_infante'] ?>">
@@ -19,6 +22,9 @@
             <?php endforeach; ?>
         </select></label>
         </div>
-        <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">Guardar</button>
+        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-accent" style="flex: 1 1 200px; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; margin: 0;">Guardar</button>
+            <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int) $row['id_infante'] ?>" class="btn btn-secondary" style="margin: 0; padding: 0.75rem 1.2rem; display: inline-flex; align-items: center; justify-content: center;">Cancelar</a>
+        </div>
     </form>
 </main></body></html>

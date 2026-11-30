@@ -270,9 +270,23 @@ $disponibilidadTimeValue = (string) ($settings['disponibilidad_horas_time'] ?? P
 
 </div>
 
-<button type="submit" class="btn btn-accent" style="padding: 0.75rem 2rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);">
-    <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar parámetros
-</button>
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem;">
+    <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+        <button type="submit" class="btn btn-accent" style="margin: 0; padding: 0.75rem 2rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar parámetros
+        </button>
+        <a href="<?= escape(BASE_PATH) ?>/configuracion" class="btn btn-secondary" style="margin: 0; padding: 0.75rem 1.25rem; font-size: 0.92rem; text-decoration: none; display: inline-flex; align-items: center;">
+            Cancelar / Restablecer
+        </a>
+    </div>
+    <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; font-size: 0.82rem;">
+        <a href="<?= escape(BASE_PATH) ?>/auditoria" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.75rem; text-decoration: none;"><i class="fa-solid fa-list-check mr-1"></i> Auditoría</a>
+        <a href="<?= escape(BASE_PATH) ?>/comedor" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.75rem; text-decoration: none;"><i class="fa-solid fa-utensils mr-1"></i> Comedor</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/espera" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.75rem; text-decoration: none;"><i class="fa-solid fa-list-ol mr-1"></i> Espera FIFO</a>
+        <a href="<?= escape(BASE_PATH) ?>/terminal" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.75rem; text-decoration: none;"><i class="fa-solid fa-desktop mr-1"></i> Terminal</a>
+        <a href="<?= escape(BASE_PATH) ?>/memoria-anual" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.75rem; text-decoration: none;"><i class="fa-solid fa-robot mr-1"></i> Memoria IA</a>
+    </div>
+</div>
 </form>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

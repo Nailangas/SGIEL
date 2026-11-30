@@ -18,6 +18,9 @@
     <?php if ($error !== ''): ?>
         <p role="alert" style="background: var(--danger-bg); color: var(--danger-text); padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1rem; border: 1px solid var(--danger);"><?= escape($error) ?></p>
     <?php endif; ?>
+    <?php if (!empty($success)): ?>
+        <p role="status" class="alert alert-success" style="margin-bottom: 1rem;"><?= escape((string)$success) ?></p>
+    <?php endif; ?>
 
     <?php if ($infante): ?>
         <h2 style="color: var(--accent); font-size: 1.15rem; margin: 0 0 1rem;">Infante: <?= escape($infante['apellido'] . ', ' . $infante['nombre']) ?> (DNI <?= escape($infante['dni']) ?>)</h2>
@@ -42,9 +45,14 @@
             </label>
             </div>
 
-            <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem 1rem; background-color: #4A235A; color: #ffffff; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">
-                Confirmar Matrícula Oficial
-            </button>
+            <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                <button type="submit" class="btn btn-accent" style="flex: 1 1 220px; padding: 0.75rem 1rem; background-color: #4A235A; color: #ffffff; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; margin: 0;">
+                    Confirmar Matrícula Oficial
+                </button>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$infante['id_infante'] ?>" class="btn btn-secondary" style="margin: 0; padding: 0.75rem 1rem; display: inline-flex; align-items: center; justify-content: center;">
+                    Cancelar
+                </a>
+            </div>
         </form>
     <?php else: ?>
         <p>Seleccione un menor desde el <a href="<?= escape(BASE_PATH) ?>/infantes">Padrón de Infantes</a> para iniciar la matriculación.</p>

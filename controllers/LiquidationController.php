@@ -55,12 +55,22 @@ final class LiquidationController
             }
         }
 
+        $justifications = [];
+        if ($preview && !empty($preview['jornadas'])) {
+            $justifications = $this->model->shiftJustifications(array_column($preview['jornadas'], 'id_jornada'));
+        }
+        $recentLiquidations = $this->model->recentLiquidations(25);
+        $periodReceipts = $this->model->periodLiquidationsByVolunteer($dateFrom, $dateTo);
+
         renderView('liquidation/index', [
             'volunteers' => $vols,
             'selectedId' => $volunteerId,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
             'preview' => $preview,
+            'justifications' => $justifications,
+            'recentLiquidations' => $recentLiquidations,
+            'periodReceipts' => $periodReceipts,
             'blockedVolunteer' => $blockedVolunteer,
             'error' => $error,
             'success' => $success,

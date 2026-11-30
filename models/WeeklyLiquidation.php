@@ -239,6 +239,67 @@ final class WeeklyLiquidation
         return $row;
     }
 
+    /** Recent issued liquidations for browsing and re-opening receipts (read-only). */
+    public function recentLiquidations(int $limit = 30): array
+    {
+        try {
+            $limit = max(1, min(100, $limit));
+            $q = $this->db->query(
+                "SELECT l.id_liquidacion, l.id_voluntario, l.fecha_desde, l.fecha_hasta,
+                        l.total_horas_liquidadas, l.tarifa_hora_congelada, l.monto_total, l.fecha_emision,
+                        p.nombre, p.apellido, p.dni, p.funcion_operativa
+                 FROM liquidacion l
+                 JOIN personal_voluntario p ON p.id_voluntario = l.id_voluntario
+                 ORDER BY l.fecha_emision DESC, l.id_liquidacion DESC
+                 LIMIT {$limit}"
+            );
+            return $q->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /** Map volunteer ID => latest liquidation ID overlapping the given week range. */
+    public function periodLiquidationsByVolunteer(string $dateFrom, string $dateTo): array
+    {
+        try {
+            $q = $this->db->prepare(
+                'SELECT id_voluntario, MAX(id_liquidacion) AS id_liquidacion
+                 FROM liquidacion
+                 WHERE fecha_desde <= ? AND fecha_hasta >= ?
+                 GROUP BY id_voluntario'
+            );
+            $q->execute([$dateTo, $dateFrom]);
+            $map = [];
+            foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $map[(int)$row['id_voluntario']] = (int)$row['id_liquidacion'];
+            }
+            return $map;
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /** Optional director justifications for previewed jornadas when column exists. */
+    public function shiftJustifications(array $jornadaIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $jornadaIds), static fn($v) => $v > 0)));
+        if ($ids === []) return [];
+        try {
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $q = $this->db->prepare("SELECT id_jornada, justificacion_directora FROM jornada WHERE id_jornada IN ($ph)");
+            $q->execute($ids);
+            $out = [];
+            foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $txt = trim((string)($r['justificacion_directora'] ?? ''));
+                if ($txt !== '') $out[(int)$r['id_jornada']] = $txt;
+            }
+            return $out;
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     private function hasMembershipStorage(): bool
     {
         try {

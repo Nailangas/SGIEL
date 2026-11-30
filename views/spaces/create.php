@@ -65,9 +65,14 @@ if ($hasLayout) {
                     <?php endif; ?>
                 </td>
                 <td style="white-space: nowrap;">
-                    <button type="button" class="btn btn-secondary btn-space-edit" data-space="<?= $spacePayload ?>" style="margin: 0; padding: 0.3rem 0.7rem; font-size: 0.82rem;">
-                        <i class="fa-solid fa-pen-to-square"></i> Editar
-                    </button>
+                    <div style="display: inline-flex; gap: 0.3rem; align-items: center;">
+                        <button type="button" class="btn btn-secondary btn-space-edit" data-space="<?= $spacePayload ?>" style="margin: 0; padding: 0.3rem 0.7rem; font-size: 0.82rem;">
+                            <i class="fa-solid fa-pen-to-square"></i> Editar
+                        </button>
+                        <a href="<?= escape(BASE_PATH . '/asignaciones?turno=' . urlencode((string)$space['turno'])) ?>" class="btn btn-secondary" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; text-decoration: none;" title="Ver custodia de este turno"><i class="fa-solid fa-clipboard-list"></i> Custodia</a>
+                        <a href="<?= escape(BASE_PATH . '/asistencia?id_espacio=' . (int)$space['id_espacio'] . '&turno=' . urlencode((string)$space['turno'])) ?>" class="btn btn-secondary" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; text-decoration: none;" title="Tomar o ver asistencia"><i class="fa-solid fa-clipboard-user"></i> Asistencia</a>
+                        <a href="<?= escape(BASE_PATH . '/infantes/espera?id_espacio=' . (int)$space['id_espacio']) ?>" class="btn btn-secondary" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; text-decoration: none;" title="Ver lista de espera FIFO de esta sala"><i class="fa-solid fa-list-ol"></i> Espera</a>
+                    </div>
                 </td>
             </tr>
         <?php endforeach; ?>
@@ -107,6 +112,7 @@ if ($hasLayout) {
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
+    var csrfVal = <?= json_encode(csrfToken(), JSON_UNESCAPED_SLASHES) ?>;
     function esc(s) {
         return String(s === null || s === undefined ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -136,6 +142,7 @@ document.addEventListener('DOMContentLoaded', function() {
             try { s = JSON.parse(btn.getAttribute('data-space') || '{}'); } catch (e) { return; }
             var bodyHtml =
                 '<form id="modal-space-edit-form" method="post" action="' + esc(basePath) + '/salas">' +
+                    '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
                     '<input type="hidden" name="accion" value="editar">' +
                     '<input type="hidden" name="id" value="' + esc(s.id) + '">' +
                     '<div class="audit-modal-summary" style="margin-bottom:0.9rem;">' +

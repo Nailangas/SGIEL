@@ -20,6 +20,14 @@ $moduleLink = static function (array $alert): ?array {
         }
         return ['url' => $url, 'label' => 'Ir a Póliza en Seguros EBY', 'icon' => 'fa-shield-halved'];
     }
+    if ($alert['tipo_alerta'] === 'Dosis Pendiente') {
+        $idInf = (int)($alert['id_infante'] ?? 0);
+        return ['url' => $idInf > 0 ? ('/infantes/medica?id=' . $idInf) : '/infantes?contexto=medica', 'label' => 'Abrir Ficha Médica / Vacunas', 'icon' => 'fa-syringe'];
+    }
+    if ($alert['tipo_alerta'] === 'Inasistencia Reiterada Infante') {
+        $idInf = (int)($alert['id_infante'] ?? 0);
+        return ['url' => $idInf > 0 ? ('/infantes/legajo?id=' . $idInf) : '/infantes', 'label' => 'Ver Legajo del Infante', 'icon' => 'fa-child-reaching'];
+    }
     return match ($alert['tipo_alerta']) {
         'Sala Descubierta' => ['url' => '/asignaciones', 'label' => 'Ver Custodia y Salas', 'icon' => 'fa-clipboard-list'],
         'Alergia Comedor' => ['url' => '/comedor', 'label' => 'Abrir Tablero Comedor', 'icon' => 'fa-utensils'],
@@ -44,9 +52,17 @@ $moduleLink = static function (array $alert): ?array {
         <h2 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #1E4D2B; display: flex; align-items: center; gap: 0.5rem;">
             <i class="fa-solid fa-bell text-amber-500"></i> Monitoreo Preventivo y Notificaciones
         </h2>
-        <span class="badge" style="background: <?= $pendingCount > 0 ? '#e11d48' : '#16a34a' ?>; color: #fff; font-size: 0.8rem; font-weight: 800; padding: 0.35rem 0.75rem; border-radius: 999px;">
-            <?= $pendingCount ?> alertas pendientes
-        </span>
+        <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+            <form method="post" action="<?= escape(BASE_PATH) ?>/alertas/ejecutar" style="margin: 0;">
+                <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                <button type="submit" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; font-size: 0.82rem; font-weight: 700; padding: 0.42rem 0.9rem; border-radius: 10px; display: inline-flex; align-items: center; gap: 0.35rem;" title="Ejecuta ahora los 6 controles preventivos automáticos (seguros, aptos, asistencias, jornadas y FIFO)">
+                    <i class="fa-solid fa-rotate"></i> Ejecutar controles preventivos ahora
+                </button>
+            </form>
+            <span class="badge" style="background: <?= $pendingCount > 0 ? '#e11d48' : '#16a34a' ?>; color: #fff; font-size: 0.8rem; font-weight: 800; padding: 0.35rem 0.75rem; border-radius: 999px;">
+                <?= $pendingCount ?> alertas pendientes
+            </span>
+        </div>
     </div>
 
     <form method="get" action="<?= escape(BASE_PATH) ?>/alertas" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; margin: 0;">

@@ -23,7 +23,23 @@ final class AssignmentController
         $success = $_SESSION['assignment_success'] ?? '';
         unset($_SESSION['assignment_error'], $_SESSION['assignment_success']);
 
+        $historyByAssignment = [];
+        if (class_exists('Database') && class_exists('AssignmentHistory') && !empty($data['salitas'])) {
+            try {
+                $histModel = new AssignmentHistory(Database::getConexion());
+                foreach ($data['salitas'] as $s) {
+                    $aid = (int)($s['asignacion']['id_asignacion'] ?? 0);
+                    if ($aid > 0) {
+                        $historyByAssignment[$aid] = $histModel->versions($aid);
+                    }
+                }
+            } catch (Throwable) {
+                $historyByAssignment = [];
+            }
+        }
+
         renderView('assignments/index', array_merge($data, [
+            'historyByAssignment' => $historyByAssignment,
             'error' => $error,
             'success' => $success,
         ]));

@@ -41,9 +41,64 @@ if ($hasLayout) {
             </button>
         </form>
 
-        <div style="text-align: center; margin-top: 1.25rem;">
+        <div style="text-align: center; margin-top: 1.25rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+            <a href="<?= escape(BASE_PATH) ?>/fichaje" target="_blank" style="color: var(--primary); font-size: 0.88rem; text-decoration: none; font-weight: 700;"><i class="fa-solid fa-clock"></i> Abrir Terminal de Fichaje ↗</a>
+            <a href="<?= escape(BASE_PATH) ?>/configuracion#kiosco_token_dias" style="color: var(--accent); font-size: 0.88rem; text-decoration: none; font-weight: 700;"><i class="fa-solid fa-sliders"></i> Configurar duración del token</a>
             <a href="<?= escape(BASE_PATH) ?>/" style="color: var(--text-muted); font-size: 0.88rem; text-decoration: none; font-weight: 600;">&larr; Cancelar y volver al panel</a>
         </div>
+    </div>
+
+    <!-- Estado actual e historial de terminales (dispositivo_fichaje) -->
+    <?php $terminals = is_array($terminals ?? null) ? $terminals : []; $nowTs = time(); ?>
+    <div class="card" style="background: var(--surface); padding: 1.4rem 1.75rem; border: 1px solid var(--border); border-top: 4px solid #4A235A; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); margin-top: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem;">
+            <h3 style="margin: 0; font-size: 1.05rem; color: var(--primary); font-weight: 800;">
+                <i class="fa-solid fa-clock-rotate-left"></i> Estado e Historial de Terminales Habilitadas
+            </h3>
+            <?php if (!empty($currentValid)): ?>
+                <span class="badge badge-success" style="font-size: 0.76rem;"><i class="fa-solid fa-circle-check"></i> Este navegador está habilitado</span>
+            <?php else: ?>
+                <span class="badge" style="background: var(--surface-alt); color: var(--text-muted); border: 1px solid var(--border); font-size: 0.76rem;">Este navegador no es terminal activa</span>
+            <?php endif; ?>
+        </div>
+        <?php if (empty($terminals)): ?>
+            <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);"><em>Todavía no se registró ninguna habilitación de terminal en el sistema.</em></p>
+        <?php else: ?>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin: 0; font-size: 0.84rem;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid var(--border); text-align: left;">
+                            <th style="padding: 0.5rem 0.65rem;">ID</th>
+                            <th style="padding: 0.5rem 0.65rem;">Habilitada por</th>
+                            <th style="padding: 0.5rem 0.65rem;">Vencimiento</th>
+                            <th style="padding: 0.5rem 0.65rem;">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($terminals as $term):
+                            $exp = (int)($term['vence_en'] ?? 0);
+                            $rev = $term['revocado_en'] !== null ? (int)$term['revocado_en'] : null;
+                            $isActive = $rev === null && $exp > $nowTs;
+                        ?>
+                            <tr style="border-bottom: 1px solid var(--border);">
+                                <td style="padding: 0.5rem 0.65rem; font-family: monospace; font-weight: 700;">#<?= (int)$term['id_dispositivo'] ?></td>
+                                <td style="padding: 0.5rem 0.65rem;"><?= escape((string)($term['username'] ?: ('Usuario #' . (int)$term['id_usuario']))) ?></td>
+                                <td style="padding: 0.5rem 0.65rem; white-space: nowrap;"><?= $exp > 0 ? escape(date('d/m/Y H:i', $exp)) : '-' ?></td>
+                                <td style="padding: 0.5rem 0.65rem; white-space: nowrap;">
+                                    <?php if ($isActive): ?>
+                                        <span class="badge badge-success" style="font-size: 0.74rem;">Activa</span>
+                                    <?php elseif ($rev !== null): ?>
+                                        <span class="badge" style="background: var(--surface-alt); color: var(--text-muted); font-size: 0.74rem;">Revocada <?= escape(date('d/m/Y H:i', $rev)) ?></span>
+                                    <?php else: ?>
+                                        <span class="badge badge-danger" style="font-size: 0.74rem;">Expirada</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
     </div>
 </div>
 

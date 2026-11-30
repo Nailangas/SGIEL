@@ -215,10 +215,23 @@ final class AttendanceController
         $success = $_SESSION['kitchen_success'] ?? '';
         unset($_SESSION['kitchen_error'], $_SESSION['kitchen_success']);
 
+        $recentOrders = [];
+        try {
+            $recentOrders = $this->db->query(
+                'SELECT id_orden, fecha, turno, total_presentes, raciones_estandar, raciones_especiales_alergia, generado_en
+                 FROM orden_comedor
+                 ORDER BY fecha DESC, id_orden DESC
+                 LIMIT 15'
+            )->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable) {
+            $recentOrders = [];
+        }
+
         renderView('kitchen/index', [
             'orden' => $orden,
             'date' => $date,
             'shift' => $shift,
+            'recentOrders' => $recentOrders,
             'error' => $error,
             'success' => $success,
         ]);

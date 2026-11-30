@@ -15,10 +15,15 @@ if ($hasLayout) {
     <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Padrón de Infantes</a>
     <a href="<?= escape(BASE_PATH) ?>/infantes/observaciones?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-book-open mr-1"></i> Observaciones pedagógicas</a>
     <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica y Vacunas</a>
-    <?php if ($canArchive ?? false): ?><a href="<?= escape(BASE_PATH) ?>/infantes/baja?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary" style="color: var(--danger);"><i class="fa-solid fa-user-xmark mr-1"></i> Dar de baja matrícula</a><?php endif; ?>
     <?php if ($userRole === 'SuperAdmin'): ?>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar infante</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-shield-halved mr-1"></i> Historial de custodia</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-id-card mr-1"></i> Matricular</a>
+        <?php if (($d['estado_expediente'] ?? '') === 'Baja Logica'): ?>
+            <a href="<?= escape(BASE_PATH) ?>/infantes/lote?dni=<?= urlencode((string)$d['dni']) ?>&amp;estado=Baja+Logica" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-rotate-left mr-1"></i> Reactivar expediente</a>
+        <?php endif; ?>
     <?php endif; ?>
+    <?php if ($canArchive ?? false): ?><a href="<?= escape(BASE_PATH) ?>/infantes/baja?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary" style="color: var(--danger);"><i class="fa-solid fa-user-xmark mr-1"></i> Dar de baja matrícula</a><?php endif; ?>
 </div>
 
 <style>
@@ -36,18 +41,33 @@ if ($hasLayout) {
         <p><strong>Apellido y Nombre:</strong> <?= escape($d['apellido'] . ', ' . $d['nombre']) ?></p>
         <p><strong>DNI:</strong> <?= escape($d['dni']) ?></p>
         <p><strong>Fecha de Nacimiento:</strong> <span data-iso="<?= escape($d['fecha_nacimiento']) ?>" title="<?= escape($d['fecha_nacimiento']) ?>"><?= escape(format_date_ar($d['fecha_nacimiento'])) ?></span> (<?= (int)$d['edad'] ?> años)</p>
+        <?php if (!empty($d['escuela_contra_turno'])): ?>
+            <p><strong>Escuela Contraturno:</strong> <?= escape((string)$d['escuela_contra_turno']) ?></p>
+        <?php endif; ?>
+        <?php if (!empty($d['autorizados_retiro'])): ?>
+            <p><strong>Autorizados para Retiro:</strong> <?= escape((string)$d['autorizados_retiro']) ?></p>
+        <?php endif; ?>
         <p><strong>Estado del Expediente:</strong> <span class="badge-active"><?= escape($d['estado_expediente']) ?></span></p>
+        <?php if (!empty($d['fecha_baja']) || !empty($d['motivo_baja'])): ?>
+            <p style="color: var(--danger);"><strong>Registro de Baja:</strong> <?= !empty($d['fecha_baja']) ? escape(format_date_ar((string)$d['fecha_baja'])) : '' ?><?= !empty($d['motivo_baja']) ? ' — ' . escape((string)$d['motivo_baja']) : '' ?></p>
+        <?php endif; ?>
     </div>
 
     <div class="dossier-box">
-        <h2 class="dossier-title">Tutor Responsable</h2>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; border-bottom: 2px solid var(--border); padding-bottom: 8px; margin-bottom: 0.85rem;">
+            <h2 class="dossier-title" style="border-bottom: none; padding-bottom: 0; margin: 0;">Tutor Responsable</h2>
+            <?php if ($userRole === 'SuperAdmin' && !empty($d['id_tutor'])): ?>
+                <a href="<?= escape(BASE_PATH) ?>/tutores/editar?id=<?= (int)$d['id_tutor'] ?>" class="btn btn-secondary" style="margin: 0; padding: 0.3rem 0.72rem; font-size: 0.8rem;"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar tutor</a>
+            <?php endif; ?>
+        </div>
         <p><strong>Nombre completo:</strong> <?= escape($d['tutor_apellido'] . ', ' . $d['tutor_nombre']) ?><?php if ($userRole === 'SuperAdmin'): ?> (DNI <?= escape($d['tutor_dni']) ?>)<?php endif; ?></p>
         <?php if ($userRole === 'SuperAdmin'): ?><p><strong>Parentesco:</strong> <?= escape($d['tutor_parentesco'] ?? 'No especificado') ?></p><?php endif; ?>
         <p><strong>Teléfono WhatsApp:</strong>
             <?php if (!empty($d['tutor_telefono'])):
                 $wUrl = WhatsAppContact::url((string)$d['tutor_telefono']);
                 if ($wUrl): ?>
-                    <a href="<?= escape($wUrl) ?>" target="_blank" rel="noopener noreferrer"><?= escape($d['tutor_telefono']) ?></a>
+                    <span><?= escape($d['tutor_telefono']) ?></span>
+                    <a href="<?= escape($wUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn" style="margin: 0 0 0 0.45rem; background-color: #25D366; color: #ffffff; font-weight: 700; font-size: 0.78rem; padding: 0.25rem 0.65rem; border-radius: 7px; text-decoration: none; display: inline-flex; align-items: center; gap: 0.3rem;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
                 <?php else: ?>
                     <?= escape($d['tutor_telefono']) ?>
                 <?php endif;

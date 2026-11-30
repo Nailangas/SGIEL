@@ -321,6 +321,28 @@ $isPreview = $isPreview ?? !empty($user['preview_role']);
                 </div>
                 <span class="aux-action-cta">Informar o revisar avisos <i class="fa-solid fa-arrow-right"></i></span>
             </a>
+
+            <a href="<?= escape(BASE_PATH) ?>/infantes" class="aux-action-card">
+                <div>
+                    <div class="aux-action-top">
+                        <span class="aux-action-icon aux-action-icon--green" aria-hidden="true"><i class="fa-solid fa-children"></i></span>
+                        <h3 class="aux-action-title">Legajos de Infantes</h3>
+                    </div>
+                    <p class="aux-action-desc" style="margin-top: 0.65rem;">Consulta de legajos, tutores de contacto y observaciones pedagógicas de la salita.</p>
+                </div>
+                <span class="aux-action-cta">Ver legajos de infantes <i class="fa-solid fa-arrow-right"></i></span>
+            </a>
+
+            <a href="<?= escape(BASE_PATH) ?>/cambiar-contrasena" class="aux-action-card aux-action-card--purple">
+                <div>
+                    <div class="aux-action-top">
+                        <span class="aux-action-icon aux-action-icon--purple" aria-hidden="true"><i class="fa-solid fa-key"></i></span>
+                        <h3 class="aux-action-title">Seguridad de mi Cuenta</h3>
+                    </div>
+                    <p class="aux-action-desc" style="margin-top: 0.65rem;">Actualizá tu contraseña de acceso web personal cuando lo necesites.</p>
+                </div>
+                <span class="aux-action-cta">Cambiar contraseña <i class="fa-solid fa-arrow-right"></i></span>
+            </a>
         </div>
     </section>
 </div>

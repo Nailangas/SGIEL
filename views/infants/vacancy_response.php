@@ -47,16 +47,23 @@
             <?php elseif ($offer['estado_espera'] !== 'Vacante Notificada'): ?>
                 <p role="status" class="alert alert-info">Esta oferta ya se encuentra registrada como <strong><?= escape($offer['estado_espera']) ?></strong>.</p>
             <?php else: ?>
-                <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 1.25rem;">
-                    Seleccioná una opción para registrar inmediatamente tu respuesta en el sistema institucional:
-                </p>
+                <?php $preDecision = is_string($preDecision ?? null) ? $preDecision : ''; ?>
+                <?php if ($preDecision === 'aceptar' || $preDecision === 'rechazar'): ?>
+                    <p role="status" class="alert alert-info" style="font-size: 0.9rem; margin-bottom: 1rem;">
+                        Ingresaste desde el enlace para <strong><?= $preDecision === 'aceptar' ? 'aceptar' : 'rechazar' ?></strong> esta vacante. Confirmá tu decisión presionando el botón correspondiente abajo:
+                    </p>
+                <?php else: ?>
+                    <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 1.25rem;">
+                        Seleccioná una opción para registrar inmediatamente tu respuesta en el sistema institucional:
+                    </p>
+                <?php endif; ?>
                 <form method="post" action="<?= escape(BASE_PATH) ?>/vacante/responder" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
                     <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                     <input type="hidden" name="token" value="<?= escape($token) ?>">
-                    <button type="submit" name="decision" value="aceptar" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; font-weight: 700; padding: 0.7rem 1.35rem;">
+                    <button type="submit" name="decision" value="aceptar" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff; font-weight: 700; padding: 0.7rem 1.35rem;<?= $preDecision === 'aceptar' ? ' box-shadow: 0 0 0 3px rgba(30,77,43,0.35);' : '' ?>">
                         ✓ Aceptar y Confirmar Vacante
                     </button>
-                    <button type="submit" name="decision" value="rechazar" class="btn btn-secondary" style="margin: 0; color: var(--danger); border-color: #fca5a5; font-weight: 700; padding: 0.7rem 1.35rem;">
+                    <button type="submit" name="decision" value="rechazar" class="btn btn-secondary" style="margin: 0; color: var(--danger); border-color: #fca5a5; font-weight: 700; padding: 0.7rem 1.35rem;<?= $preDecision === 'rechazar' ? ' background: #fef2f2; box-shadow: 0 0 0 3px rgba(220,38,38,0.28);' : '' ?>">
                         ✕ Rechazar Vacante
                     </button>
                 </form>

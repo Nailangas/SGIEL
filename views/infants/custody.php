@@ -24,7 +24,10 @@ if (!function_exists('format_datetime_ar')) {
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Consultar custodia</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
 <body class="operational-shell"><?php require __DIR__ . '/../layout/particles.php'; ?><main style="max-width: 850px; margin: 2.5rem auto; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow);">
     <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i> Consultar custodia</h1>
-    <p style="margin: 0 0 1.25rem;"><a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Buscar infante</a></p>
+    <p style="margin: 0 0 1.25rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int) $id ?>" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Volver al legajo</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">Buscar infante</a>
+    </p>
     <div class="card" style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem;">
     <form method="get" action="<?= escape(BASE_PATH) ?>/infantes/custodia" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
         <input type="hidden" name="id" value="<?= (int) $id ?>">

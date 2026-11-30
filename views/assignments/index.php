@@ -97,7 +97,38 @@ $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignac
                         <span class="status-dot <?= $isCovered ? 'online' : 'alert' ?>" style="margin-right: 0.45rem;"></span>
                         <strong><?= $sala['asignacion'] ? escape($sala['asignacion']['estado_cobertura']) : 'Descubierta · Requiere Suplente' ?></strong>
                     </p>
-                    <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0.5rem 0 1rem;">Responsable asignado:<br><strong style="font-size: 0.95rem; color: var(--text);"><?= $sala['asignacion'] ? escape($sala['asignacion']['apellido'] . ', ' . $sala['asignacion']['nombre']) : 'Sin asignar' ?></strong></p>
+                    <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0.5rem 0 0.75rem;">Responsable asignado:<br><strong style="font-size: 0.95rem; color: var(--text);"><?= $sala['asignacion'] ? escape($sala['asignacion']['apellido'] . ', ' . $sala['asignacion']['nombre']) : 'Sin asignar' ?></strong></p>
+                    <?php
+                    $aid = (int)($sala['asignacion']['id_asignacion'] ?? 0);
+                    $roomVersions = ($aid > 0 && isset($historyByAssignment[$aid])) ? $historyByAssignment[$aid] : [];
+                    ?>
+                    <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
+                        <a href="<?= escape(BASE_PATH . '/asistencia?id_espacio=' . (int)$sala['id_espacio'] . '&turno=' . urlencode((string)$turno)) ?>" class="btn btn-secondary" style="margin: 0; padding: 0.28rem 0.65rem; font-size: 0.76rem; font-weight: 700; text-decoration: none;">
+                            <i class="fa-solid fa-clipboard-user"></i> Asistencia
+                        </a>
+                        <?php if ($aid > 0):
+                            $histPayload = escape(json_encode([
+                                'room' => (string)$sala['nombre_espacio'],
+                                'id_asignacion' => $aid,
+                                'fecha' => (string)$fecha,
+                                'turno' => (string)$turno,
+                                'versions' => array_map(static function (array $v): array {
+                                    return [
+                                        'version' => (int)($v['version'] ?? 0),
+                                        'capturado_en' => (string)($v['capturado_en'] ?? ''),
+                                        'id_usuario' => (int)($v['id_usuario'] ?? 0),
+                                        'origen' => (string)($v['origen_anterior'] ?? ''),
+                                        'anterior' => $v['anterior'] ? json_decode((string)$v['anterior'], true) : null,
+                                        'posterior' => $v['posterior'] ? json_decode((string)$v['posterior'], true) : null,
+                                    ];
+                                }, $roomVersions),
+                            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                        ?>
+                            <button type="button" class="btn btn-secondary btn-assignment-history" data-assign-history="<?= $histPayload ?>" style="margin: 0; padding: 0.28rem 0.65rem; font-size: 0.76rem; font-weight: 700;" title="Ver historial inmutable de cambios de custodia de esta sala">
+                                <i class="fa-solid fa-clock-rotate-left"></i> Historial (<?= count($roomVersions) ?>)
+                            </button>
+                        <?php endif; ?>
+                    </div>
                 </div>
                 <form method="post" action="<?= escape(BASE_PATH) ?>/asignaciones/asignar" aria-describedby="assignmentAvailability">
                     <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
@@ -122,6 +153,43 @@ $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignac
         <?php endforeach; ?>
     </div>
 </section>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    function esc(s) {
+        return String(s === null || s === undefined ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    document.querySelectorAll('.btn-assignment-history').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            if (!window.SGIELModal) return;
+            var d;
+            try { d = JSON.parse(btn.getAttribute('data-assign-history') || '{}'); } catch (e) { return; }
+            var versions = Array.isArray(d.versions) ? d.versions : [];
+            var html = versions.length
+                ? versions.map(function(v) {
+                    var before = v.anterior ? ('Auxiliar #' + esc(v.anterior.id_auxiliar || '-') + ' · ' + esc(v.anterior.estado_cobertura || '-')) : 'Sin asignación previa';
+                    var after = v.posterior ? ('Auxiliar #' + esc(v.posterior.id_auxiliar || '-') + ' · ' + esc(v.posterior.estado_cobertura || '-')) : '-';
+                    return '<section style="border:1px solid var(--border);background:var(--surface-alt);border-radius:10px;padding:0.75rem;margin-bottom:0.7rem;">' +
+                        '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.4rem;">' +
+                            '<strong>Versión ' + esc(v.version) + '</strong>' +
+                            '<span style="font-size:0.78rem;color:var(--text-muted);">' + esc(v.capturado_en) + ' · Actor #' + esc(v.id_usuario) + ' (' + esc(v.origen) + ')</span>' +
+                        '</div>' +
+                        '<div style="font-size:0.84rem;"><strong>Antes:</strong> ' + before + '<br><strong>Después:</strong> ' + after + '</div>' +
+                    '</section>';
+                }).join('')
+                : '<p style="margin:0;color:var(--text-muted);">No hay cambios versionados registrados para esta asignación todavía.</p>';
+            window.SGIELModal.open({
+                title: 'Historial de Custodia — ' + esc(d.room || 'Sala'),
+                subtitle: 'Asignación #' + esc(d.id_asignacion) + ' · ' + esc(d.fecha) + ' · Turno ' + esc(d.turno === 'Manana' ? 'Mañana' : d.turno),
+                badge: versions.length + ' versión(es)',
+                bodyHtml: html,
+                footerHtml: '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>'
+            });
+        });
+    });
+});
+</script>
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>
 <?php else: ?>

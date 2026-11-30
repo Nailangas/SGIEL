@@ -14,8 +14,9 @@ if ($hasLayout) {
 <?php if ($error !== ''): ?><p role="alert" class="alert alert-danger"><i class="fa-solid fa-triangle-exclamation mr-1"></i> <?= escape($error) ?></p><?php endif; ?>
 <?php if ($success !== ''): ?><p class="alert alert-success"><i class="fa-solid fa-circle-check mr-1"></i> <?= escape($success) ?></p><?php endif; ?>
 
-<div style="background: var(--surface-alt); padding: 1rem 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border);">
+<div style="background: var(--surface-alt); padding: 1rem 1.25rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1.5px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.65rem;">
     <p style="margin: 0; font-weight: 600; color: var(--primary);"><i class="fa-solid fa-user-clock mr-1"></i> Auxiliar: <?= escape($aux['apellido'] . ', ' . $aux['nombre']) ?></p>
+    <a href="<?= escape(BASE_PATH) ?>/disponibilidad" class="btn btn-secondary" style="margin: 0; padding: 0.38rem 0.85rem; font-size: 0.82rem; font-weight: 700; text-decoration: none;"><i class="fa-solid fa-calendar-check mr-1"></i> Mi Disponibilidad</a>
 </div>
 
 <div class="card" style="margin-bottom: 2rem; background: var(--surface); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);">

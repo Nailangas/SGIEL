@@ -23,7 +23,10 @@
             <label style="display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; color: var(--text);">Correo electrónico (opcional) <input type="email" name="email" maxlength="120" value="<?= escape((string)($row['email'] ?? '')) ?>" placeholder="tutor@correo.com" style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background: var(--surface); color: var(--text);"></label>
         <?php endif; ?>
         </div>
-        <button class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">Guardar</button>
+        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+            <button class="btn btn-accent" style="flex: 1 1 200px; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; margin: 0;">Guardar</button>
+            <a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="margin: 0; padding: 0.75rem 1.2rem; display: inline-flex; align-items: center; justify-content: center;">Cancelar</a>
+        </div>
     </form>
 </main>
 </body>

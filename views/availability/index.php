@@ -66,10 +66,16 @@ require dirname(__DIR__) . '/layout/nav.php';
             <li style="color: var(--text-muted); list-style: none; margin-left: -1.25rem;">No registra asignaciones de sala vigentes.</li>
         <?php endif; ?>
     </ul>
-    <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 1rem; margin-bottom: 0;">
-        <i class="fa-solid fa-circle-info mr-1" style="color: var(--primary);"></i>
-        Dentro de la ventana mínima, informá la inasistencia a Dirección.
-    </p>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem;">
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">
+            <i class="fa-solid fa-circle-info mr-1" style="color: var(--primary);"></i>
+            Dentro de la ventana mínima, informá la inasistencia a Dirección.
+        </p>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="<?= escape(BASE_PATH) ?>/ausencias" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; font-size: 0.84rem; padding: 0.45rem 0.9rem; text-decoration: none;"><i class="fa-solid fa-bell mr-1"></i> Informar Inasistencia</a>
+            <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-secondary" style="margin: 0; font-size: 0.84rem; padding: 0.45rem 0.9rem; text-decoration: none;">&larr; Volver al inicio</a>
+        </div>
+    </div>
 </div>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

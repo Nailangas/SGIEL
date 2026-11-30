@@ -38,9 +38,14 @@ require dirname(__DIR__) . '/layout/nav.php';
                             <td style="white-space: nowrap;"><?= escape($turnoLabel) ?></td>
                             <td><?= escape($row['mensaje']) ?></td>
                             <td style="white-space: nowrap; text-align: right;">
-                                <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= $idEsp ?>&amp;turno=<?= escape($turno) ?>" class="btn btn-primary" style="margin: 0; padding: 0.35rem 0.78rem; font-size: 0.8rem; background-color: #1E4D2B; color: #ffffff; text-decoration: none; border-radius: 8px;">
-                                    <i class="fa-solid fa-clipboard-user"></i> Completar Asistencia
-                                </a>
+                                <div style="display: inline-flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+                                    <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= $idEsp ?>&amp;turno=<?= escape($turno) ?>" class="btn btn-primary" style="margin: 0; padding: 0.35rem 0.78rem; font-size: 0.8rem; background-color: #1E4D2B; color: #ffffff; text-decoration: none; border-radius: 8px;">
+                                        <i class="fa-solid fa-clipboard-user"></i> Completar Asistencia
+                                    </a>
+                                    <a href="<?= escape(BASE_PATH) ?>/asignaciones?fecha=<?= escape($row['fecha_alerta']) ?>&amp;turno=<?= escape($turno) ?>" class="btn btn-secondary" style="margin: 0; padding: 0.35rem 0.72rem; font-size: 0.8rem; text-decoration: none; border-radius: 8px;">
+                                        <i class="fa-solid fa-clipboard-list"></i> Custodia
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -48,7 +53,8 @@ require dirname(__DIR__) . '/layout/nav.php';
                 </table>
             </div>
         <?php endif; ?>
-        <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+        <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap;">
+            <a href="<?= escape(BASE_PATH) ?>/alertas" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.65rem 1.2rem; font-weight: 700; font-size: 0.9rem; border-radius: 12px; text-decoration: none;"><i class="fa-solid fa-bell"></i> Volver a Bandeja de Alertas</a>
             <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-accent" style="display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #ffffff; padding: 0.65rem 1.35rem; font-weight: 700; font-size: 0.9rem; border-radius: 12px; text-decoration: none;">Volver al inicio</a>
         </div>
     </div>

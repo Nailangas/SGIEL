@@ -11,6 +11,15 @@ require dirname(__DIR__) . '/layout/nav.php';
         <p class="alert alert-success"><?= escape($success) ?></p>
     <?php endif; ?>
 
+    <div style="display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <?php if (($userRole ?? '') === 'SuperAdmin'): ?>
+            <a href="<?= escape(BASE_PATH) ?>/comedor" class="btn btn-secondary" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.82rem; font-weight: 700; text-decoration: none;"><i class="fa-solid fa-utensils mr-1"></i> Tablero Comedor (CU-36)</a>
+            <a href="<?= escape(BASE_PATH) ?>/asignaciones" class="btn btn-secondary" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.82rem; font-weight: 700; text-decoration: none;"><i class="fa-solid fa-clipboard-list mr-1"></i> Custodia y Salas</a>
+        <?php else: ?>
+            <a href="<?= escape(BASE_PATH) ?>/salud-preventiva" class="btn btn-secondary" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.82rem; font-weight: 700; text-decoration: none;"><i class="fa-solid fa-heart-pulse mr-1"></i> Salud Preventiva</a>
+        <?php endif; ?>
+    </div>
+
     <?php if (!empty($spacesOverview) && ($userRole ?? '') === 'SuperAdmin'): ?>
     <section style="margin-bottom: 2rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
@@ -81,10 +90,15 @@ require dirname(__DIR__) . '/layout/nav.php';
                         </div>
                     </div>
 
-                    <div style="margin-top: 0.75rem;">
-                        <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= (int)$sp['id_espacio'] ?>&amp;turno=<?= escape($sp['turno']) ?>" class="btn <?= $isSelected ? 'btn-accent' : 'btn-secondary' ?>" style="width: 100%; text-decoration: none; padding: 0.55rem 0.85rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px;">
+                    <div style="margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.4rem;">
+                        <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= (int)$sp['id_espacio'] ?>&amp;turno=<?= escape($sp['turno']) ?>" class="btn <?= $isSelected ? 'btn-accent' : 'btn-secondary' ?>" style="width: 100%; text-decoration: none; padding: 0.55rem 0.85rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px; margin: 0;">
                             <?= $isSelected ? '✓ Sala en Vista de Lista' : '📋 Tomar / Ver Asistencia' ?>
                         </a>
+                        <?php if (!$sp['asignacion']): ?>
+                            <a href="<?= escape(BASE_PATH . '/asignaciones?fecha=' . date('Y-m-d') . '&turno=' . urlencode((string)$sp['turno'])) ?>" class="btn btn-secondary" style="width: 100%; text-decoration: none; padding: 0.42rem 0.85rem; font-size: 0.8rem; font-weight: 700; border-radius: 10px; margin: 0; color: #b91c1c; border-color: #fca5a5;">
+                                <i class="fa-solid fa-user-plus mr-1"></i> Asignar Auxiliar a esta Sala
+                            </a>
+                        <?php endif; ?>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -158,7 +172,12 @@ require dirname(__DIR__) . '/layout/nav.php';
                 <tbody>
                     <?php foreach ($infants as $inf): ?>
                         <tr>
-                            <td><strong><?= escape($inf['apellido'] . ', ' . $inf['nombre']) ?></strong></td>
+                            <td>
+                                <strong><?= escape($inf['apellido'] . ', ' . $inf['nombre']) ?></strong>
+                                <?php if (!empty($inf['id_infante'])): ?>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$inf['id_infante'] ?>" style="margin-left: 0.4rem; font-size: 0.76rem; color: var(--primary); font-weight: 700; text-decoration: underline;">Legajo</a>
+                                <?php endif; ?>
+                            </td>
                             <td><?= escape($inf['dni']) ?></td>
                             <td>
                                 <?php if (!empty($inf['alergias'])): ?>

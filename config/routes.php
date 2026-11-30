@@ -61,6 +61,7 @@ return [
     '/memoria-anual/version/pdf' => ['GET' => ['annualReportHistoricalPdf', ['SuperAdmin']]],
     '/alertas' => ['GET' => ['alertsInbox', ['SuperAdmin']]],
     '/alertas/resolver' => ['POST' => ['alertResolve', ['SuperAdmin']]],
+    '/alertas/ejecutar' => ['POST' => ['alertRunControls', ['SuperAdmin']]],
     '/alertas/aptos-vencidos' => ['GET' => ['expiredMedicalAlerts', ['SuperAdmin']]],
     '/alertas/asistencia-incompleta' => ['GET' => ['roomAttendanceOmissionAlerts', ['SuperAdmin']]],
     '/seguros' => ['GET' => ['insuranceList', ['SuperAdmin']]],

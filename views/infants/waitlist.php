@@ -20,9 +20,12 @@ require dirname(__DIR__) . '/layout/nav.php';
 
     <section class="card" aria-labelledby="aspirant-lookup-heading">
         <h2 id="aspirant-lookup-heading">Buscar aspirante existente</h2>
-        <form method="get" action="<?= escape(BASE_PATH) ?>/infantes/espera">
-            <label>DNI del infante <input name="aspirant_dni" type="text" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" required></label>
-            <button type="submit">Buscar</button>
+        <form method="get" action="<?= escape(BASE_PATH) ?>/infantes/espera" style="display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap;">
+            <label style="margin: 0;">DNI del infante <input name="aspirant_dni" type="text" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" value="<?= escape((string)($_GET['aspirant_dni'] ?? '')) ?>" required></label>
+            <button type="submit" style="margin: 0;">Buscar</button>
+            <?php if (!empty($_GET['aspirant_dni']) || !empty($idEspacio)): ?>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/espera" class="btn btn-secondary" style="margin: 0;">Limpiar búsqueda</a>
+            <?php endif; ?>
         </form>
         <?php if (!empty($aspirant)): ?>
             <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/encolar">
@@ -99,6 +102,16 @@ require dirname(__DIR__) . '/layout/nav.php';
                         <i class="fa-solid fa-envelope"></i> Enviar correo
                     </button>
                 <?php endif; ?>
+            <?php if ($offer['estado_espera'] === 'Confirmada' && !empty($offer['id_infante'])): ?>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$offer['id_infante'] ?>" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 0.35rem 0.78rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
+                    <i class="fa-solid fa-id-card"></i> Matricular ahora
+                </a>
+            <?php endif; ?>
+            <?php if (!empty($offer['id_infante'])): ?>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$offer['id_infante'] ?>" class="btn btn-secondary" style="margin: 0; font-size: 0.82rem; padding: 0.35rem 0.7rem; text-decoration: none;">
+                    <i class="fa-solid fa-folder-open"></i> Legajo
+                </a>
+            <?php endif; ?>
             <?php if ($offer['estado_espera'] === 'Vacante Notificada'): ?>
                 <?php foreach (['aceptar' => 'Aceptar vacante', 'rechazar' => 'Rechazar vacante'] as $action => $label): ?>
                     <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/<?= escape($action) ?>" style="margin: 0;">
@@ -173,11 +186,18 @@ require dirname(__DIR__) . '/layout/nav.php';
                         </td>
                         <td><span class="badge badge-purple"><?= escape($item['estado_espera']) ?></span></td>
                         <td style="white-space: nowrap;">
-                            <?php if ($waitTutorId > 0): ?>
-                                <button type="button" class="btn btn-secondary btn-tutor-email" data-tutor-email-payload="<?= escape(json_encode($waitEmailPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="margin: 0; padding: 0.28rem 0.6rem; font-size: 0.78rem; color: #1E4D2B; border-color: #bbf7d0; background: #f0fdf4;">
-                                    <i class="fa-solid fa-envelope"></i> Correo
-                                </button>
-                            <?php endif; ?>
+                            <div style="display: inline-flex; gap: 0.3rem; align-items: center;">
+                                <?php if (!empty($item['id_infante'])): ?>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$item['id_infante'] ?>" class="btn btn-secondary" style="margin: 0; padding: 0.28rem 0.58rem; font-size: 0.78rem; text-decoration: none;">
+                                        <i class="fa-solid fa-folder-open"></i> Legajo
+                                    </a>
+                                <?php endif; ?>
+                                <?php if ($waitTutorId > 0): ?>
+                                    <button type="button" class="btn btn-secondary btn-tutor-email" data-tutor-email-payload="<?= escape(json_encode($waitEmailPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="margin: 0; padding: 0.28rem 0.6rem; font-size: 0.78rem; color: #1E4D2B; border-color: #bbf7d0; background: #f0fdf4;">
+                                        <i class="fa-solid fa-envelope"></i> Correo
+                                    </button>
+                                <?php endif; ?>
+                            </div>
                         </td>
                     </tr>
                 <?php endforeach; ?>

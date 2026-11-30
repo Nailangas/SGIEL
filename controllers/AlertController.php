@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class AlertController
 {
-    public function __construct(private SystemAlert $model) {}
+    public function __construct(private SystemAlert $model, private ?PDO $db = null) {}
 
     public function index(array $user): void
     {
@@ -53,6 +53,42 @@ final class AlertController
             $_SESSION['alert_error'] = 'No se pudo actualizar el estado de la alerta.';
         }
 
+        redirectTo('/alertas');
+    }
+
+    public function runControls(array $user): void
+    {
+        if (!validCsrf()) {
+            http_response_code(403);
+            echo 'Solicitud inválida.';
+            return;
+        }
+        $pdo = $this->db ?? (class_exists('Database') ? Database::getConexion() : null);
+        if (!$pdo || !class_exists('CronAutomations')) {
+            $_SESSION['alert_error'] = 'El motor de controles preventivos no está disponible en este entorno.';
+            redirectTo('/alertas');
+        }
+        try {
+            $res = (new CronAutomations($pdo))->runAll();
+            $totalNew = (int)($res['jornadas_inconclusas'] ?? 0)
+                + (int)($res['alertas_seguros'] ?? 0)
+                + (int)($res['alertas_aptos_vencidos'] ?? 0)
+                + (int)($res['alertas_asistencia_incompleta'] ?? 0)
+                + (int)($res['alertas_inasistencias'] ?? 0)
+                + (int)($res['vacantes_expiradas'] ?? 0);
+            $_SESSION['alert_success'] = sprintf(
+                'Controles preventivos ejecutados (%d novedad/es): Jornadas inconclusas=%d, Seguros=%d, Aptos vencidos=%d, Asistencia incompleta=%d, Inasistencias reiteradas=%d, Vacantes FIFO expiradas=%d.',
+                $totalNew,
+                (int)($res['jornadas_inconclusas'] ?? 0),
+                (int)($res['alertas_seguros'] ?? 0),
+                (int)($res['alertas_aptos_vencidos'] ?? 0),
+                (int)($res['alertas_asistencia_incompleta'] ?? 0),
+                (int)($res['alertas_inasistencias'] ?? 0),
+                (int)($res['vacantes_expiradas'] ?? 0)
+            );
+        } catch (Throwable) {
+            $_SESSION['alert_error'] = 'No se pudieron completar los controles preventivos automáticos.';
+        }
         redirectTo('/alertas');
     }
 }

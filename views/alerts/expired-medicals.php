@@ -4,15 +4,26 @@ require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 
 $dniMap = [];
+$tutorMap = [];
 if (!empty($rows) && class_exists('Database')) {
     try {
         $ids = array_values(array_unique(array_map(static fn($r) => (int)$r['id_infante'], $rows)));
         if ($ids !== []) {
             $ph = implode(',', array_fill(0, count($ids), '?'));
-            $qDni = Database::getConexion()->prepare("SELECT id_infante, dni FROM infante WHERE id_infante IN ($ph)");
+            $qDni = Database::getConexion()->prepare(
+                "SELECT i.id_infante, i.dni, t.telefono_whatsapp, t.nombre AS tutor_nombre
+                 FROM infante i
+                 LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
+                 WHERE i.id_infante IN ($ph)"
+            );
             $qDni->execute($ids);
             foreach ($qDni->fetchAll(PDO::FETCH_ASSOC) as $dr) {
-                $dniMap[(int)$dr['id_infante']] = (string)$dr['dni'];
+                $iid = (int)$dr['id_infante'];
+                $dniMap[$iid] = (string)$dr['dni'];
+                $tutorMap[$iid] = [
+                    'telefono' => (string)($dr['telefono_whatsapp'] ?? ''),
+                    'nombre' => (string)($dr['tutor_nombre'] ?? ''),
+                ];
             }
         }
     } catch (Throwable) {}
@@ -48,9 +59,24 @@ if (!empty($rows) && class_exists('Database')) {
                             <td style="white-space: nowrap; font-weight: 700;"><?= escape($row['apellido'] . ', ' . $row['nombre']) ?></td>
                             <td style="white-space: nowrap;" data-iso="<?= escape($row['fecha_vencimiento']) ?>" title="<?= escape($row['fecha_vencimiento']) ?>"><i class="fa-regular fa-calendar-xmark mr-1 text-amber-500"></i> <?= escape(format_date_ar($row['fecha_vencimiento'])) ?></td>
                             <td style="white-space: nowrap; text-align: right;">
-                                <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-accent" style="margin: 0; padding: 0.35rem 0.78rem; font-size: 0.8rem; background-color: #117A65; color: #ffffff; text-decoration: none; border-radius: 8px;">
-                                    <i class="fa-solid fa-notes-medical"></i> Actualizar Apto (Ficha Médica)
-                                </a>
+                                <div style="display: inline-flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-accent" style="margin: 0; padding: 0.35rem 0.78rem; font-size: 0.8rem; background-color: #117A65; color: #ffffff; text-decoration: none; border-radius: 8px;">
+                                        <i class="fa-solid fa-notes-medical"></i> Actualizar Apto (Ficha Médica)
+                                    </a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= $idInf ?>" class="btn btn-secondary" style="margin: 0; padding: 0.35rem 0.72rem; font-size: 0.8rem; text-decoration: none; border-radius: 8px;">
+                                        <i class="fa-solid fa-folder-open"></i> Legajo
+                                    </a>
+                                    <?php
+                                    $tInfo = $tutorMap[$idInf] ?? null;
+                                    $waBase = ($tInfo && $tInfo['telefono'] !== '' && class_exists('WhatsAppContact')) ? WhatsAppContact::url($tInfo['telefono']) : null;
+                                    if ($waBase):
+                                        $waMsg = 'Hola' . ($tInfo['nombre'] !== '' ? ' ' . $tInfo['nombre'] : '') . ', te recordamos cordialmente desde el Jardín Maternal "Rayito de Luz" renovar el certificado de apto físico de ' . $row['nombre'] . ' ' . $row['apellido'] . ' (vencido el ' . format_date_ar($row['fecha_vencimiento']) . ').';
+                                    ?>
+                                        <a href="<?= escape($waBase . '?text=' . rawurlencode($waMsg)) ?>" target="_blank" rel="noopener noreferrer" class="btn" style="margin: 0; padding: 0.35rem 0.7rem; font-size: 0.8rem; background-color: #25D366; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 700;">
+                                            <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                                        </a>
+                                    <?php endif; ?>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -59,7 +85,8 @@ if (!empty($rows) && class_exists('Database')) {
             </div>
         <?php endif; ?>
         <p style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.4; margin-top: 1rem; margin-bottom: 1.5rem;">Una renovación vigente deja de aparecer aquí. La ausencia de alertas no acredita aptitud médica ni ejecución del proceso nocturno.</p>
-        <div style="display: flex; gap: 0.75rem;">
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <a href="<?= escape(BASE_PATH) ?>/alertas" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.65rem 1.2rem; font-weight: 700; font-size: 0.9rem; border-radius: 12px; text-decoration: none;"><i class="fa-solid fa-bell"></i> Volver a Bandeja de Alertas</a>
             <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-accent" style="display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #ffffff; padding: 0.65rem 1.35rem; font-weight: 700; font-size: 0.9rem; border-radius: 12px; text-decoration: none;">Volver al inicio</a>
         </div>
     </div>

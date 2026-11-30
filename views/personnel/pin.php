@@ -45,7 +45,8 @@
 </div>
 <button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-arrows-rotate mr-1"></i> Regenerar PIN de fichaje</button></form>
 <?php endif; ?>
-<div style="text-align: center; margin-top: 1.25rem;">
-    <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary" style="padding: 0.5rem 1.25rem; font-size: 0.88rem; font-weight: 600; text-decoration: none; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left mr-1"></i> Volver al personal</a>
+<div style="text-align: center; margin-top: 1.25rem; display: flex; justify-content: center; gap: 0.55rem; flex-wrap: wrap;">
+    <a href="<?= escape(BASE_PATH) ?>/personal/ficha?id=<?= (int) $row['id_voluntario'] ?>" class="btn btn-secondary" style="margin: 0; padding: 0.5rem 1.1rem; font-size: 0.88rem; font-weight: 600; text-decoration: none; border-radius: var(--radius);"><i class="fa-solid fa-id-badge mr-1"></i> Volver a la ficha</a>
+    <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary" style="margin: 0; padding: 0.5rem 1.1rem; font-size: 0.88rem; font-weight: 600; text-decoration: none; border-radius: var(--radius);"><i class="fa-solid fa-arrow-left mr-1"></i> Volver al personal</a>
 </div>
 </main></body></html>

@@ -52,8 +52,9 @@ if ($hasLayout) {
             </label>
         </div>
         <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0.25rem 0;">Estado actual: <strong><?= escape($policy['estado_poliza']) ?></strong>. Si otra operación cambia la póliza, deberá recargar antes de guardar.</p>
-        <div style="margin-top: 0.5rem;">
-            <button type="submit" class="btn btn-accent" style="background-color: var(--accent); color: #ffffff; padding: 0.65rem 1.4rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: var(--radius); cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: background 0.2s;"><?= $action === 'renovar' ? 'Renovar póliza' : 'Guardar actualización' ?></button>
+        <div style="margin-top: 0.5rem; display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
+            <button type="submit" class="btn btn-accent" style="margin: 0; background-color: var(--accent); color: #ffffff; padding: 0.65rem 1.4rem; font-weight: 700; font-size: 0.92rem; border: none; border-radius: var(--radius); cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: background 0.2s;"><?= $action === 'renovar' ? 'Renovar póliza' : 'Guardar actualización' ?></button>
+            <a href="<?= escape(BASE_PATH) ?>/seguros" class="btn btn-secondary" style="margin: 0; padding: 0.65rem 1.2rem; text-decoration: none;">Cancelar</a>
         </div>
     </form>
 </div>

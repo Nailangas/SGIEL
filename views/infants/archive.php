@@ -12,6 +12,6 @@
 </select></label>
 <label style="display: flex; align-items: center; gap: 0.5rem; font-weight: 500; font-size: 0.88rem; color: var(--text); cursor: pointer;"><input type="checkbox" name="confirmar" value="1" required style="width: 18px; height: 18px; accent-color: #dc2626;"> Confirmo la baja lógica de la matrícula seleccionada.</label>
 </div>
-<button type="submit" class="btn" style="width: 100%; padding: 0.75rem 1rem; background-color: #dc2626; color: #ffffff; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease;">Dar de baja</button></form><?php endif; ?>
+<div style="display: flex; gap: 0.65rem; flex-wrap: wrap;"><button type="submit" class="btn" style="flex: 1 1 200px; padding: 0.75rem 1rem; background-color: #dc2626; color: #ffffff; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; margin: 0;">Dar de baja</button><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$id ?>" class="btn btn-secondary" style="margin: 0; padding: 0.75rem 1.2rem; display: inline-flex; align-items: center; justify-content: center;">Cancelar</a></div></form><?php endif; ?>
 <div style="margin-top: 1.25rem; text-align: center;"><a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$id ?>" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Volver al legajo</a></div>
 </main></body></html>

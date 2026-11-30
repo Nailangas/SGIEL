@@ -270,6 +270,17 @@ final class InfantMatriculation
 
         if (!$row) return null;
 
+        try {
+            $qExt = $this->db->prepare('SELECT autorizados_retiro, fecha_baja, motivo_baja FROM infante WHERE id_infante = ?');
+            $qExt->execute([$idInfante]);
+            $ext = $qExt->fetch(PDO::FETCH_ASSOC);
+            if ($ext) {
+                $row['autorizados_retiro'] = $ext['autorizados_retiro'] ?? null;
+                $row['fecha_baja'] = $ext['fecha_baja'] ?? null;
+                $row['motivo_baja'] = $ext['motivo_baja'] ?? null;
+            }
+        } catch (Throwable) {}
+
         // Calculate age
         $today = new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires'));
         $fn = new DateTimeImmutable($row['fecha_nacimiento']);

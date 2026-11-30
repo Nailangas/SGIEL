@@ -55,4 +55,20 @@ final class KioskTerminal
         }
         setcookie(self::COOKIE, $token, ['expires' => $expires, 'path' => (BASE_PATH ?: '') . '/', 'secure' => $this->secure(), 'httponly' => true, 'samesite' => 'Strict']);
     }
+
+    /** Recent enabled/revoked kiosk terminals (never exposing token_hash). */
+    public function recentTerminals(int $limit = 10): array
+    {
+        try {
+            $limit = max(1, min(50, $limit));
+            $sql = "SELECT d.id_dispositivo, d.id_usuario, d.vence_en, d.revocado_en, u.username
+                    FROM dispositivo_fichaje d
+                    LEFT JOIN usuario u ON u.id_usuario = d.id_usuario
+                    ORDER BY d.id_dispositivo DESC
+                    LIMIT {$limit}";
+            return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable) {
+            return [];
+        }
+    }
 }

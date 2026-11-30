@@ -126,6 +126,49 @@ if ($hasLayout) {
     <?php endif; ?>
     </div>
 
+    <!-- Historial de Órdenes de Comedor Emitidas (orden_comedor) -->
+    <?php if (!empty($recentOrders)): ?>
+    <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.35rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+        <h2 style="font-weight: 800; font-size: 1.15rem; margin: 0 0 0.75rem; color: #1E4D2B;">
+            <i class="fa-solid fa-clock-rotate-left mr-1"></i> Historial de Órdenes Emitidas
+        </h2>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; margin: 0; font-size: 0.85rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--border); text-align: left;">
+                        <th style="padding: 0.5rem 0.7rem;">Fecha</th>
+                        <th style="padding: 0.5rem 0.7rem;">Turno</th>
+                        <th style="padding: 0.5rem 0.7rem; text-align: right;">Presentes</th>
+                        <th style="padding: 0.5rem 0.7rem; text-align: right;">Estándar</th>
+                        <th style="padding: 0.5rem 0.7rem; text-align: right;">Especiales</th>
+                        <th style="padding: 0.5rem 0.7rem;">Emitida</th>
+                        <th style="padding: 0.5rem 0.7rem; text-align: right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($recentOrders as $ro):
+                        $roFecha = (string)$ro['fecha'];
+                        $roTurno = (string)$ro['turno'];
+                    ?>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 0.5rem 0.7rem; font-weight: 700; white-space: nowrap;"><?= escape(function_exists('format_date_ar') ? format_date_ar($roFecha) : $roFecha) ?></td>
+                            <td style="padding: 0.5rem 0.7rem;"><?= escape($roTurno === 'Manana' ? 'Mañana' : $roTurno) ?></td>
+                            <td style="padding: 0.5rem 0.7rem; text-align: right; font-weight: 700;"><?= (int)$ro['total_presentes'] ?></td>
+                            <td style="padding: 0.5rem 0.7rem; text-align: right;"><?= (int)$ro['raciones_estandar'] ?></td>
+                            <td style="padding: 0.5rem 0.7rem; text-align: right; color: #4A235A; font-weight: 700;"><?= (int)$ro['raciones_especiales_alergia'] ?></td>
+                            <td style="padding: 0.5rem 0.7rem; white-space: nowrap; color: var(--text-muted); font-size: 0.8rem;"><?= escape(function_exists('format_datetime_ar') ? format_datetime_ar((string)$ro['generado_en']) : (string)$ro['generado_en']) ?></td>
+                            <td style="padding: 0.5rem 0.7rem; text-align: right; white-space: nowrap;">
+                                <a href="<?= escape(BASE_PATH . '/comedor?' . http_build_query(['fecha' => $roFecha, 'turno' => $roTurno])) ?>" class="btn btn-secondary" style="margin: 0; padding: 0.28rem 0.6rem; font-size: 0.76rem; text-decoration: none;">Ver</a>
+                                <a href="<?= escape(BASE_PATH . '/comedor/pdf?' . http_build_query(['fecha' => $roFecha, 'turno' => $roTurno])) ?>" data-pdf-modal data-pdf-title="Instructivo Cocina <?= escape($roFecha) ?>" class="btn btn-pdf" style="margin: 0 0 0 0.25rem; padding: 0.28rem 0.6rem; font-size: 0.76rem; text-decoration: none;">PDF</a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>
 <?php else: ?>
