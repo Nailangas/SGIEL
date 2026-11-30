@@ -7,6 +7,13 @@ declare(strict_types=1);
  * Manifest: this file, fixtures/mysql-history-native-worker.php, models/InsurancePolicy.php,
  * models/AssignmentHistory.php, database/schema.sql and migrations 019/020/021 only.
  */
+if (in_array('--historical-only', $argv, true)) {
+    if (array_slice($argv, 1) !== ['--historical-only', '--mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe']) {
+        fwrite(STDERR, "Invalid historical-only arguments.\n");
+        exit(1);
+    }
+    exit(require __DIR__ . '/fixtures/mysql-history-historical.php');
+}
 require __DIR__ . '/fixtures/mysql-history-native-worker.php';
 
 $checks = 0;
