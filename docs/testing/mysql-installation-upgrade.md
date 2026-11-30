@@ -2,8 +2,11 @@
 
 Una instalación nueva usa `database/schema.sql`, el esquema consolidado. No aplique
 las migraciones históricas encima de ese esquema como si fueran una instalación nueva.
-La actualización de una base existente todavía **no tiene un procedimiento ejecutable
-validado**: primero hay que establecer su línea base e historial de migraciones.
+Para bases existentes nacidas desde la línea base histórica (`22a1043`), la cadena
+completa `001–035`, el registro operativo `schema_migrations`, el respaldo lógico completo
+y la recuperación ante fallo parcial de DDL quedaron validados en servidor MySQL 8.4.3
+desechable; su ejecución sobre una base productiva sigue requiriendo ventana autorizada
+e inspección previa del estado real.
 
 ## Comprobar una instalación nueva aislada
 
@@ -142,6 +145,121 @@ El ensayo acotado de 007 y el prototipo de recuperación sintética pasaron desp
 quedan pendientes 008–035. Esto no cumple S6 en su totalidad ni
 autoriza aplicar estas migraciones a una base existente.
 La validación posterior debe comparar los requisitos y resultados de cada migración
-y las diferencias finales con el esquema consolidado. Deben investigarse las dependencias, los fallos y la
-recuperación antes de declarar una cadena ejecutable; no se ha validado esa cadena
-para bases existentes.
+y las diferencias finales con el esquema consolidado.
+
+## Procedimiento operativo de respaldo, registro, actualización y recuperación (S7 / T5)
+
+### 1. Cómo identificar el estado de una base existente
+
+Antes de aplicar cualquier archivo de `database/migrations/`, inspeccione la base
+objetivo en modo solo lectura para determinar si proviene de `database/schema.sql`
+(instalación consolidada), de la línea base histórica (`22a1043`) o de un punto
+intermedio:
+
+```sql
+-- 1) Verificar si existe el registro operativo de migraciones
+SELECT TABLE_NAME FROM information_schema.tables
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'schema_migrations';
+
+-- 2) Inventario completo de tablas, vistas, triggers y rutinas
+SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.tables
+WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME;
+
+SELECT TRIGGER_NAME, EVENT_OBJECT_TABLE, ACTION_TIMING, EVENT_MANIPULATION
+FROM information_schema.triggers
+WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME;
+
+SELECT ROUTINE_NAME, ROUTINE_TYPE FROM information_schema.routines
+WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_NAME;
+
+-- 3) Sondas clave de versión del esquema (001, 003, 016, 018, 024, 025, 027, 030, 034, 035)
+SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, COLUMN_DEFAULT
+FROM information_schema.columns
+WHERE TABLE_SCHEMA = DATABASE()
+  AND (
+    (TABLE_NAME = 'parametro_sistema' AND COLUMN_NAME IN ('vacante_horas','alerta_seguro_dias','ia_modelo'))
+    OR (TABLE_NAME = 'aviso_inasistencia' AND COLUMN_NAME = 'tipo_novedad')
+    OR (TABLE_NAME = 'alerta_sistema' AND COLUMN_NAME IN ('tipo_alerta','id_infante_apto','alerta_omision_pendiente','id_jornada'))
+    OR (TABLE_NAME = 'matricula' AND COLUMN_NAME = 'motivo_baja')
+    OR (TABLE_NAME = 'personal_voluntario' AND COLUMN_NAME = 'pin_hash')
+    OR (TABLE_NAME = 'memoria_anual_ia' AND COLUMN_NAME IN ('motivo_descarte','tipo_plantilla'))
+  )
+ORDER BY TABLE_NAME, COLUMN_NAME;
+```
+
+* Si `database/schema.sql` consolidado ya fue cargado como instalación nueva, **no reaplique `001–035`**: registre directamente la línea base en `schema_migrations`.
+* Si existen columnas parciales de una migración no reentrante (p. ej. `003`, `004–006`, `008–012`, `019–027`, `032–033`), detenga el proceso y reconcilie contra una copia desechable antes de operar.
+
+### 2. Cómo registrar las migraciones aplicadas (`schema_migrations`)
+
+Cree la tabla de registro operativo una sola vez antes de comenzar una ventana de
+actualización:
+
+```sql
+CREATE TABLE IF NOT EXISTS `schema_migrations` (
+  `version` varchar(120) NOT NULL,
+  `checksum_sha256` char(64) NOT NULL,
+  `applied_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+```
+
+* Por cada archivo `database/migrations/NNN_*.sql` aplicado con éxito, registre su nombre exacto en `version` y su hash SHA-256 en `checksum_sha256`.
+* Nunca ejecute un archivo que ya figure en `schema_migrations` (salvo migraciones explícitamente idempotentes auditadas como `028`, `029`, `030`, `031`, `034`, `035`).
+* En una base ya instalada desde el esquema consolidado, siembre las 35 filas en `schema_migrations` únicamente tras confirmar por `information_schema` que los objetos correspondientes ya existen.
+
+### 3. Qué respaldo realizar y cómo verificar su restauración
+
+Antes de ejecutar cualquier DDL en una ventana autorizada, genere un respaldo lógico
+completo consistente (incluyendo rutinas, triggers y eventos):
+
+```sh
+mysqldump --host=127.0.0.1 --port=<PUERTO> --user=<USUARIO> -p \
+  --single-transaction --routines --triggers --events --set-gtid-purged=OFF \
+  <NOMBRE_BD> > backup_sgiel_YYYYMMDD_HHMM.sql
+```
+
+Verificación obligatoria del respaldo **antes** de tocar la base real:
+
+1. Calcule y archive el hash SHA-256 del archivo `.sql` (`certutil -hashfile backup_sgiel_YYYYMMDD_HHMM.sql SHA256` en Windows o `sha256sum` en Linux) y verifique tamaño no nulo y ausencia de errores en `stderr`.
+2. Restaure el archivo en una **base temporal desechable** (`CREATE DATABASE sgiel_verify_restore; mysql ... sgiel_verify_restore < backup_sgiel_YYYYMMDD_HHMM.sql`).
+3. Compare conteo de tablas, vistas, triggers (`information_schema`) y conteo de filas de tablas críticas (`usuario`, `personal_voluntario`, `infante`, `matricula`, `poliza_seguro`, `log_auditoria`, `memoria_anual_ia`) entre origen y restauración temporal; luego elimine la base temporal.
+
+### 4. Qué hacer si una migración falla parcialmente
+
+En MySQL 8.4, las sentencias DDL (`CREATE`, `ALTER`, `DROP`) provocan **commit implícito**:
+un `ROLLBACK` **no revierte** columnas, tablas o triggers ya modificados antes del punto
+de error.
+
+Ante cualquier fallo parcial durante una migración:
+
+1. **Detenga de inmediato** la cadena de migraciones; no intente "saltear" el archivo fallido ni borrar columnas manualmente a ciegas.
+2. **Conserve el diagnóstico**: capture el archivo exacto, el número de sentencia, `SQLSTATE`, código de error MySQL y salida de `information_schema`.
+3. **Restaure la base completa** desde el respaldo verificado del paso 3 sobre un esquema limpio recreado:
+   ```sql
+   DROP DATABASE <NOMBRE_BD>;
+   CREATE DATABASE <NOMBRE_BD> CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+   ```
+   ```sh
+   mysql --host=127.0.0.1 --port=<PUERTO> --user=<USUARIO> -p <NOMBRE_BD> < backup_sgiel_YYYYMMDD_HHMM.sql
+   ```
+4. Verifique la paridad completa (tablas, vistas, triggers y filas) y confirme que `schema_migrations` refleja el estado previo al intento fallido.
+5. Corrija la precondición o el entorno y valide nuevamente en un servidor desechable antes de programar un nuevo intento.
+
+### 5. Qué comprobaciones ejecutar después de actualizar o restaurar
+
+1. **Integridad del registro:** confirmar `COUNT(*) = 35` en `schema_migrations` y coincidencia de todos los `checksum_sha256`.
+2. **Higiene de procedimientos auxiliares:** eliminar rutinas temporales heredadas si quedaron presentes (`DROP PROCEDURE IF EXISTS sgiel_migrate_007`, `014`, `015`, `016`, `018`).
+3. **Integridad referencial y metadatos:** verificar `SELECT @@foreign_key_checks = 1`, inventario esperado de tablas/vistas (incluyendo `certificado_apto_fisico`) y triggers (18 triggers incluyendo inmutabilidad de auditoría, pólizas, asistencias, asignaciones, liquidaciones, reaperturas y retiros).
+4. **Inmutabilidad RF-08 (Ley 25.326):** confirmar que un intento controlado de `DELETE` sobre `log_auditoria` es rechazado por `trg_log_auditoria_no_delete` (`SQLSTATE 45000`, errno `1644`).
+5. **Parámetros y datos clave:** verificar `parametro_sistema` (`id = 1`, `vacante_horas`, `alerta_seguro_dias`, `ia_modelo = 'llama3.1:8b'`), ausencia de la columna huérfana `personal_voluntario.pin_hash` y prueba funcional de inicio de sesión y vistas principales.
+
+## Evidencia observada de grupos 019–035, cadena completa 001–035 y restauración completa (T4 / T5)
+
+Todas las validaciones siguientes se ejecutaron en servidores MySQL 8.4.3 desechables
+propios (puerto dinámico `!= 3306`, sin tocar bases de aplicación ni configuración privada):
+
+* **019–021 (histórico):** `php tests/mysql-history-native.php --historical-only --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe` — salida `0` (`HISTORICAL_PARENTS_AND_NO_BACKFILL ok`, `HISTORICAL_VALID_APPEND ok`, `HISTORICAL_IMMUTABILITY ok`). Ver `docs/evidencias/migrations-019-021-historical.md`.
+* **022–027:** `php tests/migrations-022-027-disposable.php --isolated-only --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe` — salida `0` (`MIGRATION_022 ok` a `MIGRATION_027 ok`). Ver `docs/evidencias/migrations-022-027-disposable.md`.
+* **028–035:** `php tests/migrations-028-035-disposable.php --isolated-only --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe` — salida `0` (`MIGRATION_028 ok` a `MIGRATION_035 ok`, incluyendo `031` con `synced=15 repeat_delta=0`). Ver `docs/evidencias/migrations-028-035-disposable.md`.
+* **Cadena completa 001–035 + respaldo `mysqldump` + fallo DDL parcial + restauración completa `mysql`:** `php tests/mysql-full-chain-and-restore-disposable.php --isolated-only --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe` — salida `0` (`FULL_CHAIN_001_035_REPLAY ok (35/35 migrations + ledger)`, `WHOLE_DB_BACKUP ok (bytes=91963)`, `PARTIAL_DDL_FAILURE_OBSERVED ok`, `WHOLE_DB_RESTORE_PARITY ok (tables=40 triggers=18)`, `OWNED_PROCESS_STOPPED yes`, `OWNED_CLEANUP yes`). Ver `docs/evidencias/mysql-full-chain-and-restore-disposable.md`.
