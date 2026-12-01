@@ -28,7 +28,7 @@ if ($hasLayout) {
 </div>
 
 <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
-    <h2 style="color: var(--primary); margin: 0 0 1rem; font-size: 1.25rem;"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Historial Evolutivo Registrado</h2>
+    <h2 style="color: var(--primary); margin: 0 0 1rem; font-size: 1.25rem;"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Historial Evolutivo Registrado <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre observaciones pedagógicas"></i><span class="sgiel-tooltip-content">Las observaciones pedagógicas son append-only (no se editan ni borran) y registran autor y fecha exacta.</span></span></h2>
     <?php foreach ($rows as $row): ?>
         <article style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 0.75rem;">
             <p><span data-iso="<?= escape($row['fecha_hora']) ?>" title="<?= escape($row['fecha_hora']) ?>"><i class="fa-regular fa-clock mr-1 text-purple-600"></i> <?= escape(format_datetime_ar($row['fecha_hora'])) ?></span> — <strong><?= escape($row['username']) ?></strong></p>

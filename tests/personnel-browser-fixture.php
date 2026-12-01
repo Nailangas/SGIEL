@@ -90,10 +90,9 @@ try {
                 $row=$after['personal_voluntario'][1];
                 fixtureAssert(password_verify('7391',$row['pin_fichaje']) && $row['pin_fichaje']!=='7391');
                 fixtureAssert($row===['id_voluntario'=>2,'dni'=>'30000009','nombre'=>'Ficticia','apellido'=>'Nebulosa',
-                    'telefono_whatsapp'=>'+5491123456789','funcion_operativa'=>'Auxiliar de Sala',
+                    'telefono_whatsapp'=>'+5491123456789','funcion_operativa'=>'Cocina y Comedor',
                     'pin_fichaje'=>$row['pin_fichaje'],'valor_hora'=>'25.00','activo'=>1,'id_usuario'=>null]);
                 $expected['personal_voluntario'][]=$row;
-                $expected['auxiliar_sala'][]=['id_auxiliar'=>1,'id_voluntario'=>2];
             } elseif($mode==='edited') {
                 $expected['personal_voluntario'][1]['nombre']='Ficticia Editada';
             } else {
@@ -104,7 +103,6 @@ try {
                 if($seq['name']==='log_auditoria' || ($mode==='created' && $seq['name']==='personal_voluntario')) ++$seq['seq'];
             }
             unset($seq);
-            if($mode==='created') $expected['sqlite_sequence'][]=['name'=>'auxiliar_sala','seq'=>1];
             fixtureAssert($expected===$after);
             file_put_contents($root . '/checkpoint.json',json_encode($after,JSON_THROW_ON_ERROR));
         }

@@ -48,7 +48,7 @@ if ($returnTo === 'liquidacion') {
                 <?php if ($returnDesde !== ''): ?><input type="hidden" name="desde" value="<?= escape($returnDesde) ?>"><?php endif; ?>
                 <?php if ($returnHasta !== ''): ?><input type="hidden" name="hasta" value="<?= escape($returnHasta) ?>"><?php endif; ?>
             <?php endif; ?>
-            <label for="jornada-search" style="font-weight: 700; font-size: 0.9rem; color: var(--text);">Buscar por DNI, nombre o apellido</label>
+            <label for="jornada-search" style="font-weight: 700; font-size: 0.9rem; color: var(--text);">Buscar por DNI, nombre o apellido <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre regularización de jornadas"></i><span class="sgiel-tooltip-content">Indicá la hora real de salida para regularizar o anulá la marca si fue un error. Requiere justificación auditada.</span></span></label>
             <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.35rem; align-items: center;">
                 <input id="jornada-search" type="search" name="q" value="<?= escape($search) ?>" placeholder="Ingresá DNI, nombre o apellido..." style="flex: 1; min-width: 220px; margin: 0; border-radius: 10px;">
                 <button type="submit" class="btn btn-primary" style="background-color: var(--primary); border-radius: 12px;"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar</button>

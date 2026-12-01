@@ -1,6 +1,7 @@
 /storage/*
 !/storage/.htaccess
 /config/local.php
+/config/mail.php
 /config/mail.local.php
 /config/*.local.php
 .env

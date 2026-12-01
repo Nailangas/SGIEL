@@ -14,7 +14,7 @@ if ($hasLayout) {
 </div>
 <div class="card" style="max-width: 820px; margin: 0 auto 2rem; background: var(--surface); padding: 1.75rem 2rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow);">
     <div style="border-bottom: 2px solid var(--border-light); padding-bottom: 1rem; margin-bottom: 1.5rem;">
-        <h1 style="margin: 0; color: var(--primary); font-size: 1.5rem;">Editar personal voluntario</h1>
+        <h1 style="margin: 0; color: var(--primary); font-size: 1.5rem;">Editar personal voluntario <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre edición de personal"></i><span class="sgiel-tooltip-content">Modificá datos de contacto, tarifa por hora o función. Si cambiás la función a Directora o Auxiliar, completá las credenciales web.</span></span></h1>
         <p style="margin: 0.35rem 0 0; color: var(--text-muted); font-size: 0.88rem;">Actualizá la información básica o la función operativa del colaborador.</p>
     </div>
     <?php if($error!==''): ?><p role="alert" class="alert alert-danger"><?= escape($error) ?></p><?php endif; ?>

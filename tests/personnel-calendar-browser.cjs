@@ -47,7 +47,7 @@ const browserLaunchOptions = require('./helpers/browser-launch.cjs');
       for (const c of result.controls.slice(1)) { assert.equal(c.rect.width,34); assert.equal(c.rect.height,34); }
       assert.deepEqual(result.controls.slice(1).map(c=>c.title),['Editar datos','Dar de baja']);
       assert.ok(result.controls.every(c=>Math.abs((c.rect.y+c.rect.height/2)-(result.controls[0].rect.y+result.controls[0].rect.height/2))<1));
-      assert.equal(result.inactive.length,1); assert.ok(result.inactive[0].includes('btn-personnel-ficha'));
+      assert.equal(result.inactive.length,2); assert.ok(result.inactive[0].includes('btn-personnel-ficha')); assert.ok(result.inactive[1].includes('btn-personnel-reactivate'));
       assert.equal(result.links.length,6);
       for (const link of result.links) { const u=new URL(link.href); assert.equal(u.searchParams.get('q'),'alice'); assert.equal(u.searchParams.get('turno'),'Tarde'); assert.equal(u.searchParams.has('pagina'),false); assert.equal(u.searchParams.get('dia'),({Todos:null,Lunes:'Lunes',Martes:'Martes','Miércoles':'Miercoles',Jueves:'Jueves',Viernes:'Viernes'})[link.text]); }
       for (const p of result.payloads) { assert.ok(!p.includes('fixture-secret')); assert.ok(!/password|pin_hash/i.test(p)); }

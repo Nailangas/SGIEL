@@ -39,7 +39,7 @@ $sinCobertura = count(array_filter($salitas, static fn($sala) => !$sala['asignac
 
     <div class="assignment-context">
         <div>
-            <h2>Organización de salas · Turno <?= escape($turnoLabel) ?></h2>
+            <h2>Organización de salas · Turno <?= escape($turnoLabel) ?> <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre asignación de custodia"></i><span class="sgiel-tooltip-content">Toda toma de asistencia requiere una custodia activa asignada aquí. Cada cambio queda versionado en el historial de custodia.</span></span></h2>
             <p><strong>Fecha: <time datetime="<?= escape($fecha) ?>" data-iso="<?= escape($fecha) ?>" title="<?= escape($fecha) ?>"><?= escape(format_date_ar($fecha)) ?></time></strong> · <?= escape($dia_semana ?? 'Fin de semana') ?></p>
             <p>Consulta del contexto seleccionado. Actualización manual, sin seguimiento automático.</p>
         </div>

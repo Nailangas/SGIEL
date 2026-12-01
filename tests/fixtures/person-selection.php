@@ -7,11 +7,21 @@ $repo = dirname(__DIR__, 2);
 if (!is_dir("$root/views/$kind")) mkdir("$root/views/$kind", 0700, true);
 if (!is_dir("$root/views/layout")) mkdir("$root/views/layout", 0700, true);
 copy("$repo/views/$kind/index.php", "$root/views/$kind/index.php");
+if ($kind === 'personnel') {
+    if (is_file("$repo/views/personnel/availability_pills.php")) {
+        copy("$repo/views/personnel/availability_pills.php", "$root/views/personnel/availability_pills.php");
+    }
+    if (!is_dir("$root/models")) mkdir("$root/models", 0700, true);
+    if (is_file("$repo/models/PersonnelWebCredentials.php")) {
+        copy("$repo/models/PersonnelWebCredentials.php", "$root/models/PersonnelWebCredentials.php");
+    }
+}
 file_put_contents("$root/views/layout/header.php", '<!doctype html><html><head><meta charset="utf-8"></head><body><main>');
 file_put_contents("$root/views/layout/nav.php", '');
 file_put_contents("$root/views/layout/footer.php", '</main></body></html>');
 define('BASE_PATH', '');
 function escape($v): string { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+function csrfToken(): string { return str_repeat('a', 64); }
 class PersonalVoluntario { const ROLES = ['Auxiliar de Sala']; }
 class InfantRegistry { const STATES = ['Activo']; }
 class WhatsAppContact { static function url(string $s) { return null; } }

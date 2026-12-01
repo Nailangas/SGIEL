@@ -41,7 +41,85 @@ final class KioskAttendance
                 throw new DomainException('Credenciales de fichaje incorrectas.');
             }
 
-            $now = $this->now();
+            return $this->executePunchForVolunteer($vol, $mysql);
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Verifica DNI + PIN sin registrar aún la jornada, devolviendo los datos de identidad y cuenta web asociada. */
+    public function verifyIdentityForChallenge(string $dni, string $pin): array
+    {
+        $pin = trim($pin);
+        if (!Dni::valid($dni) || !preg_match('/^[0-9]{4}$/D', $pin)) {
+            throw new InvalidArgumentException('DNI o PIN con formato inválido.');
+        }
+        $q = $this->db->prepare(
+            'SELECT p.id_voluntario, p.id_usuario, p.nombre, p.apellido, p.funcion_operativa, p.pin_fichaje, p.activo,
+                    u.email, u.activo AS usuario_activo, u.password_hash, u.debe_cambiar_password, r.nombre_rol
+             FROM personal_voluntario p
+             LEFT JOIN usuario u ON u.id_usuario = p.id_usuario
+             LEFT JOIN rol r ON r.id_rol = u.id_rol
+             WHERE p.dni = ?'
+        );
+        $q->execute([$dni]);
+        $vol = $q->fetch(PDO::FETCH_ASSOC);
+        if (!$vol || !(int)$vol['activo']) {
+            throw new DomainException('Colaborador no encontrado o inactivo.');
+        }
+        if (!password_verify($pin, (string)$vol['pin_fichaje'])) {
+            throw new DomainException('Credenciales de fichaje incorrectas.');
+        }
+        unset($vol['pin_fichaje']);
+        return $vol;
+    }
+
+    /** Registra ENTRADA o SALIDA tras completar la verificación por correo en ventana acotada. */
+    public function recordVerifiedPunch(int $idVoluntario): array
+    {
+        if ($idVoluntario <= 0) {
+            throw new InvalidArgumentException('Identificador de colaborador inválido.');
+        }
+        $this->db->beginTransaction();
+        try {
+            $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+            $q = $this->db->prepare(
+                'SELECT id_voluntario, id_usuario, nombre, apellido, activo
+                 FROM personal_voluntario
+                 WHERE id_voluntario = ?' . ($mysql ? ' FOR UPDATE' : '')
+            );
+            $q->execute([$idVoluntario]);
+            $vol = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$vol || !(int)$vol['activo']) {
+                throw new DomainException('Colaborador no encontrado o inactivo.');
+            }
+            return $this->executePunchForVolunteer($vol, $mysql);
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function recordAuditEvent(?int $userId, string $accion, string $tabla, int $registroId, array $detalle): void
+    {
+        $audit = $this->db->prepare(
+            'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $audit->execute([
+            $userId,
+            $accion,
+            $tabla,
+            $registroId,
+            json_encode($detalle, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+        ]);
+    }
+
+    private function executePunchForVolunteer(array $vol, bool $mysql): array
+    {
+        $now = $this->now();
             $today = $now->format('Y-m-d');
             $currentTime = $now->format('H:i:s');
             $idVol = (int)$vol['id_voluntario'];
@@ -145,10 +223,6 @@ final class KioskAttendance
             }
 
             throw new DomainException('La jornada de hoy presenta un estado que requiere revisión directiva.');
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
-            throw $e;
-        }
     }
 
     public function listInconclusive(string $search = ''): array

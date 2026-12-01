@@ -11,7 +11,7 @@ if ($hasLayout) {
 <body class="operational-shell"><?php if (is_file(__DIR__ . '/../layout/particles.php')) require __DIR__ . '/../layout/particles.php'; ?><main>
 <?php } ?>
 <div class="card" style="max-width: 620px; margin: 1.25rem auto; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow); background: var(--surface);">
-    <h1 style="color: var(--primary); font-size: 1.45rem; font-weight: 800; margin-top: 0;">Modificar datos de infante</h1>
+    <h1 style="color: var(--primary); font-size: 1.45rem; font-weight: 800; margin-top: 0;">Modificar datos de infante <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre edición de infante"></i><span class="sgiel-tooltip-content">Actualizá DNI, fecha de nacimiento, tutor o escuela contraturno sin alterar matrículas ni historial clínico.</span></span></h1>
     <div style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
         <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int) $row['id_infante'] ?>" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Volver al legajo</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">Buscar infante</a>

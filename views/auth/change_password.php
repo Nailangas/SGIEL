@@ -25,7 +25,7 @@
     </div>
     <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
-<h1 class="login-title"><i class="fa-solid fa-shield-halved mr-1" style="color: var(--primary);"></i> <?= ($forced ?? true) ? 'Cambiar contraseña obligatoriamente' : 'Cambiar contraseña institucional' ?></h1>
+<h1 class="login-title"><i class="fa-solid fa-shield-halved mr-1" style="color: var(--primary);"></i> <?= ($forced ?? true) ? 'Cambiar contraseña obligatoriamente' : 'Cambiar contraseña institucional' ?> <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre cambio de contraseña"></i><span class="sgiel-tooltip-content">Ingresá tu contraseña actual y definí una nueva clave de al menos 8 caracteres. Al guardar se renueva la sesión por seguridad.</span></span></h1>
 <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1.25rem;"><?= ($forced ?? true) ? 'Por motivos de seguridad, debe actualizar su contraseña temporal antes de continuar utilizando el sistema.' : 'Actualice su contraseña institucional. La nueva clave regirá de inmediato para sus próximos inicios de sesión.' ?></p>
 <?php if ($error !== ''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
 <form method="post" action="<?= escape(BASE_PATH) ?>/cambiar-contrasena">

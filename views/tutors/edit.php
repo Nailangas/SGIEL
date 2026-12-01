@@ -21,7 +21,7 @@ if ($hasLayout) {
 <main>
 <?php } ?>
 <div class="card" style="max-width: 600px; margin: 1.25rem auto; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow); background: var(--surface);">
-    <h1 style="color: var(--primary); font-size: 1.45rem; font-weight: 800; margin-top: 0;">Modificar tutor responsable</h1>
+    <h1 style="color: var(--primary); font-size: 1.45rem; font-weight: 800; margin-top: 0;">Modificar tutor responsable <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre edición de tutor"></i><span class="sgiel-tooltip-content">Los cambios se reflejan en todos los infantes vinculados a este tutor y quedan registrados en auditoría.</span></span></h1>
     <nav style="margin-bottom: 1.5rem;"><a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Tutores</a></nav>
     <form method="post" action="<?= escape(BASE_PATH) ?>/tutores/editar">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">

@@ -24,7 +24,7 @@ if ($hasLayout) {
 </head>
 <body>
 <main>
-    <h1>Tablero de Raciones y Alertas de Comedor (CU-36)</h1>
+    <h1>Tablero de Raciones y Alertas de Comedor (CU-36) <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre comedor bromatológico"></i><span class="sgiel-tooltip-content">Calcula raciones estándar y especiales por alergias alimentarias sin exponer diagnósticos clínicos (Ley N° 25.326). Podés emitir la orden y descargar el PDF.</span></span></h1>
     <nav>
         <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
         <a href="<?= escape(BASE_PATH) ?>/asistencia">Toma de Asistencia</a>

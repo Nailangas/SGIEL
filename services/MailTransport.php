@@ -74,6 +74,32 @@ final class MailTransport
         $this->send($recipient, 'Recuperar contraseña — SGIEL', $plain, $html);
     }
 
+    /** Código de un solo uso para verificación anti-suplantación en terminal de fichaje. */
+    public function sendKioskVerificationCode(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $code, int $windowMinutes = 4): void
+    {
+        if (preg_match('/\A[0-9]{6}\z/', $code) !== 1) {
+            throw new InvalidArgumentException('Invalid verification code.');
+        }
+        $mins = max(1, min(15, $windowMinutes));
+        $html = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Verificación de fichaje — SGIEL</title></head>'
+            . '<body style="margin:0;padding:24px;background-color:#F6F4F9;font-family:Arial,Helvetica,sans-serif;color:#1E293B;">'
+            . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;">'
+            . '<tr><td style="background-color:#1E4D2B;padding:18px 24px;color:#FFFFFF;">'
+            . '<div style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#FDE047;font-weight:bold;">S.G.I.E.L. · Terminal de Fichaje</div>'
+            . '<div style="font-size:18px;font-weight:bold;margin-top:4px;">Confirmar identidad para fichar</div>'
+            . '</td></tr>'
+            . '<tr><td style="padding:24px;">'
+            . '<p style="margin:0 0 14px 0;font-size:14px;line-height:1.5;color:#334155;">Código de verificación de un solo uso:</p>'
+            . '<div style="margin:16px 0;padding:16px 20px;background-color:#F5EEF8;border:1px solid #D8B4FE;border-radius:10px;text-align:center;">'
+            . '<span style="font-family:\'Courier New\',Courier,monospace;font-size:36px;font-weight:bold;letter-spacing:8px;color:#4A235A;user-select:all;">' . $code . '</span>'
+            . '</div>'
+            . '<p style="margin:14px 0 6px 0;font-size:13px;line-height:1.5;color:#334155;">Ingresá este código en la terminal dentro de los próximos <strong>' . $mins . ' minutos</strong>.</p>'
+            . '<p style="margin:0;font-size:13px;line-height:1.5;color:#64748B;">Si no estás frente a la terminal de fichaje, no compartas este código e informá a Dirección.</p>'
+            . '</td></tr></table></body></html>';
+        $plain = "Código de verificación de fichaje SGIEL:\n" . $code . "\nVálido por " . $mins . " minutos. No lo compartas con terceros.";
+        $this->send($recipient, 'Verificación de fichaje — SGIEL', $plain, $html);
+    }
+
     /** Plain-text callers are unchanged; optional trusted HTML adds a plain-text alternative. */
     public function send(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $subject, #[SensitiveParameter] string $body, #[SensitiveParameter] ?string $html = null): void
     {
@@ -95,12 +121,14 @@ final class MailTransport
                 : new \PHPMailer\PHPMailer\PHPMailer(true);
             $mail->isSMTP();
             $mail->Host = $this->config['host'];
-            $mail->Port = $local ? 1025 : 587;
+            $enc = strtolower((string)($this->config['encryption'] ?? 'starttls'));
+            $isSmtps = !$local && in_array($enc, ['smtps', 'tls'], true) && ($this->config['port'] ?? 587) === 465;
+            $mail->Port = $local ? 1025 : ($isSmtps ? 465 : 587);
             $mail->SMTPAuth = !$local;
             if ($local) $mail->SMTPAutoTLS = false;
             $mail->Username = $this->config['username'];
             $mail->Password = $this->config['password'];
-            $mail->SMTPSecure = $local ? '' : $mail::ENCRYPTION_STARTTLS;
+            $mail->SMTPSecure = $local ? '' : ($isSmtps ? $mail::ENCRYPTION_SMTPS : $mail::ENCRYPTION_STARTTLS);
             $mail->Timeout = $local ? 2 : 15;
             $mail->getSMTPInstance()->Timelimit = 30;
             $mail->SMTPDebug = 0;
@@ -142,10 +170,12 @@ final class MailTransport
             }
             return;
         }
+        $enc = strtolower($this->config['encryption']);
+        $port = $this->config['port'] ?? null;
+        $validTls = ($port === 587 && $enc === 'starttls') || ($port === 465 && in_array($enc, ['smtps', 'tls'], true));
         if ($this->config['host'] === '' || self::hasNewline($this->config['host'])
             || filter_var($this->config['host'], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
-            || ($this->config['port'] ?? null) !== 587
-            || $this->config['encryption'] !== 'starttls'
+            || !$validTls
             || !self::email($this->config['username']) || $this->config['password'] === ''
             || !self::email($this->config['from_address']) || self::hasNewline($this->config['from_name'])) {
             throw new InvalidArgumentException('Invalid mail configuration.');

@@ -21,7 +21,7 @@ if ($hasLayout) {
 <main>
 <?php } ?>
 <div class="card" style="max-width: 600px; margin: 1.25rem auto; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 2rem 2.25rem; box-shadow: var(--shadow); background: var(--surface);">
-    <h1 style="color: var(--primary); font-size: 1.4rem; font-weight: 800; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-id-card" style="color: var(--primary);"></i> Matricular Infante en Salita</h1>
+    <h1 style="color: var(--primary); font-size: 1.4rem; font-weight: 800; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-id-card" style="color: var(--primary);"></i> Matricular Infante en Salita <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre matriculación"></i><span class="sgiel-tooltip-content">Asigna una matrícula vigente en una salita con cupo disponible para el ciclo lectivo seleccionado.</span></span></h1>
     <?php if (!$hasLayout): ?>
     <nav style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
         <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-home mr-1"></i> Inicio</a>

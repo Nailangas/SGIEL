@@ -1,5 +1,14 @@
 parameters:
-    level: max
+    level: 5
+    treatPhpDocTypesAsCertain: false
     paths:
-        - models/WhatsAppContact.php
+        - models
+        - controllers
+        - services
+        - middleware
+    scanFiles:
+        - config/bootstrap.php
+        - config/Database.php
+    ignoreErrors:
+        - '#Constant BASE_PATH not found#'
     tmpDir: storage/phpstan

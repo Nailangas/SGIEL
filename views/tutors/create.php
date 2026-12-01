@@ -39,7 +39,7 @@ if ($hasLayout) {
 
 <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-        <h3 style="margin: 0; color: var(--primary); font-size: 1.05rem;"><i class="fa-solid fa-users mr-1"></i> Padrón de Tutores</h3>
+        <h3 style="margin: 0; color: var(--primary); font-size: 1.05rem;"><i class="fa-solid fa-users mr-1"></i> Padrón de Tutores <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre tutores responsables"></i><span class="sgiel-tooltip-content">Un tutor puede tener múltiples infantes a cargo (1:N). Podés editar datos, enviar correo o abrir WhatsApp directo desde la nómina.</span></span></h3>
         <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">Total de tutores encontrados: <strong><?= count($tutors) ?></strong></p>
     </div>
     <div style="overflow-x: auto;">

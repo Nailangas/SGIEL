@@ -20,7 +20,7 @@ require dirname(__DIR__) . '/layout/nav.php';
     <!-- 1. DATOS DEL INFANTE -->
     <fieldset style="border: 1.5px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem; background: var(--surface);">
         <legend style="font-weight: 700; color: var(--primary); padding: 0 0.5rem; font-size: 1.05rem;">
-            👶 1. Datos del Niño / Niña
+            👶 1. Datos del Niño / Niña <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre alta y matrícula de infante"></i><span class="sgiel-tooltip-content">Registra al infante, su tutor responsable y la matrícula inicial (si la salita tiene cupo disponible; caso contrario podés inscribirlo en lista de espera FIFO).</span></span>
         </legend>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
             <label>DNI del Infante:
@@ -100,7 +100,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                     <option value="">-- Dejar sin asignar por ahora --</option>
                     <?php foreach ($spaces as $s): ?>
                         <option value="<?= (int)$s['id_espacio'] ?>" <?= (int)$s['cupo_disponible'] < 1 ? 'disabled' : '' ?> <?= (string)($old['id_espacio'] ?? '') === (string)$s['id_espacio'] ? 'selected' : '' ?>>
-                            <?= escape($s['nombre_espacio']) ?> (Turno <?= escape($s['turno']) ?> — Vacantes: <?= (int)$s['cupo_disponible'] ?>/<?= (int)$s['cupo_maximo'] ?>)
+                            <?= escape($s['nombre_espacio']) ?> (Turno <?= escape($s['turno'] === 'Manana' ? 'Mañana' : (string)$s['turno']) ?> — Vacantes: <?= (int)$s['cupo_disponible'] ?>/<?= (int)$s['cupo_maximo'] ?>)
                         </option>
                     <?php endforeach; ?>
                 </select>

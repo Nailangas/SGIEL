@@ -168,4 +168,21 @@ El padre comunica verificador **`mwjyure4-4p-jiex`**, preparación válida vincu
 
 Esta actualización recibe el resultado independiente; no ejecuta runtime ni modifica fuentes o dependencias. No se leyeron credenciales ni configuración privada, no se ejecutó bootstrap ni se intentó entrega SMTP. La prueba solo usa valores sintéticos. Siguen pendientes conexión privada autorizada, SMTP/TLS real, certificados, entrega, OTP y revisión/disposición paterna del candidato, incluida seguridad/dependencia fuera de este comando. **Esto no completa M1/T1 ni CU03.**
 
+## Configuración institucional por SMTP/TLS (separada de Mailpit local)
+
+`mailTransport()` en `config/bootstrap.php` y `services/MailTransport.php` admiten envío real con correo institucional como remitente (`From`) separado de `config/mail.local.php` (Mailpit), siguiendo este orden de prioridad:
+
+1. **Variables de entorno (`SGIEL_MAIL_*`)** (tienen prioridad si `SGIEL_MAIL_HOST` o `SGIEL_MAIL_ENABLED` están definidas):
+   - `SGIEL_MAIL_ENABLED=true`
+   - `SGIEL_MAIL_LOCAL=false`
+   - `SGIEL_MAIL_HOST=smtp.institucion.org.ar`
+   - `SGIEL_MAIL_PORT=587` (para `starttls`) o `465` (para `smtps`/`tls`)
+   - `SGIEL_MAIL_ENCRYPTION=starttls` (o `smtps`)
+   - `SGIEL_MAIL_USERNAME=sistema@institucion.org.ar`
+   - `SGIEL_MAIL_PASSWORD=<contraseña_de_aplicación>`
+   - `SGIEL_MAIL_FROM_ADDRESS=sistema@institucion.org.ar`
+   - `SGIEL_MAIL_FROM_NAME="SGIEL — Fundación Esperanza de Luz"`
+2. **Archivo privado institucional (`config/mail.php`):** copiado desde `config/mail.example.php` e ignorado en `.gitignore` (`/config/mail.php`). Nunca subir credenciales al repositorio.
+3. **Fallback local de desarrollo (`config/mail.local.php`):** reservado exclusivamente a Mailpit (`127.0.0.1:1025`, `local => true`).
+
 Volver a la [documentación del proyecto](documentacion-proyecto.md).

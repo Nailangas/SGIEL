@@ -33,6 +33,7 @@ if ($rateVal === null) {
     <div style="border-bottom: 2px solid var(--border-light); padding-bottom: 1rem; margin-bottom: 1.5rem;">
         <h2 style="margin: 0; color: var(--primary); font-size: 1.35rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 800;">
             <i class="fa-solid fa-user-plus"></i> Alta de Nuevo Personal Voluntario
+            <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre alta de personal"></i><span class="sgiel-tooltip-content">El PIN de 4 dígitos se guarda cifrado con bcrypt para fichar en terminal. Directora y Auxiliar de Sala requieren además credenciales web.</span></span>
         </h2>
         <p style="margin: 0.35rem 0 0; color: var(--text-muted); font-size: 0.88rem;">
             Completá los 7 datos esenciales del colaborador. El PIN de 4 dígitos se almacena cifrado para fichaje en terminal local.

@@ -41,7 +41,7 @@ if ($hasLayout) {
     <?php endif; ?>
 
     <div class="dossier-box">
-        <h2 class="dossier-title">Datos Filiatorios del Infante</h2>
+        <h2 class="dossier-title">Datos Filiatorios del Infante <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre el legajo integral"></i><span class="sgiel-tooltip-content">Reúne datos filiatorios, tutor, matrícula, custodia de hoy y salud según el perfil del usuario (Ley N° 25.326).</span></span></h2>
         <p><strong>Apellido y Nombre:</strong> <?= escape($d['apellido'] . ', ' . $d['nombre']) ?></p>
         <p><strong>DNI:</strong> <?= escape($d['dni']) ?></p>
         <p><strong>Fecha de Nacimiento:</strong> <span data-iso="<?= escape($d['fecha_nacimiento']) ?>" title="<?= escape($d['fecha_nacimiento']) ?>"><?= escape(format_date_ar($d['fecha_nacimiento'])) ?></span> (<?= (int)$d['edad'] ?> años)</p>
@@ -124,7 +124,7 @@ if ($hasLayout) {
                 <ul>
                     <?php foreach ($d['custodia_hoy'] as $c): ?>
                         <li>
-                            <strong>Turno <?= escape($c['turno']) ?>:</strong> <?= escape($c['aux_apellido'] . ', ' . $c['aux_nombre']) ?>
+                            <strong>Turno <?= escape($c['turno'] === 'Manana' ? 'Mañana' : (string)$c['turno']) ?>:</strong> <?= escape($c['aux_apellido'] . ', ' . $c['aux_nombre']) ?>
                             (Tel: <?= escape($c['aux_telefono']) ?>)
                         </li>
                     <?php endforeach; ?>
@@ -153,7 +153,7 @@ if ($hasLayout) {
                     <p><strong>Peso / talla:</strong> <?= escape((string)$f['peso_kg']) ?> kg / <?= escape((string)$f['talla_cm']) ?> cm</p>
                     <p><strong>Derivación CAPS 23:</strong> <?= (int)$f['derivacion_caps23'] === 1 ? 'Sí' : 'No' ?></p>
                     <p><strong>Seguimiento Escuela 45:</strong> <?= escape($f['seguimiento_escuela45'] ?? 'Sin registro') ?></p>
-                    <p><strong>Última actualización:</strong> <?= escape($f['ultima_actualizacion']) ?></p>
+                    <p><strong>Última actualización:</strong> <?= escape(function_exists('format_date_ar') ? format_date_ar((string)$f['ultima_actualizacion']) : (string)$f['ultima_actualizacion']) ?></p>
                 <?php else: ?>
                     <p>Sin ficha médica registrada. No hay historia clínica disponible.</p>
                 <?php endif; ?>

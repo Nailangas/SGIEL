@@ -72,6 +72,7 @@ if ($hasLayout) {
 <div class="card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); margin-bottom: 1.5rem;">
     <h2 style="margin-top: 0; margin-bottom: 1rem; color: var(--primary); font-size: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
         <i class="fa-solid fa-clock-rotate-left"></i> Mis avisos
+        <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre avisos de inasistencia"></i><span class="sgiel-tooltip-content">Podés informar ausencias o demoras y anular un aviso pendiente antes de su fecha. Al anular, Dirección revisa si restaura tu custodia.</span></span>
     </h2>
     <div style="overflow-x: auto;">
         <table style="width: 100%; border-collapse: collapse;">

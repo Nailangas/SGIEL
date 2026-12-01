@@ -7,7 +7,7 @@ $shifts = array_values(array_unique(array_column($spaces, 'turno')));
 ?>
 <a class="btn btn-secondary" href="<?= escape(BASE_PATH) ?>/infantes">Volver al padrón</a>
 <p>Seleccione una matrícula explícita por infante, hasta 100 infantes. No se procesa parcialmente un lote.</p>
-<h2>Filtrar infantes</h2>
+<h2>Filtrar infantes <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre operaciones en lote"></i><span class="sgiel-tooltip-content">Permite trasladar, dar de baja o reactivar matrículas en lote de forma atómica con motivo auditado.</span></span></h2>
 <form method="get" action="<?= escape(BASE_PATH) ?>/infantes/lote">
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 1rem;">
 <?php foreach (['dni'=>'DNI infante','nombre'=>'Nombre o apellido','dni_tutor'=>'DNI tutor'] as $key=>$label): ?>

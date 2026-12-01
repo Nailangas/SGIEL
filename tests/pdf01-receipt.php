@@ -76,8 +76,8 @@ try {
         if ($exit !== 0 || $err !== '') throw new RuntimeException('PDF text extraction unavailable: '.$err);
         $texts[] = $text;
         $ok = true;
-        foreach (['FUNDACIÓN "ESPERANZA DE LUZ"','Posadas, Misiones','no fiscal','2026-01-05','2026-01-06','08:00 hs','10:00 hs','09:30 hs','Cerrada','Regularizada','2.00 hs','1.50 hs','3.50 hs','$12.50','$43.75','Firma del Colaborador/a','Firma Dirección'] as $expected) $ok = $ok && str_contains($text,$expected);
-        check($ok && !str_contains($text,'Inconclusa') && !str_contains($text,'2026-01-09') && !str_contains($text,'Descargar PDF') && !str_contains($text,'Volver a liquidaciones'), 'actual PDF letterhead/daily hours/frozen money/signatures; excludes unfinished/UI: '.$mode);
+        foreach (['FUNDACIÓN "ESPERANZA DE LUZ"','Posadas, Misiones','no fiscal','05/01/2026','06/01/2026','08:00 hs','10:00 hs','09:30 hs','Cerrada','Regularizada','2.00 hs','1.50 hs','3.50 hs','$12.50','$43.75','Firma del Colaborador/a','Firma Dirección'] as $expected) $ok = $ok && str_contains($text,$expected);
+        check($ok && !str_contains($text,'Inconclusa') && !str_contains($text,'09/01/2026') && !str_contains($text,'Descargar PDF') && !str_contains($text,'Volver a liquidaciones'), 'actual PDF letterhead/daily hours/frozen money/signatures; excludes unfinished/UI: '.$mode);
     }
     check($texts[0] === $texts[1], 'actual PDF content unchanged after live rate/hour/state mutations');
 } catch (Throwable $e) { ++$failures; fwrite(STDERR,get_class($e).': '.$e->getMessage()."\n"); }

@@ -713,7 +713,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
     var csrfVal = <?= json_encode(csrfToken(), JSON_UNESCAPED_SLASHES) ?>;
     var coverages = <?= json_encode(array_values($coverages), JSON_UNESCAPED_UNICODE) ?>;
-    var allPoliciesData = <?= json_encode(array_values($allPayloads), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+    var allPoliciesData = <?= json_encode(array_values($allPayloads), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
 
     var esc = (window.SgielUI && window.SgielUI.escapeHtml) ? window.SgielUI.escapeHtml : function(s) {
         return String(s === null || s === undefined ? '' : s)

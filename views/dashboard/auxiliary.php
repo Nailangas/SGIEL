@@ -210,6 +210,10 @@ $isPreview = $isPreview ?? !empty($user['preview_role']);
             <div>
                 <h2 id="aux-custody-heading" class="aux-custody-title">
                     <i class="fa-solid fa-chalkboard-user"></i> Mi Custodia y Sala Asignada Hoy
+                    <span class="sgiel-tooltip-wrapper">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre custodia asignada"></i>
+                        <span class="sgiel-tooltip-content">Muestra las salas y turnos asignados por Dirección para hoy. Necesitás custodia activa para tomar asistencia y registrar retiros.</span>
+                    </span>
                 </h2>
                 <p class="aux-custody-sub">
                     Fecha operativa: <strong><?= escape(date('d/m/Y')) ?></strong> &bull; Cobertura validada ex-ante por Dirección (RN-02).

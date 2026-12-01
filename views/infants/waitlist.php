@@ -44,7 +44,7 @@ require dirname(__DIR__) . '/layout/nav.php';
     </section>
 
     <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
-    <h2 style="color: var(--primary); margin: 0 0 0.5rem; font-size: 1.25rem;"><i class="fa-solid fa-bell mr-1"></i> Ofertas de vacante — CU-23</h2>
+    <h2 style="color: var(--primary); margin: 0 0 0.5rem; font-size: 1.25rem;"><i class="fa-solid fa-bell mr-1"></i> Ofertas de vacante — CU-23 <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre cola FIFO y ofertas"></i><span class="sgiel-tooltip-content">La cola respeta orden estricto FIFO. Al notificar una vacante se reserva el cupo por el plazo configurado (120 h por defecto) hasta confirmación o rechazo.</span></span></h2>
     <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;">La Directora registra manualmente la respuesta del tutor. Aceptar reserva el lugar pendiente de matrícula; rechazar promueve automáticamente al siguiente aspirante FIFO elegible.</p>
     <?php if (empty($offers)): ?>
         <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;"><em>No hay ofertas de vacante activas en este momento.</em></p>

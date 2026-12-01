@@ -33,7 +33,7 @@ if ($hasLayout) {
     <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
 <?php endif; ?>
-<h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.35rem;"><i class="fa-solid fa-user-shield mr-1" style="color: var(--primary);"></i> Restablecer cuenta web</h1>
+<h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.35rem;"><i class="fa-solid fa-user-shield mr-1" style="color: var(--primary);"></i> Restablecer cuenta web <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre restablecimiento web"></i><span class="sgiel-tooltip-content">Genera una clave temporal de 8 dígitos, revoca sesiones activas del colaborador y exige cambio obligatorio al próximo ingreso.</span></span></h1>
 <div style="background: var(--surface-alt); padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1.25rem; border: 1px solid var(--border);">
     <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em;">Usuario asociado:</span>
     <p style="margin: 0.15rem 0 0; font-size: 1.05rem; font-weight: 700; color: var(--primary);"><?= escape($row['nombre'].' '.$row['apellido']) ?></p>

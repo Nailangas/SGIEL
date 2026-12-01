@@ -42,7 +42,7 @@ if ($hasLayout) {
 </head>
 <body>
 <main>
-    <h1>Ficha Médica Infantil (CU-31 a CU-35)</h1>
+    <h1>Ficha Médica Infantil (CU-31 a CU-35) <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre ficha médica 3FN"></i><span class="sgiel-tooltip-content">Legajo clínico confidencial exclusivo de Dirección (Ley N° 25.326 y 26.529): datos básicos, vacunas, alergias alimentarias, apto físico y cardiograma.</span></span></h1>
     <nav>
         <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$r['infante']['id_infante'] ?>">Ver Legajo</a>

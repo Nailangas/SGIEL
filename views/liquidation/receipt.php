@@ -1,5 +1,13 @@
 <?php
 $emittedAt = date('d/m/Y H:i:s');
+$fmtDateAr = static function (?string $val): string {
+    $v = trim((string)$val);
+    if ($v === '') return '—';
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2})(?::\d{2})?)?$/', $v, $m)) {
+        return $m[3] . '/' . $m[2] . '/' . $m[1] . (isset($m[4]) && $m[4] !== '' ? ' ' . $m[4] : '');
+    }
+    return $v;
+};
 $traceCode = 'AUD-LIQ-' . str_pad((string)$r['id_liquidacion'], 6, '0', STR_PAD_LEFT);
 ?>
 <!doctype html>
@@ -99,8 +107,8 @@ $traceCode = 'AUD-LIQ-' . str_pad((string)$r['id_liquidacion'], 6, '0', STR_PAD_
         <tr>
             <td>
                 <p style="margin: 2px 0;"><strong>Liquidación Nº:</strong> <?= str_pad((string)$r['id_liquidacion'], 6, '0', STR_PAD_LEFT) ?></p>
-                <p style="margin: 2px 0;"><strong>Fecha de emisión:</strong> <?= escape($r['fecha_emision']) ?></p>
-                <p style="margin: 2px 0;"><strong>Período liquidado:</strong> <?= escape($r['fecha_desde']) ?> al <?= escape($r['fecha_hasta']) ?></p>
+                <p style="margin: 2px 0;"><strong>Fecha de emisión:</strong> <?= escape($fmtDateAr((string)$r['fecha_emision'])) ?></p>
+                <p style="margin: 2px 0;"><strong>Período liquidado:</strong> <?= escape($fmtDateAr((string)$r['fecha_desde'])) ?> al <?= escape($fmtDateAr((string)$r['fecha_hasta'])) ?></p>
             </td>
             <td>
                 <p style="margin: 2px 0;"><strong>Colaborador/a:</strong> <?= escape($r['apellido'] . ', ' . $r['nombre']) ?></p>
@@ -113,8 +121,8 @@ $traceCode = 'AUD-LIQ-' . str_pad((string)$r['id_liquidacion'], 6, '0', STR_PAD_
     <div class="receipt-meta">
         <div>
             <p><strong>Liquidación Nº:</strong> <?= str_pad((string)$r['id_liquidacion'], 6, '0', STR_PAD_LEFT) ?></p>
-            <p><strong>Fecha de emisión:</strong> <?= escape($r['fecha_emision']) ?></p>
-            <p><strong>Período liquidado:</strong> <?= escape($r['fecha_desde']) ?> al <?= escape($r['fecha_hasta']) ?></p>
+            <p><strong>Fecha de emisión:</strong> <?= escape($fmtDateAr((string)$r['fecha_emision'])) ?></p>
+            <p><strong>Período liquidado:</strong> <?= escape($fmtDateAr((string)$r['fecha_desde'])) ?> al <?= escape($fmtDateAr((string)$r['fecha_hasta'])) ?></p>
         </div>
         <div>
             <p><strong>Colaborador/a:</strong> <?= escape($r['apellido'] . ', ' . $r['nombre']) ?></p>
@@ -140,7 +148,7 @@ $traceCode = 'AUD-LIQ-' . str_pad((string)$r['id_liquidacion'], 6, '0', STR_PAD_
         <tbody>
             <?php foreach ($r['desglose'] as $row): ?>
                 <tr>
-                    <td><?= escape($row['fecha']) ?></td>
+                    <td><?= escape($fmtDateAr((string)$row['fecha'])) ?></td>
                     <td><?= escape(substr($row['hora_entrada'], 0, 5)) ?> hs</td>
                     <td><?= escape(substr($row['hora_salida'] ?? '', 0, 5)) ?> hs</td>
                     <td><?= escape(match ($row['estado_jornada']) {

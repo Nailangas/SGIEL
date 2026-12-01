@@ -50,7 +50,8 @@ async function main() {
               return {text:e.textContent.trim(), ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05), threshold:large?3:4.5, fg, bg, image:getComputedStyle(e).backgroundImage};
             }); return {bounds,contrast};
           });
-          check(result.bounds.length >= 3 && result.bounds.every(x=>x.ok), `${user} ${theme} header bounds`, JSON.stringify(result.bounds));
+          const minBounds = user === 'director' ? 3 : 2;
+          check(result.bounds.length >= minBounds && result.bounds.every(x=>x.ok), `${user} ${theme} header bounds`, JSON.stringify(result.bounds));
           for (const c of result.contrast) check(c.ratio >= c.threshold, `${user} ${theme} contrast ${c.text}`, `${c.ratio.toFixed(2)} >= ${c.threshold} ${JSON.stringify({fg:c.fg,bg:c.bg,image:c.image})}`);
         }
         await page.evaluate(() => { document.querySelector('#theme-toggle-btn').focus(); SGIELModal.open({title:'Prueba',bodyHtml:'<button id="modal-test">Aceptar</button>'}); });

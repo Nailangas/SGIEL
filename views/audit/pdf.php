@@ -137,9 +137,18 @@ $traceCode = 'AUD-LOG-' . date('YmdHis');
         <strong>Total de asientos:</strong> <?= (int)$result['total'] ?> &bull;
         <strong>Emisión:</strong> <?= escape($emittedAt) ?> &bull;
         <?php
+        $fmtDateAr = static function (?string $val): string {
+            $v = trim((string)$val);
+            if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}(?::\d{2})?))?$/', $v, $m)) {
+                return $m[3] . '/' . $m[2] . '/' . $m[1] . (isset($m[4]) && $m[4] !== '' ? ' ' . $m[4] : '');
+            }
+            return $v;
+        };
         $fParts = [];
         foreach (['usuario' => 'Usuario', 'accion' => 'Acción', 'entidad' => 'Entidad', 'desde' => 'Desde', 'hasta' => 'Hasta'] as $key => $label) {
-            $fParts[] = $label . ': ' . (($filters[$key] ?? '') === '' ? 'Todos' : $filters[$key]);
+            $rawVal = (string)($filters[$key] ?? '');
+            $dispVal = $rawVal === '' ? 'Todos' : (in_array($key, ['desde', 'hasta'], true) ? $fmtDateAr($rawVal) : $rawVal);
+            $fParts[] = $label . ': ' . $dispVal;
         }
         echo escape(implode(' | ', $fParts));
         ?>
@@ -162,7 +171,8 @@ $traceCode = 'AUD-LOG-' . date('YmdHis');
     <?php foreach ($result['rows'] as $row): ?>
         <tr>
             <?php foreach (['fecha_hora', 'username', 'accion', 'tabla_afectada', 'id_registro_afectado', 'detalle_cambio', 'ip_origen'] as $key): ?>
-                <td><?= escape((string)($row[$key] ?? '—')) ?></td>
+                <?php $cellVal = (string)($row[$key] ?? '—'); ?>
+                <td><?= escape($key === 'fecha_hora' ? $fmtDateAr($cellVal) : $cellVal) ?></td>
             <?php endforeach; ?>
         </tr>
     <?php endforeach; ?>

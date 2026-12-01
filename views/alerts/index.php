@@ -51,6 +51,7 @@ $moduleLink = static function (array $alert): ?array {
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
         <h2 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #1E4D2B; display: flex; align-items: center; gap: 0.5rem;">
             <i class="fa-solid fa-bell text-amber-500"></i> Monitoreo Preventivo y Notificaciones
+            <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre alertas preventivas"></i><span class="sgiel-tooltip-content">Centraliza alertas no punitivas (seguros EBY, aptos vencidos, vacunas, asistencia incompleta, FIFO y jornadas). Podés ejecutar los controles manualmente o marcar como leídas.</span></span>
         </h2>
         <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
             <form method="post" action="<?= escape(BASE_PATH) ?>/alertas/ejecutar" style="margin: 0;">

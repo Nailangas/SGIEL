@@ -57,6 +57,7 @@ require dirname(__DIR__) . '/layout/nav.php';
 <div class="card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow);">
     <h2 style="margin-top: 0; margin-bottom: 0.75rem; font-size: 1.2rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;">
         <i class="fa-solid fa-door-open"></i> Salas y turnos asignados
+        <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre disponibilidad semanal"></i><span class="sgiel-tooltip-content">Marcá tu disponibilidad horaria por día y turno para que Dirección pueda asignarte salas. Si necesitás ausentarte, usá Aviso de inasistencia.</span></span>
     </h2>
     <ul style="margin: 0; padding-left: 1.25rem;">
         <?php foreach($row['assignments'] as $a): ?>

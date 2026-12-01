@@ -35,7 +35,7 @@ final class JornadaController
             'desde' => $ctx['desde'],
             'hasta' => $ctx['hasta'],
         ], static fn($v) => $v !== null && $v !== '');
-        return '/jornadas/inconclusas' . ($params ? '?' . http_build_query($params) : '');
+        return '/jornadas/inconclusas?' . http_build_query($params);
     }
 
     private function buildLiquidacionRedirectUrl(array $ctx): string
@@ -94,7 +94,6 @@ final class JornadaController
             http_response_code(422);
             $_SESSION['jornada_error'] = 'Debe indicar la hora de salida real para regularizar la jornada.';
             redirectTo($this->buildInconclusasRedirectUrl($ctx));
-            return;
         }
 
         try {

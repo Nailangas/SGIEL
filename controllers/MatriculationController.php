@@ -84,7 +84,6 @@ final class MatriculationController
         if ($infant['dni'] === '' || $infant['nombre'] === '' || $infant['apellido'] === '' || $infant['fecha_nacimiento'] === '') {
             $_SESSION['mat_create_error'] = 'Por favor complete todos los datos requeridos del infante.';
             redirectTo('/infantes/alta');
-            return;
         }
 
         try {
@@ -95,7 +94,6 @@ final class MatriculationController
         } catch (DomainException|InvalidArgumentException|OutOfBoundsException $e) {
             $_SESSION['mat_create_error'] = $e->getMessage();
             redirectTo('/infantes/alta');
-            return;
         }
     }
 

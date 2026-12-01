@@ -150,7 +150,7 @@ SQL);
             stable($action . ' ' . $actor . ' POST',$path,${$actor},$post,$expectedResponse);
         }
     }
-    readPage('/infantes/legajo?id=1',$director,['Nuevo &lt;b&gt;','Synthetic, Otra','00222222','Barrio B','Sala Synthetic','Turno Manana','Synthetic, Aux','CLINICAL_DIAGNOSIS','SYNTHETIC_VACCINE','Menu seguro'],'CU25 dossier complete preserved');
+    readPage('/infantes/legajo?id=1',$director,['Nuevo &lt;b&gt;','Synthetic, Otra','00222222','Barrio B','Sala Synthetic','Turno Mañana','Synthetic, Aux','CLINICAL_DIAGNOSIS','SYNTHETIC_VACCINE','Menu seguro'],'CU25 dossier complete preserved');
     readPage('/infantes/legajo?id=2',$director,['Synthetic, Sibling','Editada &lt;b&gt;','00111111','Barrio A','Sala Synthetic'],'CU20 shared tutor reaches sibling without changing sibling');
     foreach (['/alertas/aptos-vencidos'=>'Solo la Directora activa puede consultar aptos vencidos.','/alertas/asistencia-incompleta'=>'Solo la Directora activa puede consultar omisiones de asistencia.'] as $path=>$denial) {
         $html=readPage($path,$director,$path==='/alertas/aptos-vencidos'?['Synthetic, Nuevo &lt;b&gt;','2000-02-01','Esta consulta no cambia el estado del infante']:['Sala Synthetic','data-iso="2026-01-01"','Mañana','Carga de asistencia incompleta','No se generaron ausencias automáticamente.'],'Director alert listing');
@@ -161,11 +161,11 @@ SQL);
     }
     // EBY listing only: real public route/controller/model/view; no insurance writes or generation.
     $insuranceHtml = readPage('/seguros',$director,[
-        '<td><strong>EBY &lt;policy&gt; &amp; &quot;Synthetic&quot;</strong></td>',
-        '<td>Company &lt;EBY&gt; &amp; &quot;Synthetic&quot;</td>',
-        '<td>Edilicio EBY</td>', '<td>2026-01-01</td>', '<td>2999-01-01</td>'
+        'EBY &lt;policy&gt; &amp; &quot;Synthetic&quot;',
+        'Company &lt;EBY&gt; &amp; &quot;Synthetic&quot;',
+        '<td>Edificio EBY</td>', 'data-iso="2026-01-01"', 'data-iso="2999-01-01"'
     ],'Director EBY escaped policy/company and coverage listing');
-    preg_match('~<tbody>(.*?)</tbody>~s',$insuranceHtml,$insuranceRows);
+    preg_match('~<tbody\b[^>]*>(.*?)</tbody>~s',$insuranceHtml,$insuranceRows);
     check(isset($insuranceRows[1]) && substr_count($insuranceRows[1],'<tr>')===1
         && !str_contains($insuranceHtml,'EBY <policy>') && !str_contains($insuranceHtml,'Company <EBY>'),
         'EBY exactly one synthetic policy row; raw policy/company markup absent');

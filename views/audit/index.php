@@ -38,6 +38,10 @@ $classifyAction = static function (string $action): array {
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.9rem;">
         <h3 style="margin: 0; font-size: 1.1rem; color: var(--primary); font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
             <i class="fa-solid fa-filter"></i> Criterios de Búsqueda y Filtrado
+            <span class="sgiel-tooltip-wrapper">
+                <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre el historial de auditoría"></i>
+                <span class="sgiel-tooltip-content">Registro inmutable (solo lectura) de acciones críticas del sistema. Podés filtrar por usuario, acción, entidad o rango de fechas y exportar a PDF.</span>
+            </span>
         </h3>
         <span class="audit-compliance-seal">
             <i class="fa-solid fa-lock"></i> Append-Only · MySQL Inmutable (Ley N° 25.326)

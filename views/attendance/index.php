@@ -23,7 +23,7 @@ require dirname(__DIR__) . '/layout/nav.php';
     <?php if (!empty($spacesOverview) && ($userRole ?? '') === 'SuperAdmin'): ?>
     <section style="margin-bottom: 2rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
-            <h2 style="margin: 0;"><i class="fa-solid fa-chalkboard-user mr-1"></i> Tablero General de Salitas y Custodia (Hoy)</h2>
+            <h2 style="margin: 0;"><i class="fa-solid fa-chalkboard-user mr-1"></i> Tablero General de Salitas y Custodia (Hoy) <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre asistencia y retiros"></i><span class="sgiel-tooltip-content">Registrá Presente/Ausente/Justificado con custodia activa ex-ante. También podés registrar retiros anticipados y sincronizar el comedor.</span></span></h2>
             <span class="badge badge-purple"><i class="fa-solid fa-crown mr-1"></i> Modo Dirección General</span>
         </div>
         <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 1rem;">
@@ -244,10 +244,11 @@ require dirname(__DIR__) . '/layout/nav.php';
                     </form>
                     <?php endif; ?>
                 </div>
+                <?php $fmtTs = static function (?string $ts): string { $v = trim((string)$ts); return preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2})(?::\d{2})?)?$/', $v, $m) ? ($m[3].'/'.$m[2].'/'.$m[1].(isset($m[4]) && $m[4] !== '' ? ' '.$m[4] : '')) : $v; }; ?>
                 <?php foreach ($row['history'] as $item): ?>
-                <p style="margin: 0; font-size: 0.85rem;">Retiro: <?= escape((string)$item['registrado_en']) ?><?= $item['activo'] === null ? ' (anulado)' : '' ?></p>
+                <p style="margin: 0; font-size: 0.85rem;">Retiro: <?= escape($fmtTs((string)$item['registrado_en'])) ?><?= $item['activo'] === null ? ' (anulado)' : '' ?></p>
                 <?php foreach ($item['eventos'] as $event): ?>
-                    <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);"><?= escape((string)$event['tipo']) ?> — <?= escape((string)$event['registrado_en']) ?> — Actor <?= escape((string)$event['id_usuario']) ?> <?= escape((string)($event['motivo'] ?? '')) ?></p>
+                    <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);"><?= escape((string)$event['tipo']) ?> — <?= escape($fmtTs((string)$event['registrado_en'])) ?> — Actor <?= escape((string)$event['id_usuario']) ?> <?= escape((string)($event['motivo'] ?? '')) ?></p>
                 <?php endforeach; ?>
                 <?php if ($departure['director'] && $item['activo'] !== null): ?>
                 <form method="post" action="<?= escape(BASE_PATH) ?>/asistencia/retiro/anular" style="display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; margin: 0.25rem 0 0;">

@@ -15,6 +15,7 @@ if ($hasLayout) {
     <div style="border-bottom: 2px solid var(--border-light); padding-bottom: 1rem; margin-bottom: 1.5rem;">
         <h1 style="margin: 0; color: var(--danger); font-size: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
             <i class="fa-solid fa-user-xmark"></i> Dar de baja personal voluntario
+            <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre baja lógica"></i><span class="sgiel-tooltip-content">La baja es lógica: desactiva el acceso web y fichaje conservando el historial de jornadas, asignaciones y liquidaciones.</span></span>
         </h1>
         <p style="margin: 0.35rem 0 0; font-size: 1.15rem; font-weight: 700; color: var(--text);">
             <?= escape($row['apellido'].', '.$row['nombre']) ?>

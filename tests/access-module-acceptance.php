@@ -92,7 +92,7 @@ try {
             checkAccess(accessState($db)===$before,'login_csrf_no_effects');
             foreach ([['director','wrong'],['missing',$password],['inactive',$password],['unknown',$password]] as [$name,$pass]) {
                 $r=accessHttp($port,$jar,'/login',['csrf'=>$csrf,'username'=>$name,'password'=>$pass]);
-                checkAccess($r['status']===422 && str_contains($r['body'],'<p role="alert">Credenciales inválidas.</p>') && !isset($r['headers']['location']) && accessCsrf($r)===$csrf,'invalid_login_contract');
+                checkAccess($r['status']===422 && preg_match('/<p\b[^>]*role="alert"[^>]*>Credenciales inválidas\.<\/p>/', $r['body']) === 1 && !isset($r['headers']['location']) && accessCsrf($r)===$csrf,'invalid_login_contract');
                 checkAccess(accessState($db)===$before,'invalid_login_no_rows_or_counters');
                 accessRedirect(accessHttp($port,$jar,'/auditoria'),'/login');
             }
@@ -151,7 +151,7 @@ try {
             $director=$login('director'); $r=accessHttp($port,$director,'/personal/restablecer-cuenta?id=2');
             checkAccess($r['status']===200,'reset_public_form'); $before=accessState($db);
             $r=accessHttp($port,$director,'/personal/restablecer-cuenta',['csrf'=>accessCsrf($r),'id'=>'2','confirmar'=>'1']);
-            checkAccess($r['status']===200 && preg_match('/<strong>([0-9]{8})<\/strong>/',$r['body'],$temporary)===1 && substr_count($r['body'],$temporary[1])===1 && !str_contains(json_encode($r['headers']),$temporary[1]),'reset_public_success');
+            checkAccess($r['status']===200 && preg_match('/<strong\b[^>]*>([0-9]{8})<\/strong>/',$r['body'],$temporary)===1 && substr_count($r['body'],$temporary[1])===1 && !str_contains(json_encode($r['headers']),$temporary[1]),'reset_public_success');
             $target=$db->query('SELECT * FROM usuario WHERE id_usuario=2')->fetch(PDO::FETCH_ASSOC);
             checkAccess($target['password_hash']!==$hash && password_verify($temporary[1],$target['password_hash']) && (int)$target['debe_cambiar_password']===1,'reset_hash_and_required_change');
             accessAudit($db,1,'Restablecer cuenta web','Credencial temporal emitida; cambio obligatorio.',2);

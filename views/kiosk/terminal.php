@@ -17,7 +17,7 @@ if ($hasLayout) {
                 <i class="fa-solid fa-desktop"></i>
             </div>
             <div>
-                <h2 style="margin: 0; font-size: 1.35rem; color: var(--primary); font-weight: 700;">Modo Quiosco de Entrada / Salida</h2>
+                <h2 style="margin: 0; font-size: 1.35rem; color: var(--primary); font-weight: 700;">Modo Quiosco de Entrada / Salida <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre habilitación de terminal"></i><span class="sgiel-tooltip-content">Al habilitar este equipo se emite una cookie segura para /fichaje y se cierra tu sesión web de Dirección por seguridad.</span></span></h2>
                 <p style="margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.88rem;">Terminal fija para tablets o computadoras de recepción (A-4)</p>
             </div>
         </div>

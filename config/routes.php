@@ -4,6 +4,8 @@ return [
     '/vista-rol' => ['POST' => ['rolePreview', ['SuperAdmin', 'Personal Pedagogico']]],
     '/terminal' => ['GET' => ['terminalShow', ['SuperAdmin', 'Personal Pedagogico']], 'POST' => ['terminalEnable', ['SuperAdmin', 'Personal Pedagogico']]],
     '/fichaje' => ['GET' => ['kioskShow', []], 'POST' => ['kioskPunch', []]],
+    '/fichaje/verificar' => ['POST' => ['kioskVerify', []]],
+    '/fichaje/cancelar-verificacion' => ['POST' => ['kioskVerifyCancel', []]],
     '/jornadas/inconclusas' => ['GET' => ['jornadasInconclusas', ['SuperAdmin']]],
     '/jornadas/regularizar' => ['POST' => ['jornadasRegularize', ['SuperAdmin']]],
     '/recuperar-contrasena' => ['GET' => ['passwordRecovery', []], 'POST' => ['passwordRecovery', []]],

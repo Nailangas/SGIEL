@@ -45,6 +45,7 @@ $buildRegularizeUrl = static function (array $vol, string $from, string $to): st
             <div>
                 <h3 style="margin: 0; color: var(--primary); font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fa-solid fa-users-viewfinder"></i> Estado del Plantel en la Semana Seleccionada
+                    <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre liquidación semanal"></i><span class="sgiel-tooltip-content">Congela la tarifa vigente al emitir la liquidación y genera el recibo A4 en PDF. Las jornadas inconclusas bloquean la emisión hasta regularizarse.</span></span>
                 </h3>
                 <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">
                     Período: <?= escape(format_date_ar((string)$dateFrom)) ?> al <?= escape(format_date_ar((string)$dateTo)) ?>

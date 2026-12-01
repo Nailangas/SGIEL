@@ -142,6 +142,8 @@ try {
         'terminalEnable' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db)))->manage($user, true),
         'kioskShow' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db)))->show(),
         'kioskPunch' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db)))->punch(),
+        'kioskVerify' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db)))->verifyEmailChallenge(),
+        'kioskVerifyCancel' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db)))->cancelVerification(),
         'jornadasInconclusas' => (new JornadaController(new KioskAttendance($db)))->list($user),
         'jornadasRegularize' => (new JornadaController(new KioskAttendance($db)))->regularize($user),
         'liquidationForm' => (new LiquidationController(new WeeklyLiquidation($db), $db))->form($user),

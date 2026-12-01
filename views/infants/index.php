@@ -130,7 +130,7 @@ unset($_SESSION['flash_success']);
 
 <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-        <h3 style="margin: 0; color: #1E4D2B; font-size: 1.15rem; font-weight: 800;"><i class="fa-solid fa-children mr-1"></i> Nómina de Infantes</h3>
+        <h3 style="margin: 0; color: #1E4D2B; font-size: 1.15rem; font-weight: 800;"><i class="fa-solid fa-children mr-1"></i> Nómina de Infantes <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre padrón de infantes"></i><span class="sgiel-tooltip-content">Consultá legajos, observaciones o salud. Dirección puede además editar, matricular o ejecutar acciones en lote marcando filas.</span></span></h3>
         <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted); font-weight: 600;">Total de infantes encontrados: <strong><?= (int)$result['total'] ?></strong></p>
     </div>
 

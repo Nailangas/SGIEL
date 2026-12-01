@@ -25,7 +25,7 @@
     </div>
     <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
-<h1 class="login-title"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Restablecer contraseña</h1>
+<h1 class="login-title"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Restablecer contraseña <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre restablecimiento con OTP"></i><span class="sgiel-tooltip-content">Ingresá el código de 6 dígitos recibido por correo (conservando ceros iniciales) y definí una nueva contraseña de 8 a 72 caracteres.</span></span></h1>
 
 <?php if ($notice !== ''): ?><p role="status" aria-live="polite" style="font-weight: 700; font-size: 1rem; color: var(--text); background: var(--surface-alt); border: 2px solid var(--primary); border-radius: 8px; padding: 1rem; margin: 1rem 0;"><?= escape($notice) ?></p><?php endif; ?>
 <?php if ($localNotice ?? false): ?>

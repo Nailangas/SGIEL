@@ -8,7 +8,7 @@ if ($hasLayout) {
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cancelaciones de inasistencia — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
 <body><main>
-<h1>Cancelaciones de inasistencia pendientes</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+<h1>Cancelaciones de inasistencia pendientes <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre revisión de cancelaciones"></i><span class="sgiel-tooltip-content">Cuando un auxiliar anula un aviso de ausencia, Dirección decide si restaura su asignación original o mantiene al suplente.</span></span></h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
 <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
@@ -39,7 +39,7 @@ if ($hasLayout) {
             <tr style="border-bottom: 1px solid var(--border);">
                 <td style="padding: 0.75rem 1rem; font-weight: 600;"><?= escape($notice['apellido'] . ', ' . $notice['nombre']) ?></td>
                 <td style="padding: 0.75rem 1rem; white-space: nowrap;" data-iso="<?= escape($notice['fecha_ausencia']) ?>" title="<?= escape($notice['fecha_ausencia']) ?>"><?= escape(format_date_ar($notice['fecha_ausencia'])) ?></td>
-                <td style="padding: 0.75rem 1rem;"><?= escape($notice['turno']) ?></td>
+                <td style="padding: 0.75rem 1rem;"><?= escape($notice['turno'] === 'Manana' ? 'Mañana' : (string)$notice['turno']) ?></td>
                 <td style="padding: 0.75rem 1rem;"><span class="badge badge-warning animate-pulse"><?= escape($notice['estado']) ?></span></td>
                 <td style="padding: 0.75rem 1rem;">
                     <?php if (($notice['estado_cobertura'] ?? '') === 'Requiere Suplente'): ?>

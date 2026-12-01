@@ -245,9 +245,9 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
             <i class="fa-solid fa-chart-line text-emerald-600"></i> Tableros Estadísticos Parametrizables (M12)
         </div>
         <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">
-            Mostrando métricas y registros del período: <strong><?= escape($filtros['desde']) ?></strong> al <strong><?= escape($filtros['hasta']) ?></strong>
+            Mostrando métricas y registros del período: <strong><?= escape(format_date_ar((string)$filtros['desde'])) ?></strong> al <strong><?= escape(format_date_ar((string)$filtros['hasta'])) ?></strong>
             <?php if ($filtros['turno'] !== 'Todos'): ?>
-                &bull; Turno: <strong><?= escape($filtros['turno']) ?></strong>
+                &bull; Turno: <strong><?= escape($filtros['turno'] === 'Manana' ? 'Mañana' : (string)$filtros['turno']) ?></strong>
             <?php endif; ?>
         </div>
     </div>
@@ -338,6 +338,10 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     <div class="dash-header">
         <h2 id="d1-heading" class="dash-title">
             <i class="fa-solid fa-school text-amber-300"></i> Dashboard 1: Afluencia y Presentismo por Espacio Formativo y Turno
+            <span class="sgiel-tooltip-wrapper">
+                <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Afluencia y Presentismo" style="color: #fef08a;"></i>
+                <span class="sgiel-tooltip-content">Resume la ocupación de cupos y el presentismo de la fecha seleccionada por sala y turno.</span>
+            </span>
         </h2>
         <div style="font-size: 0.8rem; font-weight: 700; color: #fef08a; display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
             <span><i class="fa-solid fa-chart-pie mr-1"></i> Ocupación Global: <strong><?= $totalesD1['pct_ocupacion_global'] ?? 0 ?>%</strong> (<?= (int)($totalesD1['matriculados'] ?? 0) ?>/<?= (int)($totalesD1['cupo_maximo'] ?? 0) ?>)</span>
@@ -600,7 +604,7 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                                     ?>
                                     <g>
                                         <rect x="<?= $x ?>" y="<?= $y ?>" width="<?= $colWidth ?>" height="<?= $barH ?>" rx="3" fill="#166534" opacity="0.85">
-                                            <title><?= escape($dia['fecha']) ?>: <?= $hVal ?> hs (<?= (int)$dia['voluntarios_activos'] ?> voluntarios)</title>
+                                            <title><?= escape(format_date_ar((string)$dia['fecha'])) ?>: <?= $hVal ?> hs (<?= (int)$dia['voluntarios_activos'] ?> voluntarios)</title>
                                         </rect>
                                         <!-- Valor sobre la barra -->
                                         <text x="<?= $x + ($colWidth / 2) ?>" y="<?= $y - 3 ?>" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor">

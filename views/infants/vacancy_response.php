@@ -13,7 +13,7 @@
     <div style="background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow);">
         <div style="margin-bottom: 1.25rem;">
             <span class="badge" style="background: #eaf2eb; color: #1E4D2B; font-weight: 800; font-size: 0.78rem;">Fundación "Esperanza de Luz" · Jardín Maternal "Rayito de Luz"</span>
-            <h1 style="margin: 0.5rem 0 0.25rem; color: #1E4D2B; font-size: 1.45rem; font-weight: 800;">Respuesta de Vacante Disponible (CU-23)</h1>
+            <h1 style="margin: 0.5rem 0 0.25rem; color: #1E4D2B; font-size: 1.45rem; font-weight: 800;">Respuesta de Vacante Disponible (CU-23) <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre respuesta de vacante"></i><span class="sgiel-tooltip-content">Confirmá o rechazá la vacante reservada dentro del plazo vigente. Si se rechaza o vence, pasa al siguiente aspirante FIFO.</span></span></h1>
         </div>
 
         <?php if ($error !== ''): ?>

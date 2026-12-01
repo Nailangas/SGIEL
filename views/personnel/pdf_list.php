@@ -167,8 +167,13 @@ $traceCode = 'AUD-NOM-' . date('YmdHis');
         <strong>Fecha de emisión:</strong> <?= escape($emittedAt) ?> &bull;
         <strong>Total de registros:</strong> <?= count($result['rows']) ?> colaborador(es) &bull;
         <strong>Filtros aplicados:</strong> <?= ($filters['rol'] ?? '') !== '' ? escape($filters['rol']) : 'Todos los roles' ?>,
+        <?php $filterValueLabel = static function (string $k, string $v): string {
+            if ($k === 'turno') return $v === 'Manana' ? 'Mañana' : $v;
+            if ($k === 'dia') return match ($v) { 'Miercoles' => 'Miércoles', 'sin_carga' => 'Sin carga', default => $v };
+            return $v;
+        }; ?>
         <?= ($filters['estado'] ?? '1') === '0' ? 'Inactivos' : 'Activos' ?><?php foreach (['dni' => 'DNI', 'nombre' => 'Nombre', 'dia' => 'Día', 'turno' => 'Turno'] as $key => $label): ?><?php if (($filters[$key] ?? '') !== '' && !($key === 'turno' && ($filters['dia'] ?? '') === 'sin_carga')): ?>,
-        <?= $label ?>: <?= escape($filters[$key]) ?><?php endif; ?><?php endforeach; ?>
+        <?= $label ?>: <?= escape($filterValueLabel($key, (string)$filters[$key])) ?><?php endif; ?><?php endforeach; ?>
     </div>
 </div>
 

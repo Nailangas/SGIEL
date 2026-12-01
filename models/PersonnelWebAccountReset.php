@@ -37,8 +37,6 @@ final class PersonnelWebAccountReset
             $row = $this->find($id);
             if (!$row['id_usuario']) {
                 if ($email === null || $temporary === null || !password_verify($temporary, $hash)) throw new DomainException();
-                require_once __DIR__ . '/PersonnelWebCredentials.php';
-                if (!PersonnelWebCredentials::eligible($person['funcion_operativa'])) throw new DomainException();
                 $credentials = PersonnelWebCredentials::validate(['username'=>'','email'=>$email,'password'=>$temporary], $person);
                 $check = $this->db->prepare('SELECT id_usuario FROM usuario WHERE email = ?');
                 $check->execute([$credentials['email']]);

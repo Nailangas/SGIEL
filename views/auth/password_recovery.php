@@ -25,7 +25,7 @@
     </div>
     <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
-<h1 class="login-title"><i class="fa-solid fa-envelope-open-text mr-1" style="color: var(--primary);"></i> Recuperar contraseña</h1>
+<h1 class="login-title"><i class="fa-solid fa-envelope-open-text mr-1" style="color: var(--primary);"></i> Recuperar contraseña <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre recuperación de contraseña"></i><span class="sgiel-tooltip-content">Ingresá tu DNI de 8 dígitos. Si tu cuenta web está activa y tiene correo registrado, recibirás un código OTP de 6 dígitos válido por 15 minutos.</span></span></h1>
 <p style="color: var(--text-muted); font-size: 0.86rem; margin: 0 0 1rem;">Ingrese su DNI para solicitar el código de seis dígitos al correo registrado (validez de 15 minutos).</p>
 
 <?php if ($localNotice ?? false): ?>

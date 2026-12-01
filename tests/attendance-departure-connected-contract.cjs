@@ -56,7 +56,7 @@ async function main() {
     stage('initial render and stored state have no attendance');
     const present = page.getByRole('radio', { name: 'Presente', exact: true }); await expect(present).toBeVisible(); await present.check();
     const saveResponse = page.waitForResponse(r => r.url() === origin + '/asistencia/guardar' && r.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Guardar Asistencia y Sincronizar Comedor (CU-36)' }).click();
+    await page.getByRole('button', { name: 'Guardar Asistencia y Sincronizar Comedor' }).click();
     const savedPost = await saveResponse; assert.equal(savedPost.status(), 303); assert.equal(savedPost.headers().location, '/asistencia');
     await page.waitForURL(origin + '/asistencia'); await expect(page.getByText('Asistencia de la sala registrada.')).toBeVisible();
     stage('actual attendance POST redirects to successful render');

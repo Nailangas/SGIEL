@@ -107,7 +107,7 @@ $selectedDia = (string)($filters['dia'] ?? '');
 <?php endif; ?>
 
 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0 0.5rem;">
-    <p style="font-weight: 800; color: var(--primary); margin: 0;"><i class="fa-solid fa-users mr-1"></i> Total: <?= $result['total'] ?></p>
+    <p style="font-weight: 800; color: var(--primary); margin: 0;"><i class="fa-solid fa-users mr-1"></i> Total: <?= $result['total'] ?> <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre padrón de personal"></i><span class="sgiel-tooltip-content">Padrón de voluntarios y auxiliares. Podés filtrar por día/turno, abrir la ficha rápida, exportar CSV/PDF o seleccionar varios para reactivar o copiar DNIs.</span></span></p>
     <?php if (!$detail): ?>
     <nav class="personnel-day-filters" aria-label="Filtrar por día">
     <?php foreach ([''=>'Todos'] + array_slice($dayOptions, 0, 5, true) as $value => $label):

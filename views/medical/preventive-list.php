@@ -6,7 +6,7 @@ require dirname(__DIR__) . '/layout/nav.php';
 <section class="card" style="background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.65rem; margin-bottom: 0.85rem;">
         <div>
-            <h2 style="margin: 0; color: var(--primary);">Información preventiva acotada</h2>
+            <h2 style="margin: 0; color: var(--primary);">Información preventiva acotada <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre salud preventiva"></i><span class="sgiel-tooltip-content">Muestra únicamente alergias alimentarias, dietas sustitutas y alertas de vacunación indispensables para el cuidado en sala, reservando diagnósticos a Dirección.</span></span></h2>
             <p style="margin: 0.25rem 0 0; color: var(--text-muted); font-size: 0.88rem;">Esta consulta no incluye diagnósticos ni historia clínica.</p>
         </div>
         <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">

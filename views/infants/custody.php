@@ -30,7 +30,7 @@ if ($hasLayout) {
 <body class="operational-shell"><?php if (is_file(__DIR__ . '/../layout/particles.php')) require __DIR__ . '/../layout/particles.php'; ?><main>
 <?php } ?>
 <div class="card" style="max-width: 880px; margin: 1rem auto; border: 1.5px solid var(--border); border-top: 5px solid var(--primary); border-radius: var(--radius-lg); padding: 1.75rem 2rem; box-shadow: var(--shadow); background: var(--surface);">
-    <h2 style="color: var(--primary); font-size: 1.4rem; font-weight: 800; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i> Consultar custodia</h2>
+    <h2 style="color: var(--primary); font-size: 1.4rem; font-weight: 800; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i> Consultar custodia <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre consulta de custodia"></i><span class="sgiel-tooltip-content">Muestra el auxiliar responsable asignado actualmente al infante y el historial versionado de custodia ex-ante.</span></span></h2>
     <p style="margin: 0 0 1.25rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
         <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int) $id ?>" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Volver al legajo</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">Buscar infante</a>

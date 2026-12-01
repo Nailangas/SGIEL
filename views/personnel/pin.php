@@ -33,7 +33,7 @@ if ($hasLayout) {
     <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
 <?php endif; ?>
-<h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.35rem;"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Regenerar PIN de fichaje</h1>
+<h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.35rem;"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Regenerar PIN de fichaje <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre regeneración de PIN"></i><span class="sgiel-tooltip-content">Asigna un nuevo PIN de 4 dígitos almacenado exclusivamente con hash bcrypt. No se puede recuperar el PIN anterior.</span></span></h1>
 <p><?= escape($row['apellido'] . ', ' . $row['nombre']) ?></p>
 <?php if ($pin !== null): ?>
 <div style="background: var(--surface-alt); border: 1.5px solid var(--primary); border-radius: var(--radius); padding: 1.5rem; text-align: center; margin-bottom: 1.5rem;">
