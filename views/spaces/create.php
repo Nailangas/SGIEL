@@ -1,17 +1,18 @@
 <?php
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Gestión de Salas y Espacios Formativos (CU-21)';
+    $pageHeading = 'Gestión de Salas y Espacios Formativos';
+    $extraStylesheet = '/public/spaces-ui.css';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gestión de Salas y Espacios Formativos (CU-21) — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gestión de Salas y Espacios Formativos — S.G.I.E.L.</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/spaces-ui.css"></head>
 <body><main>
-<h1>Gestión de Salas y Espacios Formativos (CU-21)</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+<h1>Gestión de Salas y Espacios Formativos</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
-<div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+<div class="card spaces-ui" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.75rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
             <h2 style="color: var(--primary); margin: 0; font-size: 1.25rem;"><i class="fa-solid fa-chalkboard-user mr-1"></i> Salas y Cupos <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre salas y cupos"></i><span class="sgiel-tooltip-content">Administrá capacidad máxima y ratio infantes/auxiliar. La identidad, tipo y turno de una sala son inmutables tras el alta.</span></span></h2>
@@ -64,8 +65,8 @@ if ($hasLayout) {
                         <span class="badge badge-danger">Inactiva</span>
                     <?php endif; ?>
                 </td>
-                <td style="white-space: nowrap;">
-                    <div style="display: inline-flex; gap: 0.3rem; align-items: center;">
+                <td class="spaces-actions-cell">
+                    <div class="spaces-actions">
                         <button type="button" class="btn btn-secondary btn-space-edit" data-space="<?= $spacePayload ?>" style="margin: 0; padding: 0.3rem 0.7rem; font-size: 0.82rem;">
                             <i class="fa-solid fa-pen-to-square"></i> Editar
                         </button>
@@ -123,7 +124,7 @@ document.addEventListener('DOMContentLoaded', function() {
         createBtn.addEventListener('click', function() {
             if (!window.SGIELModal) return;
             window.SGIELModal.open({
-                title: 'Registrar Sala / Taller (CU-21)',
+                title: 'Registrar Sala / Taller',
                 subtitle: 'Alta de espacio formativo institucional',
                 badge: 'Nueva Sala',
                 size: 'lg',

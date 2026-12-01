@@ -64,4 +64,34 @@ $collisionEditing=new PersonnelEditing($collisionDb);$person=$collisionEditing->
 try {$collisionEditing->save(2,$edit,7);check(false,'edit duplicate username rejected');}
 catch(InvalidArgumentException $e) {check(snapshot($collisionDb)===$before && !$collisionDb->inTransaction(),'edit duplicate username unchanged');}
 catch(Throwable $e) {check(false,'edit duplicate username wrong exception');}
+// Exercise role selection directly with isolated role sets and no external services.
+foreach ([
+ ['canonical only', ['Auxiliar de Sala'], 'Auxiliar de Sala'],
+ ['canonical first', ['Auxiliar de Sala', 'Personal Pedagogico'], 'Auxiliar de Sala'],
+ ['legacy first', ['Personal Pedagogico', 'Auxiliar de Sala'], 'Auxiliar de Sala'],
+ ['legacy only', ['Personal Pedagogico'], 'Personal Pedagogico'],
+ ['director', ['SuperAdmin', 'Auxiliar de Sala'], 'SuperAdmin'],
+] as [$label, $roles, $expected]) {
+ $roleDb=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+ $roleDb->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY AUTOINCREMENT,nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY AUTOINCREMENT,id_rol INTEGER,username TEXT UNIQUE,email TEXT,password_hash TEXT,activo INTEGER,debe_cambiar_password INTEGER)');
+ $insertRole=$roleDb->prepare('INSERT INTO rol(nombre_rol) VALUES (?)');
+ foreach ($roles as $roleName) $insertRole->execute([$roleName]);
+ $roleCount=(int)$roleDb->query('SELECT COUNT(*) FROM rol')->fetchColumn();
+ try {
+  $id=PersonnelWebCredentials::create($roleDb,$label==='director'?'Directora':'Auxiliar de Sala',['username'=>'test.user','email'=>'test@example.test','password'=>'synthetic-secret']);
+  $query=$roleDb->prepare('SELECT r.nombre_rol FROM usuario u JOIN rol r ON r.id_rol=u.id_rol WHERE u.id_usuario=?');$query->execute([$id]);
+  check($query->fetchColumn()===$expected && (int)$roleDb->query('SELECT COUNT(*) FROM rol')->fetchColumn()===$roleCount,"role selection $label");
+ } catch(Throwable $e) {check(false,"role selection $label: ".get_class($e));}
+}
+$roleDb=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$roleDb->exec('CREATE TABLE rol(id_rol INTEGER PRIMARY KEY AUTOINCREMENT,nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY AUTOINCREMENT,id_rol INTEGER,username TEXT UNIQUE,email TEXT,password_hash TEXT,activo INTEGER,debe_cambiar_password INTEGER)');
+$roleDb->exec("INSERT INTO rol(nombre_rol) VALUES ('SuperAdmin')");
+$state=static fn()=>[$roleDb->query('SELECT * FROM rol')->fetchAll(PDO::FETCH_ASSOC),$roleDb->query('SELECT * FROM usuario')->fetchAll(PDO::FETCH_ASSOC),$roleDb->query('SELECT * FROM sqlite_sequence')->fetchAll(PDO::FETCH_ASSOC)];
+$before=$state();$credentials=['username'=>'test.user','email'=>'test@example.test','password'=>'synthetic-secret'];
+try {PersonnelWebCredentials::create($roleDb,'Auxiliar de Sala',$credentials);check(false,'missing role rejected');}
+catch(DomainException $e) {check($e->getMessage()==='No se encontró un rol web compatible para el personal.' && $state()===$before,'missing role rejected unchanged');}
+catch(Throwable $e) {check(false,'missing role wrong exception');}
+try {PersonnelWebCredentials::create($roleDb,'Cocina y Comedor',$credentials);check(false,'incompatible role rejected');}
+catch(InvalidArgumentException $e) {check($state()===$before,'incompatible role rejected unchanged');}
+catch(Throwable $e) {check(false,'incompatible role wrong exception');}
 echo "CHECKS $checks FAILURES $fails\n";exit($fails?1:0);

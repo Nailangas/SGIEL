@@ -71,9 +71,9 @@ try {
     $login=function(string $password)use($request):array { $request('/guest'); return $request('/login',['csrf'=>'fixture','username'=>'synthetic','password'=>$password]); };
     $redirect=static fn(array $r,string $path):bool => $r[0]===303 && $r[1]==='' && in_array('Location: '.$path,$r[2],true);
     foreach(['short'=>'aaaaaaa','overlong'=>str_repeat('a',73)] as $name=>$candidate) {
-        $request('/fixture'); $before=$request('/session'); $form=$request('/change')[1];
+        $request('/fixture'); $before=$request('/session')[1]; $form=$request('/change')[1];
         $r=$request('/change',['csrf'=>'fixture','actual'=>'old synthetic value','nueva'=>$candidate,'confirmar'=>$candidate]);
-        $after=$request('/session');
+        $after=$request('/session')[1];
         $old=$login('old synthetic value'); $new=$login($candidate);
         if ($name==='overlong') {
             $expected=str_replace('<form method="post" action="/cambiar-contrasena">','<p role="alert">La nueva contraseña debe tener al menos 8 caracteres y no superar los 72 bytes.</p><form method="post" action="/cambiar-contrasena">',$form);

@@ -1,7 +1,7 @@
 <?php
 $old = $old ?? [];
 $value = static fn(string $field, string $default = ''): string => escape((string)($old[$field] ?? $default));
-$pageHeading = 'Registrar Nuevo Infante y Matrícula (CU-20 / CU-23)';
+$pageHeading = 'Registrar Nuevo Infante y Matrícula';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 ?>
@@ -81,6 +81,9 @@ require dirname(__DIR__) . '/layout/nav.php';
                 </label>
                 <label>Teléfono WhatsApp:
                     <input type="tel" name="tutor_telefono" maxlength="25" placeholder="Ej: 3764..." value="<?= $value('tutor_telefono') ?>" required>
+                </label>
+                <label>Correo electrónico (opcional):
+                    <input type="email" name="tutor_email" maxlength="120" placeholder="tutor@correo.com" value="<?= $value('tutor_email') ?>">
                 </label>
                 <label>Domicilio o Barrio:
                     <input type="text" name="tutor_domicilio" maxlength="150" value="<?= $value('tutor_domicilio', 'Barrio A-4') ?>" required>

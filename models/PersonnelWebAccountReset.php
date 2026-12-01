@@ -38,10 +38,15 @@ final class PersonnelWebAccountReset
             if (!$row['id_usuario']) {
                 if ($email === null || $temporary === null || !password_verify($temporary, $hash)) throw new DomainException();
                 $credentials = PersonnelWebCredentials::validate(['username'=>'','email'=>$email,'password'=>$temporary], $person);
-                $check = $this->db->prepare('SELECT id_usuario FROM usuario WHERE email = ?');
-                $check->execute([$credentials['email']]);
-                if ($check->fetchColumn() !== false) throw new InvalidArgumentException();
-                $row['id_usuario'] = PersonnelWebCredentials::create($this->db, $person['funcion_operativa'], $credentials);
+                try {
+                    $row['id_usuario'] = PersonnelWebCredentials::create($this->db, $person['funcion_operativa'], $credentials);
+                } catch (PDOException $e) {
+                    $msg = $e->getMessage();
+                    if ((($e->errorInfo[1] ?? null) === 1062 && str_contains($msg, 'email')) || str_contains($msg, 'UNIQUE constraint failed: usuario.email')) {
+                        throw new InvalidArgumentException('La base de datos aún tiene índice único en usuario.email. Ejecutá: ALTER TABLE usuario DROP INDEX email, ADD INDEX email (email);');
+                    }
+                    throw $e;
+                }
                 $link = $this->db->prepare('UPDATE personal_voluntario SET id_usuario = ? WHERE id_voluntario = ? AND id_usuario IS NULL AND activo = 1');
                 $link->execute([$row['id_usuario'], $id]);
                 if ($link->rowCount() !== 1) throw new DomainException();

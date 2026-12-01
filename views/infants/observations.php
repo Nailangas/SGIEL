@@ -1,7 +1,7 @@
 <?php
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Observaciones Pedagógicas y Seguimiento Evolutivo (CU-24)';
+    $pageHeading = 'Observaciones Pedagógicas y Seguimiento Evolutivo';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>

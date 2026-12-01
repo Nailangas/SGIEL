@@ -74,30 +74,56 @@ final class MailTransport
         $this->send($recipient, 'Recuperar contraseña — SGIEL', $plain, $html);
     }
 
-    /** Código de un solo uso para verificación anti-suplantación en terminal de fichaje. */
-    public function sendKioskVerificationCode(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $code, int $windowMinutes = 4): void
+    /** Código temporal (PIN), QR temporal y enlace opcional "Sí, soy yo" para terminal de fichaje. */
+    public function sendKioskVerificationCode(#[SensitiveParameter] string $recipient, #[SensitiveParameter] string $code, int $windowMinutes = 10, string $confirmUrl = '', string $qrPayload = ''): void
     {
         if (preg_match('/\A[0-9]{6}\z/', $code) !== 1) {
             throw new InvalidArgumentException('Invalid verification code.');
         }
-        $mins = max(1, min(15, $windowMinutes));
-        $html = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Verificación de fichaje — SGIEL</title></head>'
+        $mins = max(1, min(60, $windowMinutes));
+        $safeUrl = $confirmUrl !== '' ? htmlspecialchars($confirmUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : '';
+        $qrBlockHtml = '';
+        if ($qrPayload !== '') {
+            if (!class_exists('QrCode') && is_file(__DIR__ . '/QrCode.php')) {
+                require_once __DIR__ . '/QrCode.php';
+            }
+            if (class_exists('QrCode')) {
+                $qrTable = QrCode::toEmailTableHtml($qrPayload, 5);
+                $qrBlockHtml = '<div style="margin:14px 0;padding:14px;background-color:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;text-align:center;">'
+                    . '<div style="font-size:12px;font-weight:bold;color:#1E4D2B;margin-bottom:10px;">OPCIÓN 1 · ESCANEAR QR TEMPORAL EN LA TERMINAL</div>'
+                    . $qrTable
+                    . '<div style="font-size:11px;color:#64748B;margin-top:8px;">Acercá este QR al lector o cámara de la terminal de fichaje.</div>'
+                    . '</div>';
+            }
+        }
+        $confirmBlockHtml = $safeUrl !== ''
+            ? '<div style="margin:14px 0 12px;text-align:center;">'
+                . '<a href="' . $safeUrl . '" style="display:inline-block;background-color:#1E4D2B;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 24px;border-radius:10px;">Sí, soy yo — Confirmar fichaje</a>'
+                . '</div>'
+                . '<p style="margin:0 0 12px 0;font-size:12px;line-height:1.45;color:#475569;text-align:center;">También podés confirmar desde tu celular tocando el botón de arriba.</p>'
+            : '';
+        $html = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Acceso temporal de fichaje — SGIEL</title></head>'
             . '<body style="margin:0;padding:24px;background-color:#F6F4F9;font-family:Arial,Helvetica,sans-serif;color:#1E293B;">'
             . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;">'
             . '<tr><td style="background-color:#1E4D2B;padding:18px 24px;color:#FFFFFF;">'
             . '<div style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#FDE047;font-weight:bold;">S.G.I.E.L. · Terminal de Fichaje</div>'
-            . '<div style="font-size:18px;font-weight:bold;margin-top:4px;">Confirmar identidad para fichar</div>'
+            . '<div style="font-size:18px;font-weight:bold;margin-top:4px;">QR y PIN temporal para fichar</div>'
             . '</td></tr>'
             . '<tr><td style="padding:24px;">'
-            . '<p style="margin:0 0 14px 0;font-size:14px;line-height:1.5;color:#334155;">Código de verificación de un solo uso:</p>'
-            . '<div style="margin:16px 0;padding:16px 20px;background-color:#F5EEF8;border:1px solid #D8B4FE;border-radius:10px;text-align:center;">'
+            . $qrBlockHtml
+            . '<p style="margin:0 0 10px 0;font-size:13px;font-weight:bold;color:#4A235A;text-align:center;">OPCIÓN 2 · INGRESAR PIN TEMPORAL DE UN SOLO USO</p>'
+            . '<div style="margin:8px 0 16px;padding:16px 20px;background-color:#F5EEF8;border:1px solid #D8B4FE;border-radius:10px;text-align:center;">'
             . '<span style="font-family:\'Courier New\',Courier,monospace;font-size:36px;font-weight:bold;letter-spacing:8px;color:#4A235A;user-select:all;">' . $code . '</span>'
             . '</div>'
-            . '<p style="margin:14px 0 6px 0;font-size:13px;line-height:1.5;color:#334155;">Ingresá este código en la terminal dentro de los próximos <strong>' . $mins . ' minutos</strong>.</p>'
-            . '<p style="margin:0;font-size:13px;line-height:1.5;color:#64748B;">Si no estás frente a la terminal de fichaje, no compartas este código e informá a Dirección.</p>'
+            . $confirmBlockHtml
+            . '<p style="margin:14px 0 6px 0;font-size:13px;line-height:1.5;color:#334155;">Vigencia: <strong>' . $mins . ' minutos</strong> (un solo uso).</p>'
+            . '<p style="margin:0;font-size:13px;line-height:1.5;color:#64748B;">Si no solicitaste este fichaje, ignorá este correo e informá a Dirección.</p>'
             . '</td></tr></table></body></html>';
-        $plain = "Código de verificación de fichaje SGIEL:\n" . $code . "\nVálido por " . $mins . " minutos. No lo compartas con terceros.";
-        $this->send($recipient, 'Verificación de fichaje — SGIEL', $plain, $html);
+        $plain = "QR y PIN temporal de fichaje SGIEL:\nPIN temporal: " . $code . "\nVigencia: " . $mins . " minutos (un solo uso)."
+            . ($qrPayload !== '' ? "\nCódigo QR: " . $qrPayload : '')
+            . ($confirmUrl !== '' ? "\nConfirmar desde tu celular (Sí, soy yo): " . $confirmUrl : '')
+            . "\nNo lo compartas con terceros.";
+        $this->send($recipient, 'QR y PIN temporal de fichaje — SGIEL', $plain, $html);
     }
 
     /** Plain-text callers are unchanged; optional trusted HTML adds a plain-text alternative. */

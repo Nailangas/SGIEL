@@ -34,9 +34,14 @@ final class PersonalVoluntario
             $where[] = 'EXISTS (SELECT 1 FROM auxiliar_sala a JOIN disponibilidad_auxiliar d ON d.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=p.id_voluntario AND d.disponible=1 AND d.turno=:turno)';
             $params['turno'] = $turno;
         }
+        $sortKey = ($filters['orden'] ?? 'nombre') === 'dni' ? 'dni' : 'nombre';
+        $sortDir = strtolower((string)($filters['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC';
+        $orderBy = $sortKey === 'dni'
+            ? "p.dni {$sortDir}, p.id_voluntario {$sortDir}"
+            : "p.apellido {$sortDir}, p.nombre {$sortDir}, p.id_voluntario {$sortDir}";
         $from=' FROM personal_voluntario p WHERE '.implode(' AND ',$where);
         $count=$this->db->prepare('SELECT COUNT(*)'.$from); $count->execute($params);
-        $query=$this->db->prepare('SELECT '.self::COLUMNS.$from.' ORDER BY p.apellido,p.nombre,p.id_voluntario LIMIT '. $limit .' OFFSET '.(($page-1)*$limit));
+        $query=$this->db->prepare('SELECT '.self::COLUMNS.$from.' ORDER BY '.$orderBy.' LIMIT '. $limit .' OFFSET '.(($page-1)*$limit));
         $query->execute($params);
         return ['total'=>(int)$count->fetchColumn(),'limit'=>$limit,'rows'=>array_map(fn($row)=>$this->enrich($row),$query->fetchAll(PDO::FETCH_ASSOC))];
     }
@@ -49,12 +54,38 @@ final class PersonalVoluntario
     private function enrich(array $row): array
     {
         try {
-            $vh = $this->db->prepare('SELECT valor_hora FROM personal_voluntario WHERE id_voluntario = ?');
+            $vh = $this->db->prepare(
+                'SELECT p.valor_hora, p.fecha_nacimiento, p.fecha_ingreso, p.id_usuario,
+                        u.username AS web_username, u.email AS web_email,
+                        u.activo AS web_activo, u.debe_cambiar_password AS web_debe_cambiar
+                 FROM personal_voluntario p
+                 LEFT JOIN usuario u ON u.id_usuario = p.id_usuario
+                 WHERE p.id_voluntario = ?'
+            );
             $vh->execute([$row['id_voluntario']]);
-            $val = $vh->fetchColumn();
-            $row['valor_hora'] = $val !== false && $val !== null ? (float)$val : null;
+            $extra = $vh->fetch(PDO::FETCH_ASSOC);
+            if (is_array($extra)) {
+                $val = $extra['valor_hora'] ?? null;
+                $row['valor_hora'] = $val !== null ? (float)$val : null;
+                $row['fecha_nacimiento'] = $extra['fecha_nacimiento'] ?? null;
+                $row['fecha_ingreso'] = $extra['fecha_ingreso'] ?? null;
+                $row['id_usuario'] = $extra['id_usuario'] ?? null;
+                $row['web_username'] = $extra['web_username'] ?? null;
+                $row['web_email'] = $extra['web_email'] ?? null;
+                $row['web_activo'] = $extra['web_activo'] ?? null;
+                $row['web_debe_cambiar'] = $extra['web_debe_cambiar'] ?? null;
+            } else {
+                $row['valor_hora'] = null;
+            }
         } catch (Throwable) {
-            $row['valor_hora'] = null;
+            try {
+                $vh = $this->db->prepare('SELECT valor_hora FROM personal_voluntario WHERE id_voluntario = ?');
+                $vh->execute([$row['id_voluntario']]);
+                $val = $vh->fetchColumn();
+                $row['valor_hora'] = $val !== false && $val !== null ? (float)$val : null;
+            } catch (Throwable) {
+                $row['valor_hora'] = null;
+            }
         }
         $query=$this->db->prepare('SELECT d.dia_semana,d.turno FROM auxiliar_sala a JOIN disponibilidad_auxiliar d ON d.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=? AND d.disponible=1 ORDER BY d.dia_semana,d.turno');
         $query->execute([$row['id_voluntario']]);

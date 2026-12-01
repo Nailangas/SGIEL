@@ -98,8 +98,12 @@ try {
         $html=view($legacy);
         foreach (['guardar','aprobar'] as $action) {
             preg_match('~<form[^>]*action="/memoria-anual/'.$action.'"[^>]*>(.*?)</form>~s',$html,$renderedForm);
-            preg_match('~<textarea[^>]*name="texto_final"[^>]*>(.*?)</textarea>~s',$renderedForm[1]??'', $textarea);
-            check(isset($textarea[1]) && $textarea[1]===escape($expectedText),'legacy fallback / nonempty edited text escaped in '.$action);
+            if ($action==='guardar') {
+                preg_match('~<input[^>]*name="texto_final"[^>]*value="([^"]*)"~s',$renderedForm[1]??'', $fieldMatch);
+            } else {
+                preg_match('~<textarea[^>]*name="texto_final"[^>]*>(.*?)</textarea>~s',$renderedForm[1]??'', $fieldMatch);
+            }
+            check(isset($fieldMatch[1]) && $fieldMatch[1]===escape($expectedText),'legacy fallback / nonempty edited text escaped in '.$action);
         }
     }
     $model->approve(2026,'official',1,true);

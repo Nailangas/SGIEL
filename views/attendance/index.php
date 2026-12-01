@@ -1,5 +1,5 @@
 <?php
-$pageHeading = 'Control y Toma de Asistencia Diaria (CU-30)';
+$pageHeading = 'Control y Toma de Asistencia Diaria';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 ?>
@@ -13,7 +13,7 @@ require dirname(__DIR__) . '/layout/nav.php';
 
     <div style="display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
         <?php if (($userRole ?? '') === 'SuperAdmin'): ?>
-            <a href="<?= escape(BASE_PATH) ?>/comedor" class="btn btn-secondary" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.82rem; font-weight: 700; text-decoration: none;"><i class="fa-solid fa-utensils mr-1"></i> Tablero Comedor (CU-36)</a>
+            <a href="<?= escape(BASE_PATH) ?>/comedor" class="btn btn-secondary" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.82rem; font-weight: 700; text-decoration: none;"><i class="fa-solid fa-utensils mr-1"></i> Tablero de Comedor</a>
             <a href="<?= escape(BASE_PATH) ?>/asignaciones" class="btn btn-secondary" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.82rem; font-weight: 700; text-decoration: none;"><i class="fa-solid fa-clipboard-list mr-1"></i> Custodia y Salas</a>
         <?php else: ?>
             <a href="<?= escape(BASE_PATH) ?>/salud-preventiva" class="btn btn-secondary" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.82rem; font-weight: 700; text-decoration: none;"><i class="fa-solid fa-heart-pulse mr-1"></i> Salud Preventiva</a>

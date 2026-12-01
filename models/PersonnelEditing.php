@@ -8,9 +8,15 @@ final class PersonnelEditing
 
     public function find(int $id): ?array
     {
-        $q=$this->db->prepare('SELECT id_voluntario,dni,nombre,apellido,telefono_whatsapp,funcion_operativa,valor_hora,activo,id_usuario FROM personal_voluntario WHERE id_voluntario=?');
-        $q->execute([$id]);
-        return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+        try {
+            $q=$this->db->prepare('SELECT id_voluntario,dni,nombre,apellido,telefono_whatsapp,funcion_operativa,valor_hora,fecha_nacimiento,fecha_ingreso,activo,id_usuario FROM personal_voluntario WHERE id_voluntario=?');
+            $q->execute([$id]);
+            return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+        } catch (PDOException) {
+            $q=$this->db->prepare('SELECT id_voluntario,dni,nombre,apellido,telefono_whatsapp,funcion_operativa,valor_hora,activo,id_usuario FROM personal_voluntario WHERE id_voluntario=?');
+            $q->execute([$id]);
+            return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+        }
     }
     public function credentials(int $id): ?array
     {
@@ -39,18 +45,26 @@ final class PersonnelEditing
                 $same=$key==='valor_hora' ? (float)$row[$key]===(float)$values[$key] : (string)$row[$key]===$values[$key];
                 if (!$same) $changes[$key]=['before'=>(string)$row[$key],'after'=>$values[$key]];
             }
+            $hasDateCols = array_key_exists('fecha_nacimiento', $row) || array_key_exists('fecha_ingreso', $row);
+            if ($hasDateCols) {
+                foreach (['fecha_nacimiento', 'fecha_ingreso'] as $dKey) {
+                    if (!array_key_exists($dKey, $input)) continue;
+                    $beforeDate = (string)($row[$dKey] ?? '');
+                    $afterDate = (string)($values[$dKey] ?? '');
+                    if ($beforeDate !== $afterDate) {
+                        $changes[$dKey] = ['before' => $beforeDate !== '' ? $beforeDate : null, 'after' => $afterDate !== '' ? $afterDate : null];
+                    }
+                }
+            }
             $credentialChange=false;
             if (array_key_exists('web_credentials',$input) && PersonnelWebCredentials::eligible($values['funcion_operativa'])) {
-                if (!is_array($input['web_credentials'])) throw new InvalidArgumentException();
+                if (!is_array($input['web_credentials'])) throw new InvalidArgumentException('Formato inválido en las credenciales de acceso web.');
                 $account=$this->credentials($id);
                 $credentials=PersonnelWebCredentials::validate($input['web_credentials'],$values,$account!==null);
-                $q=$this->db->prepare('SELECT id_usuario FROM usuario WHERE email=? AND id_usuario<>?');
-                $q->execute([$credentials['email'],$account['id_usuario']??0]);
-                if ($q->fetchColumn()!==false) throw new InvalidArgumentException();
                 if ($account) {
                     $q=$this->db->prepare('SELECT id_usuario FROM usuario WHERE username=? AND id_usuario<>?');
                     $q->execute([$credentials['username'],$account['id_usuario']]);
-                    if ($q->fetchColumn()!==false) throw new InvalidArgumentException();
+                    if ($q->fetchColumn()!==false) throw new InvalidArgumentException('El nombre de usuario ingresado ya está en uso por otra cuenta.');
                     $credentialChange=$account['username']!==$credentials['username'] || $account['email']!==$credentials['email'] || $credentials['password']!=='';
                     if ($credentialChange) {
                         $q=$this->db->prepare('UPDATE usuario SET username=?,email=? WHERE id_usuario=?');
@@ -73,10 +87,17 @@ final class PersonnelEditing
             if ($row['funcion_operativa']==='Auxiliar de Sala' && $values['funcion_operativa']!=='Auxiliar de Sala') {
                 $q=$this->db->prepare("SELECT COUNT(*) FROM auxiliar_sala a JOIN asignacion_sala_turno s ON s.id_auxiliar=a.id_auxiliar WHERE a.id_voluntario=? AND s.fecha_asignacion>=? AND s.estado_cobertura='Activa'");
                 $q->execute([$id,date('Y-m-d')]);
-                if ((int)$q->fetchColumn()>0) throw new UnexpectedValueException();
+                if ((int)$q->fetchColumn()>0) throw new UnexpectedValueException('No se puede cambiar la función de Auxiliar de Sala mientras tenga asignaciones vigentes.');
             }
-            $q=$this->db->prepare('UPDATE personal_voluntario SET dni=?,nombre=?,apellido=?,telefono_whatsapp=?,funcion_operativa=?,valor_hora=? WHERE id_voluntario=?');
-            $q->execute([...array_map(static fn($k)=>$values[$k],self::FIELDS),$id]);
+            if ($hasDateCols && (array_key_exists('fecha_nacimiento', $input) || array_key_exists('fecha_ingreso', $input))) {
+                $dobVal = array_key_exists('fecha_nacimiento', $input) ? ($values['fecha_nacimiento'] ?? null) : ($row['fecha_nacimiento'] ?? null);
+                $ingVal = array_key_exists('fecha_ingreso', $input) ? ($values['fecha_ingreso'] ?? null) : ($row['fecha_ingreso'] ?? null);
+                $q=$this->db->prepare('UPDATE personal_voluntario SET dni=?,nombre=?,apellido=?,telefono_whatsapp=?,funcion_operativa=?,valor_hora=?,fecha_nacimiento=?,fecha_ingreso=? WHERE id_voluntario=?');
+                $q->execute([...array_map(static fn($k)=>$values[$k],self::FIELDS), $dobVal, $ingVal, $id]);
+            } else {
+                $q=$this->db->prepare('UPDATE personal_voluntario SET dni=?,nombre=?,apellido=?,telefono_whatsapp=?,funcion_operativa=?,valor_hora=? WHERE id_voluntario=?');
+                $q->execute([...array_map(static fn($k)=>$values[$k],self::FIELDS),$id]);
+            }
             if ($values['funcion_operativa']==='Auxiliar de Sala') {
                 $q=$this->db->prepare('SELECT id_auxiliar FROM auxiliar_sala WHERE id_voluntario=?'); $q->execute([$id]);
                 if (!$q->fetchColumn()) { $q=$this->db->prepare('INSERT INTO auxiliar_sala(id_voluntario) VALUES(?)');$q->execute([$id]); }
@@ -86,7 +107,19 @@ final class PersonnelEditing
             $this->db->commit();
         } catch(Throwable $e) {
             if($this->db->inTransaction())$this->db->rollBack();
-            if($e instanceof PDOException && (($e->errorInfo[1]??null)===1062 || str_contains($e->getMessage(),'UNIQUE constraint failed: personal_voluntario.dni')))throw new DomainException('Duplicate DNI');
+            if($e instanceof PDOException) {
+                $code1062 = ($e->errorInfo[1] ?? null) === 1062;
+                $msg = $e->getMessage();
+                if (($code1062 && str_contains($msg, 'email')) || str_contains($msg, 'UNIQUE constraint failed: usuario.email')) {
+                    throw new DomainException('La base MySQL todavía tiene restricción única en usuario.email. Ejecutá: ALTER TABLE usuario DROP INDEX email, ADD INDEX email (email);');
+                }
+                if (($code1062 && str_contains($msg, 'username')) || str_contains($msg, 'UNIQUE constraint failed: usuario.username')) {
+                    throw new DomainException('El nombre de usuario ingresado ya está en uso por otra cuenta.');
+                }
+                if ($code1062 || str_contains($msg, 'UNIQUE constraint failed: personal_voluntario.dni')) {
+                    throw new DomainException('El DNI ingresado ya pertenece a otro colaborador registrado.');
+                }
+            }
             throw $e;
         }
     }

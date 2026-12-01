@@ -9,7 +9,7 @@
 
 ## 1. Alcance y Estrategia de Aseguramiento de Calidad (QA)
 
-El presente artefacto documenta la estrategia, diseño, ejecución y evidencias objetivas de la batería de pruebas automatizadas del sistema **S.G.I.E.L.**, sin que sus resultados aislados acrediten cumplimiento integral funcional o normativo. El estado vigente y sus límites constan en el [diagnóstico urgente](../evidencias/urgent-defense-comparison.md).
+El presente artefacto documenta la estrategia, diseño, ejecución y evidencias de la batería de pruebas automatizadas del sistema **S.G.I.E.L.** bajo la metodología del Proceso Unificado (UP). La metodología vigente de la Pirámide de Testing y Modelo V se detalla en [`metodologia.md`](metodologia.md), y el inventario consolidado con métricas reales de `PHPUnit` + `Xdebug` consta en [`inventario.md`](inventario.md). El estado de defensa y límites operativos consta en el [diagnóstico urgente](../evidencias/urgent-defense-comparison.md).
 
 ### Niveles de Prueba Implementados
 
@@ -108,3 +108,11 @@ Se comprobó que la terminal de fichaje (`/fichaje`):
 ## 5. Dictamen histórico de Calidad de Software (no vigente)
 
 Tras solventar los casos borde en las pruebas de fechas relativas, el manejo de procesos concurrentes en entorno Windows y la parametrización SQL completa, se registró históricamente una declaración de certificación de calidad y aprobación de pruebas para la defensa académica del Trabajo Final de Grado.
+
+---
+
+## 6. Actualización QA Vigente: PHPUnit 11.5 + Xdebug 3.5 + Corredor `run-all.php` (Diciembre 2026)
+
+1. **Saneamiento de Contratos:** Se alinearon las 4 suites unitarias pendientes (`tests/dni-contract.php`, `tests/ghibli-local-import.php`, `tests/password-minimum-contract.php` y `tests/annual-report-save-draft.php`) con los contratos vigentes de controladores y vistas, alcanzando **19/19 PASS** en `--level=unit`.
+2. **Suite Formal `PHPUnit` (`tests/phpunit/`):** Se incorporaron 11 clases de prueba (`7 Unit/` y `4 Integration/`) configuradas en [`phpunit.xml`](../../phpunit.xml), ejecutadas con resultado **OK (22 tests, 131 assertions)** sobre PHP 8.5.12 y Xdebug 3.5.3 en modo cobertura bajo demanda (`xdebug.mode=coverage`, `xdebug.start_with_request=no`).
+3. **Cobertura y Trazabilidad:** Reporte HTML generado en `storage/coverage-report/` (ignorado en `.gitignore`), con cobertura global de **13.74% líneas (1032/7512)** y **10.67% métodos (51/478)** sobre el núcleo MVC (`controllers/`, `models/`, `services/`, `middleware/`), destacando `100%` en `Dni`, `DirectorPolicy` y `RolePreview`, `77.02%` en `MailTransport`, `76.19%` en `AuthMiddleware`, `75.64%` en `PdfService`, `73.68%` en `PersonnelRegistration`, `62.65%` en `WeeklyLiquidation`, `48.54%` en `AnnualReportAI` y `45.20%` en `KioskAttendance`. Ver detalle completo en [`inventario.md`](inventario.md) y procedimiento en [`metodologia.md`](metodologia.md).

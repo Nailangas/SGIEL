@@ -246,3 +246,9 @@ certificado_apto_fisico [VISTA] (id_infante, nombre_completo, fecha_vencimiento,
 ## 6. Verificación y Aprobación de Arquitectura
 
 El diseño arquitectónico aquí documentado ha sido contrastado contra la totalidad de las **78 rutas** declaradas en [config/routes.php](../config/routes.php), las **38 tablas de dominio** de [database/schema.sql](../database/schema.sql) (y las **40 tablas base, 1 vista, 1 procedimiento `sgiel_migrate_018` y 18 triggers** de la base MySQL `sgiel`), el validador de diagramas (`node docs/diagramas/validar.mjs`) y la batería de pruebas automatizadas del repositorio.
+
+### Verificación Multicapa (Modelo V y Pirámide de Testing)
+
+- **Análisis estático:** `PHPStan` Nivel 5 (`phpstan.neon`) y verificación sintáctica `php -l`.
+- **Pruebas formales (`PHPUnit` 11.5.58 + `Xdebug` 3.5.3):** 7 suites unitarias (`tests/phpunit/Unit/`) y 4 de integración (`tests/phpunit/Integration/`) con **22 tests y 131 assertions (100% PASS)**, midiendo cobertura exclusivamente sobre `controllers/`, `models/`, `services/` y `middleware/` ([`phpunit.xml`](../phpunit.xml)).
+- **Corredor maestro aislado ([`tests/run-all.php`](../tests/run-all.php)):** 48 suites consolidadas tras el saneamiento de 37 archivos redundantes (`19 unit`, `10 http`, `16 browser` Playwright, `3 mysql` desechable) sin alterar la base productiva `sgiel` ni `log_auditoria`. Ver [`docs/testing/metodologia.md`](testing/metodologia.md) y [`docs/testing/inventario.md`](testing/inventario.md).

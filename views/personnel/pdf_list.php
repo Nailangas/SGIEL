@@ -144,7 +144,7 @@ $traceCode = 'AUD-NOM-' . date('YmdHis');
         <tr>
             <td>
                 <div class="brand-title">FUNDACIÓN &ldquo;ESPERANZA DE LUZ&rdquo;</div>
-                <div class="brand-sub">Jardín Maternal &ldquo;Rayito de Luz&rdquo; y Huerta Educativa &bull; Barrio A-4, Posadas, Misiones</div>
+                <div class="brand-sub">Actividades Educativas, Comunitarias y Formativas &bull; Barrio A-4, Posadas, Misiones</div>
                 <div class="brand-sub">Personería Jurídica A-3288 &bull; Convenio Entidad Binacional Yacyretá (EBY)</div>
             </td>
             <td class="doc-badge">
@@ -162,7 +162,7 @@ $traceCode = 'AUD-NOM-' . date('YmdHis');
 </div>
 
 <div class="report-title-box">
-    <div class="report-title">NÓMINA OFICIAL DE PERSONAL VOLUNTARIO Y COLABORADORES (CU-06)</div>
+    <div class="report-title">NÓMINA OFICIAL DE PERSONAL VOLUNTARIO Y COLABORADORES</div>
     <div class="meta-info">
         <strong>Fecha de emisión:</strong> <?= escape($emittedAt) ?> &bull;
         <strong>Total de registros:</strong> <?= count($result['rows']) ?> colaborador(es) &bull;
@@ -228,7 +228,7 @@ $traceCode = 'AUD-NOM-' . date('YmdHis');
             <div style="height: 40px;"></div>
             <div class="sig-line">
                 <strong>Responsable de RRHH / Coordinación</strong><br>
-                Jardín Maternal &ldquo;Rayito de Luz&rdquo;
+                Fundación &ldquo;Esperanza de Luz&rdquo;
             </div>
         </td>
     </tr>

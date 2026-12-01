@@ -56,7 +56,7 @@ final class MatriculationController
 
         // Retain only scalar form fields, never the CSRF token, for validation redirects.
         $_SESSION['mat_create_old'] = [];
-        foreach (['dni', 'nombre', 'apellido', 'fecha_nacimiento', 'escuela_contra_turno', 'id_tutor', 'tutor_dni', 'tutor_nombre', 'tutor_apellido', 'tutor_parentesco', 'tutor_telefono', 'tutor_domicilio', 'id_espacio', 'ciclo_lectivo'] as $field) {
+        foreach (['dni', 'nombre', 'apellido', 'fecha_nacimiento', 'escuela_contra_turno', 'id_tutor', 'tutor_dni', 'tutor_nombre', 'tutor_apellido', 'tutor_parentesco', 'tutor_telefono', 'tutor_email', 'tutor_domicilio', 'id_espacio', 'ciclo_lectivo'] as $field) {
             if (is_string($_POST[$field] ?? null)) $_SESSION['mat_create_old'][$field] = $_POST[$field];
         }
 
@@ -75,6 +75,7 @@ final class MatriculationController
             'apellido' => trim((string)($_POST['tutor_apellido'] ?? '')),
             'parentesco' => trim((string)($_POST['tutor_parentesco'] ?? 'Madre')),
             'telefono_whatsapp' => trim((string)($_POST['tutor_telefono'] ?? '')),
+            'email' => trim((string)($_POST['tutor_email'] ?? '')),
             'domicilio_barrio' => trim((string)($_POST['tutor_domicilio'] ?? 'Barrio A-4')),
         ];
 

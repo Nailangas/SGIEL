@@ -1,0 +1,96 @@
+# Inventario de Suites de Prueba y Métricas de Cobertura — S.G.I.E.L.
+
+**Última actualización:** Diciembre 2026  
+**Entorno verificado:** PHP 8.5.12 (NTS VS17 x64) + Xdebug 3.5.3 + PHPUnit 11.5.58  
+
+---
+
+## 1. Saneamiento y Consolidación del Directorio `tests/`
+
+Como parte del ordenamiento técnico de la Fase de Transición, se depuraron **37 archivos redundantes** en `tests/` y se unificaron los contratos de manifiesto de semilla sintética en [`tests/ghibli-manifest-contract.php`](../../tests/ghibli-manifest-contract.php).
+
+- **Scripts PHP totales en `tests/`:** 152 archivos raíz + 11 clases formales en `tests/phpunit/` (7 en `Unit/` y 4 en `Integration/`).
+- **Suites orquestadas en [`tests/run-all.php`](../../tests/run-all.php):** **48 suites** distribuidas en 4 niveles aislados:
+  - `unit`: **19 suites** (contratos puros PHP/SQLite).
+  - `http`: **10 suites** (loopback HTTP, RBAC, E2E autónomo, Dompdf, superficie Apache).
+  - `browser`: **16 suites** (Playwright `.cjs` de UI, modales, navegación y responsive).
+  - `mysql`: **3 suites** (concurrencia CAS y restauración en `mysqld` desechable).
+
+---
+
+## 2. Suites Formales en `PHPUnit` (`tests/phpunit/`)
+
+Configuradas en [`phpunit.xml`](../../phpunit.xml) con cobertura sobre `controllers/`, `models/`, `services/` y `middleware/`:
+
+| Suite | Archivo | Alcance Verificado |
+| :--- | :--- | :--- |
+| **Unit** | [`LiquidationCalculationTest.php`](../../tests/phpunit/Unit/LiquidationCalculationTest.php) | Cálculo de horas liquidables, congelamiento de `tarifa_hora_congelada` y bloqueo por jornadas inconclusas. |
+| **Unit** | [`IdentityAndSecurityValidationTest.php`](../../tests/phpunit/Unit/IdentityAndSecurityValidationTest.php) | Validación estricta de DNI de 8 dígitos (ceros iniciales), hash `bcrypt` de PIN de fichaje y rechazo temprano en Kiosco. |
+| **Unit** | [`VacancyFifo120HoursTest.php`](../../tests/phpunit/Unit/VacancyFifo120HoursTest.php) | Ventana FIFO de 120 horas (`parametro_sistema.vacante_horas`), retención previa al vencimiento y promoción tras expiración. |
+| **Unit** | [`EbyInsuranceExpiry15DaysTest.php`](../../tests/phpunit/Unit/EbyInsuranceExpiry15DaysTest.php) | Alerta anticipada a 15 días de pólizas EBY (`Vencimiento Seguro EBY`), transición de estado e idempotencia. |
+| **Unit** | [`AnnualReportAnonymizationTest.php`](../../tests/phpunit/Unit/AnnualReportAnonymizationTest.php) | Agregación sin PII en `AnnualReportAI::getMetrics()` y sanitización de DNI/teléfonos en prompts para Ollama. |
+| **Unit** | [`ServicesTest.php`](../../tests/phpunit/Unit/ServicesTest.php) | `MailTransport` (OTP recuperación/kiosco, validación SMTP/cabeceras) y `PdfService` (HTML institucional y binario PDF Dompdf). |
+| **Unit** | [`DomainDeepCoverageTest.php`](../../tests/phpunit/Unit/DomainDeepCoverageTest.php) | Ciclo completo `ENTRADA`/`SALIDA` en `KioskAttendance`, plantillas, fallback offline de `AnnualReportAI` y ciclo `saveDraft`/`approve`. |
+| **Integration** | [`RbacAccessControlTest.php`](../../tests/phpunit/Integration/RbacAccessControlTest.php) | Política `DirectorPolicy`, resolución de roles en `Usuario` y bloqueo de mutaciones no autorizadas en Memoria Anual. |
+| **Integration** | [`AuthMiddlewareAndRolePreviewTest.php`](../../tests/phpunit/Integration/AuthMiddlewareAndRolePreviewTest.php) | `AuthMiddleware::requireUser()` y `RolePreview` (binding SHA-256, degradación de rol efectivo y lista blanca de rutas). |
+| **Integration** | [`ClinicalDissociationLey25326Test.php`](../../tests/phpunit/Integration/ClinicalDissociationLey25326Test.php) | Disociación clínica en Comedor (Ley N° 25.326): exposición exclusiva de alérgenos y dietas sustitutas sin diagnósticos. |
+| **Integration** | [`IntegrityAndPdoIsolationTest.php`](../../tests/phpunit/Integration/IntegrityAndPdoIsolationTest.php) | Bloqueo optimista (revisión SHA-256) en `InsurancePolicy` y lectura PDO aislada sin mutar `log_auditoria`. |
+
+---
+
+## 3. Métricas Reales de Ejecución y Cobertura
+
+### A. Ejecución `vendor/bin/phpunit` (con Xdebug 3.5.3)
+
+```text
+PHPUnit 11.5.58 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.5.12 with Xdebug 3.5.3
+Configuration: C:\laragon\www\SGIEL\phpunit.xml
+
+OK (22 tests, 131 assertions)
+Time: 00:02.302, Memory: 22.00 MB
+```
+
+**Resumen Global de Cobertura (`controllers/`, `models/`, `services/`, `middleware/`):**
+- **Clases cubiertas:** `3.49%` (`3 / 86`)
+- **Métodos cubiertos:** `10.67%` (`51 / 478`)
+- **Líneas cubiertas:** `13.74%` (`1032 / 7512`)
+
+**Desglose de cobertura por clase ejercitada:**
+
+| Clase | Cobertura de Métodos | Cobertura de Líneas |
+| :--- | :---: | :---: |
+| `DirectorPolicy` | `100.00% (2/2)` | `100.00% (4/4)` |
+| `Dni` | `100.00% (2/2)` | `100.00% (3/3)` |
+| `RolePreview` | `100.00% (5/5)` | `100.00% (26/26)` |
+| `MailTransport` | `50.00% (5/10)` | `77.02% (124/161)` |
+| `Usuario` | `60.00% (3/5)` | `76.47% (13/17)` |
+| `AuthMiddleware` | `50.00% (1/2)` | `76.19% (16/21)` |
+| `PdfService` | `40.00% (2/5)` | `75.64% (59/78)` |
+| `PersonnelRegistration` | `66.67% (2/3)` | `73.68% (28/38)` |
+| `WeeklyLiquidation` | `9.09% (1/11)` | `62.65% (104/166)` |
+| `WhatsAppContact` | `0.00% (0/1)` | `55.56% (5/9)` |
+| `AnnualReportAI` | `18.42% (7/38)` | `48.54% (381/785)` |
+| `KioskAttendance` | `18.18% (2/11)` | `45.20% (113/250)` |
+| `InsurancePolicy` | `30.77% (4/13)` | `34.69% (34/98)` |
+| `VacancyReservations` | `58.33% (7/12)` | `25.16% (40/159)` |
+| `CronAutomations` | `16.67% (2/12)` | `14.06% (27/192)` |
+| `InfantAttendance` | `23.08% (3/13)` | `11.50% (43/374)` |
+| `ParametroSistema` | `25.00% (2/8)` | `6.51% (11/169)` |
+| `PersonnelWebCredentials` | `33.33% (1/3)` | `2.78% (1/36)` |
+
+*Nota: El reporte HTML completo se genera en `storage/coverage-report/` (excluido del control de versiones en `.gitignore`).*
+
+### B. Ejecución `php tests/run-all.php --level=fast`
+
+Tras la alineación de los 4 contratos pendientes (`tests/dni-contract.php`, `tests/ghibli-local-import.php`, `tests/password-minimum-contract.php` y `tests/annual-report-save-draft.php`), el nivel `unit` (**19/19 PASS**) y el nivel `http` (**9–10/10 PASS** con loopback habilitado y `XDEBUG_MODE=off` en subprocesos PDF) conforman la batería rápida de **29 suites** del corredor maestro.
+
+---
+
+## 4. Transparencia de Cobertura y Recomendaciones para Defensa
+
+Los porcentajes informados por `PHPUnit` + `Xdebug` corresponden **exclusivamente** a las 11 suites formales en `tests/phpunit/` sobre el universo de `controllers/`, `models/`, `services/` y `middleware/` (`86` clases, `478` métodos, `7512` líneas):
+
+- **Qué quedó cubierto:** Las reglas de negocio críticas de dominio (`Dni` 100%, `DirectorPolicy` 100%, `RolePreview` 100%, `MailTransport` 77.02%, `Usuario` 76.47%, `AuthMiddleware` 76.19%, `PdfService` 75.64%, `PersonnelRegistration` 73.68%, `WeeklyLiquidation` 62.65%, `AnnualReportAI` 48.54%, `KioskAttendance` 45.20%, `InsurancePolicy` 34.69%, `VacancyReservations` 25.16%, `CronAutomations` 14.06%, `InfantAttendance` 11.50%).
+- **Por qué la cobertura global es de 13.74% de líneas:** Los flujos de `controllers/` y las 48 suites heredadas de `tests/run-all.php` + `Playwright` se verifican mediante contratos CLI/HTTP/E2E fuera de `PHPUnit`, por lo que sus líneas no suman al reporte de Xdebug.
+- **Recomendación para iteraciones posteriores:** Incorporar pruebas `PHPUnit` específicas para `controllers/` y ampliar ramas en `CronAutomations` e `InfantAttendance` para elevar la cobertura de líneas y ramas en el núcleo MVC.

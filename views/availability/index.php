@@ -1,5 +1,5 @@
 <?php
-$pageHeading = 'Mi Disponibilidad Horaria Semanal (CU-09)';
+$pageHeading = 'Mi Disponibilidad Horaria Semanal';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 ?>

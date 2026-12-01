@@ -1,0 +1,3 @@
+/* Acciones de salas: conservar etiquetas completas dentro de la tabla desplazable. */
+.spaces-ui .spaces-actions { display: flex; align-items: center; gap: .3rem; width: max-content; }
+.spaces-ui .spaces-actions > .btn { flex: none; white-space: nowrap; overflow-wrap: normal; }

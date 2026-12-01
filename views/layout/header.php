@@ -20,7 +20,9 @@ if (!function_exists('format_datetime_ar')) {
     }
 }
 $u = $user ?? (function_exists('currentUser') ? currentUser() : null);
-$pageTitle = $title ?? ($pageHeading ?? 'SGIEL — Sistema Integral de Gestión Esperanza de Luz');
+$pageTitle = $title ?? (isset($pageHeading) && trim((string)$pageHeading) !== ''
+    ? trim((string)$pageHeading) . ' — S.G.I.E.L.'
+    : 'S.G.I.E.L. — Sistema de Gestión Integral');
 
 $realRole = $u['real_role'] ?? ($u['role'] ?? '');
 $isAuxPreview = ($u['preview_role'] ?? '') === 'Auxiliar de Sala' && $realRole === 'SuperAdmin';
@@ -41,7 +43,7 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
     <?php endif; ?>
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
     <script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js" defer></script>
-    <?php if (($pageHeading ?? '') !== 'Tablero de Asignación de Salas y Custodia (CU-12)'): ?>
+    <?php if (($pageHeading ?? '') !== 'Tablero de Asignación de Salas y Custodia'): ?>
     <script src="<?= escape(BASE_PATH) ?>/public/assets/vendor/tailwind/tailwind.min.js"></script>
     <?php endif; ?>
 </head>
@@ -72,9 +74,37 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
             <div class="header-utilities no-print">
                 <div class="header-utilities__quick">
                     <?php if (($u['role'] ?? '') === 'SuperAdmin' && (!array_key_exists('can_preview_role', $u) || !empty($u['can_preview_role']))): ?>
-                    <a href="<?= escape(BASE_PATH) ?>/terminal" class="institutional-header__btn institutional-header__btn--terminal" title="Habilitar Terminal Única de Fichaje">
+                    <a href="<?= escape(BASE_PATH) ?>/terminal" id="header-terminal-btn" class="institutional-header__btn institutional-header__btn--terminal" title="Abrir terminal de fichaje o gestionar terminales habilitadas">
                         <i class="fa-solid fa-desktop" aria-hidden="true"></i> Terminal
                     </a>
+                    <script>
+                    (function () {
+                        var btn = document.getElementById('header-terminal-btn');
+                        if (!btn) return;
+                        btn.addEventListener('click', function (e) {
+                            if (!window.SGIELModal || typeof window.SGIELModal.open !== 'function') return;
+                            e.preventDefault();
+                            var bp = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
+                            var bodyHtml =
+                                '<div style="display:flex;flex-direction:column;gap:0.75rem;">' +
+                                    '<p style="margin:0;font-size:0.86rem;color:var(--text-muted);line-height:1.45;">Elegí cómo operar con la Terminal Única de Fichaje institucional:</p>' +
+                                    '<a href="' + bp + '/fichaje" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="margin:0;background:#1E4D2B;color:#ffffff;justify-content:center;text-decoration:none;padding:0.65rem 1rem;font-weight:700;">' +
+                                        '<i class="fa-solid fa-clock mr-1"></i> Abrir Terminal de Fichaje (nueva pestaña)' +
+                                    '</a>' +
+                                    '<a href="' + bp + '/terminal" class="btn btn-accent" style="margin:0;background:#4A235A;color:#ffffff;justify-content:center;text-decoration:none;padding:0.65rem 1rem;font-weight:700;">' +
+                                        '<i class="fa-solid fa-shield-halved mr-1"></i> Habilitar este equipo y cerrar otras terminales' +
+                                    '</a>' +
+                                '</div>';
+                            window.SGIELModal.open({
+                                title: 'Gestión de Terminal de Fichaje',
+                                subtitle: 'Acceso rápido y control de terminales activas',
+                                badge: 'Terminal',
+                                bodyHtml: bodyHtml,
+                                footerHtml: '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>'
+                            });
+                        });
+                    })();
+                    </script>
                     <?php endif; ?>
                 </div>
 

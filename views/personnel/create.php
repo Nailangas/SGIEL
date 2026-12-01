@@ -1,5 +1,5 @@
 <?php
-$pageHeading = 'Registrar Personal Voluntario (CU-07)';
+$pageHeading = 'Registrar Personal Voluntario';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 $values = $values ?? [];
@@ -21,7 +21,7 @@ if ($rateVal === null) {
 <div style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
     <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary" style="margin: 0;"><i class="fa-solid fa-arrow-left mr-1"></i> Volver al padrón de personal</a>
     <span class="badge" style="background: rgba(74, 35, 90, 0.08); color: var(--accent); font-weight: 700; padding: 0.4rem 0.8rem; border-radius: 9999px;">
-        <i class="fa-solid fa-leaf mr-1"></i> Alta Esencial (7 Campos)
+        <i class="fa-solid fa-leaf mr-1"></i> Legajo de Alta Completo
     </span>
 </div>
 
@@ -36,7 +36,7 @@ if ($rateVal === null) {
             <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre alta de personal"></i><span class="sgiel-tooltip-content">El PIN de 4 dígitos se guarda cifrado con bcrypt para fichar en terminal. Directora y Auxiliar de Sala requieren además credenciales web.</span></span>
         </h2>
         <p style="margin: 0.35rem 0 0; color: var(--text-muted); font-size: 0.88rem;">
-            Completá los 7 datos esenciales del colaborador. El PIN de 4 dígitos se almacena cifrado para fichaje en terminal local.
+            Completá los datos personales, laborales y de acceso del colaborador. El PIN de 4 dígitos se almacena cifrado para fichaje en terminal local.
         </p>
     </div>
 
@@ -69,6 +69,12 @@ if ($rateVal === null) {
                 <span style="position: relative; display: block;">
                     <input type="password" id="alta_pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password" placeholder="••••" required style="padding-right: 2.4rem;">
                 </span>
+            </label>
+            <label style="font-weight: 700; font-size: 0.9rem; color: var(--text); margin: 0;">8. Fecha de nacimiento
+                <input type="date" id="alta_fecha_nacimiento" name="fecha_nacimiento" value="<?= escape($val('fecha_nacimiento')) ?>" max="<?= escape(date('Y-m-d')) ?>">
+            </label>
+            <label style="font-weight: 700; font-size: 0.9rem; color: var(--text); margin: 0;">9. Fecha de ingreso
+                <input type="date" id="alta_fecha_ingreso" name="fecha_ingreso" value="<?= escape($val('fecha_ingreso') !== '' ? $val('fecha_ingreso') : date('Y-m-d')) ?>">
             </label>
         </div>
 

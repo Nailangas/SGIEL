@@ -4,7 +4,7 @@ $isMedicalContext = (($_GET['contexto'] ?? '') === 'medica');
 if ($hasLayout) {
     $pageHeading = $isMedicalContext
         ? 'Acceso Guiado a Fichas Médicas 3FN (Ley N° 25.326)'
-        : 'Padrón institucional de infantes (CU-18)';
+        : 'Padrón Institucional de Infantes';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
@@ -40,6 +40,7 @@ if ($hasLayout) {
         <?php else: ?>
             <span class="badge" style="background: var(--surface-alt); border: 1px solid var(--border); color: var(--primary); font-weight: 700; padding: 0.4rem 0.85rem; border-radius: 999px;"><i class="fa-solid fa-eye mr-1"></i> Consulta de Solo Lectura (Auxiliar de Sala)</span>
         <?php endif; ?>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/plantilla-pdf" data-pdf-modal data-pdf-title="Ficha de Inscripción de Infantes y Tutores" data-pdf-scope="Plantilla oficial en blanco lista para imprimir y completar." class="btn btn-secondary" style="margin: 0; padding: 0.55rem 1.05rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px;"><i class="fa-solid fa-file-lines mr-1"></i> Plantilla Inscripción PDF</a>
     </div>
     <?php if ($canManageInfants ?? false): ?>
         <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-accent" style="margin: 0; padding: 0.58rem 1.2rem; font-size: 0.86rem; font-weight: 700; background-color: #4A235A; color: #ffffff; border-radius: 12px;"><i class="fa-solid fa-child-reaching mr-1 text-amber-300"></i> + Registrar Nuevo Infante</a>
@@ -63,6 +64,10 @@ unset($_SESSION['flash_success']);
     <form id="infant-filters" method="get" action="<?= escape(BASE_PATH) ?>/infantes" aria-describedby="infant-filter-help" autocomplete="off">
         <?php if ($isMedicalContext): ?>
             <input type="hidden" name="contexto" value="medica">
+        <?php endif; ?>
+        <?php if (($filters['orden'] ?? '') !== ''): ?>
+            <input type="hidden" name="orden" value="<?= escape((string)$filters['orden']) ?>">
+            <input type="hidden" name="dir" value="<?= escape(($filters['dir'] ?? '') !== '' ? (string)$filters['dir'] : 'asc') ?>">
         <?php endif; ?>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
         <label style="font-weight: 700; font-size: 0.82rem; margin: 0;">DNI Infante:
@@ -137,6 +142,27 @@ unset($_SESSION['flash_success']);
     <?php if (empty($result['rows'])): ?>
         <p><em>No se encontraron infantes registrados con los criterios ingresados.</em></p>
     <?php else: ?>
+        <?php
+        $infActiveSort = ($filters['orden'] ?? '') === 'dni' ? 'dni' : 'nombre';
+        $infActiveDir = strtolower((string)($filters['dir'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
+        $infBuildSortUrl = static function (string $col) use ($filters, $infActiveSort, $infActiveDir, $isMedicalContext): string {
+            $nextDir = ($infActiveSort === $col && $infActiveDir === 'asc') ? 'desc' : 'asc';
+            $q = array_filter($filters, static fn($v): bool => $v !== '');
+            unset($q['pagina']);
+            if ($isMedicalContext) $q['contexto'] = 'medica';
+            $q['orden'] = $col;
+            $q['dir'] = $nextDir;
+            return BASE_PATH . '/infantes?' . http_build_query($q);
+        };
+        $infSortIcon = static function (string $col) use ($infActiveSort, $infActiveDir): string {
+            if ($infActiveSort !== $col) {
+                return '<i class="fa-solid fa-sort" style="opacity:0.65;font-size:0.75rem;" aria-hidden="true"></i>';
+            }
+            return $infActiveDir === 'asc'
+                ? '<i class="fa-solid fa-sort-up" style="color:var(--primary);font-size:0.82rem;" aria-hidden="true"></i>'
+                : '<i class="fa-solid fa-sort-down" style="color:var(--primary);font-size:0.82rem;" aria-hidden="true"></i>';
+        };
+        ?>
         <div style="overflow-x: auto;">
         <table>
             <thead>
@@ -146,8 +172,12 @@ unset($_SESSION['flash_success']);
                         <input type="checkbox" id="check-all-infants" title="Seleccionar todos" aria-label="Seleccionar todos">
                     </th>
                     <?php endif; ?>
-                    <th>DNI</th>
-                    <th>Apellido y nombre</th>
+                    <th aria-sort="<?= $infActiveSort === 'dni' ? ($infActiveDir === 'asc' ? 'ascending' : 'descending') : 'none' ?>">
+                        <a href="<?= escape($infBuildSortUrl('dni')) ?>" style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;" title="Ordenar por DNI">DNI <?= $infSortIcon('dni') ?></a>
+                    </th>
+                    <th aria-sort="<?= $infActiveSort === 'nombre' ? ($infActiveDir === 'asc' ? 'ascending' : 'descending') : 'none' ?>">
+                        <a href="<?= escape($infBuildSortUrl('nombre')) ?>" style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;" title="Ordenar por Apellido y nombre">Apellido y nombre <?= $infSortIcon('nombre') ?></a>
+                    </th>
                     <th>Edad</th>
                     <th>Salita / Turno</th>
                     <th>Tutor Responsable</th>
@@ -535,7 +565,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>';
             window.SGIELModal.open({
                 title: d.nombre_completo,
-                subtitle: 'Ficha preventiva · Padrón de Infantes (CU-18 / CU-28)',
+                subtitle: 'Ficha preventiva · Padrón de Infantes',
                 badge: d.estado,
                 size: 'lg',
                 bodyHtml: bodyHtml,

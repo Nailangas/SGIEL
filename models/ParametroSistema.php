@@ -4,11 +4,12 @@ declare(strict_types=1);
 final class ParametroSistema
 {
     public const VACANTE_HORAS = 72;
+    public const TEMPORAL_CODE_DEFAULT_MINUTES = 10;
     public const BASE_OLLAMA_MODELS = [
-        'llama3.1:8b' => 'Meta Llama 3.1 8B — Redacción institucional y legal recomendada',
-        'qwen2.5:7b' => 'Qwen 2.5 7B — Alta precisión numérica con estadísticas',
-        'llama3.2:3b' => 'Meta Llama 3.2 3B — Inferencia ultrarrápida y liviana',
-        'mistral:7b' => 'Mistral 7B — Precisión sintáctica',
+        'llama3.1:8b' => 'Redacción y asistencia general (Recomendado)',
+        'qwen2.5:7b' => 'Análisis numérico y estadísticas',
+        'llama3.2:3b' => 'Respuestas rápidas y livianas',
+        'mistral:7b' => 'Redacción precisa y síntesis',
     ];
     public const FIELDS = ['vacante_horas', 'disponibilidad_horas', 'manana_inicio', 'manana_fin', 'tarde_inicio', 'tarde_fin', 'faltas_limite', 'tarifa_hora', 'alerta_seguro_dias', 'comedor_corte_turno_hora', 'kiosco_token_dias', 'ia_modelo', 'ia_timeout_segundos', 'paginacion_filas'];
     public function __construct(private PDO $db) {}
@@ -71,14 +72,14 @@ final class ParametroSistema
 
         $models = [];
         foreach ($installed as $name => $meta) {
-            $baseDesc = self::BASE_OLLAMA_MODELS[$name] ?? ('Modelo local Ollama (' . $name . ')');
+            $baseDesc = self::BASE_OLLAMA_MODELS[$name] ?? 'Modelo local';
             $specs = array_filter([
                 $meta['parameter_size'] !== '' ? $meta['parameter_size'] : null,
                 $meta['size_gb'] !== null ? number_format($meta['size_gb'], 1) . ' GB' : null,
             ]);
-            $specSuffix = $specs !== [] ? ' [' . implode(' · ', $specs) . ']' : '';
+            $specSuffix = $specs !== [] ? ' (' . implode(' · ', $specs) . ')' : '';
             $models[$name] = [
-                'label' => $baseDesc . $specSuffix . ' — Instalado en Ollama',
+                'label' => $baseDesc . $specSuffix . ' · Instalado',
                 'installed' => true,
                 'parameter_size' => $meta['parameter_size'],
                 'size_gb' => $meta['size_gb'],
@@ -88,7 +89,7 @@ final class ParametroSistema
         foreach (self::BASE_OLLAMA_MODELS as $baseName => $baseDesc) {
             if (!isset($models[$baseName])) {
                 $models[$baseName] = [
-                    'label' => $baseDesc . ($online ? ' (Catálogo base — no descargado aún)' : ' (Catálogo base)'),
+                    'label' => $baseDesc . ($online ? ' · No descargado' : ' · Catálogo base'),
                     'installed' => false,
                     'parameter_size' => '',
                     'size_gb' => null,
@@ -114,8 +115,27 @@ final class ParametroSistema
         $row['kiosco_token_dias'] ??= 30;
         $row['alerta_seguro_dias'] ??= 7;
         $row['comedor_corte_turno_hora'] ??= '13:00';
+        $row['fichaje_codigo_vigencia_minutos'] = self::temporalCodeMinutes($this->db);
         if ($row['tarifa_hora'] !== null) $row['tarifa_hora'] = number_format((float) $row['tarifa_hora'], 2, '.', '');
         return $row;
+    }
+
+    public static function temporalCodeMinutes(PDO $db): int
+    {
+        try {
+            $stmt = $db->prepare('SELECT valor FROM parametro_operativo_extra WHERE clave = ?');
+            $stmt->execute(['fichaje_codigo_vigencia_minutos']);
+            $val = $stmt->fetchColumn();
+            if ($val !== false && is_numeric($val)) {
+                $mins = (int)$val;
+                if ($mins >= 1 && $mins <= 60) {
+                    return $mins;
+                }
+            }
+        } catch (Throwable) {
+            // Tabla opcional aún no creada; usar valor por defecto sin fallar en esquemas previos.
+        }
+        return self::TEMPORAL_CODE_DEFAULT_MINUTES;
     }
 
     /**
@@ -204,6 +224,13 @@ final class ParametroSistema
             if (!$start || !$end || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $start) || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $end) || $start >= $end) throw new InvalidArgumentException();
         }
         if ($values['manana_fin'] !== null && $values['tarde_inicio'] !== null && $values['manana_fin'] > $values['tarde_inicio']) throw new InvalidArgumentException();
+        if (array_key_exists('fichaje_codigo_vigencia_minutos', $input)) {
+            $rawMin = $input['fichaje_codigo_vigencia_minutos'];
+            if (!is_string($rawMin) || !preg_match('/^[1-9][0-9]?$/D', trim($rawMin)) || (int)trim($rawMin) < 1 || (int)trim($rawMin) > 60) {
+                throw new InvalidArgumentException();
+            }
+            $values['fichaje_codigo_vigencia_minutos'] = (int)trim($rawMin);
+        }
         return $values;
     }
 
@@ -215,6 +242,12 @@ final class ParametroSistema
     public function save(array $values, int $version, int $userId): bool
     {
         if (!isset($values['vacante_horas']) || !is_int($values['vacante_horas']) || $values['vacante_horas'] < 1 || $values['vacante_horas'] > 9999) throw new InvalidArgumentException();
+        $extraMinutes = null;
+        if (array_key_exists('fichaje_codigo_vigencia_minutos', $values)) {
+            $extraMinutes = $values['fichaje_codigo_vigencia_minutos'];
+            unset($values['fichaje_codigo_vigencia_minutos']);
+            if (!is_int($extraMinutes) || $extraMinutes < 1 || $extraMinutes > 60) throw new InvalidArgumentException();
+        }
         $this->db->beginTransaction();
         try {
             $old = $this->current();
@@ -241,13 +274,27 @@ final class ParametroSistema
                 if ($key === 'tarifa_hora' && $before !== null) $before = number_format((float) $before, 2, '.', '');
                 if ($before !== ($value === null ? null : (string) $value)) $changed = true;
             }
-            if (!$changed) { $this->db->commit(); return true; }
+            $extraChanged = ($extraMinutes !== null && $extraMinutes !== (int)($old['fichaje_codigo_vigencia_minutos'] ?? self::TEMPORAL_CODE_DEFAULT_MINUTES));
+            if (!$changed && !$extraChanged) { $this->db->commit(); return true; }
+            if ($extraChanged) {
+                $this->db->exec('CREATE TABLE IF NOT EXISTS parametro_operativo_extra (clave VARCHAR(64) PRIMARY KEY, valor VARCHAR(64) NOT NULL)');
+                $del = $this->db->prepare('DELETE FROM parametro_operativo_extra WHERE clave = ?');
+                $del->execute(['fichaje_codigo_vigencia_minutos']);
+                $ins = $this->db->prepare('INSERT INTO parametro_operativo_extra (clave, valor) VALUES (?, ?)');
+                $ins->execute(['fichaje_codigo_vigencia_minutos', (string)$extraMinutes]);
+            }
             $assign = implode(', ', array_map(static fn($key) => "$key=:$key", self::FIELDS));
             $update = $this->db->prepare('UPDATE parametro_sistema SET ' . $assign . ', version=version+1 WHERE id=1 AND version=:version');
             $update->execute($values + ['version' => $version]);
             if ($update->rowCount() !== 1) { $this->db->rollBack(); return false; }
+            $auditAntes = array_intersect_key($old, $values);
+            $auditDespues = $values;
+            if ($extraChanged) {
+                $auditAntes['fichaje_codigo_vigencia_minutos'] = (int)($old['fichaje_codigo_vigencia_minutos'] ?? self::TEMPORAL_CODE_DEFAULT_MINUTES);
+                $auditDespues['fichaje_codigo_vigencia_minutos'] = $extraMinutes;
+            }
             $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen) VALUES (?, ?, ?, 1, ?, ?)');
-            $audit->execute([$userId, 'Modificar Parametros', 'parametro_sistema', json_encode(['antes' => array_intersect_key($old, $values), 'despues' => $values], JSON_THROW_ON_ERROR), $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
+            $audit->execute([$userId, 'Modificar Parametros', 'parametro_sistema', json_encode(['antes' => $auditAntes, 'despues' => $auditDespues], JSON_THROW_ON_ERROR), $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
             $this->db->commit();
             return true;
         } catch (Throwable $error) {

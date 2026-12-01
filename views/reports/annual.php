@@ -16,14 +16,14 @@ $periodLabel = AnnualReportAI::formatPeriodLabel((int)$year, $templateKey, $mont
 
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Secretario Administrativo Institucional IA Local (M12)';
+    $pageHeading = 'Asistente de Memoria Anual IA';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Secretario Administrativo Institucional IA Local (M12) — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Asistente de Memoria Anual IA — S.G.I.E.L.</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
 <body style="background: #F8F9FA; min-height: 100vh; margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;"><main style="max-width: 1100px; margin: 2rem auto; padding: 0 1rem;">
-<h1 style="color: #1E4D2B; font-weight: 800; font-size: 1.6rem; margin-top: 0; margin-bottom: 0.5rem;">Secretario Administrativo Institucional IA Local (M12) <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Memoria Anual IA"></i><span class="sgiel-tooltip-content">Genera borradores con Ollama local (o fallback offline) usando datos anonimizados (Ley N° 25.326). Requiere revisión y aprobación humana antes de exportar PDF oficial.</span></span></h1><a href="<?= escape(BASE_PATH) ?>/" style="color: #4A235A; text-decoration: none; font-weight: 600; font-size: 0.9rem;">&larr; Volver al Inicio</a>
+<h1 style="color: #1E4D2B; font-weight: 800; font-size: 1.6rem; margin-top: 0; margin-bottom: 0.5rem;">Asistente de Memoria Anual IA <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Memoria Anual IA"></i><span class="sgiel-tooltip-content">Genera borradores con Ollama local (o fallback offline) usando datos anonimizados (Ley N° 25.326). Requiere revisión y aprobación humana antes de exportar PDF oficial.</span></span></h1><a href="<?= escape(BASE_PATH) ?>/" style="color: #4A235A; text-decoration: none; font-weight: 600; font-size: 0.9rem;">&larr; Volver al Inicio</a>
 <?php } ?>
 
 <style>
@@ -326,7 +326,7 @@ if ($hasLayout) {
         <div class="annual-surface" style="background: #ffffff; border-radius: 10px; border: 1px solid #e2e8f0; border-top: 5px solid #1E4D2B; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 1.5rem 1.75rem; margin-bottom: 1.75rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
                 <h2 class="annual-main" style="color: #1E4D2B; font-size: 1.2rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
-                    <i class="fa-solid fa-signature"></i> Documento Institucional y Revisión Humana (CU-43 / T11)
+                    <i class="fa-solid fa-signature"></i> Documento Institucional y Revisión Humana
                 </h2>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                     <?php if ((int)($report['generado_fallback'] ?? 0) === 1): ?>
@@ -408,7 +408,7 @@ if ($hasLayout) {
                             </label>
                             <p class="annual-help" style="font-size: 0.82rem; color: var(--text-muted); margin: 0.4rem 0 0.75rem;">Se conserva el contenido almacenado. No podrá regenerarse ni aprobarse el descartado.</p>
                             <button type="submit" class="btn btn-danger" style="background: var(--surface); color: var(--danger); border: 1.5px solid var(--danger); padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
-                                <i class="fa-solid fa-trash-can"></i> Descartar Borrador (CU-54)
+                                <i class="fa-solid fa-trash-can"></i> Descartar Borrador
                             </button>
                         </form>
                     </div>
@@ -493,7 +493,7 @@ if ($hasLayout) {
                 <ul style="margin-bottom: 0; padding-left: 1.25rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.4rem;">
                     <?php foreach ($history as $version): ?>
                         <li>Versión <?= (int)$version['version'] ?> — reapertura <?= escape($version['reopened_at']) ?> por usuario #<?= (int)$version['actor_id'] ?>. Motivo: <?= escape($version['reason']) ?>
-                            <a href="<?= escape(BASE_PATH . '/memoria-anual/version/pdf?id=' . (int)$version['id']) ?>" style="margin-left: 0.35rem; font-weight: 700;">Descargar copia oficial anterior PDF</a>
+                            <a href="<?= escape(BASE_PATH . '/memoria-anual/version/pdf?id=' . (int)$version['id']) ?>" data-pdf-modal data-pdf-title="Copia Oficial Anterior PDF (<?= escape((string)$version['year']) ?>)" style="margin-left: 0.35rem; font-weight: 700;">Descargar copia oficial anterior PDF</a>
                         </li>
                     <?php endforeach; ?>
                 </ul>

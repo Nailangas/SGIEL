@@ -2,6 +2,42 @@
 declare(strict_types=1);
 try {
  require_once __DIR__.'/../lib/Seed/LocalAdditiveImporter.php';
+ require_once __DIR__.'/../lib/Seed/GhibliManifest.php';
+ function narrative(): string {
+  $tag = bin2hex(random_bytes(6));
+  $s = "Fecha: 2026-11-16\n";
+  for ($i = 0; $i < 6; $i++) {
+   $s .= "- DNI: " . (70000000 + $i) . " | Nombre: Staff$i | Apellido: Generic$tag | WhatsApp: 000\n";
+   if ($i < 3) {
+    $s .= "- Función Operativa: Auxiliar de Sala | Especialidad: Generic\n"
+     . "- Usuario web: user$tag$i | Email: user$tag$i@example.invalid | Contraseña web: " . bin2hex(random_bytes(8)) . " | Rol: Personal Pedagogico\n"
+     . "- PIN Fichaje: " . sprintf('%04d', random_int(0, 9999)) . " | Valor Hora: 10 | Estado: Activo\n";
+   } else {
+    $s .= "- Función Operativa: Cocina y Comedor | PIN Fichaje: " . sprintf('%04d', random_int(0, 9999)) . " | Valor Hora: 10 | Estado: Activo\n";
+   }
+  }
+  for ($i = 0; $i < 3; $i++) {
+   $s .= "- Sala: Room$i | Tipo: Salita Maternal | Turno: Manana | Cupo Máximo: " . ($i === 0 ? 15 : 5) . " | Ratio Auxiliar: 10\n";
+  }
+  for ($i = 0; $i < 6; $i++) {
+   if ($i !== 1) {
+    $s .= "- Tutor: Responsible Generic$i | DNI: " . (60000000 + $i) . " | Parentesco: Responsable | WhatsApp: 000 | Domicilio: Generic\n";
+   }
+   $s .= "- DNI: " . (80000000 + $i) . " | Nombre: Child$i | Apellido: Generic | Fecha Nac: 2020-01-01 | Estado: " . ($i === 5 ? 'Aspirante' : 'Activo') . "\n";
+   if ($i < 5) {
+    $room = $i < 2 ? 0 : ($i < 4 ? 1 : 2);
+    $s .= "- Matrícula: Room$room | Turno: Manana | Ciclo: 2026 | Fecha Alta: 2026-11-02 | Estado: Vigente\n"
+     . "- Ficha Médica (Actualizada: 2026-11-16): Grupo O | Factor + | Peso: 20 kg | Talla: 100 cm\n"
+     . "- Cardiograma: 2026-11-10 | Cardiólogo: Generic | Matrícula: Generic | Resultado: Normal | Indicaciones: Ninguna\n";
+   } else {
+    $s .= "- Lista Espera: Room0 | Turno: Manana | Inscripción: 2026-11-03 08:00:00 | Estado: En Cola FIFO\n";
+   }
+  }
+  foreach (['Edilicio EBY', 'Responsabilidad Civil', 'Accidentes Personales Voluntariado'] as $i => $coverage) {
+   $s .= "- Póliza: Policy$tag$i | Aseguradora: Generic | Cobertura: $coverage | Vigencia: 2026-01-01 a 2027-01-01 | Estado: Vigente\n";
+  }
+  return $s;
+ }
  $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
  $db->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT);INSERT INTO rol VALUES(1,'SuperAdmin'),(2,'Personal Pedagogico')");
  foreach(SeedManifest::SHAPES as $family=>[$pk,$_]){
@@ -29,8 +65,8 @@ try {
  $help=cli(['--help']);if($help[0]!==0||$help[2]!==''||!str_contains($help[1],'sin conexión ni escrituras')||!str_contains($help[1],'FIFO pendiente'))throw new RuntimeException();++$n;
  $caught=false;try{$importer->insertUsing(static fn($pdo)=>'unsafe');}catch(DomainException $e){$caught=$e->getMessage()==='preflight_required';}if(!$caught||$before!==GhibliLocalPreflight::snapshot($db))throw new RuntimeException();++$n;
  $data['seed_id']='syntheticLocal';$data['families']['usuario'][0]['email']='changed@example.invalid';$caught=false;try{$importer->apply(SeedManifest::parse(json_encode($data)),$receipt());}catch(DomainException $e){$caught=$e->getMessage()==='seed_conflict';}if(!$caught||$before!==GhibliLocalPreflight::snapshot($db))throw new RuntimeException();++$n;
- $saved=$n;ob_start();require __DIR__.'/ghibli-waiting-list-policy.php';$preserved=ob_get_clean();$n=$saved;
- if($preserved!=="PASS 16 checks\n")throw new RuntimeException();++$n;
+ $p=proc_open([PHP_BINARY,__DIR__.'/ghibli-manifest-contract.php'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes);fclose($pipes[0]);$preserved=stream_get_contents($pipes[1]);fclose($pipes[1]);fclose($pipes[2]);
+ if(proc_close($p)!==0||!preg_match('/^PASS \d+ checks$/',trim($preserved)))throw new RuntimeException('manifest contract failed');++$n;
  $full=GhibliManifest::parse(narrative(),omitWaitingList:true);$fullBefore=$db->query('SELECT * FROM usuario WHERE id_usuario=2')->fetch(PDO::FETCH_ASSOC);
  if($importer->apply($full,$receipt())!=='created'||$fullBefore!==$db->query('SELECT * FROM usuario WHERE id_usuario=2')->fetch(PDO::FETCH_ASSOC))throw new RuntimeException();++$n;
  $before=GhibliLocalPreflight::snapshot($db);if($importer->apply($full,$receipt())!=='skipped'||$before!==GhibliLocalPreflight::snapshot($db))throw new RuntimeException();++$n;

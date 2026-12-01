@@ -216,7 +216,7 @@ $isPreview = $isPreview ?? !empty($user['preview_role']);
                     </span>
                 </h2>
                 <p class="aux-custody-sub">
-                    Fecha operativa: <strong><?= escape(date('d/m/Y')) ?></strong> &bull; Cobertura validada ex-ante por Dirección (RN-02).
+                    Fecha operativa: <strong><?= escape(date('d/m/Y')) ?></strong> &bull; Cobertura validada por Dirección.
                 </p>
             </div>
             <?php if (!empty($custodiasHoy)): ?>

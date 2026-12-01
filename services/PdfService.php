@@ -83,7 +83,7 @@ final class PdfService
             "</style></head><body>" .
             "<div class='pdf-header'><table class='pdf-header-table'><tr><td>" .
                 "<div class='brand-title'>FUNDACI&Oacute;N &ldquo;ESPERANZA DE LUZ&rdquo;</div>" .
-                "<div class='brand-sub'>Jard&iacute;n Maternal &ldquo;Rayito de Luz&rdquo; y Huerta Educativa &bull; Barrio A-4, Posadas, Misiones</div>" .
+                "<div class='brand-sub'>Actividades Educativas, Comunitarias y Formativas &bull; Barrio A-4, Posadas, Misiones</div>" .
                 "<div class='brand-sub'>Personer&iacute;a Jur&iacute;dica A-3288 &bull; Convenio Entidad Binacional Yacyret&aacute; (EBY)</div>" .
             "</td><td class='doc-badge'>" .
                 "DOCUMENTO OFICIAL S.G.I.E.L.<br>" .

@@ -32,26 +32,27 @@ Al iniciar sesión con perfil de Directora, el sistema presenta el **Panel de Ge
 - **Dashboard 2 — Distribución Bromatológica y Horas de Voluntariado:**
   - Gráfico Donut SVG interactivo con desglose de raciones estándar vs dietas especiales por alérgenos (Ley N° 25.326).
   - Gráfico de Barras SVG con la evolución diaria de horas cumplidas por el voluntariado y distribución por rol operativo.
+- **Tira Horizontal de Agenda y Cumpleaños:** Calendario horizontal compacto con desplazamiento lateral, resaltado del día actual e íconos diferenciados para cumpleaños del personal/infantes y vencimientos operativos (aptos físicos, pólizas).
 
 ### 2.2 Menú 1. Seguridad (M1)
-- **Parámetros del Sistema (`/configuracion`):** Panel exclusivo de la Directora activa para ajustar **en tiempo real** los umbrales operativos en `parametro_sistema` (nunca constantes fijas en el código): ventana de confirmación FIFO (**120 horas** por defecto), anticipación de alerta de pólizas EBY (**15 días** por defecto), umbral de inasistencias reiteradas (**3 faltas** por defecto), hora de corte de comedor (**13:00 hs** por defecto), modelo local de IA (**autodetección automática** desde `http://127.0.0.1:11434/api/tags` con lista de modelos instalados como `qwen2.5:7b`, `llama3.1:8b`, `llama3.2:3b` y catálogo compatible de respaldo con `mistral:7b`, predeterminado `llama3.1:8b`), timeout de Ollama (**15 s** por defecto), anticipación de disponibilidad (`HH:MM`), duración de token de terminal (30 días), horarios de turno, tarifa horaria y paginación. Cada guardado valida el control de concurrencia optimista CAS (`version`: si hubo otra modificación concurrente responde conflicto `409` para recargar) y registra automáticamente los valores antes/después en `log_auditoria`.
-- **Auditoría Inmutable (`/auditoria`):** Visualización del historial inmutable de acciones del sistema. Incluye botón **Descargar Auditoría en PDF A4** (`/auditoria/pdf`). Cualquier intento de borrado o alteración es bloqueado a nivel del motor MySQL (`trg_log_auditoria_no_delete` y `trg_inmutabilidad_log_auditoria`).
+- **Parámetros del Sistema (`/configuracion`):** Panel exclusivo de la Directora activa para ajustar **en tiempo real** los umbrales operativos (nunca constantes fijas en el código): ventana de confirmación FIFO (**72 horas** por defecto), anticipación de alerta de pólizas EBY (**15 días** por defecto), umbral de inasistencias reiteradas (**3 faltas** por defecto), hora de corte de comedor (**13:00 hs** por defecto), modelo local de IA (**autodetección automática** desde `http://127.0.0.1:11434/api/tags` con lista de modelos instalados y catálogo compatible), timeout de Ollama (**45 s** por defecto), anticipación de disponibilidad (`HH:MM`), duración de token de terminal (**30 días** por defecto), **vigencia de QR / PIN temporal (`fichaje_codigo_vigencia_minutos`, 10 minutos por defecto, rango 1–60 min)**, horarios de turno, tarifa horaria y paginación. Cada guardado valida el control de concurrencia optimista CAS (`version`: si hubo otra modificación concurrente responde conflicto `409` para recargar) y registra automáticamente los valores antes/después en `log_auditoria`.
+- **Auditoría Inmutable (`/auditoria`):** Visualización del historial inmutable de acciones del sistema con modal de detalle adaptable a modo claro y oscuro. Incluye botón **Exportar PDF** con vista previa en modal (**Ver en pestaña nueva**, **Imprimir**, **Descargar PDF** y **Cerrar**; si no se aplican filtros, exporta todos los registros). Cualquier intento de borrado o alteración es bloqueado a nivel del motor MySQL (`trg_log_auditoria_no_delete` y `trg_inmutabilidad_log_auditoria`).
 - **Cambiar Contraseña (`/cambiar-contrasena`):** Actualización de clave web personal.
 - **Vista Previa de Rol (`/vista-rol`):** Permite a la Directora previsualizar la interfaz con el rol de Auxiliar de Sala sin otorgar privilegios a terceros.
 
 ### 2.3 Menú 2. Personal y Fichaje (M2–M5)
-- **Padrón de Personal (`/personal`):** Alta (`/personal/alta`), edición (`/personal/editar`), baja lógica (`/personal/baja`), consulta de legajo (`/personal/ficha`), restablecimiento de cuenta web (`/personal/restablecer-cuenta`), exportación CSV/PDF y blanqueo directivo de PIN de 4 dígitos (`/personal/pin`). Todo PIN se almacena exclusivamente como hash `bcrypt` en `personal_voluntario.pin_fichaje`.
+- **Padrón de Personal (`/personal`):** Alta (`/personal/alta`), edición (`/personal/editar`), baja lógica (`/personal/baja`), reactivación individual/masiva en Personal Inactivo, consulta de legajo (`/personal/ficha`), restablecimiento de cuenta web (`/personal/restablecer-cuenta`), ordenamiento clickeable por **DNI** y **Apellido y nombre** (`ASC`/`DESC`), exportación CSV/PDF con vista previa modal y **Asistencia y Respaldo de Fichaje (`/personal/pin`)**. Desde `/personal/pin`, la Directora puede **generar un QR + PIN temporal** (según la vigencia configurada en `/configuracion`, 10 min por defecto), **reenviar el QR y PIN al correo** del colaborador o, en opciones avanzadas, regenerar el PIN fijo de 4 dígitos (almacenado exclusivamente como hash `bcrypt` en `personal_voluntario.pin_fichaje`).
 - **Custodia y Salas UI-02 (`/asignaciones`):** Tablero obligatorio donde la Directora asigna qué Auxiliar está formalmente a cargo de cada sala y turno antes de habilitar la asistencia infantil (Cadena de Custodia Ex-Ante RN-02).
 - **Revisar Inasistencias (`/ausencias/revision`):** Bandeja con badge numérico dinámico donde la Directora evalúa las solicitudes de baja o preavisos de ausencia comunicados por auxiliares, aprobando o rechazando la justificación con registro en auditoría.
 - **Habilitar Terminal Única (`/terminal`):** Genera la credencial criptográfica institucional en el dispositivo designado para el fichaje táctil, cerrando cualquier terminal previa (Terminal Activa Única RN-08).
-- **Terminal Fichaje UI-01 (`/fichaje`):** Enlace directo para abrir la pantalla táctil de fichaje en pestaña independiente.
+- **Terminal Fichaje UI-01 (`/fichaje`):** Enlace directo para abrir la terminal de fichaje en pestaña independiente.
 - **Liquidación y Recibos (`/liquidacion`):** Emisión de la liquidación semanal. Bloquea si existen jornadas inconclusas en la semana. Congela históricamente la tarifa horaria y genera el comprobante interno no fiscal en PDF A4 estructurado (`/liquidacion/recibo`).
 - **Jornadas Inconclusas (`/jornadas/inconclusas`):** Bandeja para regularizar administrativamente las entradas de personal que no registraron salida a las 23:59 hs.
 
 ### 2.4 Menú 3. Infantes y Sala (M6–M7)
-- **Nómina de Infantes (`/infantes`):** Consulta del padrón, legajo individual (`/infantes/legajo?id=N`), alta integral con tutor (`/infantes/alta`) y matriculación manual de salita por Dirección.
+- **Nómina de Infantes (`/infantes`):** Consulta del padrón con ordenamiento clickeable por **DNI** y **Apellido y nombre**, legajo individual (`/infantes/legajo?id=N`), alta integral con tutor (`/infantes/alta`) y matriculación manual de salita por Dirección.
 - **Gestión Múltiple en Lote (`/infantes/lote`):** Operaciones masivas mediante checkboxes (traslado de sala o turno, bajas y reactivaciones con confirmación expresa).
-- **Tutores Responsables (`/tutores/alta`):** Alta y edición de tutores familiares (`/tutores/editar?id=N`) en relación 1:N sin duplicaciones, validando domicilio barrial y WhatsApp.
+- **Tutores Responsables (`/tutores/alta`):** Alta, listado ordenable por **DNI** y **Nombre**, y edición de tutores familiares (`/tutores/editar?id=N`) en relación 1:N sin duplicaciones, validando domicilio barrial y WhatsApp.
 - **Salas y Cupos (`/salas`):** ABM de espacios formativos (Salitas Maternales Rayito de Sol, Semillitas, Talleres de Apoyo y Huerta Agroecológica INTA) con cupos controlados por base de datos.
 - **Lista de Espera FIFO (`/infantes/espera`):** Visualización de la cola FIFO ordenada cronológicamente por inscripción. Permite asignar vacantes manuales o confirmar vacantes notificadas dentro de la ventana dinámica configurada en `vacante_horas` (120 horas por defecto).
 - **Asistencia Móvil UI-03 (`/asistencia`):** Relevamiento de presentismo diario, registro de retiros anticipados (`retiro_infante` / `/asistencia/retiro`) y anulación auditada exclusiva de Dirección con motivo obligatorio (`/asistencia/retiro/anular`).
@@ -98,17 +99,22 @@ Desde `/infantes/observaciones` o la ficha del infante, el auxiliar registra ano
 
 ## 4. Manual Operativo para la Terminal de Fichaje (UI-01)
 
-La terminal táctil de fichaje (`/fichaje`) funciona en una pantalla exclusiva ubicada en el ingreso del establecimiento.
+La terminal táctil de fichaje (`/fichaje`) funciona en una pantalla exclusiva ubicada en el ingreso del establecimiento, con selector de **Modo Claro / Modo Oscuro** en el encabezado (`localStorage`).
 
-### 4.1 Fichaje de Ingreso y Egreso
+### 4.1 Modalidad 1: Fichaje Rápido con DNI + PIN
 1. El colaborador visualiza la pantalla institucional con reloj digital y teclado numérico táctil en pantalla.
-2. Ingresa su número de **DNI** (7 u 8 dígitos).
-3. Ingresa su **PIN personal de 4 dígitos** (validado mediante `password_verify` contra el hash `bcrypt` almacenado en `personal_voluntario.pin_fichaje`; los dígitos se muestran ocultos).
-4. Presiona el botón verde **"Fichar Entrada / Salida"** o tecla *Enter*.
-5. **Respuesta del Sistema:**
-   - Si no tenía jornada abierta: se registra la **Entrada** con marca horaria exacta y nombre del voluntario.
-   - Si ya tenía entrada registrada: se registra la **Salida**, computando las horas trabajadas en el día.
-6. **Seguridad y Privacidad:** La pantalla muestra un mensaje de confirmación con fondo contrastado y **se reinicia automáticamente a los 3 segundos**, borrando cualquier dato ingresado para preservar la privacidad frente al siguiente usuario en la fila.
+2. En la pestaña **DNI + PIN**, ingresa su número de **DNI** (8 dígitos) y su **PIN personal de 4 dígitos** (validado mediante `password_verify` contra el hash `bcrypt` almacenado en `personal_voluntario.pin_fichaje`).
+3. Opcionalmente puede marcar **"Confirmar identidad por correo ('Sí, soy yo' / código)"** para validación adicional. Si elige esta opción y se retira de la terminal, puede presionar **"Liberar terminal (confirmo en mi celular)"** para que otro colaborador use la terminal mientras confirma desde su teléfono (`/fichaje/confirmar-celular`).
+4. Presiona **REGISTRAR FICHAJE (ENTRADA / SALIDA)**. El sistema detecta automáticamente si corresponde **Entrada** o **Salida** según la jornada del día.
+5. **Seguridad y Privacidad:** La pantalla muestra la confirmación y **se reinicia automáticamente a los 3 segundos**, borrando cualquier dato ingresado para preservar la privacidad frente al siguiente usuario.
 
-### 4.2 Contingencias y Olvido de PIN
-Si un colaborador olvida su PIN o requiere reemisión, debe solicitar a la Directora la regeneración de PIN en `/personal/pin`. El PIN de 4 dígitos nunca se comparte ni se almacena en texto plano en la base de datos: únicamente persiste su hash `bcrypt` en `pin_fichaje`. Ante corte de luz o red, aplicar [contingencia manual](contingencia-manual-kiosco.md).
+### 4.2 Modalidad 2: Acceso Temporal con QR Temporal + PIN Temporal
+1. En la pestaña **QR / PIN Temporal**, el colaborador ingresa únicamente su **DNI** y presiona **Enviar QR y PIN** (`POST /fichaje/solicitar-codigo`). La terminal no queda bloqueada.
+2. El sistema envía al correo registrado (Mailpit en entorno local) un **QR temporal**, un **PIN temporal de 6 dígitos** (un solo uso) y el botón **"Sí, soy yo — Confirmar fichaje"** (con URL adaptada a la red LAN/Wi-Fi local). La vigencia se configura en `/configuracion` (`fichaje_codigo_vigencia_minutos`, **10 minutos** por defecto).
+3. El colaborador puede completar su fichaje eligiendo cualquiera de estas vías equivalentes:
+   - **Escanear QR temporal en la terminal** (`POST /fichaje/fichar-qr`): usando la cámara del dispositivo (**Usar cámara**, vía `BarcodeDetector`) o un lector QR USB.
+   - **Ingresar DNI + PIN temporal de 6 dígitos** (`POST /fichaje/fichar-con-codigo`).
+   - **Confirmar desde el celular** tocando **"Sí, soy yo"** en el correo (`/fichaje/confirmar-celular`).
+
+### 4.3 Contingencias y Respaldo de Dirección
+Si un colaborador tarda en recibir el correo, no tiene acceso a su celular o necesita asistencia en el momento, la Directora puede ingresar a `/personal/pin?id=<id>` (**Asistencia y Respaldo de Fichaje**) para **generar un QR + PIN temporal** en pantalla o **reenviarlo al correo** sin modificar el PIN fijo del colaborador. Ante corte de luz o red, aplicar [contingencia manual](contingencia-manual-kiosco.md).

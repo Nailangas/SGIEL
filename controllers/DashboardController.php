@@ -253,6 +253,8 @@ final class DashboardController
             ],
         ];
 
+        $calendario = $this->calendarStripEvents();
+
         renderView('dashboard/index', [
             'user' => $user,
             'admin' => $admin,
@@ -264,6 +266,137 @@ final class DashboardController
             'kpis' => $kpis,
             'dashboard1' => $dashboard1,
             'dashboard2' => $dashboard2,
+            'calendario' => $calendario,
         ]);
+    }
+
+    /**
+     * Genera la tira de 21 días (hoy -3 a hoy +17) con cumpleaños y vencimientos.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function calendarStripEvents(): array
+    {
+        $today = new DateTimeImmutable('today');
+        $start = $today->modify('-3 days');
+        $end = $today->modify('+17 days');
+        $daysEs = [1 => 'Lun', 2 => 'Mar', 3 => 'Mié', 4 => 'Jue', 5 => 'Vie', 6 => 'Sáb', 7 => 'Dom'];
+        $monthsEs = [1 => 'Ene', 2 => 'Feb', 3 => 'Mar', 4 => 'Abr', 5 => 'May', 6 => 'Jun', 7 => 'Jul', 8 => 'Ago', 9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dic'];
+
+        $days = [];
+        for ($d = $start; $d <= $end; $d = $d->modify('+1 day')) {
+            $key = $d->format('Y-m-d');
+            $days[$key] = [
+                'date' => $key,
+                'day_num' => $d->format('d'),
+                'day_name' => $daysEs[(int)$d->format('N')] ?? '',
+                'month_short' => $monthsEs[(int)$d->format('n')] ?? '',
+                'date_ar' => $d->format('d/m/Y'),
+                'is_today' => $d == $today,
+                'birthdays' => [],
+                'expiries' => [],
+            ];
+        }
+
+        $matchBirthday = static function (?string $rawDob, string $title, string $detail) use (&$days, $start, $end): void {
+            $rawDob = trim((string)$rawDob);
+            if ($rawDob === '' || $rawDob === '0000-00-00') {
+                return;
+            }
+            if (preg_match('/^\d{4}-(\d{2})-(\d{2})/', $rawDob, $m) !== 1) {
+                return;
+            }
+            $month = (int)$m[1];
+            $day = (int)$m[2];
+            if ($month < 1 || $month > 12 || $day < 1 || $day > 31) {
+                return;
+            }
+            $years = array_unique([(int)$start->format('Y'), (int)$end->format('Y')]);
+            foreach ($years as $yr) {
+                $dNum = ($month === 2 && $day === 29 && !checkdate(2, 29, $yr)) ? 28 : $day;
+                if (!checkdate($month, $dNum, $yr)) {
+                    continue;
+                }
+                $key = sprintf('%04d-%02d-%02d', $yr, $month, $dNum);
+                if (isset($days[$key])) {
+                    $days[$key]['birthdays'][] = ['title' => $title, 'detail' => $detail];
+                }
+            }
+        };
+
+        try {
+            $qPers = $this->db->query(
+                "SELECT nombre, apellido, funcion_operativa, fecha_nacimiento
+                 FROM personal_voluntario
+                 WHERE activo = 1 AND fecha_nacimiento IS NOT NULL"
+            );
+            foreach ($qPers ? $qPers->fetchAll(PDO::FETCH_ASSOC) : [] as $p) {
+                $full = trim((string)($p['apellido'] ?? '') . ', ' . (string)($p['nombre'] ?? ''), ', ');
+                $matchBirthday($p['fecha_nacimiento'] ?? null, $full, (string)($p['funcion_operativa'] ?? 'Personal'));
+            }
+        } catch (Throwable) {}
+
+        try {
+            $qInf = $this->db->query(
+                "SELECT i.nombre, i.apellido, i.fecha_nacimiento,
+                        COALESCE(MAX(e.nombre_espacio), 'Sin sala asignada') AS sala
+                 FROM infante i
+                 LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
+                 LEFT JOIN espacio_formativo e ON e.id_espacio = m.id_espacio
+                 WHERE i.estado_expediente = 'Activo' AND i.fecha_nacimiento IS NOT NULL
+                 GROUP BY i.id_infante, i.nombre, i.apellido, i.fecha_nacimiento"
+            );
+            foreach ($qInf ? $qInf->fetchAll(PDO::FETCH_ASSOC) : [] as $inf) {
+                $full = trim((string)($inf['apellido'] ?? '') . ', ' . (string)($inf['nombre'] ?? ''), ', ');
+                $matchBirthday($inf['fecha_nacimiento'] ?? null, $full, 'Infante · ' . (string)($inf['sala'] ?? ''));
+            }
+        } catch (Throwable) {}
+
+        $startStr = $start->format('Y-m-d');
+        $endStr = $end->format('Y-m-d');
+
+        try {
+            $qPol = $this->db->prepare(
+                "SELECT numero_poliza, compania_aseguradora, tipo_cobertura, fecha_vencimiento
+                 FROM poliza_seguro
+                 WHERE fecha_vencimiento BETWEEN :start AND :end"
+            );
+            $qPol->execute([':start' => $startStr, ':end' => $endStr]);
+            foreach ($qPol->fetchAll(PDO::FETCH_ASSOC) as $pol) {
+                $k = substr((string)$pol['fecha_vencimiento'], 0, 10);
+                if (isset($days[$k])) {
+                    $days[$k]['expiries'][] = [
+                        'title' => 'Vencimiento Póliza: ' . (string)($pol['tipo_cobertura'] ?? 'Seguro'),
+                        'detail' => 'Póliza Nº ' . (string)($pol['numero_poliza'] ?? '') . ' · ' . (string)($pol['compania_aseguradora'] ?? ''),
+                        'url' => '/seguros',
+                    ];
+                }
+            }
+        } catch (Throwable) {}
+
+        try {
+            $qAptos = $this->db->prepare(
+                "SELECT a.fecha_vencimiento, i.nombre, i.apellido
+                 FROM apto_fisico a
+                 JOIN ficha_medica fm ON fm.id_ficha = a.id_ficha
+                 JOIN infante i ON i.id_infante = fm.id_infante
+                 WHERE i.estado_expediente = 'Activo'
+                   AND a.fecha_vencimiento BETWEEN :start AND :end"
+            );
+            $qAptos->execute([':start' => $startStr, ':end' => $endStr]);
+            foreach ($qAptos->fetchAll(PDO::FETCH_ASSOC) as $ap) {
+                $k = substr((string)$ap['fecha_vencimiento'], 0, 10);
+                if (isset($days[$k])) {
+                    $full = trim((string)($ap['apellido'] ?? '') . ', ' . (string)($ap['nombre'] ?? ''), ', ');
+                    $days[$k]['expiries'][] = [
+                        'title' => 'Vence Apto Físico',
+                        'detail' => $full,
+                        'url' => '/alertas/aptos-vencidos',
+                    ];
+                }
+            }
+        } catch (Throwable) {}
+
+        return array_values($days);
     }
 }

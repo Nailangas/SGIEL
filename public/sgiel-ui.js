@@ -646,14 +646,18 @@
         }
     }
 
-    window.openPdfOptionsModal = function(title, pdfUrl) {
+    window.openPdfOptionsModal = function(title, pdfUrl, scopeNote) {
         if (!pdfUrl) return;
         var inlineUrl = buildPdfVariantUrl(pdfUrl, 'inline');
         var downloadUrl = buildPdfVariantUrl(pdfUrl, 'download');
         var docTitle = title || 'Documento Oficial PDF';
+        var scopeHtml = scopeNote
+            ? '<div class="sgiel-pdf-scope-note"><i class="fa-solid fa-filter" aria-hidden="true"></i> <span>' + escapeHtml(scopeNote) + '</span></div>'
+            : '';
 
         var bodyHtml =
             '<div style="display:flex;flex-direction:column;gap:0.75rem;">' +
+                scopeHtml +
                 '<iframe id="sgiel-pdf-preview-iframe" class="sgiel-pdf-preview-frame" src="' + escapeHtml(inlineUrl) + '" title="Vista previa PDF A4"></iframe>' +
                 '<p style="margin:0;font-size:0.8rem;color:var(--text-muted);text-align:center;">' +
                     '<i class="fa-solid fa-circle-info"></i> Documento institucional A4 foliado. Puede abrirlo en una pestaña nueva, imprimirlo directamente o descargarlo.' +
@@ -712,7 +716,8 @@
         if (!url) return;
         e.preventDefault();
         var title = trigger.getAttribute('data-pdf-title') || trigger.textContent.trim() || 'Documento Oficial PDF';
-        window.openPdfOptionsModal(title, url);
+        var scopeNote = trigger.getAttribute('data-pdf-scope') || '';
+        window.openPdfOptionsModal(title, url, scopeNote);
     });
 
     // =========================================================================

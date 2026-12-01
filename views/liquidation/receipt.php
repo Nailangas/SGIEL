@@ -98,8 +98,8 @@ $traceCode = 'AUD-LIQ-' . str_pad((string)$r['id_liquidacion'], 6, '0', STR_PAD_
         <h1>FUNDACIÓN "ESPERANZA DE LUZ"</h1>
         <p>Jardín Maternal "Rayito de Luz" y Huerta Educativa &bull; Barrio A-4 — Posadas, Misiones</p>
         <p>Personería Jurídica A-3288 &bull; Convenio EBY</p>
-        <p><strong>COMPROBANTE INTERNO DE LIQUIDACIÓN DE HONORARIOS (CU-17)</strong></p>
-        <p class="receipt-legal-note">Documento de control interno no fiscal — Compensación de gastos de voluntariado (RN-08) &bull; Trazabilidad: <?= escape($traceCode) ?></p>
+        <p><strong>COMPROBANTE INTERNO DE LIQUIDACIÓN DE HONORARIOS</strong></p>
+        <p class="receipt-legal-note">Documento de control interno no fiscal — Compensación de gastos de voluntariado &bull; Trazabilidad: <?= escape($traceCode) ?></p>
     </div>
 
     <?php if (!empty($isPdf)): ?>

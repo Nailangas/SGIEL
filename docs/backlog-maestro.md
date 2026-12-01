@@ -4,7 +4,7 @@
 
 Inventario canónico de resultados y trazabilidad: **6 subsistemas, 12 módulos operativos, 56 Casos de Uso (CU) únicos**.
 **Estado vigente (HEAD `410ad204562f7f6dcc99f1661c4f1cc3a31498c5`):** evidencia acotada por módulo; no hay certificación integrada de los 56 CU; aceptación visual y PDF pendiente. El corte histórico 33/20/3 tampoco es un recuento certificado actual. [Diagnóstico urgente](evidencias/urgent-defense-comparison.md): candidato 	`9b23af2` más operaciones y documentación pendientes; corte solicitado `6566b1c`, fecha solicitada 2026-11-28, última observación 2026-11-28T22:19:17-03:00.
-**QA:** 21 comandos numéricos T3, 902 comprobaciones o líneas PASS, y PHPStan exit 0 limitado a `models/WhatsAppContact.php`. Las 25 suites son un registro histórico, no certificación actual.
+**QA:** `PHPUnit 11.5.58` + `Xdebug 3.5.3` activos (`22 tests, 131 assertions PASS`, `13.74%` líneas en núcleo MVC, cobertura HTML en `storage/coverage-report/`), `tests/run-all.php` consolidado en 48 suites tras depuración de 37 archivos redundantes (`19/19 unit` PASS tras alinear 4 contratos pendientes), y PHPStan Nivel 5 configurado en `phpstan.neon`. Ver [`testing/metodologia.md`](testing/metodologia.md) y [`testing/inventario.md`](testing/inventario.md). Las 25 suites previas permanecen como registro histórico.
 **MySQL:** parámetros observados 120/15/15; 0 triggers visibles con la cuenta utilizada no demuestra ausencia. Hay 14 declaraciones en schema y 15 nombres únicos con migraciones; los 18 activos históricos no están verificados. [Detalle](evidencias/urgent-defense-operations.md).
 
 ## Seguimientos recientes y límite de migraciones

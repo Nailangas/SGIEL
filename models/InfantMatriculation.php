@@ -146,18 +146,38 @@ final class InfantMatriculation
                     } catch (InvalidArgumentException $e) {
                         throw new DomainException('Para crear un tutor, complete DNI de 8 dígitos, nombre, apellido, parentesco, teléfono WhatsApp válido y domicilio (máximos: 80, 80, 40, 25 y 150 caracteres).');
                     }
-                    $insTut = $this->db->prepare(
-                        'INSERT INTO tutor_responsable (dni, nombre, apellido, parentesco, telefono_whatsapp, domicilio_barrio)
-                         VALUES (?, ?, ?, ?, ?, ?)'
-                    );
-                    $insTut->execute([
-                        $dniTutor,
-                        trim((string)($tutor['nombre'] ?? '')),
-                        trim((string)($tutor['apellido'] ?? '')),
-                        trim((string)($tutor['parentesco'] ?? 'Madre')),
-                        trim((string)($tutor['telefono_whatsapp'] ?? '')),
-                        trim((string)($tutor['domicilio_barrio'] ?? 'Barrio A-4')),
-                    ]);
+                    $tutorEmail = trim((string)($tutor['email'] ?? ''));
+                    if ($tutorEmail !== '' && filter_var($tutorEmail, FILTER_VALIDATE_EMAIL) === false) {
+                        throw new DomainException('El correo electrónico del tutor no tiene un formato válido.');
+                    }
+                    try {
+                        $insTut = $this->db->prepare(
+                            'INSERT INTO tutor_responsable (dni, nombre, apellido, parentesco, telefono_whatsapp, domicilio_barrio, email)
+                             VALUES (?, ?, ?, ?, ?, ?, ?)'
+                        );
+                        $insTut->execute([
+                            $dniTutor,
+                            trim((string)($tutor['nombre'] ?? '')),
+                            trim((string)($tutor['apellido'] ?? '')),
+                            trim((string)($tutor['parentesco'] ?? 'Madre')),
+                            trim((string)($tutor['telefono_whatsapp'] ?? '')),
+                            trim((string)($tutor['domicilio_barrio'] ?? 'Barrio A-4')),
+                            $tutorEmail !== '' ? $tutorEmail : null,
+                        ]);
+                    } catch (PDOException) {
+                        $insTut = $this->db->prepare(
+                            'INSERT INTO tutor_responsable (dni, nombre, apellido, parentesco, telefono_whatsapp, domicilio_barrio)
+                             VALUES (?, ?, ?, ?, ?, ?)'
+                        );
+                        $insTut->execute([
+                            $dniTutor,
+                            trim((string)($tutor['nombre'] ?? '')),
+                            trim((string)($tutor['apellido'] ?? '')),
+                            trim((string)($tutor['parentesco'] ?? 'Madre')),
+                            trim((string)($tutor['telefono_whatsapp'] ?? '')),
+                            trim((string)($tutor['domicilio_barrio'] ?? 'Barrio A-4')),
+                        ]);
+                    }
                     $idTutor = (int)$this->db->lastInsertId();
                 }
             }

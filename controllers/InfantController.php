@@ -5,8 +5,74 @@ final class InfantController
 {
     public function __construct(private InfantRegistry $model, private PDO $db) {}
 
+    public function registrationTemplatePdf(): void
+    {
+        $attachment = ($_GET['inline'] ?? '') !== '1';
+        renderPdf('infants/pdf_registration_template', [], 'plantilla_inscripcion_infantes.pdf', 'portrait', $attachment, true);
+    }
+
+    public function fichaPdf(): void
+    {
+        $raw = $_GET['id'] ?? null;
+        $id = is_string($raw) ? filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+        if ($id === false) {
+            http_response_code(400);
+            echo 'Identificador inválido.';
+            return;
+        }
+        $stmt = $this->db->prepare(
+            "SELECT i.*, t.nombre AS tutor_nombre, t.apellido AS tutor_apellido, t.dni AS tutor_dni,
+                    t.parentesco AS tutor_parentesco, t.telefono_whatsapp AS tutor_telefono,
+                    t.domicilio_barrio AS tutor_domicilio, t.email AS tutor_email,
+                    e.nombre_espacio, e.turno,
+                    fm.id_ficha, fm.obra_social, fm.grupo_sanguineo, fm.observaciones_generales AS observaciones_medicas
+             FROM infante i
+             JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
+             LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
+             LEFT JOIN espacio_formativo e ON e.id_espacio = m.id_espacio
+             LEFT JOIN ficha_medica fm ON fm.id_infante = i.id_infante
+             WHERE i.id_infante = ?
+             LIMIT 1"
+        );
+        $stmt->execute([$id]);
+        $dossier = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$dossier) {
+            http_response_code(404);
+            echo 'Infante no encontrado.';
+            return;
+        }
+        $dob = trim((string)($dossier['fecha_nacimiento'] ?? ''));
+        if ($dob !== '' && $dob !== '0000-00-00') {
+            try {
+                $dossier['edad'] = (new DateTimeImmutable($dob))->diff(new DateTimeImmutable('today'))->y;
+            } catch (Throwable) {}
+        }
+        $dossier['alergias'] = [];
+        $dossier['tiene_apto'] = false;
+        $dossier['tiene_vacunas'] = false;
+        if (!empty($dossier['id_ficha'])) {
+            $idFicha = (int)$dossier['id_ficha'];
+            try {
+                $qa = $this->db->prepare("SELECT alergeno FROM alergia_infante WHERE id_ficha = ? AND activa = 1");
+                $qa->execute([$idFicha]);
+                $dossier['alergias'] = $qa->fetchAll(PDO::FETCH_COLUMN) ?: [];
+                $qap = $this->db->prepare("SELECT COUNT(*) FROM apto_fisico WHERE id_ficha = ?");
+                $qap->execute([$idFicha]);
+                $dossier['tiene_apto'] = ((int)$qap->fetchColumn()) > 0;
+                $qva = $this->db->prepare("SELECT COUNT(*) FROM vacuna_infante WHERE id_ficha = ?");
+                $qva->execute([$idFicha]);
+                $dossier['tiene_vacunas'] = ((int)$qva->fetchColumn()) > 0;
+            } catch (Throwable) {}
+        }
+        $attachment = ($_GET['inline'] ?? '') !== '1';
+        $filename = 'ficha_infante_' . preg_replace('/[^0-9A-Za-z_-]/', '', (string)($dossier['dni'] ?? $id)) . '.pdf';
+        renderPdf('infants/pdf_registration_template', ['dossier' => $dossier], $filename, 'portrait', $attachment, true);
+    }
+
     public function search(array $user): void
     {
+        $orden = is_string($_GET['orden'] ?? null) && in_array($_GET['orden'], ['nombre', 'dni'], true) ? $_GET['orden'] : '';
+        $dir = is_string($_GET['dir'] ?? null) && in_array(strtolower($_GET['dir']), ['asc', 'desc'], true) ? strtolower($_GET['dir']) : '';
         $filters = [
             'dni' => array_key_exists('dni', $_GET) ? $_GET['dni'] : '',
             'nombre' => $_GET['nombre'] ?? '',
@@ -15,6 +81,8 @@ final class InfantController
             'id_espacio' => $_GET['id_espacio'] ?? '',
             'turno' => $_GET['turno'] ?? '',
             'estado' => $_GET['estado'] ?? '',
+            'orden' => $orden,
+            'dir' => $dir,
         ];
         $page = max(1, (int)($_GET['pagina'] ?? 1));
 

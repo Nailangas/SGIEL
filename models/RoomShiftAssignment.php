@@ -66,13 +66,98 @@ final class RoomShiftAssignment
         }
         unset($aux);
 
+        // Optional habitual assignments per room+shift
+        $habitualMap = [];
+        try {
+            $habStmt = $this->db->prepare(
+                'SELECT h.id_habitual, h.id_espacio, h.id_auxiliar, p.id_voluntario, p.nombre, p.apellido, p.activo
+                 FROM asignacion_habitual_sala h
+                 JOIN auxiliar_sala a ON a.id_auxiliar = h.id_auxiliar
+                 JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario
+                 WHERE h.turno = ? AND p.activo = 1'
+            );
+            $habStmt->execute([$shift]);
+            foreach ($habStmt->fetchAll(PDO::FETCH_ASSOC) as $h) {
+                $habitualMap[(int)$h['id_espacio']] = $h;
+            }
+        } catch (Throwable) {
+            $habitualMap = [];
+        }
+
+        // Optional absence notices for date+shift
+        $absenceMap = [];
+        try {
+            $absStmt = $this->db->prepare(
+                "SELECT id_auxiliar, tipo_novedad, motivo, estado
+                 FROM aviso_inasistencia
+                 WHERE fecha_ausencia = ? AND turno = ? AND estado IN ('Vigente', 'Cancelación Pendiente de Revisión', 'Aprobada')"
+            );
+            $absStmt->execute([$date, $shift]);
+            foreach ($absStmt->fetchAll(PDO::FETCH_ASSOC) as $ab) {
+                $absenceMap[(int)$ab['id_auxiliar']] = $ab;
+            }
+        } catch (Throwable) {
+            $absenceMap = [];
+        }
+
+        foreach ($auxiliaries as &$aux) {
+            $auxId = (int)$aux['id_auxiliar'];
+            $aux['aviso_ausencia'] = $absenceMap[$auxId] ?? null;
+        }
+        unset($aux);
+
         return [
             'fecha' => $date,
             'turno' => $shift,
             'dia_semana' => $diaSemana,
-            'salitas' => array_map(function($r) use ($assignments) {
+            'salitas' => array_map(function($r) use ($assignments, $habitualMap, $availableMap, $absenceMap, $diaSemana) {
                 $id = (int)$r['id_espacio'];
-                $r['asignacion'] = $assignments[$id] ?? null;
+                $explicit = $assignments[$id] ?? null;
+                $habitual = $habitualMap[$id] ?? null;
+                $r['asignacion'] = $explicit;
+                $r['habitual'] = $habitual;
+
+                $effective = null;
+                $isTemporal = false;
+                $uncoveredReason = '';
+                $statusKind = 'uncovered'; // 'habitual' | 'temporal' | 'uncovered'
+
+                if ($explicit) {
+                    if ($explicit['estado_cobertura'] === 'Activa') {
+                        $effective = $explicit;
+                        $isTemporal = ($habitual === null || (int)$habitual['id_auxiliar'] !== (int)$explicit['id_auxiliar']);
+                        $statusKind = $isTemporal ? 'temporal' : 'habitual';
+                    } else {
+                        $uncoveredReason = 'Cobertura del día marcada como ' . (string)$explicit['estado_cobertura'];
+                    }
+                } elseif ($habitual) {
+                    $habAuxId = (int)$habitual['id_auxiliar'];
+                    $abs = $absenceMap[$habAuxId] ?? null;
+                    $isAvail = ($diaSemana === null) || (($availableMap[$habAuxId] ?? 0) === 1);
+                    if ($abs && $abs['tipo_novedad'] === 'Inasistencia Total') {
+                        $uncoveredReason = 'Ausencia avisada de ' . $habitual['apellido'] . ', ' . $habitual['nombre'] . ' (' . $abs['motivo'] . ')';
+                    } elseif (!$isAvail) {
+                        $uncoveredReason = $habitual['apellido'] . ', ' . $habitual['nombre'] . ' (habitual) sin disponibilidad declarada hoy';
+                    } else {
+                        $effective = [
+                            'id_asignacion' => 0,
+                            'id_espacio' => $id,
+                            'id_auxiliar' => $habAuxId,
+                            'estado_cobertura' => 'Activa',
+                            'id_voluntario' => $habitual['id_voluntario'],
+                            'nombre' => $habitual['nombre'],
+                            'apellido' => $habitual['apellido'],
+                        ];
+                        $statusKind = 'habitual';
+                    }
+                } else {
+                    $uncoveredReason = 'Sin asignación habitual ni cobertura para este turno';
+                }
+
+                $r['cobertura_efectiva'] = $effective;
+                $r['es_temporal'] = $isTemporal;
+                $r['estado_tablero'] = $statusKind;
+                $r['motivo_descubierta'] = $uncoveredReason;
                 return $r;
             }, $rooms),
             'auxiliares' => $auxiliaries,
@@ -196,6 +281,79 @@ final class RoomShiftAssignment
 
             $this->db->commit();
             return $asigId;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function setHabitual(int $espacioId, string $shift, int $auxiliarId, int $directoraUserId): void
+    {
+        if (!in_array($shift, self::SHIFTS, true)) {
+            throw new InvalidArgumentException('Turno inválido.');
+        }
+        $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+        $pk = $mysql ? 'INTEGER PRIMARY KEY AUTO_INCREMENT' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+        $this->db->exec(
+            "CREATE TABLE IF NOT EXISTS asignacion_habitual_sala (
+                id_habitual {$pk},
+                id_espacio INTEGER NOT NULL,
+                turno VARCHAR(20) NOT NULL,
+                id_auxiliar INTEGER NOT NULL,
+                actualizado_por INTEGER NOT NULL,
+                actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (id_espacio, turno)
+            )"
+        );
+
+        $this->db->beginTransaction();
+        try {
+            if (!(new DirectorPolicy($this->db))->isDirector($directoraUserId)) {
+                throw new DomainException('Solo la Directora activa puede modificar asignaciones habituales.');
+            }
+            $qEsp = $this->db->prepare('SELECT id_espacio, nombre_espacio FROM espacio_formativo WHERE id_espacio = ?');
+            $qEsp->execute([$espacioId]);
+            $espacio = $qEsp->fetch(PDO::FETCH_ASSOC);
+            if (!$espacio) throw new OutOfBoundsException('Salita no encontrada.');
+
+            $qAux = $this->db->prepare(
+                "SELECT a.id_auxiliar, p.nombre, p.apellido, p.activo, p.funcion_operativa
+                 FROM auxiliar_sala a
+                 JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario
+                 WHERE a.id_auxiliar = ?"
+            );
+            $qAux->execute([$auxiliarId]);
+            $aux = $qAux->fetch(PDO::FETCH_ASSOC);
+            if (!$aux || !(int)$aux['activo'] || $aux['funcion_operativa'] !== 'Auxiliar de Sala') {
+                throw new DomainException('La persona seleccionada no es una Auxiliar de Sala activa.');
+            }
+
+            $qEx = $this->db->prepare('SELECT id_habitual FROM asignacion_habitual_sala WHERE id_espacio = ? AND turno = ?');
+            $qEx->execute([$espacioId, $shift]);
+            $habId = $qEx->fetchColumn();
+            if ($habId !== false) {
+                $this->db->prepare('UPDATE asignacion_habitual_sala SET id_auxiliar = ?, actualizado_por = ?, actualizado_en = CURRENT_TIMESTAMP WHERE id_habitual = ?')
+                    ->execute([$auxiliarId, $directoraUserId, (int)$habId]);
+            } else {
+                $this->db->prepare('INSERT INTO asignacion_habitual_sala (id_espacio, turno, id_auxiliar, actualizado_por) VALUES (?, ?, ?, ?)')
+                    ->execute([$espacioId, $shift, $auxiliarId, $directoraUserId]);
+                $habId = (int)$this->db->lastInsertId();
+            }
+
+            $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
+            $audit->execute([
+                $directoraUserId,
+                'Asignar Habitual Sala',
+                'asignacion_habitual_sala',
+                (int)$habId,
+                json_encode([
+                    'salita' => $espacio['nombre_espacio'],
+                    'turno' => $shift,
+                    'auxiliar' => "{$aux['apellido']}, {$aux['nombre']}",
+                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+            ]);
+            $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;

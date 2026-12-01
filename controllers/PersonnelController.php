@@ -12,17 +12,20 @@ final class PersonnelController
     private function filters(): ?array
     {
         $filters = [];
-        foreach (['dni','nombre','rol','turno','dia','estado','pagina'] as $key) {
+        foreach (['dni','nombre','rol','turno','dia','estado','pagina','orden','dir'] as $key) {
             $value = array_key_exists($key, $_GET) ? $_GET[$key] : ($key === 'estado' ? '1' : '');
             if (!is_string($value) || strlen($value) > 100) return null;
             $filters[$key] = $key === 'dni' ? $value : trim($value);
         }
+        $filters['dir'] = strtolower($filters['dir']);
         $page = $filters['pagina'] === '' ? 1 : filter_var($filters['pagina'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>1000000]]);
         if ($page === false || !in_array($filters['estado'], ['0','1'], true)
             || ($filters['dni'] !== '' && !Dni::valid($filters['dni']))
             || ($filters['rol'] !== '' && !in_array($filters['rol'], PersonalVoluntario::ROLES, true))
             || !in_array($filters['turno'], ['', 'Manana','Tarde'], true)
-            || !in_array($filters['dia'], ['', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'sin_carga'], true)) return null;
+            || !in_array($filters['dia'], ['', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'sin_carga'], true)
+            || !in_array($filters['orden'], ['', 'nombre', 'dni'], true)
+            || !in_array($filters['dir'], ['', 'asc', 'desc'], true)) return null;
         return [$filters, $page];
     }
 
@@ -84,6 +87,32 @@ final class PersonnelController
         $filename = 'nomina_personal_' . date('Ymd_His') . '.pdf';
         $attachment = ($_GET['inline'] ?? '') !== '1';
         renderPdf('personnel/pdf_list', ['result' => $result, 'filters' => $filters], $filename, 'portrait', $attachment, true);
+    }
+
+    public function registrationTemplatePdf(): void
+    {
+        $attachment = ($_GET['inline'] ?? '') !== '1';
+        renderPdf('personnel/pdf_registration_template', [], 'plantilla_inscripcion_personal.pdf', 'portrait', $attachment, true);
+    }
+
+    public function fichaPdf(): void
+    {
+        $raw = $_GET['id'] ?? null;
+        $id = is_string($raw) ? filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+        if ($id === false) {
+            http_response_code(400);
+            echo 'Identificador inválido.';
+            return;
+        }
+        $person = $this->personnel->byId($id);
+        if (!$person) {
+            http_response_code(404);
+            echo 'Colaborador no encontrado.';
+            return;
+        }
+        $attachment = ($_GET['inline'] ?? '') !== '1';
+        $filename = 'ficha_colaborador_' . preg_replace('/[^0-9A-Za-z_-]/', '', (string)($person['dni'] ?? $id)) . '.pdf';
+        renderPdf('personnel/pdf_registration_template', ['person' => $person], $filename, 'portrait', $attachment, true);
     }
 
     public function detail(): void

@@ -1,7 +1,7 @@
 <?php
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Habilitar Terminal de Fichaje Institucional (CU-13 / CU-14)';
+    $pageHeading = 'Habilitar Terminal de Fichaje Institucional';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
@@ -27,7 +27,7 @@ if ($hasLayout) {
                 <i class="fa-solid fa-shield-halved"></i> Protocolo de Seguridad Institucional:
             </p>
             <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.88rem; color: var(--text); line-height: 1.6;">
-                <li>Habilitá este modo <strong>únicamente en un navegador de uso institucional</strong> dentro del Jardín Maternal.</li>
+                <li>Habilitá este modo <strong>únicamente en un navegador de uso institucional</strong> dentro de la institución.</li>
                 <li>El sistema generará un <strong>token criptográfico persistente</strong> con la duración configurada y revocará las credenciales activas anteriores.</li>
                 <li>Por seguridad, <strong>tu sesión de Directora se cerrará automáticamente</strong> y el navegador pasará al panel de fichaje rápido con DNI y PIN.</li>
             </ul>

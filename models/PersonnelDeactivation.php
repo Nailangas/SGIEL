@@ -24,11 +24,13 @@ final class PersonnelDeactivation
         if(!is_string($reason)||trim($reason)===''||mb_strlen(trim($reason))>500||preg_match('/[\x00-\x1F\x7F]/',$reason)||($input['confirmar']??null)!=='1')throw new InvalidArgumentException();
         $this->db->beginTransaction();
         try {
-            // Lock all account rows in stable order to serialize last-admin decisions.
-            $sql='SELECT u.id_usuario,u.activo,r.nombre_rol FROM usuario u JOIN rol r ON r.id_rol=u.id_rol ORDER BY u.id_usuario';
-            if($this->db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql')$sql.=' FOR UPDATE';
-            else $this->db->exec('UPDATE usuario SET activo=activo WHERE 1=0');
-            $accounts=$this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+            // Lock all account rows in stable order to serialize last-admin decisions (lock usuario only, never rol).
+            if($this->db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'){
+                $this->db->query('SELECT id_usuario FROM usuario ORDER BY id_usuario FOR UPDATE')->fetchAll();
+            }else{
+                $this->db->exec('UPDATE usuario SET activo=activo WHERE 1=0');
+            }
+            $accounts=$this->db->query('SELECT u.id_usuario,u.activo,r.nombre_rol FROM usuario u JOIN rol r ON r.id_rol=u.id_rol ORDER BY u.id_usuario')->fetchAll(PDO::FETCH_ASSOC);
             $q=$this->db->prepare('UPDATE personal_voluntario SET activo=activo WHERE id_voluntario=?');$q->execute([$id]);
             if($this->db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'){
                 // Lock auxiliary identity and its complete assignment index ranges, including gaps.

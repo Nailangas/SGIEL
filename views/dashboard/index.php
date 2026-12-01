@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$pageHeading = $admin ? 'Tablero de Control y Dirección — Huerta "Rayito de Luz"' : 'Panel Operativo — Huerta "Rayito de Luz"';
+$pageHeading = $admin ? 'Tablero de Control y Dirección — Fundación "Esperanza de Luz"' : 'Panel Operativo — Fundación "Esperanza de Luz"';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 
@@ -28,6 +28,7 @@ $dashboard2 = $dashboard2 ?? ['comedor' => [], 'voluntariado' => []];
 $totalesD1 = $dashboard1['totales'] ?? [];
 $comedorD2 = $dashboard2['comedor'] ?? [];
 $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
+$calendario = $calendario ?? [];
 ?>
 
 <style>
@@ -36,44 +37,52 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
-        padding: 1.15rem 1.5rem;
-        margin-bottom: 1.5rem;
+        padding: 0.9rem 1.25rem;
+        margin-bottom: 1.1rem;
         box-shadow: var(--shadow);
         display: flex;
         flex-wrap: wrap;
-        gap: 1rem;
+        gap: 0.85rem;
         align-items: flex-end;
         justify-content: space-between;
+    }
+    .dash-filter-title {
+        font-weight: 800;
+        font-size: 1.02rem;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
     }
     .dash-filter-form {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.85rem;
+        gap: 0.75rem;
         align-items: flex-end;
     }
     .dash-input-group {
         display: flex;
         flex-direction: column;
-        gap: 0.25rem;
+        gap: 0.2rem;
     }
     .dash-input-group label {
-        font-size: 0.78rem;
+        font-size: 0.74rem;
         font-weight: 700;
         text-transform: uppercase;
         color: var(--text-muted);
         letter-spacing: 0.04em;
     }
     .dash-input {
-        padding: 0.45rem 0.75rem;
+        padding: 0.42rem 0.7rem;
         border: 1.5px solid var(--border);
         border-radius: 8px;
         background-color: var(--surface);
         color: var(--text);
-        font-size: 0.88rem;
+        font-size: 0.86rem;
         font-weight: 600;
     }
     .dash-input:focus {
-        border-color: #1E4D2B;
+        border-color: var(--primary);
         outline: none;
         box-shadow: 0 0 0 3px rgba(30, 77, 43, 0.15);
     }
@@ -81,15 +90,15 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     /* KPI Cards Grid */
     .kpi-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-        gap: 1rem;
-        margin-bottom: 2rem;
+        grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+        gap: 0.85rem;
+        margin-bottom: 1.1rem;
     }
     .kpi-card {
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
-        padding: 1.25rem;
+        padding: 0.95rem 1.1rem;
         box-shadow: var(--shadow);
         position: relative;
         overflow: hidden;
@@ -115,41 +124,39 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
         align-items: center;
         gap: 0.3rem;
     }
-    html.dark .kpi-card-link,
-    body.dark .kpi-card-link {
-        color: #6EE7B7;
-    }
     .kpi-card-top {
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
-        margin-bottom: 0.75rem;
+        margin-bottom: 0.45rem;
     }
     .kpi-card-title {
-        font-size: 0.8rem;
+        font-size: 0.76rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
         color: var(--text-muted);
     }
     .kpi-card-icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1rem;
+        font-size: 0.92rem;
     }
     .kpi-val {
-        font-size: 2.1rem;
+        font-size: 1.85rem;
         font-weight: 800;
         line-height: 1.1;
         color: var(--text);
-        margin-bottom: 0.35rem;
+        margin-bottom: 0.25rem;
     }
+    .kpi-val--ok { color: #166534; }
+    .kpi-val--alert { color: #e11d48; }
     .kpi-sub {
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         color: var(--text-muted);
         font-weight: 500;
     }
@@ -158,6 +165,164 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     .kpi-card--purple .kpi-card-icon { background: #f3e8ff; color: #6b21a8; }
     .kpi-card--orange .kpi-card-icon { background: #ffedd5; color: #9a3412; }
     .kpi-card--rose .kpi-card-icon { background: #ffe4e6; color: #be123c; }
+
+    /* Franja compacta de Controles Preventivos + Accesos Dirección */
+    .dash-preventive-strip {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 0.8rem 1.1rem;
+        margin-bottom: 1.15rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .dash-preventive-strip__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 0.65rem;
+    }
+    .dash-preventive-strip__title {
+        font-size: 0.84rem;
+        font-weight: 800;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--primary);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .dash-preventive-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0.65rem;
+    }
+    .dash-preventive-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem;
+        min-height: 48px;
+        padding: 0.6rem 0.9rem;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--text);
+        text-decoration: none;
+        transition: border-color 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
+    }
+    .dash-preventive-item:hover,
+    .dash-preventive-item:focus-visible {
+        border-color: var(--accent);
+        transform: translateY(-1px);
+        outline: none;
+    }
+    .dash-preventive-item__left {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-width: 0;
+    }
+    .dash-preventive-item__icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        flex-shrink: 0;
+    }
+    .dash-preventive-item--danger .dash-preventive-item__icon { background: var(--danger-bg); color: var(--danger-text); }
+    .dash-preventive-item--warning .dash-preventive-item__icon { background: #fef3c7; color: #92400e; }
+    .dash-preventive-item--success .dash-preventive-item__icon { background: var(--success-bg); color: var(--success-text); }
+    .dash-preventive-item__name {
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .dash-preventive-item__right {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-shrink: 0;
+    }
+
+    /* Barra de pestañas y accesos rápidos de Dirección */
+    .dash-tabs-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-bottom: 1rem;
+    }
+    .dash-tablist {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0.28rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .dash-tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 0.84rem;
+        font-weight: 700;
+        padding: 0.48rem 0.9rem;
+        border-radius: 9px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: background-color 0.16s ease, color 0.16s ease;
+        margin: 0;
+    }
+    .dash-tab-btn:hover,
+    .dash-tab-btn:focus-visible {
+        color: var(--text);
+        background: var(--surface-alt);
+        outline: none;
+    }
+    .dash-tab-btn.is-active {
+        background: var(--primary);
+        color: #ffffff;
+    }
+    .dash-quick-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        align-items: center;
+    }
+    .dash-quick-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.4rem 0.72rem;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: border-color 0.16s ease, color 0.16s ease;
+    }
+    .dash-quick-pill:hover,
+    .dash-quick-pill:focus-visible {
+        border-color: var(--accent);
+        color: var(--accent);
+        outline: none;
+    }
 
     /* Secciones de Gráficos M12 */
     .dashboard-section {
@@ -171,7 +336,7 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     .dash-header {
         background: linear-gradient(120deg, #1E4D2B 0%, #2e7d32 100%);
         color: #ffffff;
-        padding: 1rem 1.5rem;
+        padding: 0.85rem 1.25rem;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -182,7 +347,7 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
         background: linear-gradient(120deg, #4A235A 0%, #6b21a8 100%);
     }
     .dash-title {
-        font-size: 1.1rem;
+        font-size: 1.02rem;
         font-weight: 800;
         margin: 0;
         display: flex;
@@ -191,12 +356,336 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
         color: #ffffff;
     }
     .dash-body {
-        padding: 1.5rem;
+        padding: 1.2rem;
+    }
+    .dash-col-card {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.15rem;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+    .dash-d2-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1.25rem;
+        align-items: stretch;
+    }
+    .dash-allergen-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 0.78rem;
+        background: var(--surface);
+        padding: 0.4rem 0.65rem;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+    }
+    .dash-allergen-name {
+        font-weight: 600;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+        flex: 1;
+    }
+    .dash-col-title {
+        font-size: 0.98rem;
+        font-weight: 800;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .dash-col-title--purple { color: #4A235A; }
+    .dash-col-title--green { color: #1E4D2B; }
+    .dash-badge--purple { background: #4A235A; color: #fff; font-size: 0.72rem; font-weight: 800; border-radius: 6px; padding: 0.2rem 0.5rem; }
+    .dash-badge--green { background: #166534; color: #fff; font-size: 0.72rem; font-weight: 800; border-radius: 6px; padding: 0.2rem 0.5rem; }
+    .dash-allergen-badge {
+        background: #fef3c7;
+        color: #92400e;
+        font-weight: 800;
+        border-radius: 999px;
+        padding: 0.1rem 0.45rem;
+        font-size: 0.7rem;
+    }
+    .dash-role-hours {
+        font-weight: 800;
+        color: #166534;
+    }
+    .dash-donut-track {
+        stroke: #e2e8f0;
+    }
+    .dash-empty-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.32rem 0.65rem;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px dashed var(--border);
+        color: var(--text-muted);
+        font-size: 0.76rem;
+        font-weight: 600;
+    }
+    .dash-empty-box {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.7rem 0.85rem;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px dashed var(--border);
+        color: var(--text-muted);
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    .dash-cal-card {
+        background: linear-gradient(135deg, rgba(254, 249, 195, 0.28) 0%, var(--surface) 45%, rgba(236, 253, 245, 0.32) 100%);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 0.72rem 1rem;
+        margin-bottom: 1rem;
+        box-shadow: var(--shadow-sm);
+    }
+    .dash-cal-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 0.55rem;
+    }
+    .dash-cal-title {
+        font-size: 0.84rem;
+        font-weight: 800;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--primary);
+    }
+    .dash-cal-legend {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+    .dash-cal-legend__item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+    .dash-cal-legend__dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .dash-cal-legend__dot--bday { background: #ec4899; }
+    .dash-cal-legend__dot--exp { background: #f59e0b; }
+    .dash-cal-legend__dot--today { background: #16a34a; }
+    .dash-cal-strip-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .dash-cal-arrow {
+        width: 30px;
+        height: 58px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 1.05rem;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+        padding: 0;
+        transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+    }
+    .dash-cal-arrow:hover,
+    .dash-cal-arrow:focus-visible {
+        border-color: var(--primary);
+        color: var(--primary);
+        background: var(--surface-alt);
+        outline: none;
+    }
+    .dash-cal-track {
+        display: flex;
+        align-items: stretch;
+        gap: 0.42rem;
+        overflow-x: auto;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        flex: 1;
+        min-width: 0;
+        padding: 2px 1px;
+    }
+    .dash-cal-track::-webkit-scrollbar {
+        display: none;
+    }
+    .dash-cal-day {
+        flex: 0 0 68px;
+        min-height: 62px;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        padding: 0.38rem 0.32rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.18rem;
+        color: var(--text);
+        margin: 0;
+        position: relative;
+        transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    button.dash-cal-day {
+        cursor: pointer;
+    }
+    button.dash-cal-day:hover,
+    button.dash-cal-day:focus-visible {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+        outline: none;
+    }
+    .dash-cal-day.is-today {
+        border: 2px solid #16a34a;
+        background: rgba(220, 252, 231, 0.55);
+    }
+    .dash-cal-day.has-bday {
+        background: rgba(253, 242, 248, 0.88);
+        border-color: rgba(236, 72, 153, 0.45);
+    }
+    .dash-cal-day.has-exp {
+        background: rgba(255, 251, 235, 0.92);
+        border-color: rgba(245, 158, 11, 0.5);
+    }
+    .dash-cal-day.has-bday.has-exp {
+        background: linear-gradient(135deg, rgba(253, 242, 248, 0.9) 0%, rgba(255, 251, 235, 0.92) 100%);
+        border-color: rgba(168, 85, 247, 0.45);
+    }
+    .dash-cal-day__dow {
+        font-size: 0.66rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        line-height: 1;
+    }
+    .dash-cal-day__num {
+        font-size: 0.96rem;
+        font-weight: 800;
+        line-height: 1.1;
+        color: var(--text);
+    }
+    .dash-cal-day__icons {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.28rem;
+        min-height: 15px;
+        font-size: 0.8rem;
+    }
+    .dash-cal-ico--bday { color: #be185d; }
+    .dash-cal-ico--exp { color: #b45309; }
+    .dash-cal-today-dot {
+        font-size: 0.58rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #15803d;
+        letter-spacing: 0.03em;
+    }
+
+    /* Popover flotante anti-recorte */
+    .dash-cal-popover {
+        position: fixed;
+        z-index: 1500;
+        width: 310px;
+        max-width: calc(100vw - 24px);
+        background: var(--surface);
+        color: var(--text);
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+        padding: 0.8rem 0.9rem;
+    }
+    .dash-cal-popover__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        padding-bottom: 0.45rem;
+        margin-bottom: 0.55rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .dash-cal-popover__title {
+        font-size: 0.84rem;
+        font-weight: 800;
+        color: var(--primary);
+        margin: 0;
+    }
+    .dash-cal-popover__close {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-size: 1.1rem;
+        line-height: 1;
+        padding: 0.1rem 0.35rem;
+        border-radius: 6px;
+        cursor: pointer;
+        margin: 0;
+    }
+    .dash-cal-popover__close:hover,
+    .dash-cal-popover__close:focus-visible {
+        background: var(--surface-alt);
+        color: var(--text);
+        outline: none;
+    }
+    .dash-cal-popover__list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        max-height: 240px;
+        overflow-y: auto;
+    }
+    .dash-cal-popover__item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0.42rem 0.55rem;
+        border-radius: 8px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        font-size: 0.79rem;
+        text-decoration: none;
+        color: var(--text);
+    }
+    .dash-cal-popover__item-title {
+        font-weight: 700;
+        line-height: 1.25;
+    }
+    .dash-cal-popover__item-sub {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        line-height: 1.25;
     }
 
     /* Grillas y Barras de Progreso SVG/HTML */
     .space-progress-bar {
-        height: 12px;
+        height: 10px;
         background: #e2e8f0;
         border-radius: 999px;
         overflow: hidden;
@@ -209,15 +698,15 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     }
     .space-card-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-        gap: 1.25rem;
-        margin-bottom: 1.5rem;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.15rem;
     }
     .space-stat-card {
         background: var(--surface-alt);
         border: 1px solid var(--border);
         border-radius: 12px;
-        padding: 1.15rem;
+        padding: 0.95rem 1.05rem;
     }
     .space-badge {
         font-size: 0.7rem;
@@ -228,52 +717,76 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     }
     .space-badge--manana { background: #eaf2eb; color: #1E4D2B; }
     .space-badge--tarde { background: #fef3c7; color: #92400e; }
+
+    /* Modo Oscuro coherente para todo el Tablero de Dirección */
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card-link { color: #6EE7B7; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-val--ok { color: #6EE7B7; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-val--alert { color: #FDA4AF; }
     :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card--green .kpi-card-icon { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; }
     :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card--blue .kpi-card-icon { background: rgba(59, 130, 246, 0.18); color: #93C5FD; }
     :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card--purple .kpi-card-icon { background: rgba(168, 85, 247, 0.2); color: #D8B4FE; }
     :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card--orange .kpi-card-icon { background: rgba(245, 158, 11, 0.18); color: #FCD34D; }
     :is(html.dark, body.dark-mode, [data-theme="dark"]) .kpi-card--rose .kpi-card-icon { background: rgba(244, 63, 94, 0.18); color: #FDA4AF; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-preventive-item--warning .dash-preventive-item__icon { background: rgba(245, 158, 11, 0.18); color: #FDE68A; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-tab-btn.is-active { background: var(--accent); color: #ffffff; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-col-title--purple { color: #D8B4FE; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-col-title--green { color: #6EE7B7; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-badge--purple { background: #7e22ce; color: #faf5ff; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-badge--green { background: #047857; color: #ecfdf5; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-allergen-badge { background: rgba(245, 158, 11, 0.2); color: #FDE68A; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-role-hours { color: #6EE7B7; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-donut-track { stroke: rgba(255, 255, 255, 0.14); }
     :is(html.dark, body.dark-mode, [data-theme="dark"]) .space-progress-bar { background: rgba(255, 255, 255, 0.12); }
     :is(html.dark, body.dark-mode, [data-theme="dark"]) .space-badge--manana { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; }
     :is(html.dark, body.dark-mode, [data-theme="dark"]) .space-badge--tarde { background: rgba(245, 158, 11, 0.18); color: #FDE68A; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-cal-card { background: linear-gradient(135deg, rgba(74, 35, 90, 0.25) 0%, var(--surface) 55%, rgba(30, 77, 43, 0.24) 100%); }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-cal-day.is-today { border-color: #34d399; background: rgba(16, 185, 129, 0.18); }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-cal-day.has-bday { background: rgba(219, 39, 119, 0.16); border-color: rgba(244, 114, 182, 0.45); }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-cal-day.has-exp { background: rgba(217, 119, 6, 0.16); border-color: rgba(251, 191, 36, 0.45); }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-cal-day.has-bday.has-exp { background: linear-gradient(135deg, rgba(219, 39, 119, 0.18) 0%, rgba(217, 119, 6, 0.18) 100%); border-color: rgba(192, 132, 252, 0.5); }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-cal-ico--bday { color: #F472B6; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-cal-ico--exp { color: #FBBF24; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-cal-today-dot { color: #6EE7B7; }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-cal-popover { box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65); border-color: rgba(168, 85, 247, 0.35); }
+    :is(html.dark, body.dark-mode, [data-theme="dark"]) .dash-cal-popover__title { color: #6EE7B7; }
 </style>
 
-<!-- Barra Superior de Filtros Parametrizables (M12) -->
-<section aria-label="Filtros del Tablero" class="dash-filter-bar">
-    <div>
-        <div style="font-weight: 800; font-size: 1.05rem; color: #1E4D2B; display: flex; align-items: center; gap: 0.45rem;">
-            <i class="fa-solid fa-chart-line text-emerald-600"></i> Tableros Estadísticos Parametrizables (M12)
+<!-- Barra Superior de Filtros Parametrizables -->
+<section aria-label="Filtros del Tablero" class="dash-filter-bar" style="padding: 0.72rem 1.15rem; margin-bottom: 1rem;">
+    <div style="display: flex; flex-direction: column; gap: 0.15rem;">
+        <div class="dash-filter-title" style="font-size: 0.96rem;">
+            <i class="fa-solid fa-chart-line" aria-hidden="true"></i> Resumen Estadístico
         </div>
-        <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">
-            Mostrando métricas y registros del período: <strong><?= escape(format_date_ar((string)$filtros['desde'])) ?></strong> al <strong><?= escape(format_date_ar((string)$filtros['hasta'])) ?></strong>
+        <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">
+            Período: <strong><?= escape(format_date_ar((string)$filtros['desde'])) ?></strong> al <strong><?= escape(format_date_ar((string)$filtros['hasta'])) ?></strong>
             <?php if ($filtros['turno'] !== 'Todos'): ?>
                 &bull; Turno: <strong><?= escape($filtros['turno'] === 'Manana' ? 'Mañana' : (string)$filtros['turno']) ?></strong>
             <?php endif; ?>
         </div>
     </div>
 
-    <form method="get" action="<?= escape(BASE_PATH) ?>/" class="dash-filter-form">
+    <form method="get" action="<?= escape(BASE_PATH) ?>/" class="dash-filter-form" style="gap: 0.6rem; align-items: flex-end;">
         <div class="dash-input-group">
             <label for="f-desde">Desde</label>
-            <input type="date" id="f-desde" name="desde" value="<?= escape($filtros['desde']) ?>" class="dash-input" required>
+            <input type="date" id="f-desde" name="desde" value="<?= escape($filtros['desde']) ?>" class="dash-input" style="padding: 0.36rem 0.6rem; font-size: 0.83rem; margin: 0;" required>
         </div>
         <div class="dash-input-group">
             <label for="f-hasta">Hasta</label>
-            <input type="date" id="f-hasta" name="hasta" value="<?= escape($filtros['hasta']) ?>" class="dash-input" required>
+            <input type="date" id="f-hasta" name="hasta" value="<?= escape($filtros['hasta']) ?>" class="dash-input" style="padding: 0.36rem 0.6rem; font-size: 0.83rem; margin: 0;" required>
         </div>
         <div class="dash-input-group">
             <label for="f-turno">Turno</label>
-            <select id="f-turno" name="turno" class="dash-input">
+            <select id="f-turno" name="turno" class="dash-input" style="padding: 0.36rem 1.8rem 0.36rem 0.6rem; font-size: 0.83rem; margin: 0;">
                 <option value="Todos" <?= $filtros['turno'] === 'Todos' ? 'selected' : '' ?>>Todos los Turnos</option>
                 <option value="Manana" <?= $filtros['turno'] === 'Manana' ? 'selected' : '' ?>>Mañana</option>
                 <option value="Tarde" <?= $filtros['turno'] === 'Tarde' ? 'selected' : '' ?>>Tarde</option>
             </select>
         </div>
-        <button type="submit" class="btn btn-primary" style="background: #1E4D2B; color: #fff; padding: 0.5rem 1.15rem; border: none; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer; height: fit-content; display: inline-flex; align-items: center; gap: 0.35rem;">
-            <i class="fa-solid fa-filter"></i> Filtrar
+        <button type="submit" class="btn btn-primary" style="background: #1E4D2B; color: #fff; padding: 0.42rem 0.95rem; border: none; border-radius: 8px; font-weight: 700; font-size: 0.83rem; cursor: pointer; margin: 0; display: inline-flex; align-items: center; gap: 0.35rem;">
+            <i class="fa-solid fa-filter" aria-hidden="true"></i> Filtrar
         </button>
         <?php if ($filtros['desde'] !== date('Y-m-01') || $filtros['hasta'] !== date('Y-m-d') || $filtros['turno'] !== 'Todos'): ?>
-            <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-secondary" style="padding: 0.5rem 0.85rem; border-radius: 8px; font-size: 0.82rem; text-decoration: none;">Restablecer</a>
+            <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-secondary" style="padding: 0.42rem 0.78rem; border-radius: 8px; font-size: 0.8rem; text-decoration: none; margin: 0;">Restablecer</a>
         <?php endif; ?>
     </form>
 </section>
@@ -326,15 +839,135 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
             <span class="kpi-card-title">Alertas Pendientes</span>
             <div class="kpi-card-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
         </div>
-        <div class="kpi-val" style="color: <?= (int)$kpis['alertas_pendientes'] > 0 ? '#e11d48' : '#166534' ?>;">
+        <div class="kpi-val <?= (int)$kpis['alertas_pendientes'] > 0 ? 'kpi-val--alert' : 'kpi-val--ok' ?>">
             <?= (int)$kpis['alertas_pendientes'] ?>
         </div>
         <div class="kpi-sub"><span class="kpi-card-link">Bandeja general de alertas <i class="fa-solid fa-arrow-right"></i></span></div>
     </a>
 </section>
 
+<!-- 1B. Franja compacta de Controles Preventivos Activos (Dirección / Supervisión) -->
+<?php if ($admin || in_array($role, ['SuperAdmin', 'Directora'], true)): ?>
+<section aria-labelledby="monitoring-title" class="dash-preventive-strip">
+    <div class="dash-preventive-strip__head">
+        <h2 id="monitoring-title" class="dash-preventive-strip__title">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Controles Preventivos Activos
+        </h2>
+        <span class="badge badge-success"><span class="status-dot online"></span> Supervisión activa</span>
+    </div>
+    <div class="dash-preventive-grid">
+        <a href="<?= escape(BASE_PATH) ?>/asignaciones" class="dash-preventive-item dash-preventive-item--danger" title="Cobertura de salas obligatoria antes de habilitar asistencia diaria">
+            <span class="dash-preventive-item__left">
+                <span class="dash-preventive-item__icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
+                <span class="dash-preventive-item__name">Custodia de Salas</span>
+            </span>
+            <span class="dash-preventive-item__right">
+                <span class="badge badge-danger">Supervisada</span>
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </span>
+        </a>
+
+        <a href="<?= escape(BASE_PATH) ?>/seguros" class="dash-preventive-item dash-preventive-item--warning" title="Control de vigencias de Edificio, Responsabilidad Civil y Voluntariado">
+            <span class="dash-preventive-item__left">
+                <span class="dash-preventive-item__icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+                <span class="dash-preventive-item__name">Pólizas y Seguros EBY</span>
+            </span>
+            <span class="dash-preventive-item__right">
+                <span class="badge badge-success"><?= (int)$kpis['polizas_vigentes'] > 0 ? 'Vigente' : 'Revisión' ?></span>
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </span>
+        </a>
+
+        <?php if (!array_key_exists('can_preview_role', $user) || !empty($user['can_preview_role'])): ?>
+        <a href="<?= escape(BASE_PATH) ?>/comedor" class="dash-preventive-item dash-preventive-item--success" title="Cálculo diario de raciones y dietas especiales resguardando privacidad clínica">
+            <span class="dash-preventive-item__left">
+                <span class="dash-preventive-item__icon"><i class="fa-solid fa-utensils" aria-hidden="true"></i></span>
+                <span class="dash-preventive-item__name">Comedor y Dietas Especiales</span>
+            </span>
+            <span class="dash-preventive-item__right">
+                <span class="badge badge-success">Controlado</span>
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </span>
+        </a>
+        <?php endif; ?>
+    </div>
+</section>
+<?php endif; ?>
+
+<!-- 1C. Calendario horizontal compacto (Cumpleaños y Vencimientos) -->
+<?php if (!empty($calendario)): ?>
+<section aria-labelledby="calendar-strip-title" class="dash-cal-card">
+    <div class="dash-cal-head">
+        <h2 id="calendar-strip-title" class="dash-cal-title">
+            <i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Agenda y Cumpleaños de la Fundación
+        </h2>
+        <div class="dash-cal-legend" aria-label="Referencias del calendario">
+            <span class="dash-cal-legend__item"><span class="dash-cal-legend__dot dash-cal-legend__dot--today"></span> Hoy</span>
+            <span class="dash-cal-legend__item"><span class="dash-cal-legend__dot dash-cal-legend__dot--bday"></span> Cumpleaños</span>
+            <span class="dash-cal-legend__item"><span class="dash-cal-legend__dot dash-cal-legend__dot--exp"></span> Vencimientos</span>
+        </div>
+    </div>
+    <div class="dash-cal-strip-wrap">
+        <button type="button" id="dash-cal-prev" class="dash-cal-arrow" aria-label="Desplazar calendario a días anteriores">&#8249;</button>
+        <div id="dash-cal-track" class="dash-cal-track" role="region" aria-label="Tira de días">
+            <?php foreach ($calendario as $day):
+                $bdays = $day['birthdays'] ?? [];
+                $exps = $day['expiries'] ?? [];
+                $hasEvents = ($bdays !== [] || $exps !== []);
+                $classes = ['dash-cal-day'];
+                if (!empty($day['is_today'])) $classes[] = 'is-today';
+                if ($bdays !== []) $classes[] = 'has-bday';
+                if ($exps !== []) $classes[] = 'has-exp';
+                $tag = $hasEvents ? 'button' : 'div';
+                $payloadJson = $hasEvents ? json_encode([
+                    'date_ar' => $day['date_ar'],
+                    'day_name' => $day['day_name'],
+                    'is_today' => !empty($day['is_today']),
+                    'birthdays' => $bdays,
+                    'expiries' => $exps,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+            ?>
+            <<?= $tag ?><?= $hasEvents ? ' type="button" aria-expanded="false" data-cal-payload="' . escape((string)$payloadJson) . '"' : '' ?> class="<?= implode(' ', $classes) ?>">
+                <span class="dash-cal-day__dow"><?= escape((string)$day['day_name']) ?></span>
+                <span class="dash-cal-day__num"><?= escape((string)$day['day_num']) ?> <span style="font-size:0.65rem;font-weight:700;color:var(--text-muted);"><?= escape((string)$day['month_short']) ?></span></span>
+                <span class="dash-cal-day__icons">
+                    <?php if ($bdays !== []): ?><i class="fa-solid fa-cake-candles dash-cal-ico--bday" title="<?= count($bdays) ?> cumpleaños" aria-hidden="true"></i><?php endif; ?>
+                    <?php if ($exps !== []): ?><i class="fa-solid fa-triangle-exclamation dash-cal-ico--exp" title="<?= count($exps) ?> vencimiento(s)" aria-hidden="true"></i><?php endif; ?>
+                    <?php if (!$hasEvents && !empty($day['is_today'])): ?><span class="dash-cal-today-dot">Hoy</span><?php endif; ?>
+                </span>
+            </<?= $tag ?>>
+            <?php endforeach; ?>
+        </div>
+        <button type="button" id="dash-cal-next" class="dash-cal-arrow" aria-label="Desplazar calendario a próximos días">&#8250;</button>
+    </div>
+</section>
+<?php endif; ?>
+
+<!-- Barra de Pestañas para reducir scroll + Accesos rápidos de Dirección -->
+<div class="dash-tabs-bar">
+    <div class="dash-tablist" role="tablist" aria-label="Vistas del Tablero de Dirección">
+        <button type="button" class="dash-tab-btn is-active" id="dash-tab-d1" role="tab" aria-selected="true" aria-controls="dash-panel-d1" data-dash-tab="d1">
+            <i class="fa-solid fa-school" aria-hidden="true"></i> Ocupación y Salas
+        </button>
+        <button type="button" class="dash-tab-btn" id="dash-tab-d2" role="tab" aria-selected="false" aria-controls="dash-panel-d2" data-dash-tab="d2">
+            <i class="fa-solid fa-utensils" aria-hidden="true"></i> Comedor y Voluntariado
+        </button>
+        <button type="button" class="dash-tab-btn" id="dash-tab-all" role="tab" aria-selected="false" aria-controls="dash-panel-d1 dash-panel-d2" data-dash-tab="all">
+            <i class="fa-solid fa-table-columns" aria-hidden="true"></i> Ver todo
+        </button>
+    </div>
+    <?php if ($admin): ?>
+    <div class="dash-quick-pills" aria-label="Accesos rápidos de Dirección">
+        <a href="<?= escape(BASE_PATH) ?>/asistencia" class="dash-quick-pill"><i class="fa-solid fa-clipboard-user" aria-hidden="true"></i> Asistencia</a>
+        <a href="<?= escape(BASE_PATH) ?>/ausencias/revision" class="dash-quick-pill"><i class="fa-solid fa-user-clock" aria-hidden="true"></i> Inasistencias</a>
+        <a href="<?= escape(BASE_PATH) ?>/liquidacion" class="dash-quick-pill"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> Liquidación</a>
+        <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas" class="dash-quick-pill"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Jornadas (<?= (int)$kpis['jornadas_inconclusas'] ?>)</a>
+    </div>
+    <?php endif; ?>
+</div>
+
 <!-- 2. DASHBOARD 1: Afluencia, Presentismo y Ocupación por Espacio Formativo y Turno -->
-<section aria-labelledby="d1-heading" class="dashboard-section">
+<section id="dash-panel-d1" role="tabpanel" aria-labelledby="d1-heading" class="dashboard-section">
     <div class="dash-header">
         <h2 id="d1-heading" class="dash-title">
             <i class="fa-solid fa-school text-amber-300"></i> Dashboard 1: Afluencia y Presentismo por Espacio Formativo y Turno
@@ -467,7 +1100,7 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
 </section>
 
 <!-- 3. DASHBOARD 2: Distribución Bromatológica y Horas de Voluntariado -->
-<section aria-labelledby="d2-heading" class="dashboard-section">
+<section id="dash-panel-d2" role="tabpanel" aria-labelledby="d2-heading" class="dashboard-section" hidden>
     <div class="dash-header dash-header--purple">
         <h2 id="d2-heading" class="dash-title">
             <i class="fa-solid fa-utensils text-amber-300"></i> Dashboard 2: Distribución Bromatológica y Horas de Voluntariado
@@ -478,14 +1111,14 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     </div>
 
     <div class="dash-body">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem;">
+        <div class="dash-d2-grid">
             <!-- Columna A: Bromatología y Menús Especiales -->
-            <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column;">
+            <div class="dash-col-card">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                    <h3 style="font-size: 1rem; font-weight: 800; color: #4A235A; margin: 0; display: flex; align-items: center; gap: 0.35rem;">
-                        <i class="fa-solid fa-bowl-food text-purple-700"></i> Raciones y Menús Especiales
+                    <h3 class="dash-col-title dash-col-title--purple">
+                        <i class="fa-solid fa-bowl-food"></i> Raciones y Menús Especiales
                     </h3>
-                    <span class="badge" style="background: #4A235A; color: #fff; font-size: 0.72rem; font-weight: 800; border-radius: 6px; padding: 0.2rem 0.5rem;">
+                    <span class="badge dash-badge--purple">
                         <?= (int)($comedorD2['total_raciones'] ?? 0) ?> Raciones Totales
                     </span>
                 </div>
@@ -505,7 +1138,7 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                 <div style="display: flex; align-items: center; justify-content: space-around; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
                     <div style="position: relative; width: 120px; height: 120px; flex-shrink: 0;">
                         <svg viewBox="0 0 100 100" width="120" height="120" style="transform: rotate(-90deg);">
-                            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#e2e8f0" stroke-width="16"></circle>
+                            <circle cx="50" cy="50" r="40" fill="transparent" class="dash-donut-track" stroke-width="16"></circle>
                             <!-- Estándar (Verde) -->
                             <circle cx="50" cy="50" r="40" fill="transparent" stroke="#16a34a" stroke-width="16"
                                     stroke-dasharray="<?= $dashEst ?> <?= $circ ?>" stroke-dashoffset="0"></circle>
@@ -520,7 +1153,8 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                     </div>
 
                     <div style="display: flex; flex-direction: column; gap: 0.5rem; flex: 1; min-width: 140px;">
-                        <?php if ($totRac === 0): ?><span>Sin raciones registradas</span><?php endif; ?><div style="display: flex; align-items: center; justify-content: space-between; background: var(--surface); padding: 0.45rem 0.65rem; border-radius: 8px; border: 1px solid var(--border); font-size: 0.78rem;">
+                        <?php if ($totRac === 0): ?><span class="dash-empty-pill"><i class="fa-regular fa-circle-info" aria-hidden="true"></i> Sin raciones registradas</span><?php endif; ?>
+                        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--surface); padding: 0.45rem 0.65rem; border-radius: 8px; border: 1px solid var(--border); font-size: 0.78rem;">
                             <span style="display: flex; align-items: center; gap: 0.35rem; font-weight: 600;">
                                 <span style="width: 10px; height: 10px; border-radius: 50%; background: #16a34a;"></span> Estándar:
                             </span>
@@ -538,38 +1172,38 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                 <!-- Desglose Agregado Anónimo de Alérgenos (Ley 25.326) -->
                 <div style="margin-top: auto;">
                     <div style="font-weight: 700; font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; letter-spacing: 0.04em;">
-                        Top Restricciones Alimentarias Activas (Sin Nombres ni Diagnósticos):
+                        Restricciones alimentarias activas (anónimo):
                     </div>
                     <?php if (!empty($comedorD2['alergias_agregadas'])): ?>
-                        <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                        <div style="display: flex; flex-direction: column; gap: 0.4rem;">
                             <?php foreach (array_slice($comedorD2['alergias_agregadas'], 0, 5) as $al): ?>
-                                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; background: var(--surface); padding: 0.35rem 0.65rem; border-radius: 6px; border: 1px solid var(--border);">
-                                    <span style="font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px;">
-                                        <i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1"></i> <?= escape($al['alergeno']) ?>
+                                <div class="dash-allergen-row">
+                                    <span class="dash-allergen-name" title="<?= escape($al['alergeno']) ?>">
+                                        <i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1" aria-hidden="true"></i> <?= escape($al['alergeno']) ?>
                                     </span>
-                                    <span class="badge" style="background: #fef3c7; color: #92400e; font-weight: 800; border-radius: 999px; padding: 0.1rem 0.45rem; font-size: 0.7rem;">
+                                    <span class="badge dash-allergen-badge">
                                         <?= (int)$al['cantidad'] ?> infante<?= (int)$al['cantidad'] > 1 ? 's' : '' ?>
                                     </span>
                                 </div>
                             <?php endforeach; ?>
                         </div>
                     <?php else: ?>
-                        <div style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">No se registran restricciones alimentarias activas.</div>
+                        <div class="dash-empty-box"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> No se registran restricciones alimentarias activas.</div>
                     <?php endif; ?>
 
                     <div style="margin-top: 0.85rem; font-size: 0.72rem; color: var(--text-muted); line-height: 1.4; border-top: 1px dashed var(--border); padding-top: 0.5rem;">
-                        <i class="fa-solid fa-user-lock text-purple-700 mr-1"></i> <strong>Blindaje Ley N° 25.326:</strong> La información bromatológica se exhibe de manera disociada y puramente cuantitativa.
+                        <i class="fa-solid fa-user-lock text-purple-700 mr-1" aria-hidden="true"></i> Datos disociados y cuantitativos (Ley N° 25.326).
                     </div>
                 </div>
             </div>
 
             <!-- Columna B: Horas de Voluntariado -->
-            <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column;">
+            <div class="dash-col-card">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                    <h3 style="font-size: 1rem; font-weight: 800; color: #1E4D2B; margin: 0; display: flex; align-items: center; gap: 0.35rem;">
-                        <i class="fa-solid fa-hand-holding-heart text-emerald-700"></i> Voluntariado y Jornadas
+                    <h3 class="dash-col-title dash-col-title--green">
+                        <i class="fa-solid fa-hand-holding-heart"></i> Voluntariado y Jornadas
                     </h3>
-                    <span class="badge" style="background: #166534; color: #fff; font-size: 0.72rem; font-weight: 800; border-radius: 6px; padding: 0.2rem 0.5rem;">
+                    <span class="badge dash-badge--green">
                         <?= (float)($voluntariadoD2['total_horas'] ?? 0) ?> Horas Totales
                     </span>
                 </div>
@@ -619,7 +1253,7 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                             </svg>
                         </div>
                     <?php else: ?>
-                        <div style="font-size: 0.8rem; color: var(--text-muted); font-style: italic; padding: 1rem 0;">No se registran jornadas cerradas en el período seleccionado.</div>
+                        <div class="dash-empty-box"><i class="fa-regular fa-clock" aria-hidden="true"></i> No se registran jornadas cerradas en el período seleccionado.</div>
                     <?php endif; ?>
                 </div>
 
@@ -641,14 +1275,14 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
                                     <span style="font-weight: 600; color: var(--text);">
                                         <?= escape($hr['funcion_operativa']) ?>
                                     </span>
-                                    <span style="font-weight: 800; color: #166534;">
+                                    <span class="dash-role-hours">
                                         <?= round($totRol, 1) ?> hs (<?= $pctRol ?>%)
                                     </span>
                                 </div>
                             <?php endforeach; ?>
                         </div>
                     <?php else: ?>
-                        <div style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">Sin jornadas computadas.</div>
+                        <div class="dash-empty-box"><i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i> Sin jornadas computadas en el período.</div>
                     <?php endif; ?>
                 </div>
             </div>
@@ -656,46 +1290,205 @@ $voluntariadoD2 = $dashboard2['voluntariado'] ?? [];
     </div>
 </section>
 
-<!-- 4. Accesos de Supervisión Preventiva -->
-<?php if ($role === 'SuperAdmin'): ?>
-<section aria-labelledby="monitoring-title" class="sgiel-card" style="padding: 1.15rem 1.35rem;">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem;">
-        <h2 id="monitoring-title" style="font-size: 0.98rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem; color: var(--primary);">
-            <i class="fa-solid fa-shield-halved"></i> Controles Preventivos Activos
-        </h2>
-        <span class="badge badge-success"><span class="status-dot online"></span> Supervisión activa</span>
-    </div>
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.85rem;">
-        <div class="sgiel-callout sgiel-callout--danger" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.45rem;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
-                <strong style="font-size: 0.84rem;"><i class="fa-solid fa-user-shield mr-1"></i> Custodia de Salas</strong>
-                <span class="badge badge-danger">Supervisada</span>
-            </div>
-            <p style="margin: 0; font-size: 0.8rem; opacity: 0.92; line-height: 1.4;">Cobertura de salas obligatoria antes de habilitar asistencia diaria.</p>
-            <a href="<?= escape(BASE_PATH) ?>/asignaciones" style="font-size: 0.8rem; font-weight: 700; color: inherit; text-decoration: underline;">Ver Tablero de Custodia y Salas &rarr;</a>
-        </div>
+<script>
+(function () {
+    var tabs = document.querySelectorAll('[data-dash-tab]');
+    var panelD1 = document.getElementById('dash-panel-d1');
+    var panelD2 = document.getElementById('dash-panel-d2');
+    if (!tabs.length || !panelD1 || !panelD2) return;
 
-        <div class="sgiel-callout sgiel-callout--warning" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.45rem;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
-                <strong style="font-size: 0.84rem;"><i class="fa-solid fa-shield-halved mr-1"></i> Pólizas y Seguros EBY</strong>
-                <span class="badge badge-success"><?= (int)$kpis['polizas_vigentes'] > 0 ? 'Vigente' : 'Revisión' ?></span>
-            </div>
-            <p style="margin: 0; font-size: 0.8rem; opacity: 0.92; line-height: 1.4;">Control de vigencias de Edificio, Responsabilidad Civil y Voluntariado.</p>
-            <a href="<?= escape(BASE_PATH) ?>/seguros" style="font-size: 0.8rem; font-weight: 700; color: inherit; text-decoration: underline;">Consultar Pólizas Oficiales &rarr;</a>
-        </div>
+    function activateTab(key, persist) {
+        tabs.forEach(function (tab) {
+            var active = tab.getAttribute('data-dash-tab') === key;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        panelD1.hidden = (key === 'd2');
+        panelD2.hidden = (key === 'd1');
+        if (persist) {
+            try { sessionStorage.setItem('sgiel_dash_tab', key); } catch (e) {}
+        }
+    }
 
-        <?php if (!array_key_exists('can_preview_role', $user) || !empty($user['can_preview_role'])): ?>
-        <div class="sgiel-callout sgiel-callout--success" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.45rem;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
-                <strong style="font-size: 0.84rem;"><i class="fa-solid fa-utensils mr-1"></i> Comedor y Dietas Especiales</strong>
-                <span class="badge badge-success">Controlado</span>
-            </div>
-            <p style="margin: 0; font-size: 0.8rem; opacity: 0.92; line-height: 1.4;">Cálculo diario de raciones y dietas especiales resguardando privacidad clínica.</p>
-            <a href="<?= escape(BASE_PATH) ?>/comedor" style="font-size: 0.8rem; font-weight: 700; color: inherit; text-decoration: underline;">Abrir Tablero de Comedor &rarr;</a>
-        </div>
-        <?php endif; ?>
-    </div>
-</section>
-<?php endif; ?>
+    tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            activateTab(tab.getAttribute('data-dash-tab'), true);
+        });
+    });
+
+    try {
+        var saved = sessionStorage.getItem('sgiel_dash_tab');
+        if (saved === 'd1' || saved === 'd2' || saved === 'all') {
+            activateTab(saved, false);
+        }
+    } catch (e) {}
+})();
+
+(function () {
+    var track = document.getElementById('dash-cal-track');
+    var prevBtn = document.getElementById('dash-cal-prev');
+    var nextBtn = document.getElementById('dash-cal-next');
+    if (!track) return;
+
+    var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
+    var todayEl = track.querySelector('.is-today');
+    if (todayEl) {
+        var targetLeft = Math.max(0, todayEl.offsetLeft - track.offsetLeft - 76);
+        track.scrollLeft = targetLeft;
+    }
+
+    if (prevBtn) {
+        prevBtn.addEventListener('click', function () {
+            track.scrollBy({ left: -240, behavior: 'smooth' });
+        });
+    }
+    if (nextBtn) {
+        nextBtn.addEventListener('click', function () {
+            track.scrollBy({ left: 240, behavior: 'smooth' });
+        });
+    }
+
+    var popover = null;
+    var activeTrigger = null;
+
+    function escHtml(val) {
+        return String(val === null || val === undefined ? '' : val)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function closePopover(restoreFocus) {
+        if (popover && popover.parentNode) {
+            popover.parentNode.removeChild(popover);
+        }
+        popover = null;
+        if (activeTrigger) {
+            activeTrigger.setAttribute('aria-expanded', 'false');
+            if (restoreFocus && typeof activeTrigger.focus === 'function') {
+                activeTrigger.focus();
+            }
+        }
+        activeTrigger = null;
+    }
+
+    function positionPopover(triggerEl, popEl) {
+        var margin = 12;
+        var rect = triggerEl.getBoundingClientRect();
+        popEl.style.visibility = 'hidden';
+        popEl.style.left = '0px';
+        popEl.style.top = '0px';
+
+        var popW = popEl.offsetWidth || 300;
+        var popH = popEl.offsetHeight || 160;
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+
+        var left = rect.left + (rect.width / 2) - (popW / 2);
+        left = Math.max(margin, Math.min(left, vw - popW - margin));
+
+        var top;
+        if (rect.bottom + 8 + popH <= vh - margin) {
+            top = rect.bottom + 8;
+        } else if (rect.top - 8 - popH >= margin) {
+            top = rect.top - 8 - popH;
+        } else {
+            top = Math.max(margin, Math.min(rect.bottom + 8, vh - popH - margin));
+        }
+
+        popEl.style.left = Math.round(left) + 'px';
+        popEl.style.top = Math.round(top) + 'px';
+        popEl.style.visibility = 'visible';
+    }
+
+    function openPopover(triggerEl) {
+        var raw = triggerEl.getAttribute('data-cal-payload');
+        if (!raw) return;
+        var data;
+        try { data = JSON.parse(raw); } catch (err) { return; }
+
+        if (activeTrigger === triggerEl && popover) {
+            closePopover(false);
+            return;
+        }
+        closePopover(false);
+
+        var itemsHtml = '';
+        (data.birthdays || []).forEach(function (b) {
+            itemsHtml +=
+                '<div class="dash-cal-popover__item">' +
+                    '<i class="fa-solid fa-cake-candles dash-cal-ico--bday" style="margin-top:2px;" aria-hidden="true"></i>' +
+                    '<div>' +
+                        '<div class="dash-cal-popover__item-title">' + escHtml(b.title) + '</div>' +
+                        '<div class="dash-cal-popover__item-sub">Cumpleaños · ' + escHtml(b.detail) + '</div>' +
+                    '</div>' +
+                '</div>';
+        });
+        (data.expiries || []).forEach(function (ex) {
+            var href = ex.url ? (basePath + ex.url) : '';
+            var tagOpen = href ? '<a href="' + escHtml(href) + '" class="dash-cal-popover__item">' : '<div class="dash-cal-popover__item">';
+            var tagClose = href ? '</a>' : '</div>';
+            itemsHtml +=
+                tagOpen +
+                    '<i class="fa-solid fa-triangle-exclamation dash-cal-ico--exp" style="margin-top:2px;" aria-hidden="true"></i>' +
+                    '<div>' +
+                        '<div class="dash-cal-popover__item-title">' + escHtml(ex.title) + '</div>' +
+                        '<div class="dash-cal-popover__item-sub">' + escHtml(ex.detail) + (href ? ' · Ver →' : '') + '</div>' +
+                    '</div>' +
+                tagClose;
+        });
+
+        popover = document.createElement('div');
+        popover.className = 'dash-cal-popover';
+        popover.setAttribute('role', 'dialog');
+        popover.setAttribute('aria-label', 'Detalle del día ' + (data.date_ar || ''));
+        popover.innerHTML =
+            '<div class="dash-cal-popover__head">' +
+                '<h3 class="dash-cal-popover__title">' + escHtml((data.day_name || '') + ' ' + (data.date_ar || '')) + (data.is_today ? ' (Hoy)' : '') + '</h3>' +
+                '<button type="button" class="dash-cal-popover__close" aria-label="Cerrar detalle">&times;</button>' +
+            '</div>' +
+            '<div class="dash-cal-popover__list">' + itemsHtml + '</div>';
+
+        document.body.appendChild(popover);
+        activeTrigger = triggerEl;
+        triggerEl.setAttribute('aria-expanded', 'true');
+        positionPopover(triggerEl, popover);
+
+        var closeBtn = popover.querySelector('.dash-cal-popover__close');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', function () {
+                closePopover(true);
+            });
+        }
+    }
+
+    track.addEventListener('click', function (e) {
+        var btn = e.target.closest('button.dash-cal-day[data-cal-payload]');
+        if (!btn) return;
+        e.stopPropagation();
+        openPopover(btn);
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!popover) return;
+        if (popover.contains(e.target) || e.target.closest('button.dash-cal-day[data-cal-payload]')) return;
+        closePopover(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && popover) {
+            closePopover(true);
+        }
+    });
+
+    window.addEventListener('resize', function () {
+        if (popover && activeTrigger) {
+            positionPopover(activeTrigger, popover);
+        }
+    });
+
+    track.addEventListener('scroll', function () {
+        if (popover) closePopover(false);
+    });
+})();
+</script>
 
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

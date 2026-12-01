@@ -1,7 +1,7 @@
 <?php
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Historial de Auditoría Inmutable (RN-09 / Ley N° 25.326)';
+    $pageHeading = 'Historial de Auditoría Inmutable';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
@@ -116,14 +116,21 @@ $classifyAction = static function (string $action): array {
                     <i class="fa-solid fa-magnifying-glass"></i> Filtrar
                 </button>
                 <a href="<?= escape(BASE_PATH . '/auditoria?per_page=' . $result['limit']) ?>" class="btn btn-secondary" style="padding: 0.58rem 0.9rem; font-weight: 700; border-radius: 10px; text-decoration: none; margin: 0;">Limpiar</a>
-                <a class="btn btn-secondary" href="<?= escape(BASE_PATH . '/auditoria/pdf?' . http_build_query($filters)) ?>" data-pdf-modal data-pdf-title="Historial de Auditoría Inmutable (CU-05)" style="padding: 0.58rem 0.9rem; font-weight: 700; border-radius: 10px; margin: 0;">
-                    <i class="fa-solid fa-file-pdf text-red-600"></i> PDF
-                </a>
             </div>
         </div>
     </form>
 </div>
 
+<?php
+$hasAuditFilters = ($filters['usuario'] ?? '') !== ''
+    || ($filters['accion'] ?? '') !== ''
+    || ($filters['entidad'] ?? '') !== ''
+    || ($filters['desde'] ?? '') !== ''
+    || ($filters['hasta'] ?? '') !== '';
+$auditPdfScope = $hasAuditFilters
+    ? 'Exportando asientos según los filtros activos.'
+    : 'Sin filtros activos: exportando todos los asientos disponibles (hasta 1000 registros).';
+?>
 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.85rem;">
     <div style="display: inline-flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
         <span class="badge" style="background: #eaf2eb; color: #1E4D2B; font-weight: 800; padding: 0.35rem 0.8rem; border: 1px solid #c7e1ce; border-radius: 9999px;">
@@ -140,13 +147,15 @@ $classifyAction = static function (string $action): array {
                 <?php endforeach; ?>
             </select>
         </label>
-        <a href="<?= escape(BASE_PATH) ?>/configuracion" title="Modificar valor global del sistema" style="font-size: 0.78rem; color: var(--accent); font-weight: 700; text-decoration: none;">
-            <i class="fa-solid fa-sliders"></i> Configuración
+    </div>
+    <div style="display: inline-flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
+        <p id="audit-scroll-hint" style="margin: 0; font-size: 0.82rem; color: var(--text-muted); font-weight: 500;">
+            <i class="fa-regular fa-eye"></i> Hacé clic en <strong>Ver detalle</strong> para inspeccionar el asiento técnico completo.
+        </p>
+        <a class="btn btn-secondary" href="<?= escape(BASE_PATH . '/auditoria/pdf?' . http_build_query($filters)) ?>" data-pdf-modal data-pdf-title="Historial de Auditoría Inmutable" data-pdf-scope="<?= escape($auditPdfScope) ?>" style="padding: 0.46rem 0.9rem; font-weight: 700; border-radius: 9px; margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none;">
+            <i class="fa-solid fa-file-pdf text-red-600" aria-hidden="true"></i> Exportar PDF
         </a>
     </div>
-    <p id="audit-scroll-hint" style="margin: 0; font-size: 0.82rem; color: var(--text-muted); font-weight: 500;">
-        <i class="fa-regular fa-eye"></i> Hacé clic en <strong>Ver detalle</strong> para inspeccionar el asiento técnico completo.
-    </p>
 </div>
 
 <div class="op-table-scroll" tabindex="0" role="region" aria-label="Historial de auditoría" aria-describedby="audit-scroll-hint" style="border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow-x: auto; border: 1px solid var(--border); background: var(--surface);">
@@ -267,6 +276,23 @@ $classifyAction = static function (string $action): array {
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     };
 
+    var PARAM_LABELS = {
+        vacante_horas: 'Confirmación de vacantes (hs)',
+        disponibilidad_horas: 'Anticipación de disponibilidad (hs)',
+        manana_inicio: 'Turno mañana (inicio)',
+        manana_fin: 'Turno mañana (fin)',
+        tarde_inicio: 'Turno tarde (inicio)',
+        tarde_fin: 'Turno tarde (fin)',
+        faltas_limite: 'Faltas para alerta',
+        tarifa_hora: 'Tarifa horaria ($)',
+        alerta_seguro_dias: 'Alerta de seguro (días)',
+        comedor_corte_turno_hora: 'Comedor: corte turno tarde',
+        kiosco_token_dias: 'Vigencia de terminal (días)',
+        ia_modelo: 'Asistente IA local',
+        ia_timeout_segundos: 'Tiempo de espera IA (seg)',
+        paginacion_filas: 'Filas por página'
+    };
+
     function buildReadableSummary(entry, parsedJson) {
         var who = entry.usuario + ' (' + entry.rol + ')';
         var base = who + ' ejecutó "' + entry.accion + '" sobre ' + entry.entidad + '.';
@@ -274,11 +300,27 @@ $classifyAction = static function (string $action): array {
             if (parsedJson.origen === 'sincronizacion_historica') {
                 return base + ' Asiento reconstruido históricamente a partir del registro original en base de datos.';
             }
+            if (parsedJson.antes && parsedJson.despues && typeof parsedJson.antes === 'object' && typeof parsedJson.despues === 'object') {
+                var diffs = [];
+                Object.keys(parsedJson.despues).forEach(function(k) {
+                    var prev = parsedJson.antes[k];
+                    var next = parsedJson.despues[k];
+                    var prevStr = (prev === null || prev === undefined || prev === '') ? 'Sin definir' : String(prev);
+                    var nextStr = (next === null || next === undefined || next === '') ? 'Sin definir' : String(next);
+                    if (prevStr !== nextStr) {
+                        diffs.push((PARAM_LABELS[k] || k) + ': ' + prevStr + ' → ' + nextStr);
+                    }
+                });
+                if (diffs.length) {
+                    return base + ' Cambios aplicados: ' + diffs.join(' | ') + '.';
+                }
+                return base + ' Sin cambios efectivos respecto a los valores previos.';
+            }
             var parts = [];
             Object.keys(parsedJson).slice(0, 4).forEach(function(k) {
                 var v = parsedJson[k];
                 if (v !== null && v !== undefined && typeof v !== 'object') {
-                    parts.push(k + ': ' + v);
+                    parts.push((PARAM_LABELS[k] || k) + ': ' + v);
                 }
             });
             if (parts.length) {
@@ -306,50 +348,58 @@ $classifyAction = static function (string $action): array {
         }
 
         var parsedJson = null;
-        var formattedTechnical = entry.detalle_cambio || 'Sin detalle adicional.';
+        var rawDetail = (entry.detalle_cambio || '').trim();
+        var formattedTechnical = '';
         try {
-            if (entry.detalle_cambio && (entry.detalle_cambio.trim().charAt(0) === '{' || entry.detalle_cambio.trim().charAt(0) === '[')) {
-                parsedJson = JSON.parse(entry.detalle_cambio);
+            if (rawDetail && (rawDetail.charAt(0) === '{' || rawDetail.charAt(0) === '[')) {
+                parsedJson = JSON.parse(rawDetail);
                 formattedTechnical = JSON.stringify(parsedJson, null, 2);
             }
         } catch (errJson) {
             parsedJson = null;
         }
 
+        var hasStructuredTechnical = parsedJson !== null && formattedTechnical !== '';
         var readable = buildReadableSummary(entry, parsedJson);
-        var exactTimestamp = (entry.fecha_hora_ar || '—') + (entry.fecha_hora_iso ? ' (' + entry.fecha_hora_iso + ')' : '');
+        var localTimestamp = entry.fecha_hora_ar || entry.fecha_hora_iso || '—';
+
+        var timestampHtml = '<span class="audit-modal-kv__date">' + escapeHtml(localTimestamp) + '</span>';
+
+        var technicalHtml = hasStructuredTechnical
+            ? '<pre class="audit-modal-json">' + escapeHtml(formattedTechnical) + '</pre>'
+            : '<div class="audit-modal-empty"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> Sin parámetros técnicos adicionales.</div>';
 
         var bodyHtml =
             '<div class="audit-modal-summary">' +
-                '<div><span class="audit-modal-kv__label">ID de Log</span><span class="audit-modal-kv__value">#' + escapeHtml(entry.id_log) + '</span></div>' +
-                '<div><span class="audit-modal-kv__label">Fecha y Hora Exacta</span><span class="audit-modal-kv__value">' + escapeHtml(exactTimestamp) + '</span></div>' +
-                '<div><span class="audit-modal-kv__label">Usuario Responsable</span><span class="audit-modal-kv__value">' + escapeHtml(entry.usuario) + '</span></div>' +
-                '<div><span class="audit-modal-kv__label">Rol</span><span class="audit-modal-kv__value">' + escapeHtml(entry.rol) + '</span></div>' +
-                '<div><span class="audit-modal-kv__label">Dirección IP Origen</span><span class="audit-modal-kv__value" style="font-family: monospace;">' + escapeHtml(entry.ip_origen) + '</span></div>' +
-                '<div><span class="audit-modal-kv__label">Entidad Afectada</span><span class="audit-modal-kv__value">' + escapeHtml(entry.entidad) + '</span></div>' +
+                '<div class="audit-modal-kv"><span class="audit-modal-kv__label">ID de Log</span><span class="audit-modal-kv__value">#' + escapeHtml(entry.id_log) + '</span></div>' +
+                '<div class="audit-modal-kv"><span class="audit-modal-kv__label">Fecha y Hora Exacta</span><span class="audit-modal-kv__value">' + timestampHtml + '</span></div>' +
+                '<div class="audit-modal-kv"><span class="audit-modal-kv__label">Usuario Responsable</span><span class="audit-modal-kv__value">' + escapeHtml(entry.usuario) + '</span></div>' +
+                '<div class="audit-modal-kv"><span class="audit-modal-kv__label">Rol</span><span class="audit-modal-kv__value">' + escapeHtml(entry.rol) + '</span></div>' +
+                '<div class="audit-modal-kv"><span class="audit-modal-kv__label">Dirección IP Origen</span><span class="audit-modal-kv__value audit-modal-kv__value--mono">' + escapeHtml(entry.ip_origen) + '</span></div>' +
+                '<div class="audit-modal-kv"><span class="audit-modal-kv__label">Entidad Afectada</span><span class="audit-modal-kv__value">' + escapeHtml(entry.entidad) + '</span></div>' +
             '</div>' +
-            '<h3 class="audit-modal-section-title"><i class="fa-solid fa-file-lines"></i> Detalle Legible de la Operación</h3>' +
+            '<h3 class="audit-modal-section-title"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Detalle Legible de la Operación</h3>' +
             '<div class="audit-modal-readable">' + escapeHtml(readable) + '</div>' +
-            '<h3 class="audit-modal-section-title"><i class="fa-solid fa-code"></i> Carga Técnica / Parámetros del Cambio</h3>' +
-            '<pre class="audit-modal-json">' + escapeHtml(formattedTechnical) + '</pre>';
+            '<h3 class="audit-modal-section-title"><i class="fa-solid fa-code" aria-hidden="true"></i> Carga Técnica / Parámetros del Cambio</h3>' +
+            technicalHtml;
 
         var footerHtml =
             '<span class="audit-compliance-seal">' +
-                '<i class="fa-solid fa-shield-halved"></i>' +
+                '<i class="fa-solid fa-shield-halved" aria-hidden="true"></i>' +
                 'Registro inmutable protegido por motor MySQL (Append-Only — Ley N° 25.326)' +
             '</span>' +
-            '<div style="display: flex; gap: 0.5rem; align-items: center;">' +
-                '<button type="button" id="audit-copy-detail-btn" class="btn btn-secondary" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.8rem; font-weight: 700;">' +
-                    '<i class="fa-regular fa-copy"></i> Copiar detalle' +
+            '<div class="audit-modal-actions">' +
+                '<button type="button" id="audit-copy-detail-btn" class="btn btn-secondary audit-modal-btn-copy">' +
+                    '<i class="fa-regular fa-copy" aria-hidden="true"></i> Copiar detalle' +
                 '</button>' +
-                '<button type="button" class="btn btn-accent" data-sgiel-modal-close style="margin: 0; padding: 0.42rem 0.95rem; font-size: 0.8rem; font-weight: 700; background-color: #4A235A; color: #fff;">' +
+                '<button type="button" class="btn btn-accent audit-modal-btn-close" data-sgiel-modal-close>' +
                     'Cerrar' +
                 '</button>' +
             '</div>';
 
         window.SGIELModal.open({
             title: 'Asiento de Auditoría #' + entry.id_log + ' — ' + entry.accion,
-            subtitle: entry.entidad + ' · ' + exactTimestamp,
+            subtitle: entry.entidad + ' · ' + entry.usuario + ' (' + entry.rol + ')',
             badge: {
                 text: entry.categoria,
                 className: 'audit-badge ' + entry.badge_class
@@ -361,16 +411,19 @@ $classifyAction = static function (string $action): array {
         var copyBtn = document.getElementById('audit-copy-detail-btn');
         if (copyBtn) {
             copyBtn.addEventListener('click', function() {
-                var copyText = [
-                    'S.G.I.E.L. — Registro de Auditoría #' + entry.id_log,
-                    'Fecha y Hora: ' + exactTimestamp,
-                    'Usuario y Rol: ' + entry.usuario + ' (' + entry.rol + ')',
+                var copyLines = [
+                    'S.G.I.E.L. — Asiento de Auditoría #' + entry.id_log,
                     'Acción: ' + entry.accion + ' [' + entry.categoria + ']',
+                    'Fecha y Hora: ' + localTimestamp + (isoTimestamp ? ' (' + isoTimestamp + ')' : ''),
+                    'Usuario y Rol: ' + entry.usuario + ' (' + entry.rol + ')',
                     'Entidad Afectada: ' + entry.entidad,
                     'Dirección IP: ' + entry.ip_origen,
-                    'Detalle:',
-                    formattedTechnical
-                ].join('\n');
+                    'Resumen: ' + readable
+                ];
+                if (hasStructuredTechnical) {
+                    copyLines.push('Parámetros del cambio:', formattedTechnical);
+                }
+                var copyText = copyLines.join('\n');
 
                 var markCopied = function() {
                     copyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Copiado';

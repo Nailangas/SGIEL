@@ -1,5 +1,5 @@
 <?php
-$pageHeading = 'Liquidación Semanal de Honorarios (CU-16)';
+$pageHeading = 'Liquidación Semanal de Honorarios';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 
@@ -27,11 +27,11 @@ $buildRegularizeUrl = static function (array $vol, string $from, string $to): st
         <?php if (!empty($blockedVolunteer) && !empty($blockedVolunteer['dni'])): ?>
             <div style="background: #fef2f2; border: 1.5px solid #fca5a5; border-left: 5px solid #dc2626; border-radius: var(--radius); padding: 0.9rem 1.15rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
                 <div style="font-size: 0.9rem; color: #7f1d1d;">
-                    <strong>Bloqueo RN-03 — <?= escape(($blockedVolunteer['apellido'] ?? '') . ', ' . ($blockedVolunteer['nombre'] ?? '')) ?> (DNI <?= escape((string)$blockedVolunteer['dni']) ?>):</strong>
+                    <strong>Bloqueo por jornada inconclusa — <?= escape(($blockedVolunteer['apellido'] ?? '') . ', ' . ($blockedVolunteer['nombre'] ?? '')) ?> (DNI <?= escape((string)$blockedVolunteer['dni']) ?>):</strong>
                     regularizá las jornadas inconclusas pendientes para habilitar el cálculo y emisión de haberes.
                 </div>
                 <a href="<?= escape($buildRegularizeUrl($blockedVolunteer, (string)$dateFrom, (string)$dateTo)) ?>" class="btn btn-accent" style="margin: 0; background-color: #b91c1c; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: 700; white-space: nowrap;">
-                    <i class="fa-solid fa-gavel mr-1"></i> Regularizar inconclusas (CU-15)
+                    <i class="fa-solid fa-gavel mr-1"></i> Regularizar inconclusas
                 </a>
             </div>
         <?php endif; ?>
@@ -116,7 +116,7 @@ $buildRegularizeUrl = static function (array $vol, string $from, string $to): st
                                 </td>
                                 <td style="padding: 0.6rem 0.85rem;">
                                     <?php if ($incCount > 0): ?>
-                                        <span class="badge" style="background: #fee2e2; color: #991b1b; font-weight: 800;">Bloqueado (RN-03)</span>
+                                        <span class="badge" style="background: #fee2e2; color: #991b1b; font-weight: 800;">Bloqueado</span>
                                     <?php elseif ($horasListas > 0): ?>
                                         <span class="badge badge-success" style="font-weight: 800;">Listo</span>
                                     <?php elseif ($openCount > 0): ?>

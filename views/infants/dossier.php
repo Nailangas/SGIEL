@@ -1,7 +1,7 @@
 <?php
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Legajo Integral de Infante (CU-28)';
+    $pageHeading = 'Legajo Integral de Infante';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
@@ -13,6 +13,7 @@ if ($hasLayout) {
 
 <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
     <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Padrón de Infantes</a>
+    <a href="<?= escape(BASE_PATH) ?>/infantes/ficha-pdf?id=<?= (int)$d['id_infante'] ?>" data-pdf-modal data-pdf-title="Ficha Individual — <?= escape($d['apellido'] . ', ' . $d['nombre']) ?>" data-pdf-scope="Ficha oficial completada con los datos del infante y su tutor responsable." class="btn btn-pdf"><i class="fa-solid fa-file-pdf mr-1"></i> Ficha PDF</a>
     <a href="<?= escape(BASE_PATH) ?>/infantes/observaciones?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-book-open mr-1"></i> Observaciones pedagógicas</a>
     <?php if ($userRole === 'SuperAdmin'): ?>
         <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica y Vacunas</a>
@@ -57,15 +58,16 @@ if ($hasLayout) {
         <?php endif; ?>
     </div>
 
+    <?php $canSeeFullTutor = in_array($userRole, ['SuperAdmin', 'Directora'], true); ?>
     <div class="dossier-box">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; border-bottom: 2px solid var(--border); padding-bottom: 8px; margin-bottom: 0.85rem;">
             <h2 class="dossier-title" style="border-bottom: none; padding-bottom: 0; margin: 0;">Tutor Responsable</h2>
-            <?php if ($userRole === 'SuperAdmin' && !empty($d['id_tutor'])): ?>
+            <?php if ($canSeeFullTutor && !empty($d['id_tutor'])): ?>
                 <a href="<?= escape(BASE_PATH) ?>/tutores/editar?id=<?= (int)$d['id_tutor'] ?>" class="btn btn-secondary" style="margin: 0; padding: 0.3rem 0.72rem; font-size: 0.8rem;"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar tutor</a>
             <?php endif; ?>
         </div>
-        <p><strong>Nombre completo:</strong> <?= escape($d['tutor_apellido'] . ', ' . $d['tutor_nombre']) ?><?php if ($userRole === 'SuperAdmin'): ?> (DNI <?= escape($d['tutor_dni']) ?>)<?php endif; ?></p>
-        <?php if ($userRole === 'SuperAdmin'): ?><p><strong>Parentesco:</strong> <?= escape($d['tutor_parentesco'] ?? 'No especificado') ?></p><?php endif; ?>
+        <p><strong>Nombre completo:</strong> <?= escape($d['tutor_apellido'] . ', ' . $d['tutor_nombre']) ?><?php if ($canSeeFullTutor): ?> (DNI <?= escape($d['tutor_dni']) ?>)<?php endif; ?></p>
+        <?php if ($canSeeFullTutor): ?><p><strong>Parentesco:</strong> <?= escape($d['tutor_parentesco'] ?? 'No especificado') ?></p><?php endif; ?>
         <p><strong>Teléfono WhatsApp:</strong>
             <?php if (!empty($d['tutor_telefono'])):
                 $wUrl = WhatsAppContact::url((string)$d['tutor_telefono']);
@@ -79,8 +81,8 @@ if ($hasLayout) {
                 <em>Sin teléfono registrado</em>
             <?php endif; ?>
         </p>
-        <?php if ($userRole === 'SuperAdmin'): ?><p><strong>Domicilio / Barrio:</strong> <?= escape($d['tutor_domicilio'] ?? '-') ?></p><?php endif; ?>
-        <?php if ($userRole === 'SuperAdmin'): ?>
+        <?php if ($canSeeFullTutor): ?><p><strong>Domicilio / Barrio:</strong> <?= escape($d['tutor_domicilio'] ?? '-') ?></p><?php endif; ?>
+        <?php if ($canSeeFullTutor): ?>
             <p><strong>Correo electrónico:</strong> <?= !empty($d['tutor_email']) ? escape((string)$d['tutor_email']) : '<em>Sin correo registrado</em>' ?></p>
             <?php if (!empty($d['id_tutor'])): ?>
                 <details style="margin-top: 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem;">

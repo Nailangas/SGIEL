@@ -44,8 +44,9 @@ if ($isAdmin && class_exists('Database')) {
 <nav class="op-navigation op-nav-system nav-subsystems-bar w-full flex items-center justify-between no-print" aria-label="Navegación principal">
     <!-- Inicio -->
     <div class="nav-item nav-item--home<?= $currentPath === '/' ? ' active' : '' ?>">
-        <a href="<?= escape(BASE_PATH) ?>/" class="nav-item-btn nav-item-btn--home nav-subsystem-pill<?= $currentPath === '/' ? ' active' : '' ?>"<?= $currentPath === '/' ? ' aria-current="page"' : '' ?> title="Inicio" aria-label="Inicio">
+        <a href="<?= escape(BASE_PATH) ?>/" class="nav-item-btn nav-item-btn--home nav-subsystem-pill<?= $currentPath === '/' ? ' active' : '' ?>"<?= $currentPath === '/' ? ' aria-current="page"' : '' ?> title="Ir al Inicio" aria-label="Inicio">
             <i class="fa-solid fa-house nav-home-icon" aria-hidden="true"></i>
+            <span class="nav-home-label">Inicio</span>
         </a>
     </div>
 

@@ -39,16 +39,70 @@
 <input id="username" name="username" maxlength="50" autocomplete="username" required placeholder="Ingrese su usuario" class="login-input">
 
 <label for="password" class="login-label"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Contraseña</label>
-<div class="login-password-wrap">
-    <input id="password" type="password" name="password" maxlength="4096" autocomplete="current-password" required placeholder="••••••••" class="login-input login-input--password">
-    <button type="button" class="sgiel-eye-toggle" onclick="togglePasswordVisibility('password', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña" tabindex="-1">
-        <i class="fa-solid fa-eye"></i>
+<div class="login-password-wrap login-password-wrap--with-hint">
+    <input id="password" type="password" name="password" maxlength="4096" autocomplete="current-password" required placeholder="••••••••" aria-describedby="login-password-hint" class="login-input login-input--password">
+    <button type="button" class="sgiel-eye-toggle" onclick="togglePasswordVisibility('password', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña">
+        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+    </button>
+</div>
+<p id="login-password-hint" class="login-field-hint">Mínimo 8 caracteres</p>
+
+<button type="submit" class="btn btn-accent login-submit"><i class="fa-solid fa-arrow-right-to-bracket mr-1"></i> Ingresar</button>
+
+<div class="login-actions-row">
+    <a href="<?= escape(BASE_PATH) ?>/recuperar-contrasena" class="login-action-link"><i class="fa-solid fa-key mr-1" aria-hidden="true"></i> Olvidé mi contraseña</a>
+    <button type="button" id="login-help-btn" class="login-help-trigger" aria-expanded="false" aria-controls="login-help-panel">
+        <i class="fa-solid fa-circle-question mr-1" aria-hidden="true"></i> Ayuda
     </button>
 </div>
 
-<button type="submit" class="btn btn-accent login-submit"><i class="fa-solid fa-arrow-right-to-bracket mr-1"></i> Ingresar</button>
-<p class="login-recovery-link"><a href="<?= escape(BASE_PATH) ?>/recuperar-contrasena"><i class="fa-solid fa-circle-question mr-1"></i> Olvidé mi contraseña</a></p>
+<section id="login-help-panel" class="login-help-panel" aria-labelledby="login-help-title" hidden>
+    <div class="login-help-panel__header">
+        <strong id="login-help-title" class="login-help-panel__title"><i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i> Ayuda para iniciar sesión</strong>
+        <button type="button" id="login-help-close" class="login-help-panel__close" aria-label="Cerrar ayuda">&times;</button>
+    </div>
+    <ul class="login-help-panel__list">
+        <li><strong>Usuario:</strong> ingresá con tu usuario institucional asignado.</li>
+        <li><strong>Contraseña:</strong> mínimo 8 caracteres (distingue mayúsculas y minúsculas).</li>
+        <li><strong>¿Olvidaste tu clave?</strong> Podés recuperar el acceso validando tu DNI y un código de 6 dígitos.</li>
+    </ul>
+    <div class="login-help-panel__footer">
+        <a href="<?= escape(BASE_PATH) ?>/recuperar-contrasena" class="login-help-panel__cta">Ir a Restablecer contraseña <i class="fa-solid fa-arrow-right ml-1" aria-hidden="true"></i></a>
+    </div>
+</section>
 </form>
+
+<script>
+(function () {
+    var btn = document.getElementById('login-help-btn');
+    var panel = document.getElementById('login-help-panel');
+    var closeBtn = document.getElementById('login-help-close');
+    if (!btn || !panel) return;
+
+    function setOpen(open) {
+        panel.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+        setOpen(panel.hidden);
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', function () {
+            setOpen(false);
+            btn.focus();
+        });
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !panel.hidden) {
+            setOpen(false);
+            btn.focus();
+        }
+    });
+})();
+</script>
 
 <!-- Detalle SVG de brotes de huerta en el pie de la tarjeta -->
 <div class="login-garden-strip" aria-hidden="true">

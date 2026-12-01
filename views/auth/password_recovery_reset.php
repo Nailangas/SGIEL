@@ -12,7 +12,7 @@
 </head>
 <body class="operational-shell login-shell">
 <?php require __DIR__ . '/../layout/particles.php'; ?>
-<main class="login-card" style="max-width: 480px;">
+<main class="login-card login-card--wide">
 <div class="login-brand-bar">
     <div style="display: inline-flex; align-items: center; gap: 0.55rem; min-width: 0;">
         <div style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #1E4D2B, #4A235A); display: flex; align-items: center; justify-content: center; border: 2px solid #a7f3d0; box-shadow: 0 2px 4px rgba(0,0,0,0.12); flex-shrink: 0;">
@@ -25,75 +25,87 @@
     </div>
     <button type="button" id="theme-toggle-btn" class="btn-theme-toggle no-print" onclick="toggleTheme()"><i id="theme-icon" class="fa-solid fa-moon" aria-hidden="true"></i> <span id="theme-label">Modo Oscuro</span></button>
 </div>
-<h1 class="login-title"><i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i> Restablecer contraseña <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre restablecimiento con OTP"></i><span class="sgiel-tooltip-content">Ingresá el código de 6 dígitos recibido por correo (conservando ceros iniciales) y definí una nueva contraseña de 8 a 72 caracteres.</span></span></h1>
+<h1 class="login-title">
+    <i class="fa-solid fa-key mr-1" style="color: var(--primary);"></i>
+    <span>Restablecer contraseña</span>
+    <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--down">
+        <button type="button" class="sgiel-tooltip-trigger-btn" aria-label="Ayuda sobre restablecimiento con código">
+            <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" aria-hidden="true"></i>
+        </button>
+        <span class="sgiel-tooltip-content" role="tooltip">Ingresá el código de 6 dígitos recibido por correo (conservando ceros iniciales) y definí una nueva contraseña de 8 a 72 caracteres.</span>
+    </span>
+</h1>
 
-<?php if ($notice !== ''): ?><p role="status" aria-live="polite" style="font-weight: 700; font-size: 1rem; color: var(--text); background: var(--surface-alt); border: 2px solid var(--primary); border-radius: 8px; padding: 1rem; margin: 1rem 0;"><?= escape($notice) ?></p><?php endif; ?>
+<?php if ($notice !== ''): ?><p role="status" aria-live="polite" class="reset-notice"><?= escape($notice) ?></p><?php endif; ?>
 <?php if ($localNotice ?? false): ?>
-<div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.85rem; margin-bottom: 1rem; font-size: 0.82rem; color: var(--text-muted);">
-    <p role="note" style="margin: 0;">Solo entorno local: si corresponde un envío, consulte Mailpit/MailCatcher; si SMTP no está disponible, lea el código OTP en los archivos privados de storage/mail_outbox/ desde el explorador local, no desde el navegador. Este aviso no confirma una cuenta ni una entrega.</p>
+<div class="reset-local-note">
+    <p role="note">Solo entorno local: si corresponde un envío, consulte Mailpit/MailCatcher; si SMTP no está disponible, lea el código OTP en los archivos privados de storage/mail_outbox/ desde el explorador local, no desde el navegador. Este aviso no confirma una cuenta ni una entrega.</p>
 </div>
 <?php endif; ?>
-<?php if ($error !== ''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
+<?php if ($error !== ''): ?><p role="alert" class="alert alert-danger"><?= escape($error) ?></p><?php endif; ?>
 
 <form method="post" action="<?= escape(BASE_PATH) ?>/restablecer-contrasena">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
 
 <!-- Paso 1: Identidad -->
-<div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; margin-bottom: 1rem;">
-    <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--primary); margin-bottom: 0.4rem; letter-spacing: 0.04em;">
-        <i class="fa-solid fa-user-check mr-1"></i> Paso 1: Datos de la Cuenta
+<div class="reset-step">
+    <div class="reset-step__header">
+        <span class="reset-step__title">
+            <i class="fa-solid fa-user-check mr-1" aria-hidden="true"></i> Paso 1: Datos de la Cuenta
+        </span>
     </div>
-    <div style="display: grid; grid-template-columns: 1fr; gap: 0.75rem;">
-        <div>
-            <label for="dni" style="font-weight: 600; color: var(--text); font-size: 0.82rem; margin-bottom: 0.2rem;">DNI</label>
-            <input id="dni" name="dni" value="<?= escape($identity['dni']) ?>" required inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="DNI de exactamente 8 dígitos, incluidos ceros iniciales" autocomplete="off" placeholder="Ej: 38452910" style="width: 100%; padding: 0.5rem 0.65rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.88rem; margin: 0; background: var(--surface); color: var(--text);">
-        </div>
+    <div>
+        <label for="dni" class="reset-label">DNI</label>
+        <input id="dni" name="dni" value="<?= escape($identity['dni']) ?>" required inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="DNI de exactamente 8 dígitos, incluidos ceros iniciales" autocomplete="off" placeholder="Ej: 38452910" class="reset-input">
     </div>
 </div>
 
 <!-- Paso 2: Código OTP -->
-<div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; margin-bottom: 1rem;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-        <span style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--accent); letter-spacing: 0.04em;">
-            <i class="fa-solid fa-shield-halved mr-1"></i> Paso 2: Código de Verificación (6 dígitos)
+<div class="reset-step">
+    <div class="reset-step__header reset-step__header--split">
+        <span class="reset-step__title reset-step__title--accent">
+            <i class="fa-solid fa-shield-halved mr-1" aria-hidden="true"></i> Paso 2: Código de 6 dígitos
         </span>
-        <button type="button" id="btn-paste-otp" onclick="if (navigator.clipboard && navigator.clipboard.readText) { navigator.clipboard.readText().then(function(t) { if (t) document.getElementById('code').value = t.trim(); }).catch(function(){}); }" style="padding: 0.2rem 0.55rem; font-size: 0.72rem; margin: 0; background: var(--surface); color: var(--accent); border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer; font-weight: 600;">
-            <i class="fa-solid fa-paste mr-1"></i> Pegar código
+        <button type="button" id="btn-paste-otp" class="reset-paste-btn" onclick="if (navigator.clipboard && navigator.clipboard.readText) { navigator.clipboard.readText().then(function(t) { if (t) { document.getElementById('code').value = t.trim(); if (window.showToast) window.showToast('Código pegado', 'success', 2000); } }).catch(function(){}); }">
+            <i class="fa-solid fa-paste" aria-hidden="true"></i>
+            <span>Pegar código</span>
         </button>
     </div>
-    <label for="code" style="display: none;">Código de verificación</label>
-    <input id="code" name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" autocomplete="one-time-code" placeholder="Ej: 482910" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 1.1rem; font-family: monospace; letter-spacing: 0.15em; text-align: center; margin: 0; background: var(--surface); color: var(--text);">
+    <label for="code" class="sr-only" style="display: none;">Código de verificación</label>
+    <input id="code" name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" autocomplete="one-time-code" placeholder="Ej: 482910" class="reset-input reset-input--otp">
 </div>
 
 <!-- Paso 3: Nueva Contraseña -->
-<div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
-    <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--primary); margin-bottom: 0.4rem; letter-spacing: 0.04em;">
-        <i class="fa-solid fa-lock mr-1"></i> Paso 3: Nueva Contraseña Segura
+<div class="reset-step reset-step--last">
+    <div class="reset-step__header">
+        <span class="reset-step__title">
+            <i class="fa-solid fa-lock mr-1" aria-hidden="true"></i> Paso 3: Nueva Contraseña Segura
+        </span>
     </div>
-    <label for="password" style="font-weight: 600; color: var(--text); font-size: 0.82rem; margin-bottom: 0.2rem;">Nueva contraseña</label>
-    <div style="position: relative; margin-bottom: 0.35rem;">
-        <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="Nueva contraseña segura" style="width: 100%; padding: 0.6rem 2.4rem 0.6rem 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.92rem; margin: 0; background: var(--surface); color: var(--text);">
-        <button type="button" class="sgiel-eye-toggle" onclick="togglePasswordVisibility('password', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña" tabindex="-1">
-            <i class="fa-solid fa-eye"></i>
+    <label for="password" class="reset-label">Nueva contraseña</label>
+    <div class="login-password-wrap login-password-wrap--with-hint">
+        <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password" aria-describedby="reset-password-hint" placeholder="Nueva contraseña segura" class="reset-input reset-input--password">
+        <button type="button" class="sgiel-eye-toggle" onclick="togglePasswordVisibility('password', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña">
+            <i class="fa-solid fa-eye" aria-hidden="true"></i>
         </button>
     </div>
-    <small style="display: block; color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.75rem;">Mínimo 8 caracteres</small>
+    <p id="reset-password-hint" class="login-field-hint login-field-hint--spaced">Mínimo 8 caracteres (hasta 72).</p>
 
-    <label for="confirmation" style="font-weight: 600; color: var(--text); font-size: 0.82rem; margin-bottom: 0.2rem;">Confirmar nueva contraseña</label>
-    <div style="position: relative;">
-        <input id="confirmation" name="confirmation" type="password" required autocomplete="new-password" placeholder="Repita la nueva contraseña" style="width: 100%; padding: 0.6rem 2.4rem 0.6rem 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.92rem; margin: 0; background: var(--surface); color: var(--text);">
-        <button type="button" class="sgiel-eye-toggle" onclick="togglePasswordVisibility('confirmation', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña" tabindex="-1">
-            <i class="fa-solid fa-eye"></i>
+    <label for="confirmation" class="reset-label">Confirmar nueva contraseña</label>
+    <div class="login-password-wrap login-password-wrap--compact">
+        <input id="confirmation" name="confirmation" type="password" required autocomplete="new-password" placeholder="Repita la nueva contraseña" class="reset-input reset-input--password">
+        <button type="button" class="sgiel-eye-toggle" onclick="togglePasswordVisibility('confirmation', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña">
+            <i class="fa-solid fa-eye" aria-hidden="true"></i>
         </button>
     </div>
 </div>
 
-<button type="submit" class="btn btn-accent" style="width: 100%; padding: 0.75rem; font-size: 1rem; font-weight: 700; background-color: var(--accent); color: #ffffff; border: none; border-radius: var(--radius); cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-sm);"><i class="fa-solid fa-circle-check mr-1"></i> Actualizar Contraseña</button>
+<button type="submit" class="btn btn-accent login-submit"><i class="fa-solid fa-circle-check mr-1" aria-hidden="true"></i> Actualizar Contraseña</button>
 </form>
 
-<div style="display: flex; justify-content: space-between; margin-top: 1.25rem; font-size: 0.88rem;">
-<p style="margin: 0;"><a href="<?= escape(BASE_PATH) ?>/recuperar-contrasena" style="color: var(--text-muted); text-decoration: none;"><i class="fa-solid fa-envelope mr-1"></i> Solicitar Código</a></p>
-<p style="margin: 0;"><a href="<?= escape(BASE_PATH) ?>/login" style="color: var(--accent); font-weight: 600; text-decoration: none;"><i class="fa-solid fa-arrow-left mr-1"></i> Iniciar sesión</a></p>
+<div class="reset-footer-links">
+    <p><a href="<?= escape(BASE_PATH) ?>/recuperar-contrasena" class="reset-footer-link--muted"><i class="fa-solid fa-envelope mr-1" aria-hidden="true"></i> Solicitar Código</a></p>
+    <p><a href="<?= escape(BASE_PATH) ?>/login" class="reset-footer-link--accent"><i class="fa-solid fa-arrow-left mr-1" aria-hidden="true"></i> Iniciar sesión</a></p>
 </div>
 
 <div class="login-garden-strip" aria-hidden="true">

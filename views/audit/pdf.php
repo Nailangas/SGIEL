@@ -114,7 +114,7 @@ $traceCode = 'AUD-LOG-' . date('YmdHis');
         <tr>
             <td>
                 <div class="brand-title">FUNDACIÓN &ldquo;ESPERANZA DE LUZ&rdquo;</div>
-                <div class="brand-sub">Jardín Maternal &ldquo;Rayito de Luz&rdquo; y Huerta Educativa &bull; Barrio A-4, Posadas, Misiones</div>
+                <div class="brand-sub">Actividades Educativas, Comunitarias y Formativas &bull; Barrio A-4, Posadas, Misiones</div>
                 <div class="brand-sub">Personería Jurídica A-3288 &bull; Convenio Entidad Binacional Yacyretá (EBY)</div>
             </td>
             <td class="doc-badge">
@@ -127,15 +127,14 @@ $traceCode = 'AUD-LOG-' . date('YmdHis');
 </div>
 
 <div class="pdf-footer">
-    Consulta confidencial inmutable (Append-Only, RN-09) resguardada bajo la <strong>Ley Nacional N&deg; 25.326 de Protección de Datos Personales</strong>.<br>
+    Consulta confidencial inmutable (Append-Only) resguardada bajo la <strong>Ley Nacional N&deg; 25.326 de Protección de Datos Personales</strong>.<br>
     Fundación &ldquo;Esperanza de Luz&rdquo; &bull; Código de Auditoría: <?= escape($traceCode) ?>
 </div>
 
 <div class="title-box">
-    <h1>HISTORIAL DE AUDITORÍA INMUTABLE (CU-05 / RN-09)</h1>
+    <h1>HISTORIAL DE AUDITORÍA INMUTABLE</h1>
     <p>
         <strong>Total de asientos:</strong> <?= (int)$result['total'] ?> &bull;
-        <strong>Emisión:</strong> <?= escape($emittedAt) ?> &bull;
         <?php
         $fmtDateAr = static function (?string $val): string {
             $v = trim((string)$val);
@@ -158,21 +157,52 @@ $traceCode = 'AUD-LOG-' . date('YmdHis');
 <table class="audit-table">
     <thead>
         <tr>
-            <th style="width: 13%;">Fecha y hora</th>
-            <th style="width: 11%;">Usuario</th>
+            <th style="width: 15%; white-space: nowrap;">Fecha y hora</th>
+            <th style="width: 10%;">Usuario</th>
             <th style="width: 15%;">Acción</th>
-            <th style="width: 13%;">Tabla</th>
-            <th style="width: 7%;">Reg.</th>
-            <th style="width: 30%;">Detalle</th>
-            <th style="width: 11%;">IP origen</th>
+            <th style="width: 12%;">Tabla</th>
+            <th style="width: 6%;">Reg.</th>
+            <th style="width: 32%;">Detalle</th>
+            <th style="width: 10%;">IP origen</th>
         </tr>
     </thead>
     <tbody>
-    <?php foreach ($result['rows'] as $row): ?>
+    <?php
+    $formatPdfDetail = static function (string $raw): string {
+        $trimmed = trim($raw);
+        if ($trimmed === '') return '—';
+        if (str_starts_with($trimmed, '{') || str_starts_with($trimmed, '[')) {
+            $decoded = json_decode($trimmed, true);
+            if (is_array($decoded)) {
+                $lines = [];
+                foreach ($decoded as $k => $v) {
+                    if (is_array($v)) {
+                        $v = json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    } elseif (is_bool($v)) {
+                        $v = $v ? 'Sí' : 'No';
+                    } elseif ($v === null || $v === '') {
+                        $v = '—';
+                    }
+                    $lines[] = is_string($k) ? ($k . ': ' . (string)$v) : (string)$v;
+                }
+                if ($lines !== []) {
+                    return implode("\n", $lines);
+                }
+            }
+        }
+        return $trimmed;
+    };
+    foreach ($result['rows'] as $row): ?>
         <tr>
             <?php foreach (['fecha_hora', 'username', 'accion', 'tabla_afectada', 'id_registro_afectado', 'detalle_cambio', 'ip_origen'] as $key): ?>
                 <?php $cellVal = (string)($row[$key] ?? '—'); ?>
-                <td><?= escape($key === 'fecha_hora' ? $fmtDateAr($cellVal) : $cellVal) ?></td>
+                <?php if ($key === 'fecha_hora'): ?>
+                    <td style="white-space: nowrap;"><?= escape($fmtDateAr($cellVal)) ?></td>
+                <?php elseif ($key === 'detalle_cambio'): ?>
+                    <td style="white-space: pre-wrap; word-break: break-word; line-height: 1.35;"><?= escape($formatPdfDetail($cellVal)) ?></td>
+                <?php else: ?>
+                    <td><?= escape($cellVal) ?></td>
+                <?php endif; ?>
             <?php endforeach; ?>
         </tr>
     <?php endforeach; ?>

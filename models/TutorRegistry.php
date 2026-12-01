@@ -16,14 +16,18 @@ final class TutorRegistry
         }
     }
 
-    public function search(string $dni): array
+    public function search(string $dni, string $orden = 'nombre', string $dir = 'asc'): array
     {
         if ($dni !== '') Dni::validate($dni);
         $cols = 'id_tutor,dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio'
             . (self::hasEmailColumn($this->db) ? ',email' : '');
+        $sortDir = strtolower($dir) === 'desc' ? 'DESC' : 'ASC';
+        $orderBy = $orden === 'dni'
+            ? "dni {$sortDir}, id_tutor {$sortDir}"
+            : "apellido {$sortDir}, nombre {$sortDir}, id_tutor {$sortDir}";
         $query = $this->db->prepare(
             "SELECT $cols
-             FROM tutor_responsable WHERE (? = ? OR dni = ?) ORDER BY apellido,nombre,id_tutor"
+             FROM tutor_responsable WHERE (? = ? OR dni = ?) ORDER BY {$orderBy}"
         );
         $query->execute([$dni, '', $dni]);
         return $query->fetchAll(PDO::FETCH_ASSOC);

@@ -35,9 +35,16 @@ if ($hasLayout) {
 <?php endif; ?>
 <h1 style="color: var(--primary); font-size: 1.5rem; font-weight: 800; margin: 0 0 0.35rem;"><i class="fa-solid fa-user-shield mr-1" style="color: var(--primary);"></i> Restablecer cuenta web <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre restablecimiento web"></i><span class="sgiel-tooltip-content">Genera una clave temporal de 8 dígitos, revoca sesiones activas del colaborador y exige cambio obligatorio al próximo ingreso.</span></span></h1>
 <div style="background: var(--surface-alt); padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1.25rem; border: 1px solid var(--border);">
-    <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em;">Usuario asociado:</span>
+    <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em;">Personal y usuario web:</span>
     <p style="margin: 0.15rem 0 0; font-size: 1.05rem; font-weight: 700; color: var(--primary);"><?= escape($row['nombre'].' '.$row['apellido']) ?></p>
+    <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--text-muted);">
+        Usuario web <?= !empty($row['id_usuario']) ? 'asignado' : 'por defecto' ?>:
+        <strong>@<?= escape((string)($suggestedUsername ?? ($row['username'] ?? ''))) ?></strong>
+    </p>
 </div>
+<?php if (!empty($error)): ?>
+<p role="alert" class="alert alert-danger" style="margin-bottom: 1.15rem;"><?= escape((string)$error) ?></p>
+<?php endif; ?>
 <?php if ($temporary !== null): ?>
 <div style="background: var(--surface-alt); border: 2px solid var(--primary); border-radius: var(--radius-lg); padding: 1.75rem; text-align: center; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
     <div style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-size: 1.25rem; margin-bottom: 0.75rem;">
@@ -80,7 +87,12 @@ if ($hasLayout) {
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
 <input type="hidden" name="id" value="<?= (int)$row['id_voluntario'] ?>">
 <?php if (!$row['id_usuario']): ?>
-<label>Correo electrónico <input type="email" name="email" maxlength="100" required></label>
+<div class="alert alert-warning" role="status" style="margin-bottom: 1rem; font-size: 0.86rem;">
+    <strong>FALTAN DATOS:</strong> esta cuenta aún no tiene correo ni clave inicial. Completá el correo electrónico para habilitar el usuario <strong>@<?= escape((string)($suggestedUsername ?? '')) ?></strong> y generar la contraseña temporal.
+</div>
+<label style="font-weight: 600; font-size: 0.9rem; display: block; margin-bottom: 1rem;">Correo electrónico
+    <input type="email" name="email" value="<?= escape((string)($enteredEmail ?? '')) ?>" maxlength="100" placeholder="ejemplo@correo.com" required style="margin-top: 0.3rem;">
+</label>
 <?php endif; ?>
 <div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
     <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; font-weight: 600; color: var(--accent); margin: 0; cursor: pointer;"><input type="checkbox" name="confirmar" value="1" required> Confirmo el restablecimiento</label>

@@ -1,7 +1,7 @@
 <?php
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Tablero de Raciones y Alertas de Comedor (CU-36)';
+    $pageHeading = 'Tablero de Raciones y Alertas de Comedor';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
@@ -24,7 +24,7 @@ if ($hasLayout) {
 </head>
 <body>
 <main>
-    <h1>Tablero de Raciones y Alertas de Comedor (CU-36) <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre comedor bromatológico"></i><span class="sgiel-tooltip-content">Calcula raciones estándar y especiales por alergias alimentarias sin exponer diagnósticos clínicos (Ley N° 25.326). Podés emitir la orden y descargar el PDF.</span></span></h1>
+    <h1>Tablero de Raciones y Alertas de Comedor <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre comedor bromatológico"></i><span class="sgiel-tooltip-content">Calcula raciones estándar y especiales por alergias alimentarias sin exponer diagnósticos clínicos (Ley N° 25.326). Podés emitir la orden y descargar el PDF.</span></span></h1>
     <nav>
         <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
         <a href="<?= escape(BASE_PATH) ?>/asistencia">Toma de Asistencia</a>
@@ -78,7 +78,7 @@ if ($hasLayout) {
                     <input type="hidden" name="turno" value="<?= escape($shift) ?>">
                     <button type="submit" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; padding: 0.58rem 1.25rem; border: none; border-radius: 10px; font-weight: 700; cursor: pointer;"><i class="fa-solid fa-utensils"></i> Emitir Orden de Comedor</button>
                 </form>
-                <a href="<?= escape($kitchenPdfUrl) ?>" data-pdf-modal data-pdf-title="Instructivo Operativo de Cocina (CU-36)" class="btn btn-secondary" style="margin: 0; padding: 0.58rem 1.15rem; font-size: 0.88rem; border-radius: 10px; text-decoration: none;"><i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i> Instructivo Operativo PDF (A4)</a>
+                <a href="<?= escape($kitchenPdfUrl) ?>" data-pdf-modal data-pdf-title="Instructivo Operativo de Cocina" class="btn btn-secondary" style="margin: 0; padding: 0.58rem 1.15rem; font-size: 0.88rem; border-radius: 10px; text-decoration: none;"><i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i> Instructivo Operativo PDF (A4)</a>
             </div>
         </div>
     </div>

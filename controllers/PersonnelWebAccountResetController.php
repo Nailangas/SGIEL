@@ -17,17 +17,43 @@ final class PersonnelWebAccountResetController
         require_once dirname(__DIR__) . '/models/PersonnelWebCredentials.php';
         if ((int)$row['activo'] !== 1 || !PersonnelWebCredentials::eligible($row['funcion_operativa']) || ($row['id_usuario'] && (int)$row['usuario_activo'] !== 1)) { http_response_code(409); echo 'Cuenta activa no disponible.'; return; }
         $temporary = null;
+        $error = '';
+        $enteredEmail = is_string($_POST['email'] ?? null) ? trim((string)$_POST['email']) : '';
+        $suggestedUsername = !empty($row['username'])
+            ? (string)$row['username']
+            : PersonnelWebCredentials::defaultUsername((string)($row['nombre'] ?? ''), (string)($row['apellido'] ?? ''));
+
         if ($save) {
-            if (($_POST['confirmar'] ?? null) !== '1') { http_response_code(422); echo 'Confirmación requerida.'; return; }
-            // random_int uses a CSPRNG with unbiased range sampling; padding preserves leading zeroes.
-            $temporary = str_pad((string)random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
-            $email = $_POST['email'] ?? null;
-            try { $target = $this->reset->reset((int)$id, (int)$user['id_usuario'], password_hash($temporary, PASSWORD_DEFAULT), is_string($email) ? $email : null, $temporary); }
-            catch (InvalidArgumentException) { http_response_code(422); echo 'Correo electrónico inválido o ya registrado.'; return; }
-            catch (DomainException) { http_response_code(409); echo 'Cuenta activa no disponible.'; return; }
-            $row = $this->reset->find((int)$id);
-            if ($target === (int)$user['id_usuario']) destroyWebSession();
+            if (($_POST['confirmar'] ?? null) !== '1') {
+                http_response_code(422);
+                $error = 'Confirmá la casilla de restablecimiento antes de continuar.';
+            } else {
+                // random_int uses a CSPRNG with unbiased range sampling; padding preserves leading zeroes.
+                $temporary = str_pad((string)random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
+                $email = $_POST['email'] ?? null;
+                try {
+                    $target = $this->reset->reset((int)$id, (int)$user['id_usuario'], password_hash($temporary, PASSWORD_DEFAULT), is_string($email) ? $email : null, $temporary);
+                    $row = $this->reset->find((int)$id);
+                    if ($target === (int)$user['id_usuario']) destroyWebSession();
+                } catch (InvalidArgumentException $e) {
+                    http_response_code(422);
+                    $temporary = null;
+                    $msg = trim($e->getMessage());
+                    $error = $msg !== '' ? $msg : 'El correo electrónico no tiene un formato válido (ej. nombre@dominio.com).';
+                } catch (DomainException $e) {
+                    http_response_code(409);
+                    $temporary = null;
+                    $msg = trim($e->getMessage());
+                    $error = $msg !== '' ? $msg : 'No se pudo habilitar o restablecer la cuenta web.';
+                }
+            }
         }
-        renderView('personnel/reset_web', ['row' => $row, 'temporary' => $temporary]);
+        renderView('personnel/reset_web', [
+            'row' => $row,
+            'temporary' => $temporary,
+            'error' => $error,
+            'enteredEmail' => $enteredEmail,
+            'suggestedUsername' => $suggestedUsername,
+        ]);
     }
 }

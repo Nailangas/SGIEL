@@ -1,14 +1,14 @@
 <?php
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Gestión y Registro de Tutores Responsables (CU-19)';
+    $pageHeading = 'Gestión y Registro de Tutores Responsables';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gestión y Registro de Tutores Responsables (CU-19) — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gestión y Registro de Tutores Responsables — S.G.I.E.L.</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
 <body><main>
-<h1>Gestión y Registro de Tutores Responsables (CU-19)</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
+<h1>Gestión y Registro de Tutores Responsables</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
 <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
@@ -25,6 +25,10 @@ if ($hasLayout) {
 <div class="card" style="background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
     <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap;">
         <form method="get" action="<?= escape(BASE_PATH) ?>/tutores/alta" style="display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; flex: 1; margin: 0;">
+            <?php if (($orden ?? 'nombre') !== 'nombre' || ($dir ?? 'asc') !== 'asc'): ?>
+                <input type="hidden" name="orden" value="<?= escape($orden ?? 'nombre') ?>">
+                <input type="hidden" name="dir" value="<?= escape($dir ?? 'asc') ?>">
+            <?php endif; ?>
             <label style="flex: 1; min-width: 220px; max-width: 320px; margin: 0; font-weight: 700; font-size: 0.88rem;">Buscar por DNI
                 <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." value="<?= escape($dni) ?>" placeholder="8 dígitos sin puntos" style="width: 100%; margin: 0.25rem 0 0;">
             </label>
@@ -42,10 +46,38 @@ if ($hasLayout) {
         <h3 style="margin: 0; color: var(--primary); font-size: 1.05rem;"><i class="fa-solid fa-users mr-1"></i> Padrón de Tutores <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre tutores responsables"></i><span class="sgiel-tooltip-content">Un tutor puede tener múltiples infantes a cargo (1:N). Podés editar datos, enviar correo o abrir WhatsApp directo desde la nómina.</span></span></h3>
         <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">Total de tutores encontrados: <strong><?= count($tutors) ?></strong></p>
     </div>
+    <?php
+    $tutActiveSort = ($orden ?? 'nombre') === 'dni' ? 'dni' : 'nombre';
+    $tutActiveDir = strtolower((string)($dir ?? 'asc')) === 'desc' ? 'desc' : 'asc';
+    $tutBuildSortUrl = static function (string $col) use ($dni, $tutActiveSort, $tutActiveDir): string {
+        $nextDir = ($tutActiveSort === $col && $tutActiveDir === 'asc') ? 'desc' : 'asc';
+        $q = [];
+        if ($dni !== '') $q['dni'] = $dni;
+        $q['orden'] = $col;
+        $q['dir'] = $nextDir;
+        return BASE_PATH . '/tutores/alta?' . http_build_query($q);
+    };
+    $tutSortIcon = static function (string $col) use ($tutActiveSort, $tutActiveDir): string {
+        if ($tutActiveSort !== $col) {
+            return '<i class="fa-solid fa-sort" style="opacity:0.65;font-size:0.75rem;" aria-hidden="true"></i>';
+        }
+        return $tutActiveDir === 'asc'
+            ? '<i class="fa-solid fa-sort-up" style="color:var(--primary);font-size:0.82rem;" aria-hidden="true"></i>'
+            : '<i class="fa-solid fa-sort-down" style="color:var(--primary);font-size:0.82rem;" aria-hidden="true"></i>';
+    };
+    ?>
     <div style="overflow-x: auto;">
     <table>
         <thead>
-            <tr><th>DNI</th><th>Nombre</th><th>Parentesco</th><th>WhatsApp</th><th>Correo</th><th>Domicilio</th><th>Acciones</th></tr>
+            <tr>
+                <th aria-sort="<?= $tutActiveSort === 'dni' ? ($tutActiveDir === 'asc' ? 'ascending' : 'descending') : 'none' ?>">
+                    <a href="<?= escape($tutBuildSortUrl('dni')) ?>" style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;" title="Ordenar por DNI">DNI <?= $tutSortIcon('dni') ?></a>
+                </th>
+                <th aria-sort="<?= $tutActiveSort === 'nombre' ? ($tutActiveDir === 'asc' ? 'ascending' : 'descending') : 'none' ?>">
+                    <a href="<?= escape($tutBuildSortUrl('nombre')) ?>" style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;" title="Ordenar por Nombre">Nombre <?= $tutSortIcon('nombre') ?></a>
+                </th>
+                <th>Parentesco</th><th>WhatsApp</th><th>Correo</th><th>Domicilio</th><th>Acciones</th>
+            </tr>
         </thead>
         <tbody>
         <?php
@@ -122,7 +154,7 @@ document.addEventListener('DOMContentLoaded', function() {
         createBtn.addEventListener('click', function() {
             if (!window.SGIELModal) return;
             window.SGIELModal.open({
-                title: 'Registrar Tutor Responsable (CU-19)',
+                title: 'Registrar Tutor Responsable',
                 subtitle: 'Alta de representante legal en padrón 3FN',
                 badge: 'Nuevo Tutor',
                 size: 'lg',

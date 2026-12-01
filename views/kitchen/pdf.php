@@ -9,7 +9,7 @@ $traceCode = 'AUD-COM-' . str_replace('-', '', (string)$date) . '-' . strtoupper
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <title>Instructivo Operativo de Cocina (CU-36) — SGIEL</title>
+    <title>Instructivo Operativo de Cocina — S.G.I.E.L.</title>
     <style>
         @page {
             size: A4 portrait;
@@ -182,7 +182,7 @@ $traceCode = 'AUD-COM-' . str_replace('-', '', (string)$date) . '-' . strtoupper
 </div>
 
 <div class="title-box">
-    <h1>ORDEN DE SERVICIO E INSTRUCTIVO OPERATIVO DE COCINA (CU-36)</h1>
+    <h1>ORDEN DE SERVICIO E INSTRUCTIVO OPERATIVO DE COCINA</h1>
     <p><strong>Fecha de servicio:</strong> <?= escape($dateLabel) ?> &bull; <strong>Turno:</strong> <?= escape($shiftLabel) ?> &bull; <strong>Emisión oficial A4</strong></p>
 </div>
 

@@ -1,5 +1,5 @@
 <?php
-$pageHeading = 'Bandeja General de Alertas Preventivas (M11)';
+$pageHeading = 'Bandeja de Alertas Preventivas';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 
@@ -139,11 +139,11 @@ $moduleLink = static function (array $alert): ?array {
                     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
                         <?php
                         $recommendedAction = match ($a['tipo_alerta']) {
-                            'Sala Descubierta' => 'Asignar un auxiliar con disponibilidad compatible desde Custodia y Salas (CU-24) para asegurar la cobertura de la salita.',
-                            'Alergia Comedor' => 'Verificar menú sustituto seguro en el Tablero de Cocina y Comedor (CU-36) antes de la entrega del servicio.',
-                            'Vencimiento Seguro EBY' => 'Gestionar la renovación o actualización de cobertura en Pólizas EBY (CU-37).',
-                            'Vacante FIFO Expirada' => 'Confirmar asignación o liberación de la vacante al siguiente aspirante en Lista de Espera FIFO (CU-22).',
-                            'Jornada Inconclusa' => 'Regularizar hora de salida o anular fichaje con justificación directiva en Jornadas Inconclusas (CU-15).',
+                            'Sala Descubierta' => 'Asignar un auxiliar con disponibilidad compatible desde Custodia y Salas para asegurar la cobertura de la salita.',
+                            'Alergia Comedor' => 'Verificar menú sustituto seguro en el Tablero de Cocina y Comedor antes de la entrega del servicio.',
+                            'Vencimiento Seguro EBY' => 'Gestionar la renovación o actualización de cobertura en Pólizas EBY.',
+                            'Vacante FIFO Expirada' => 'Confirmar asignación o liberación de la vacante al siguiente aspirante en Lista de Espera FIFO.',
+                            'Jornada Inconclusa' => 'Regularizar hora de salida o anular fichaje con justificación directiva en Jornadas Inconclusas.',
                             'Apto Fisico Vencido' => 'Solicitar al tutor responsable la actualización del certificado de apto físico anual mediante notificación preventiva.',
                             'Carga de asistencia incompleta' => 'Coordinar el registro de asistencia del turno con la auxiliar asignada sin medidas punitivas.',
                             'Dosis Pendiente' => 'Recordar cordialmente al tutor responsable completar la dosis pendiente del carnet nacional de vacunación.',

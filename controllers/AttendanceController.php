@@ -51,7 +51,7 @@ final class AttendanceController
 
         if (!$custody && $role !== 'SuperAdmin') {
             http_response_code(403);
-            echo 'Usted no posee una salita asignada por la Dirección en el turno actual (CU-12).';
+            echo 'Usted no posee una salita asignada por la Dirección en el turno actual.';
             return;
         }
 

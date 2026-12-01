@@ -17,7 +17,7 @@
         <!-- Crédito Institucional -->
         <div class="institutional-footer__credit">
             <p class="institutional-footer__credit-text">
-                S.G.I.E.L. &bull; Sistema de Gestión Integral &bull; Fundación "Esperanza de Luz" — Jardín Maternal "Rayito de Luz" y Huerta Educativa &bull; Posadas, Misiones &bull; Resguardo Institucional y Protección de Datos Personales (Ley N.º 25.326)
+                S.G.I.E.L. &bull; Sistema de Gestión Integral &bull; Fundación "Esperanza de Luz" — Actividades Educativas, Comunitarias y Formativas &bull; Posadas, Misiones &bull; Resguardo Institucional y Protección de Datos Personales (Ley N.º 25.326)
             </p>
         </div>
     </div>

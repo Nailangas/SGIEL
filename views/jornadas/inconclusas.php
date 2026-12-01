@@ -1,5 +1,5 @@
 <?php
-$pageHeading = 'Regularización de Jornadas Inconclusas (RN-03)';
+$pageHeading = 'Regularización de Jornadas Inconclusas';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 $returnTo = $returnTo ?? '';
@@ -20,7 +20,7 @@ if ($returnTo === 'liquidacion') {
     <?php if ($returnTo === 'liquidacion'): ?>
         <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
             <a href="<?= escape($backToLiqUrl) ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none;">
-                <i class="fa-solid fa-arrow-left mr-1"></i> Volver a Liquidación Semanal (CU-16)
+                <i class="fa-solid fa-arrow-left mr-1"></i> Volver a Liquidación Semanal
             </a>
             <span class="badge badge-purple" style="font-size: 0.8rem;">Retorno automático a Liquidación activo al regularizar</span>
         </div>
@@ -168,7 +168,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 '<button type="button" class="btn btn-secondary" data-modal-close>Cancelar</button>';
 
             window.SGIELModal.open({
-                title: 'Resolver Jornada Inconclusa (CU-15)',
+                title: 'Resolver Jornada Inconclusa',
                 subtitle: 'Regulación directiva con asiento inmutable en log_auditoria',
                 badge: 'INCONCLUSA',
                 bodyHtml: bodyHtml,

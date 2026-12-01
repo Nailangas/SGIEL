@@ -106,7 +106,7 @@ foreach (['1234567','123456789',' 01234567','01234567 ',"01234567\n",'１２３�
     $d=fixture(); $before=state($d); $_POST=person($dni); http_response_code(200); ob_start();
     (new PersonnelRegistrationController(new PersonnelRegistration($d)))->save(['id_usuario'=>1]);
     $out=ob_get_clean();
-    check(http_response_code()===422 && $out===json_encode(['error'=>'Datos inválidos o DNI ya registrado. Revisá los campos.'],JSON_UNESCAPED_UNICODE) && state($d)===$before,'registration controller rejects raw DNI, exact422 and no effects');
+    check(http_response_code()===422 && $out===json_encode(['error'=>'Datos inválidos o DNI ya registrado. Revisá los campos.','values'=>$_POST],JSON_UNESCAPED_UNICODE) && state($d)===$before,'registration controller rejects raw DNI, exact422 and no effects');
     $_GET=['dni'=>$dni]; http_response_code(200); ob_start();
     (new TutorController(new TutorRegistry($d),new DirectorPolicy($d)))->handle(['id_usuario'=>1]);
     check(http_response_code()===422 && ob_get_clean()==='El DNI debe contener exactamente 8 dígitos.' && state($d)===$before,'tutor search exact422 after existing director policy; no effects');

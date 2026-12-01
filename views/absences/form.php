@@ -1,7 +1,7 @@
 <?php
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Aviso de Inasistencia o Demora de Auxiliar (CU-10)';
+    $pageHeading = 'Aviso de Inasistencia o Demora de Auxiliar';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>

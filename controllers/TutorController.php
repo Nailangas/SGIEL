@@ -35,6 +35,8 @@ final class TutorController
         if ($dni !== '' && !Dni::valid($dni)) {
             http_response_code(422); echo 'El DNI debe contener exactamente 8 dígitos.'; return;
         }
+        $orden = is_string($_GET['orden'] ?? null) && in_array($_GET['orden'], ['nombre', 'dni'], true) ? $_GET['orden'] : 'nombre';
+        $dir = is_string($_GET['dir'] ?? null) && in_array(strtolower($_GET['dir']), ['asc', 'desc'], true) ? strtolower($_GET['dir']) : 'asc';
         $success = '';
         if (!empty($_SESSION['mat_success'])) {
             $success = (string) $_SESSION['mat_success'];
@@ -42,7 +44,9 @@ final class TutorController
         }
         renderView('tutors/create', [
             'dni' => $dni,
-            'tutors' => $this->registry->search($dni),
+            'orden' => $orden,
+            'dir' => $dir,
+            'tutors' => $this->registry->search($dni, $orden, $dir),
             'success' => $success,
         ]);
     }

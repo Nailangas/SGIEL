@@ -28,7 +28,7 @@ if (!empty($r['preventivo'])) {
 }
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Ficha Médica Infantil (CU-31 a CU-35)';
+    $pageHeading = 'Ficha Médica Infantil';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
@@ -42,7 +42,7 @@ if ($hasLayout) {
 </head>
 <body>
 <main>
-    <h1>Ficha Médica Infantil (CU-31 a CU-35) <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre ficha médica 3FN"></i><span class="sgiel-tooltip-content">Legajo clínico confidencial exclusivo de Dirección (Ley N° 25.326 y 26.529): datos básicos, vacunas, alergias alimentarias, apto físico y cardiograma.</span></span></h1>
+    <h1>Ficha Médica Infantil <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre ficha médica"></i><span class="sgiel-tooltip-content">Legajo clínico confidencial exclusivo de Dirección (Ley N° 25.326 y 26.529): datos básicos, vacunas, alergias alimentarias, apto físico y cardiograma.</span></span></h1>
     <nav>
         <a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$r['infante']['id_infante'] ?>">Ver Legajo</a>
@@ -73,7 +73,7 @@ if ($hasLayout) {
 
     <!-- CU-31: Cabecera Ficha Médica Básica -->
     <div class="med-section">
-        <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">1. Datos Clínicos Basales (CU-31)</h3>
+        <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">1. Datos Clínicos Basales</h3>
         <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/basica" style="display: flex; flex-direction: column; gap: 0.85rem;">
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
             <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
@@ -112,7 +112,7 @@ if ($hasLayout) {
         <!-- CU-32: Carnet de Vacunación -->
         <div class="med-section">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
-                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">2. Carnet de Vacunación Digital (CU-32)</h3>
+                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">2. Carnet de Vacunación Digital</h3>
                 <?php if (!empty($canAddApto) || !empty($canAddVaccine)): ?>
                     <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="vacuna" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-syringe mr-1"></i> + Registrar Vacuna</button>
                 <?php endif; ?>
@@ -188,12 +188,12 @@ if ($hasLayout) {
         <!-- CU-33: Alergias Alimentarias -->
         <div class="med-section">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
-                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">3. Alergias e Intolerancias Alimentarias (CU-33)</h3>
+                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">3. Alergias e Intolerancias Alimentarias</h3>
                 <?php if (!empty($canAddApto)): ?>
                     <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="alergia" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-utensils mr-1"></i> + Registrar Alergia Alimentaria</button>
                 <?php endif; ?>
             </div>
-            <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0;"><em>Sincronizado en tiempo real con las alertas de comedor (CU-36).</em></p>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0;"><em>Sincronizado en tiempo real con las alertas de comedor.</em></p>
             <?php if (!empty($r['alergias'])): ?>
                 <ul style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.5rem; margin: 0;">
                     <?php foreach ($r['alergias'] as $al): ?>
@@ -237,7 +237,7 @@ if ($hasLayout) {
         <!-- CU-34: Apto Físico Anual -->
         <div class="med-section">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
-                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">4. Certificados de Apto Físico (CU-34)</h3>
+                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">4. Certificados de Apto Físico</h3>
                 <?php if (!empty($canAddApto)): ?>
                     <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="apto" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-file-medical mr-1"></i> + Registrar Apto Físico</button>
                 <?php endif; ?>
@@ -294,7 +294,7 @@ if ($hasLayout) {
         <!-- CU-35: Estudio de Cardiograma -->
         <div class="med-section">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
-                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">5. Estudio de Cardiograma (ECG Obligatorio — CU-35)</h3>
+                <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">5. Estudio de Cardiograma (ECG Obligatorio)</h3>
                 <?php if (!empty($canAddApto)): ?>
                     <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="cardio" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-heart-pulse mr-1"></i> + Registrar Cardiograma / ECG</button>
                 <?php endif; ?>
@@ -350,10 +350,10 @@ if ($hasLayout) {
         <script>
         document.addEventListener('DOMContentLoaded', function() {
             var meta = {
-                vacuna: { title: 'Registrar Vacuna (CU-32)', subtitle: 'Carnet Nacional Digital 3FN', badge: 'Vacunación', formId: 'med-modal-form-vacuna', submitLabel: 'Guardar Vacuna' },
-                alergia: { title: 'Registrar Alergia Alimentaria (CU-33)', subtitle: 'Sincronización automática con Comedor (CU-36)', badge: 'Comedor', formId: 'med-modal-form-alergia', submitLabel: 'Guardar Alergia' },
-                apto: { title: 'Registrar Apto Físico (CU-34)', subtitle: 'Certificado médico anual habilitante', badge: 'Apto Físico', formId: 'med-modal-form-apto', submitLabel: 'Guardar Apto Físico' },
-                cardio: { title: 'Registrar Cardiograma / ECG (CU-35)', subtitle: 'Estudio cardiológico 3FN', badge: 'Cardiología', formId: 'med-modal-form-cardio', submitLabel: 'Guardar Cardiograma' }
+                vacuna: { title: 'Registrar Vacuna', subtitle: 'Carnet Nacional Digital', badge: 'Vacunación', formId: 'med-modal-form-vacuna', submitLabel: 'Guardar Vacuna' },
+                alergia: { title: 'Registrar Alergia Alimentaria', subtitle: 'Sincronización automática con Comedor', badge: 'Comedor', formId: 'med-modal-form-alergia', submitLabel: 'Guardar Alergia' },
+                apto: { title: 'Registrar Apto Físico', subtitle: 'Certificado médico anual habilitante', badge: 'Apto Físico', formId: 'med-modal-form-apto', submitLabel: 'Guardar Apto Físico' },
+                cardio: { title: 'Registrar Cardiograma / ECG', subtitle: 'Estudio cardiológico', badge: 'Cardiología', formId: 'med-modal-form-cardio', submitLabel: 'Guardar Cardiograma' }
             };
             document.querySelectorAll('.btn-med-modal').forEach(function(btn) {
                 btn.addEventListener('click', function() {

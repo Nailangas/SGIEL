@@ -70,7 +70,9 @@ final class InfantRegistry
                 LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
                 LEFT JOIN espacio_formativo e ON e.id_espacio = m.id_espacio
                 $whereSql
-                ORDER BY i.apellido ASC, i.nombre ASC, i.id_infante ASC
+                ORDER BY " . (($filters['orden'] ?? 'nombre') === 'dni'
+                    ? ('i.dni ' . (strtolower((string)($filters['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC') . ', i.id_infante ' . (strtolower((string)($filters['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC'))
+                    : ('i.apellido ' . (strtolower((string)($filters['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC') . ', i.nombre ' . (strtolower((string)($filters['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC') . ', i.id_infante ' . (strtolower((string)($filters['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC'))) . "
                 LIMIT $limit OFFSET $offset";
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
