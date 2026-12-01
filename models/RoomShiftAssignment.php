@@ -292,19 +292,34 @@ final class RoomShiftAssignment
         if (!in_array($shift, self::SHIFTS, true)) {
             throw new InvalidArgumentException('Turno inválido.');
         }
-        $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
-        $pk = $mysql ? 'INTEGER PRIMARY KEY AUTO_INCREMENT' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
-        $this->db->exec(
-            "CREATE TABLE IF NOT EXISTS asignacion_habitual_sala (
-                id_habitual {$pk},
-                id_espacio INTEGER NOT NULL,
-                turno VARCHAR(20) NOT NULL,
-                id_auxiliar INTEGER NOT NULL,
-                actualizado_por INTEGER NOT NULL,
-                actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE (id_espacio, turno)
-            )"
-        );
+        $habReady = false;
+        try {
+            $this->db->query('SELECT 1 FROM asignacion_habitual_sala LIMIT 1');
+            $habReady = true;
+        } catch (Throwable) {
+        }
+        if (!$habReady) {
+            $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+            $pk = $mysql ? 'INTEGER PRIMARY KEY AUTO_INCREMENT' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+            try {
+                $this->db->exec(
+                    "CREATE TABLE IF NOT EXISTS asignacion_habitual_sala (
+                        id_habitual {$pk},
+                        id_espacio INTEGER NOT NULL,
+                        turno VARCHAR(20) NOT NULL,
+                        id_auxiliar INTEGER NOT NULL,
+                        actualizado_por INTEGER NOT NULL,
+                        actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        UNIQUE (id_espacio, turno)
+                    )"
+                );
+            } catch (PDOException $e) {
+                if (($e->errorInfo[1] ?? null) === 1142) {
+                    throw new DomainException('Falta crear la tabla asignacion_habitual_sala en MySQL (migración 037).');
+                }
+                throw $e;
+            }
+        }
 
         $this->db->beginTransaction();
         try {

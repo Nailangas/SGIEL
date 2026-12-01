@@ -27,22 +27,37 @@ final class PersonnelPinReset
 
     public function createTemporaryCode(int $idVoluntario, int $actor, string $code, string $magicToken, int $expiresAt, string $sourceMode = 'director_backup'): void
     {
-        $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
-        $pk = $mysql ? 'INTEGER PRIMARY KEY AUTO_INCREMENT' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
-        $this->db->exec(
-            "CREATE TABLE IF NOT EXISTS fichaje_verificacion_token (
-                id_token {$pk},
-                id_voluntario INTEGER NOT NULL,
-                otp_hash VARCHAR(64) NOT NULL,
-                magic_token_hash VARCHAR(64) NOT NULL,
-                source_mode VARCHAR(30) NOT NULL DEFAULT 'kiosk_otp',
-                created_by_director INTEGER NULL,
-                expires_at INTEGER NOT NULL,
-                attempts INTEGER NOT NULL DEFAULT 0,
-                used_at INTEGER NULL,
-                created_at INTEGER NOT NULL
-            )"
-        );
+        $tableReady = false;
+        try {
+            $this->db->query('SELECT 1 FROM fichaje_verificacion_token LIMIT 1');
+            $tableReady = true;
+        } catch (Throwable) {
+        }
+        if (!$tableReady) {
+            $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+            $pk = $mysql ? 'INTEGER PRIMARY KEY AUTO_INCREMENT' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+            try {
+                $this->db->exec(
+                    "CREATE TABLE IF NOT EXISTS fichaje_verificacion_token (
+                        id_token {$pk},
+                        id_voluntario INTEGER NOT NULL,
+                        otp_hash VARCHAR(64) NOT NULL,
+                        magic_token_hash VARCHAR(64) NOT NULL,
+                        source_mode VARCHAR(30) NOT NULL DEFAULT 'kiosk_otp',
+                        created_by_director INTEGER NULL,
+                        expires_at INTEGER NOT NULL,
+                        attempts INTEGER NOT NULL DEFAULT 0,
+                        used_at INTEGER NULL,
+                        created_at INTEGER NOT NULL
+                    )"
+                );
+            } catch (PDOException $e) {
+                if (($e->errorInfo[1] ?? null) === 1142) {
+                    throw new UnexpectedValueException('Falta crear la tabla fichaje_verificacion_token en MySQL (migración 037).');
+                }
+                throw $e;
+            }
+        }
 
         $now = time();
         $this->db->beginTransaction();

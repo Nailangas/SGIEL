@@ -277,7 +277,15 @@ final class ParametroSistema
             $extraChanged = ($extraMinutes !== null && $extraMinutes !== (int)($old['fichaje_codigo_vigencia_minutos'] ?? self::TEMPORAL_CODE_DEFAULT_MINUTES));
             if (!$changed && !$extraChanged) { $this->db->commit(); return true; }
             if ($extraChanged) {
-                $this->db->exec('CREATE TABLE IF NOT EXISTS parametro_operativo_extra (clave VARCHAR(64) PRIMARY KEY, valor VARCHAR(64) NOT NULL)');
+                $extraReady = false;
+                try {
+                    $this->db->query('SELECT 1 FROM parametro_operativo_extra LIMIT 1');
+                    $extraReady = true;
+                } catch (Throwable) {
+                }
+                if (!$extraReady) {
+                    $this->db->exec('CREATE TABLE IF NOT EXISTS parametro_operativo_extra (clave VARCHAR(64) PRIMARY KEY, valor VARCHAR(64) NOT NULL)');
+                }
                 $del = $this->db->prepare('DELETE FROM parametro_operativo_extra WHERE clave = ?');
                 $del->execute(['fichaje_codigo_vigencia_minutos']);
                 $ins = $this->db->prepare('INSERT INTO parametro_operativo_extra (clave, valor) VALUES (?, ?)');
