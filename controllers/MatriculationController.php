@@ -8,6 +8,7 @@ final class MatriculationController
     public function form(array $user): void
     {
         $idInfante = filter_input(INPUT_GET, 'id_infante', FILTER_VALIDATE_INT);
+        $selectedSpaceId = filter_input(INPUT_GET, 'id_espacio', FILTER_VALIDATE_INT) ?: null;
         $infante = null;
         if ($idInfante) {
             $q = $this->db->prepare('SELECT id_infante, dni, nombre, apellido FROM infante WHERE id_infante = ?');
@@ -24,6 +25,7 @@ final class MatriculationController
         renderView('infants/matriculate', [
             'infante' => $infante,
             'spaces' => $spaces,
+            'selectedSpaceId' => $selectedSpaceId,
             'currentYear' => (int)date('Y'),
             'error' => $error,
             'success' => $success,

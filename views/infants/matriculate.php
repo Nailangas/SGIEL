@@ -51,7 +51,7 @@ if ($hasLayout) {
                 <select name="id_espacio" required style="padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; background-color: var(--surface); color: var(--text);">
                     <option value="">Seleccione salita...</option>
                     <?php foreach ($spaces as $s): ?>
-                        <option value="<?= (int)$s['id_espacio'] ?>">
+                        <option value="<?= (int)$s['id_espacio'] ?>" <?= ((int)($selectedSpaceId ?? 0) === (int)$s['id_espacio']) ? 'selected' : '' ?>>
                             <?= escape($s['nombre_espacio']) ?> — <?= escape(match ($s['turno'] ?? null) { 'Manana' => 'Mañana', 'Tarde' => 'Tarde', default => 'Turno no disponible' }) ?> (Vacantes libres: <?= (int)$s['cupo_disponible'] ?> de <?= (int)$s['cupo_maximo'] ?>)
                         </option>
                     <?php endforeach; ?>

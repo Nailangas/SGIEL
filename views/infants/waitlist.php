@@ -103,7 +103,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                     </button>
                 <?php endif; ?>
             <?php if ($offer['estado_espera'] === 'Confirmada' && !empty($offer['id_infante'])): ?>
-                <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$offer['id_infante'] ?>" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 0.35rem 0.78rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
+                <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$offer['id_infante'] ?>&amp;id_espacio=<?= (int)$offer['id_espacio_solicitado'] ?>" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 0.35rem 0.78rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
                     <i class="fa-solid fa-id-card"></i> Matricular ahora
                 </a>
             <?php endif; ?>
