@@ -25,6 +25,7 @@ if ($path === '/index.php') $path = '/';
 $allowedStatic = [
     '/public/style.css' => 'text/css; charset=UTF-8',
     '/public/kiosk-ui.css' => 'text/css; charset=UTF-8',
+    '/public/spaces-ui.css' => 'text/css; charset=UTF-8',
     '/public/assignments-ui.css' => 'text/css; charset=UTF-8',
     '/public/operational-overview.css' => 'text/css; charset=UTF-8',
     '/public/theme.js' => 'application/javascript; charset=UTF-8',
