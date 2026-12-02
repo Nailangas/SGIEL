@@ -1,5 +1,5 @@
 # Synthetic person completion
-Status: T1 partial; fixture-only transactional apply and repeat/idempotence test pass; real apply remains blocked by recovery gate.
+Status: T1 partial; fixture-only apply and scoped journal recovery implemented; real apply remains blocked pending MySQL readiness and private Windows journal validation.
 Scope: a separately authorized, auditable synthetic clinical data operation; no live writes are authorized here.
 
 ## Specs

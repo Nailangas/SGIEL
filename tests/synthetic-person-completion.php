@@ -12,6 +12,7 @@ try {
     CREATE TABLE ficha_medica (id_ficha INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, grupo_sanguineo TEXT, factor_rh TEXT, peso_kg REAL, talla_cm REAL, derivacion_caps23 INTEGER, ultima_actualizacion TEXT, seguimiento_escuela45 TEXT, obs_psicopedagogica_confidencial TEXT, derivacion TEXT);
     CREATE TABLE vacuna_infante (id_vacuna INTEGER PRIMARY KEY, id_ficha INTEGER, nombre_vacuna TEXT, dosis TEXT, estado_vacunacion TEXT, fecha_aplicacion TEXT, lote TEXT, centro_salud_efector TEXT, vacuna TEXT, efector TEXT);
     CREATE TABLE alergia_infante (id_alergia INTEGER PRIMARY KEY, id_ficha INTEGER, severidad TEXT, menu_sustituto_indicado TEXT, protocolo_emergencia TEXT, menu_sustituto_obligatorio TEXT, gravedad TEXT);
+    INSERT INTO synthetic_demo_audit VALUES ('existing audit','old',0,0,0);
     INSERT INTO infante VALUES (1,'2020-01-01','existing',NULL,NULL),(2,'2024-01-01',NULL,NULL,NULL);
     INSERT INTO tutor_responsable VALUES (1,NULL,'existing'); INSERT INTO personal_voluntario VALUES (1,NULL);
     INSERT INTO ficha_medica VALUES (30,1,'O','+',20,110,0,'2024-01-01',NULL,NULL,NULL);
@@ -39,16 +40,19 @@ try {
     [$e,$ignored]=$run(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/../bin/complete-synthetic-person-data.php').' --plan-details'); if ($e===0) throw new RuntimeException('details allowed without fixture');
     [$e,$ignored]=$run(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/../bin/complete-synthetic-person-data.php').' --apply'); if ($e===0) throw new RuntimeException('apply accepted');
     $digest=json_decode($aggregate,true,512,JSON_THROW_ON_ERROR)['digest'];
-    $apply=$cmd.' --apply --expected-digest '.escapeshellarg($digest).' --synthetic-confirmation DEMO';
+    $journal=$path.'.journal';
+    $apply=$cmd.' --apply --expected-digest '.escapeshellarg($digest).' --synthetic-confirmation DEMO --journal='.escapeshellarg($journal);
+    $restore=$cmd.' --restore-journal='.escapeshellarg($journal);
     [$e,$ignored]=$run($cmd.' --apply --expected-digest '.str_repeat('0',64).' --synthetic-confirmation DEMO');
     if ($e===0 || $snapshot()!==$before) throw new RuntimeException('digest rejection changed data');
     $db->exec("CREATE TRIGGER fail_demo BEFORE INSERT ON synthetic_demo_audit BEGIN SELECT RAISE(ABORT, 'fault'); END");
     [$e,$ignored]=$run($apply); if ($e===0 || $snapshot()!==$before) throw new RuntimeException('fault did not rollback');
     $db->exec('DROP TRIGGER fail_demo');
+    if (is_file($journal)) unlink($journal);
     [$e,$applied]=$run($apply);
     if ($e!==0) throw new RuntimeException('fixture apply failed: '.$applied);
     $result=json_decode($applied,true,512,JSON_THROW_ON_ERROR); $after=$snapshot();
-    if ($result['updated']!==count($plan['patches']) || $result['medical']!==1 || $result['vaccines']!==1 || count($after['synthetic_demo_audit'])!==1 || $after['synthetic_demo_audit'][0]['digest']!==$digest || !str_contains($after['synthetic_demo_audit'][0]['provenance'],'DEMO SYNTHETIC')) throw new RuntimeException('audit or counters');
+    if ($result['updated']!==count($plan['patches']) || $result['medical']!==1 || $result['vaccines']!==1 || count($after['synthetic_demo_audit'])!==2 || $after['synthetic_demo_audit'][1]['digest']!==$digest || !str_contains($after['synthetic_demo_audit'][1]['provenance'],'DEMO SYNTHETIC')) throw new RuntimeException('audit or counters');
     foreach($plan['patches'] as $p) { $pk=['infante'=>'id_infante','tutor_responsable'=>'id_tutor','personal_voluntario'=>'id_voluntario','ficha_medica'=>'id_ficha','vacuna_infante'=>'id_vacuna','alergia_infante'=>'id_alergia'][$p['table']]; $q=$db->prepare('SELECT '.$p['field'].' FROM '.$p['table'].' WHERE '.$pk.'=?'); $q->execute([$p['id']]); if ($q->fetchColumn()!=$p['value']) throw new RuntimeException('patch mismatch'); }
     if ($db->query('SELECT escuela_contra_turno FROM infante WHERE id_infante=1')->fetchColumn()!=='existing' || $db->query('SELECT fecha_aplicacion FROM vacuna_infante WHERE id_vacuna=7')->fetchColumn()!==null || count($after['alergia_infante'])!==1) throw new RuntimeException('preservation failed');
     $newFicha=$db->query('SELECT id_ficha FROM ficha_medica WHERE id_infante=2')->fetchColumn();
@@ -59,9 +63,22 @@ try {
     foreach ($remaining['patches'] as $patch) { $key=$patch['table'].'.'.$patch['field']; $remainingKeys[$key]=($remainingKeys[$key]??0)+1; }
     ksort($remainingKeys); fwrite(STDERR, 'post-apply patch keys: '.json_encode($remainingKeys, JSON_THROW_ON_ERROR)."\n");
     [$e,$again]=$run($cmd); $next=json_decode($again,true,512,JSON_THROW_ON_ERROR)['digest'];
-    [$e,$repeat]=$run($cmd.' --apply --expected-digest '.$next.' --synthetic-confirmation DEMO');
+    [$e,$repeat]=$run($cmd.' --apply --expected-digest '.$next.' --synthetic-confirmation DEMO --journal='.escapeshellarg($path.'.repeat'));
     $repeatSnapshot=$snapshot(); $changedTables=[]; foreach ($after as $table=>$rows) if ($rows!==$repeatSnapshot[$table]) $changedTables[]=$table;
     $repeatResult=$e===0 ? json_decode($repeat,true,512,JSON_THROW_ON_ERROR) : [];
     if ($e!==0 || $repeatSnapshot!==$after || ($repeatResult['updated']??null)!==0 || ($repeatResult['medical']??null)!==0 || ($repeatResult['vaccines']??null)!==0 || $remainingKeys!==[] || count($remaining['proposed_medical_records'])!==0 || count($remaining['proposed_vaccines'])!==0) throw new RuntimeException('repeat not idempotent: changed tables '.json_encode($changedTables, JSON_THROW_ON_ERROR));
+    $db->exec("UPDATE infante SET autorizados_retiro='intervening' WHERE id_infante=1");
+    $edited=$snapshot(); [$e,$ignored]=$run($restore);
+    if ($e===0 || $snapshot()!==$edited) throw new RuntimeException('intervening edit accepted or changed data');
+    $db->exec("UPDATE infante SET autorizados_retiro='Dato sintético de demostración' WHERE id_infante=1");
+    $db->exec("CREATE TRIGGER fail_recovery BEFORE INSERT ON synthetic_demo_audit BEGIN SELECT RAISE(ABORT, 'fault'); END");
+    $preRecovery=$snapshot(); [$e,$ignored]=$run($restore);
+    if ($e===0 || $snapshot()!==$preRecovery) throw new RuntimeException('recovery fault did not rollback');
+    $db->exec('DROP TRIGGER fail_recovery');
+    [$e,$recovered]=$run($restore); if ($e!==0) throw new RuntimeException('restore failed: '.$recovered);
+    $restored=$snapshot();
+    foreach ($before as $table=>$rows) if (!in_array($table,['synthetic_demo_audit','sqlite_sequence'],true) && $restored[$table]!==$rows) throw new RuntimeException('restore mismatch: '.$table);
+    if (count($restored['synthetic_demo_audit'])!==3 || array_slice($restored['synthetic_demo_audit'],0,2)!==$after['synthetic_demo_audit'] || !str_contains($restored['synthetic_demo_audit'][2]['provenance'],'recovery')) throw new RuntimeException('recovery audit');
+    [$e,$ignored]=$run($restore); if ($e===0 || $snapshot()!==$restored) throw new RuntimeException('replay accepted');
     echo "PASS synthetic planner and apply CLI\n";
-} finally { unset($q, $snapshot, $db); unlink($path); }
+} finally { unset($q, $snapshot, $db); foreach ([$path, $path.'.journal', $path.'.repeat'] as $file) if (is_file($file)) unlink($file); }
