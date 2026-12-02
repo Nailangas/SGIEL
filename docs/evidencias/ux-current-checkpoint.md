@@ -1,5 +1,13 @@
 # Corte de consolidación UX
 
+## S8 — checkpoint vigente: job 43, texto seleccionado de PDF (parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 43 terminó exit 0. Sobre PDF reales y fixtures sintéticos, `pdftotext` confirmó para Directora DNI, nombre, tutor, escuela y grupo sanguíneo de la ficha de infante; en comedor pasaron la fecha y el oráculo estricto `-layout`, con una cabecera y una fila sintética Mañana 1/1/0; también pasaron los marcadores sintéticos anual e histórico. Son comprobaciones seleccionadas, no certificación de contenido completo.
+
+Jobs 41 y 42 permanecen registrados como FAILED: el diagnóstico de la fila real identificó un oráculo de orden de extracción incorrecto, no un bug de aplicación demostrado. El worker informó PASS de casos negativos del parser estricto. Los recorridos anteriores siguieron en verde; exactamente diez auditorías finales, snapshots y filas de informes e historial sin cambios, y limpieza informada. Las comprobaciones reales exitosas por rol de jobs 40 y 43 prevalecen sobre la etiqueta estática desactualizada `historicalSuccess='pending_parent_audit'`.
+
+Solo se dispone de `pdftotext`, sin herramienta visual PDF instalada: revisión visual pendiente; no se certifican accesibilidad AA ni contenido completo. S8 sigue abierto. Este corte prevalece sobre pendientes históricos donde difieran, sin borrar su historia.
+
 ## S8 — checkpoint vigente: job 40, PDF anual e histórico (parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 40 terminó exit 0 en DB aislada propia con fixtures sintéticos, incluido informe anual en estado aprobado y copia histórica. El PDF anual respondió 200 para SuperAdmin no directivo y Directora, y 403 para auxiliar; el histórico respondió 200 para Directora y 403 para SuperAdmin no directivo y auxiliar, conforme a las guardias esperadas de fuente. En los éxitos se comprobaron attachment e inline, nombre con año, MIME, disposición y firma PDF. Se conservaron las comprobaciones 404 esperadas para año ausente e historial ausente.

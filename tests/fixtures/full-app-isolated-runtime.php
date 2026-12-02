@@ -103,6 +103,10 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
             usleep(50000);
         } while (microtime(true)<$deadline);
         if (!$probe) throw new RuntimeException('audit_server_timeout');
+        $pdfTool = getenv('SGIEL_AUDIT_PDFTOTEXT');
+        $pdfTool = $pdfTool === false ? false : realpath($pdfTool);
+        if ($pdfTool === false || !is_file($pdfTool)) throw new RuntimeException('audit_pdftotext_path');
+        $env['SGIEL_AUDIT_PDFTOTEXT'] = $pdfTool;
         $env['SGIEL_AUDIT_BASE_URL'] = 'http://127.0.0.1:'.$httpPort.'/';
         $env['SGIEL_AUDIT_USERNAME'] = 'fixture_login'; $env['SGIEL_AUDIT_PASSWORD'] = $loginPassword;
         $env['SGIEL_AUDIT_TUTOR_DNI'] = $dni;

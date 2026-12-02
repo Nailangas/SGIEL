@@ -5,6 +5,7 @@ const path = require('path');
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
+const { spawnSync } = require('child_process');
 async function checkpoint(number) {
   const root = process.env.SGIEL_AUDIT_CHECKPOINT_DIR || '';
   assert(path.dirname(path.resolve(root)) === path.resolve(os.tmpdir()) && /^sgiel-runtime-[a-f0-9]{32}$/.test(path.basename(root)) && fs.realpathSync(root) === path.resolve(root), 'owned checkpoint directory required');
@@ -695,7 +696,66 @@ function parsePersonnelCsv(input) {
   if (quoted || field || row.length || closed) throw new Error('incomplete CSV');
   return rows;
 }
-// Shared response checks; no PDF bytes are logged or interpreted as text.
+// Match the actual layout table, not a projection that could discard extra columns.
+function kitchenLayoutCountsMatch(input) {
+  const lines = input.normalize('NFKC').split(/\r?\n/u);
+  const headers = lines.filter(line => /^[ \t]*Salita[ \t]*\/[ \t]*Taller[ \t]+Turno[ \t]+Presentes[ \t]+Menú[ \t]+Estándar[ \t]+Menús[ \t]+Especiales[ \t]*$/u.test(line));
+  const rows = lines.filter(line => /Sala Sintetica/u.test(line));
+  return headers.length === 1 && rows.length === 1 && /^[ \t]*Sala Sintetica[ \t]+Mañana[ \t]+1[ \t]+1[ \t]+0[ \t]*$/u.test(rows[0]);
+}
+function selfCheckKitchenLayoutCounts() {
+  const header = 'Salita / Taller    Turno    Presentes    Menú Estándar    Menús Especiales';
+  const row = 'Sala Sintetica    Mañana    1    1    0';
+  assert(kitchenLayoutCountsMatch(`${header}\n${row}`));
+  for (const bad of ['', 'Sala Sintetica Mañana 1 1', 'Sala Sintetica Mañana 1 0 0', 'Sala Sintetica Mañana 1 1 0 2', `${row}\n${row}`]) {
+    assert(!kitchenLayoutCountsMatch(`${header}\n${bad}`));
+  }
+  assert(!kitchenLayoutCountsMatch(`${header} Extra\n${row}`));
+}
+selfCheckKitchenLayoutCounts();
+// Extract only synthetic fixture assertions; neither PDF bytes nor extracted text are logged.
+function checkPdfText(check, name, body, expected, observations, layoutDiagnostics = null) {
+  const binary = process.env.SGIEL_AUDIT_PDFTOTEXT || '';
+  assert(path.isAbsolute(binary) && fs.statSync(binary).isFile(), 'extractor required');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sgiel-pdf-text-'));
+  try {
+    fs.chmodSync(dir, 0o700);
+    const pdf = path.join(dir, 'response.pdf'), output = path.join(dir, 'response.txt');
+    fs.writeFileSync(pdf, body, { mode: 0o600, flag: 'wx' });
+    const result = spawnSync(binary, ['-enc', 'UTF-8', pdf, output], { timeout: 30000, windowsHide: true });
+    check(name + '_extract', result.status === 0 && !result.error && fs.existsSync(output));
+    const raw = fs.readFileSync(output, 'utf8');
+    const normalized = raw.normalize('NFKC').replace(/\s+/gu, ' ').trim();
+    let layoutCountsMatch = false;
+    if (layoutDiagnostics) {
+      const layoutOutput = path.join(dir, 'layout.txt');
+      const layout = spawnSync(binary, ['-layout', '-enc', 'UTF-8', pdf, layoutOutput], { timeout: 30000, windowsHide: true });
+      const available = layout.status === 0 && !layout.error && fs.existsSync(layoutOutput);
+      const layoutText = available ? fs.readFileSync(layoutOutput, 'utf8') : '';
+      const lines = layoutText.normalize('NFKC').split(/\r?\n/u);
+      layoutCountsMatch = available && kitchenLayoutCountsMatch(layoutText);
+      // Only the known table header and synthetic fixture row; never emit other text.
+      const tokens = line => (line.match(/\b(?:Presentes?|Comunes|Especiales)\b|Estándar|Mañana|\b\d+\b/giu) || []).slice(0, 16);
+      layoutDiagnostics.push({ name: name + '_layout', available,
+        header: lines.filter(line => /Presentes/i.test(line) && /Estándar/i.test(line) && /Especiales/i.test(line)).slice(0, 2).map(tokens),
+        fixtureRow: lines.filter(line => /Sala Sintetica/u.test(line)).slice(0, 2).map(tokens),
+        layoutCountsMatch,
+      });
+    }
+    for (const [label, pattern] of expected) {
+      const ok = pattern === null ? layoutCountsMatch : pattern.test(normalized);
+      observations.push({ name: name + '_' + label, ok });
+      check(name + '_' + label, ok);
+    }
+  } finally {
+    for (const file of ['response.pdf', 'response.txt', 'layout.txt']) {
+      const target = path.join(dir, file);
+      if (fs.existsSync(target)) fs.unlinkSync(target);
+    }
+    fs.rmdirSync(dir);
+  }
+}
+// Shared response checks; no PDF bytes are logged.
 function checkPdfResponse(check, name, headers, body, dispositionType = 'attachment') {
   const disposition = headers['content-disposition'] || '';
   check(name + '_mime', /^application\/pdf(?:;|$)/i.test(headers['content-type'] || ''));
@@ -739,7 +799,7 @@ async function personnelExportJourney(page, role) {
 }
 // Read only, after attendance writes. Visibility is an observation, not a defect.
 async function pdfReadJourney(page, role) {
-  const checks = [], findings = [], diagnostics = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  const checks = [], findings = [], diagnostics = [], textObservations = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
   const date = process.env.SGIEL_AUDIT_SERVER_DATE;
   const routes = [
     ['template', '/infantes/plantilla-pdf', true],
@@ -766,7 +826,21 @@ async function pdfReadJourney(page, role) {
         }
         diagnostics.push(diagnostic);
         check(label + '_status', status === (allowed ? 200 : 403));
-        if (allowed) checkPdfResponse(check, label, response.headers(), await response.body(), inline ? 'inline' : 'attachment');
+        if (allowed) {
+          const body = await response.body();
+          checkPdfResponse(check, label, response.headers(), body, inline ? 'inline' : 'attachment');
+          if (role === 'director' && !inline && name === 'infant') checkPdfText(check, label, body, [
+            ['dni', /70000002/], ['infant', /Activo,\s*Fixture/], ['tutor', /Tutor,\s*Fixture/],
+            ['school', /Escuela Sintetica/], ['blood_group', /\bAB\b/],
+          ], textObservations);
+          if (role === 'director' && !inline && name === 'kitchen') {
+            const [year, month, day] = date.split('-');
+            checkPdfText(check, label, body, [
+              ['date', new RegExp(`${day}/${month}/${year}`)],
+              ['counts', null],
+            ], textObservations, diagnostics);
+          }
+        }
       } catch (error) { checks.push({ name: label + '_error', ok: false, errorClass: errorClass(error) }); }
     }
   }
@@ -784,11 +858,11 @@ async function pdfReadJourney(page, role) {
       findings.push({ route, status: response?.status() || 0, visible, focused });
     }
   } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error) }); }
-  return { mode: 'pdf-read-journey', role, checks, findings, diagnostics, contentVerification: 'not_verified_signature_only', visualVerification: 'not_verified', identityVerification: 'not_verified_no_pdf_text_extractor' };
+  return { mode: 'pdf-read-journey', role, checks, findings, diagnostics, textObservations, contentVerification: role === 'director' ? 'selected_text_assertions' : 'signature_only', visualVerification: 'pending_no_renderer' };
 }
 // Read-only report endpoints against the isolated fixture after all ten audit events.
 async function reportReadJourney(page, role) {
-  const checks = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  const checks = [], textObservations = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
   const date = process.env.SGIEL_AUDIT_SERVER_DATE || '';
   const year = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.slice(0, 4) : '';
   for (const inline of [false, true]) {
@@ -811,8 +885,10 @@ async function reportReadJourney(page, role) {
         check(label + '_status', response.status() === (allowed ? 200 : 403));
         if (allowed) {
           const headers = response.headers(), disposition = inline ? 'inline' : 'attachment';
-          checkPdfResponse(check, label, headers, await response.body(), disposition);
+          const body = await response.body();
+          checkPdfResponse(check, label, headers, body, disposition);
           check(label + '_filename', headers['content-disposition'] === `${disposition}; filename="memoria_anual_${year}.pdf"`);
+          if (role === 'director' && !inline) checkPdfText(check, label, body, [['fixture_marker', /Informe sintetico de prueba/]], textObservations);
         }
       } catch (error) { checks.push({ name: label + '_error', ok: false, errorClass: errorClass(error) }); }
     }
@@ -828,7 +904,7 @@ async function reportReadJourney(page, role) {
       if (expected === 404) check(name + '_exact_missing_body', await response.text() === body);
     } catch (error) { checks.push({ name: name + '_error', ok: false, errorClass: errorClass(error) }); }
   }
-  return { mode: 'report-read-journey', role, checks, contentVerification: 'not_verified_signature_only', visualVerification: 'not_verified', historicalSuccess: 'pending_parent_audit' };
+  return { mode: 'report-read-journey', role, checks, textObservations, contentVerification: role === 'director' ? 'selected_text_assertions' : 'signature_only', visualVerification: 'pending_no_renderer', historicalSuccess: 'pending_parent_audit' };
 }
 // Router role checks precede controller policy; baja without an id is a 400 after policy.
 function expectedStatus(role, route) {

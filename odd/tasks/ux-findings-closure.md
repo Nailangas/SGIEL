@@ -1,5 +1,27 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — checkpoint vigente: job 43, texto seleccionado de PDF (parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 43 terminó exit 0. Sobre PDF reales y fixtures sintéticos, `pdftotext` confirmó para Directora DNI, nombre, tutor, escuela y grupo sanguíneo de la ficha de infante; en comedor pasaron la fecha y el oráculo estricto `-layout`, con una cabecera y una fila sintética Mañana 1/1/0; también pasaron los marcadores sintéticos anual e histórico. Son comprobaciones seleccionadas, no certificación de contenido completo.
+
+Jobs 41 y 42 permanecen registrados como FAILED: el diagnóstico de la fila real identificó un oráculo de orden de extracción incorrecto, no un bug de aplicación demostrado. El worker informó PASS de casos negativos del parser estricto. Los recorridos anteriores siguieron en verde; exactamente diez auditorías finales, snapshots y filas de informes e historial sin cambios, y limpieza informada. Las comprobaciones reales exitosas por rol de jobs 40 y 43 prevalecen sobre la etiqueta estática desactualizada `historicalSuccess='pending_parent_audit'`.
+
+Solo se dispone de `pdftotext`, sin herramienta visual PDF instalada: revisión visual pendiente; no se certifican accesibilidad AA ni contenido completo. S8 sigue abierto. Este corte prevalece sobre pendientes históricos donde difieran, sin borrar su historia.
+
+## S8 — job 42: corrección del oráculo PDF de cocina, auditoría pendiente
+
+El parent comunica que el diagnóstico `-layout` de job 42 identificó encabezados con Presentes, Estándar y Especiales y la fila sintética con Mañana y cifras 1/1/0, mientras `normalizedCountsMatch` fue false. La fuente productiva sitúa sala y turno antes de las tres cifras: el orden de extracción normalizada de la prueba anterior era incorrecto, no se demuestra un bug de aplicación. El oráculo preparado usa el texto `-layout` completo para exigir exactamente una cabecera de tabla y una fila sintética completa con 1/1/0, sin filtrar números adicionales; conserva la comprobación de fecha. La autocomprobación es sintética, no reemplaza la próxima auditoría del parent ni la revisión visual. S8 sigue parcial.
+
+## S8 — job 41: diagnóstico de texto PDF de cocina pendiente
+
+Según el parent, job 41 falló únicamente `kitchen_attachment_counts`: extracción y fecha, cinco marcadores de infante y marcadores anual e histórico pasaron; los 11 controles UI de asistencia y el baseline previo habían pasado. No se ha demostrado un defecto de aplicación ni números incorrectos. El fixture espera 1 presente, 1 común y 0 especiales; la vista PDF ordena las columnas Presentes, Menú Estándar y Menús Especiales, y la fila contiene sala y turno, no fecha. La expresión existente busca `Sala Sintetica`, `Mañana`, `1`, `1`, `0` consecutivos tras normalizar el texto, pero no se conserva la extracción del job para determinar si el orden de lectura difiere.
+
+Se mantiene intacta la aserción fallida y se prepara diagnóstico `pdftotext -layout` para la próxima auditoría del parent: únicamente tokens permitidos de encabezado y fila sintética y resultado booleano de coincidencia, sin texto completo ni cuerpos. La siguiente ejecución debe distinguir orden de extracción de cifras erróneas antes de corregir la expectativa. No se ha ejecutado auditoría ni verificado contenido completo o presentación visual; S8 sigue parcial.
+
+## S8 — contenido PDF preparado, prueba pendiente
+
+Se preparan aserciones de texto extraído para Directora sobre ficha de infante, comedor y memorias anual e histórica, con marcadores de fixtures sintéticos; solo se informan resultados booleanos, no texto ni cuerpos. La ejecución integral y la confirmación de los cuatro PDF quedan pendientes del parent. El extractor instalado Xpdf se identificó con `pdftotext.exe -v` (versión 4.06, salida 99); requiere configurar `SGIEL_AUDIT_PDFTOTEXT` con su ruta absoluta. No se dispone de herramienta de rasterización: la revisión visual queda pendiente. No se declara completo S8 ni contenido verificado antes de ejecutar las aserciones.
+
 ## S8 — checkpoint vigente: job 40, PDF anual e histórico (parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 40 terminó exit 0 en DB aislada propia con fixtures sintéticos, incluido informe anual en estado aprobado y copia histórica. El PDF anual respondió 200 para SuperAdmin no directivo y Directora, y 403 para auxiliar; el histórico respondió 200 para Directora y 403 para SuperAdmin no directivo y auxiliar, conforme a las guardias esperadas de fuente. En los éxitos se comprobaron attachment e inline, nombre con año, MIME, disposición y firma PDF. Se conservaron las comprobaciones 404 esperadas para año ausente e historial ausente.
