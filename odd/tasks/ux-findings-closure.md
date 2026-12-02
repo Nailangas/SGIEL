@@ -24,7 +24,29 @@ S6. Decisión humana explícita: 'Permitir reapertura auditada' — 'Definir una
 
 S7. Decisión humana explícita: 'También SuperAdmin no directivo' — 'Mantener acceso administrativo a esas tres áreas para SuperAdmin activo, aunque no tenga vínculo operativo de Directora; documentar y verificar esa política.' Las tres áreas son auditoría, exportación de personal y administración de seguros; no modifica las decisiones de Directora activa para comedor ni reapertura de memoria.
 
+S8. Solicitud humana exacta:
+
+> Auditá SGIEL de punta a punta, tanto técnicamente como en UX/UI. No te limites a las pruebas existentes: recorré las pantallas y los flujos reales por rol. Buscá pantallas blancas, errores, botones faltantes o inaccesibles, navegación confusa, formularios defectuosos, problemas de responsive, accesibilidad e inconsistencias visuales. Primero inventariá las pantallas, roles y flujos actuales y armá un plan de cobertura. Después ejecutalo, documentá los hallazgos y corregí los defectos confirmados por prioridad. Usá datos aislados para operaciones que escriban. Preservá cambios ajenos y no modifiques datos de trabajo, permisos ni reglas de negocio para hacer pasar pruebas.
+>
+> Para reorganizaciones importantes, mostri una propuesta visual antes de implementarla. Consultame solamente decisiones de producto, accesos faltantes u operaciones riesgosas. Actualizá los documentos existentes y separá los cambios en commits, sin push. Informá qué revisaste, qué corregiste y qué sigue sin comprobarse.
+
 ## Tasks
+
+## S8 — actualización vigente del parent
+
+Job 10: auditoría real exit 0 en 23 s, tres identidades, 27 rutas y 81 GET; alta de tutor en navegador 12/12 PASS. Tres correcciones verificadas acotadamente: activo 7/7, navegación 77/77 y tutor 26/26, cada una por writer, independiente y parent; tutor además 12/12 en navegador real. Detalles y límites en la matriz y checkpoint. S8 continúa parcial: siguiente superficie, flujos poblados de infantes y personal con datos sintéticos; faltan permisos, clínica, búsqueda, errores, responsive, contraste y demás cobertura. Propuesta visual importante requiere sistema de diseño vigente o solicitud de sincronización de fuentes obsoletas; aún no se consultó al usuario.
+
+El parent prevé commits por unidades: infraestructura (dos archivos nuevos y plan/matriz, cantidad total por confirmar), activo y prueba, navegación y prueba, tutor controlador/vista y prueba. Mantener documentación junto al comportamiento: inicialmente infraestructura y tres documentos de evidencia; pies posteriores tras commits. Sin hashes atribuidos.
+
+## Auditoría integral nueva — S8
+
+1. **Inventario y aislamiento:** actualizar matriz de rutas, roles, variantes de política y plantillas; preparar clon mínimo y MySQL descartable con identidad y límites verificables, nunca base de trabajo.
+2. **Recorridos reales por rol:** navegador sobre aplicación completa aislada; lectura y escritura sintéticas, estados, errores, teclado, accesibilidad, 320/768/1440 y zoom 200%, PDF, responsive y permisos; registrar pruebas y NOT RUN.
+3. **Priorizar y corregir:** reproducir hallazgos, impacto y evidencia; corregir por prioridad con regresiones públicas, sin alterar negocio ni permisos. Respetar límites y ciclos agotados de T3/T7/T8/T11.
+4. **Propuesta y entrega:** presentar propuesta visual antes de reorganizaciones importantes; conservar evidencia y separar commits por unidades mediante parent, sin push. Consultar decisiones de producto, acceso faltante u operaciones riesgosas.
+
+Estado S8: **parcial** en las cuatro actividades. Inventario y aislamiento con smoke real acotado; recorridos reales parciales; tres defectos confirmados corregidos con regresiones acotadas; propuesta visual y entrega pendientes. Matriz canónica y niveles de evidencia en `docs/evidencias/ux-view-trace.md`; resultados y límites en `docs/evidencias/ux-current-checkpoint.md`. La siguiente unidad es poblar datos sintéticos y recorrer flujos reales de infantes y personal, más contraste y teclado en formularios; reorganización mayor requiere propuesta visual previa. No se reinician ciclos históricos ni se certifica la auditoría completa.
+
 
 Checkpoint de preservación `50bca78`: todo el trabajo pendiente de fuente, pruebas y documentación quedó guardado, no certificado; las exclusiones no rastreadas permanecen intactas. La columna Commit indica procedencia, no aprobación ni cierre. El assessment nativo del parent está disponible: riesgo alto, `baseRef 4c3758c`, `committedOnly`, 38 rutas y 1601 líneas cambiadas, `reviewDue true`, `candidateConsumed false`; no es aprobación, START ni linaje. El proveedor 5.0.0 identificó Git anidado no linked worktree en `odd/scratch/module4-cu50-cu51-verifier/`, incluso con committed-only y exclusión de no rastreados. La persona eligió ignorar solo esa carpeta; una línea de mantenimiento en `.gitignore` pasó `git check-ignore` exit 0, sin mover ni eliminar archivos. El ejecutable 5.0.0 funciona por ruta absoluta desde la instalación autorizada de solo lectura, aunque sigue ausente del PATH. No se ejecutó revisión masiva por pruebas pendientes y checkpoint sobredimensionado de 1528. No se reinician presupuestos ni se repiten pruebas fallidas.
 
@@ -130,6 +152,9 @@ Estos contratos y comandos son propuestas exactas, no archivos existentes ni eje
 No instalar navegadores ni dependencias como sustituto de evidencia; declarar cualquier limitación pendiente.
 
 ## Log
+
+S8 avance parcial: ejecutable MySQL autorizado `--version` exit 0, versión 8.4.3; la persona acepta nombre fijo `seed_fixture` exclusivamente en instancia propia identificada con puerto no 3306. Sin instancia, login, navegador ni guardias negativas ejecutadas; harness y smoke pendientes. Se preserva el trabajo preexistente.
+
 
 L39. T9/S3–S4: `ec6b440`, asignación conectada sintética 7/7 PASS writer y parent, formulario real → HTTP controlador/modelo → 303 → GET de vista real; readback público de tablero, historial y auditoría con actor y snapshot almacenado sin cambios tras GET posterior. Assessment medium `reviewDue false`, sin nueva aprobación nativa; fuente productiva sin cambios. Modelo histórico 31/31 no repetido; binding de revisión de comedor sin cambios, reintento ni reset. T9 global parcial; S1–S7 de aspirantes y retiros sigue `done_scoped` en `b4bc712`, sin transferir sus 15/8 sintéticos writer y parent a todo T9. T6 sigue parcial por cláusulas más amplias, sin defecto nuevo concreto de matrícula ni pruebas nuevas; `ff47cae` conserva su ACK. Sin runtime, DB, configuración ni limpieza en este corte documental.
 

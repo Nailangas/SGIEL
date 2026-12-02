@@ -1,5 +1,134 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — resultado vigente job 10 (parent)
+
+Auditoría real exit 0, 23 s: tres identidades, 27 rutas, 81 GET. Tutor en navegador 12/12 PASS: creación válida 303 y vista creada; invalidación y duplicado 422 con alerta exacta, campos retenidos, modal visible y foco de teclado. MySQL propio terminó con exactamente un tutor y una auditoría; es prueba del estado final, no de contadores nativos por rechazo. Instancia y espejo limpiados. Sin escrituras de red no deseadas; bloqueos externos 0.
+
+403 desnudo es denegación esperada, no 500; el único error de navegador de Directora/baja fue 400 esperado por ID ausente, clasificación duplicada, no defecto de producto. De 18 capturas generadas solo el parent revisó visualmente Directora inicio desktop y salas móvil. Quedan flujos poblados de infantes y personal, permisos, clínica, búsqueda, errores, responsive y contraste, entre otros; S8 sigue parcial. Los apartados históricos con job 10 pendiente son anteriores a este resultado.
+
+## S8 — matriz canónica: niveles de cobertura actual
+
+Los cortes históricos inferiores y sus `NOT RUN` describen el momento en que se escribieron; este resumen posterior los complementa sin convertir inventario en recorrido completo. Evidencia comunicada por parent, no reejecutada en esta edición:
+
+| Nivel | Cobertura observada | Límite |
+|---|---|---|
+| Inventario estático | 94 rutas declaradas, 61 plantillas; detalle por ruta abajo | No son 94 pantallas recorridas |
+| Aislamiento | Job 4 smoke MySQL 8.4.3 propio, identidad no root y cleanup PASS | No prueba todas las operaciones |
+| Navegador y autenticación | Job 5: una identidad, 13 GET: 10×200 y 3×403; job 6: dos identidades, 26 GET; jobs 7, 8 y 9: tres identidades, 27 GET cada una, 81 requests por job; aplicación real por `index.php` | 27 rutas y tres identidades, no cobertura de las 94; cuentas sintéticas válidas con autenticación completa, sin inyección de sesión |
+| Responsive y visual | Jobs 7–9: métricas desktop 1440 y móvil 390; 18 capturas en `docs/evidencias/operational-overview-screenshots/` | Dos observaciones visuales del parent, no revisión completa de capturas ni accesibilidad |
+| Escritura tutor | Jobs 8/9: creación válida 303 y estado final DB exacto: un tutor y una auditoría; rechazo 422 con campos retenidos en job 9 | Estado final no prueba contadores nativos por cada rechazo; dos mensajes job 9 fallaron por oráculo anterior, job 10 pendiente |
+| Pendiente | Flujos poblados de infantes y personal, contraste y teclado de formularios, demás roles/variantes, zoom y rutas no recorridas | Sin aceptación integral |
+
+Los 403 esperados por política no son defectos; ID vacío en baja de infante devuelve 400, no pantalla blanca productiva. La UX de 403 desnudo sigue trazada en fuente sin arreglo global. Las pantallas blancas informadas por usuario no se reprodujeron todas. En job 9 las respuestas 200 esperadas cubiertas no tuvieron 500; no extrapolar conteos.
+
+## S8 — navegador real: corte comunicado por parent
+
+Job 5 del parent: login real SuperAdmin sintético sin vínculo de Directora; 13 GET, 10 HTTP 200 con contenido principal y 3 HTTP 403 (`/salas`, `/tutores/alta`, `/infantes/espera`), sin 500 ni fallos JS/activos en las páginas 200. Las tres denegaciones requieren cotejo de política: `SpaceController`, `TutorController` e `InfantController::waitlist` exigen `DirectorPolicy`, que busca personal activo vinculado con función Directora. Denegación sin título/main es UX de error separada, no pantalla de negocio blanca. Los tres controles de tamaño cero en `/personal` pueden pertenecer a menús cerrados: no defecto confirmado. Proceso y raíz MySQL propios detenidos/limpios según parent; falta confirmación de limpieza del espejo, no inferirla. El siguiente driver añade Directora vinculada y clasificación, sin ejecución ni PASS global; auxiliar y demás recorridos pendientes.
+
+## S8 — cobertura actual por ruta, HEAD `87dc8b1`
+
+Recuento directo: 94 paths declarados (63 con GET, 31 solo POST), no 82; 61 plantillas PHP rastreadas, no las 55 históricas. Los paths GET no son conteo de pantallas únicas: `/salas/alta` comparte acción con `/salas`, `/restablecer-contrasena` es alias de `/recuperar-contrasena/restablecer`, y PDFs/exportaciones son salidas, no pantallas adicionales. Los 61 archivos incluyen layouts/parciales y PDF. Adicionalmente `index.php` normaliza `/infantes/medica/{id}` a `/infantes/medica`, y `/prototipo` y activos son bypass estático; no se cuentan como rutas declaradas. Asociaciones por acción son hipótesis de inventario estático, no prueba de render.
+
+Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y Personal Pedagogico son roles declarados, Directora activa y auxiliar son condiciones adicionales de controlador/modelo, no roles de router. En cada viaje contrastar permitido y denegado, sin relajar política. GET no se presume inocuo: comprobar implementación antes de ejecutar, particularmente `/liquidacion/emitir`. POST y GET con efectos solo en clon aislado. Todos NOT RUN en esta unidad, salvo GET público de login HTTP 200 documentado en checkpoint; no implica navegador.
+
+| Ruta | Pantalla/salida o acción | Rol declarado por método | Recorrido previsto | Seguridad | Evidencia actual |
+|---|---|---|---|---|---|
+| `/salud-preventiva` | preventiveHealth | GET: Personal Pedagogico | abrir preventiveHealth | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/vista-rol` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción rolePreview | —; POST rolePreview: solo aislado | NOT RUN |
+| `/terminal` | terminalShow | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir terminalShow | GET: verificar efectos antes de ejecutar; POST terminalEnable: solo aislado | NOT RUN |
+| `/fichaje` | kioskShow | GET: público; POST: público | abrir kioskShow | GET: verificar efectos antes de ejecutar; POST kioskPunch: solo aislado | NOT RUN |
+| `/fichaje/verificar` | acción; sin pantalla propia | POST: público | acción kioskVerify | —; POST kioskVerify: solo aislado | NOT RUN |
+| `/fichaje/reenviar-verificacion` | acción; sin pantalla propia | POST: público | acción kioskVerifyResend | —; POST kioskVerifyResend: solo aislado | NOT RUN |
+| `/fichaje/cancelar-verificacion` | acción; sin pantalla propia | POST: público | acción kioskVerifyCancel | —; POST kioskVerifyCancel: solo aislado | NOT RUN |
+| `/fichaje/solicitar-codigo` | acción; sin pantalla propia | POST: público | acción kioskRequestCode | —; POST kioskRequestCode: solo aislado | NOT RUN |
+| `/fichaje/fichar-con-codigo` | acción; sin pantalla propia | POST: público | acción kioskPunchWithCode | —; POST kioskPunchWithCode: solo aislado | NOT RUN |
+| `/fichaje/confirmar-celular` | kioskMobileConfirmShow | GET: público; POST: público | abrir kioskMobileConfirmShow | GET: verificar efectos antes de ejecutar; POST kioskMobileConfirmPost: solo aislado | NOT RUN |
+| `/jornadas/inconclusas` | jornadasInconclusas | GET: SuperAdmin | abrir jornadasInconclusas | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/jornadas/regularizar` | acción; sin pantalla propia | POST: SuperAdmin | acción jornadasRegularize | —; POST jornadasRegularize: solo aislado | NOT RUN |
+| `/recuperar-contrasena` | passwordRecovery | GET: público; POST: público | abrir passwordRecovery | GET: verificar efectos antes de ejecutar; POST passwordRecovery: solo aislado | NOT RUN |
+| `/recuperar-contrasena/restablecer` | passwordRecoveryReset | GET: público; POST: público | abrir passwordRecoveryReset | GET: verificar efectos antes de ejecutar; POST passwordRecoveryReset: solo aislado | NOT RUN |
+| `/restablecer-contrasena` | passwordRecoveryReset | GET: público; POST: público | abrir passwordRecoveryReset | GET: verificar efectos antes de ejecutar; POST passwordRecoveryReset: solo aislado | NOT RUN |
+| `/login` | loginForm | GET: público; POST: público | abrir loginForm | GET: verificar efectos antes de ejecutar; POST login: solo aislado | NOT RUN |
+| `/cambiar-contrasena` | changePassword | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir changePassword | GET: verificar efectos antes de ejecutar; POST changePasswordSave: solo aislado | NOT RUN |
+| `/personal/restablecer-cuenta` | personnelWebReset | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir personnelWebReset | GET: verificar efectos antes de ejecutar; POST personnelWebResetSave: solo aislado | NOT RUN |
+| `/logout` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción logout | —; POST logout: solo aislado | NOT RUN |
+| `/` | dashboard | GET: SuperAdmin+Personal Pedagogico | abrir dashboard | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/disponibilidad` | availability | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir availability | GET: verificar efectos antes de ejecutar; POST availabilitySave: solo aislado | NOT RUN |
+| `/ausencias` | absenceNotice | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir absenceNotice | GET: verificar efectos antes de ejecutar; POST absenceNoticeSave: solo aislado | NOT RUN |
+| `/ausencias/anular` | acción; sin pantalla propia | POST: Personal Pedagogico | acción absenceNoticeCancel | —; POST absenceNoticeCancel: solo aislado | NOT RUN |
+| `/ausencias/revision` | absenceNoticeReview | GET: SuperAdmin | abrir absenceNoticeReview | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/ausencias/revision/confirmar` | acción; sin pantalla propia | POST: SuperAdmin | acción absenceNoticeReviewConfirm | —; POST absenceNoticeReviewConfirm: solo aislado | NOT RUN |
+| `/personal` | personnel | GET: SuperAdmin | abrir personnel | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/personal/alta` | personnelCreate | GET: SuperAdmin; POST: SuperAdmin | abrir personnelCreate | GET: verificar efectos antes de ejecutar; POST personnelSave: solo aislado | NOT RUN |
+| `/personal/baja` | personnelDeactivate | GET: SuperAdmin; POST: SuperAdmin | abrir personnelDeactivate | GET: verificar efectos antes de ejecutar; POST personnelDeactivateSave: solo aislado | NOT RUN |
+| `/personal/reactivar` | personnelReactivate | GET: SuperAdmin; POST: SuperAdmin | abrir personnelReactivate | GET: verificar efectos antes de ejecutar; POST personnelReactivateSave: solo aislado | NOT RUN |
+| `/personal/reactivar-lote` | acción; sin pantalla propia | POST: SuperAdmin | acción personnelReactivateBatch | —; POST personnelReactivateBatch: solo aislado | NOT RUN |
+| `/personal/pin` | personnelPin | GET: SuperAdmin; POST: SuperAdmin | abrir personnelPin | GET: verificar efectos antes de ejecutar; POST personnelPinSave: solo aislado | NOT RUN |
+| `/personal/editar` | personnelEdit | GET: SuperAdmin; POST: SuperAdmin | abrir personnelEdit | GET: verificar efectos antes de ejecutar; POST personnelUpdate: solo aislado | NOT RUN |
+| `/personal/exportar` | personnelExport | GET: SuperAdmin | abrir personnelExport | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/personal/exportar-pdf` | personnelExportPdf | GET: SuperAdmin | abrir personnelExportPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/personal/plantilla-pdf` | personnelRegistrationPdf | GET: SuperAdmin | abrir personnelRegistrationPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/personal/ficha-pdf` | personnelFichaPdf | GET: SuperAdmin | abrir personnelFichaPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/personal/ficha` | personnelDetail | GET: SuperAdmin | abrir personnelDetail | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/liquidacion` | liquidationForm | GET: SuperAdmin | abrir liquidationForm | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/liquidacion/emitir` | liquidationEmit | GET: SuperAdmin; POST: SuperAdmin | abrir liquidationEmit | GET potencial escritura, solo aislado; POST liquidationEmit: solo aislado | NOT RUN |
+| `/liquidacion/recibo` | liquidationReceipt | GET: SuperAdmin | abrir liquidationReceipt | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/salas` | spaceList | GET: SuperAdmin; POST: SuperAdmin | abrir spaceList | GET: verificar efectos antes de ejecutar; POST spaceSave: solo aislado | NOT RUN |
+| `/salas/alta` | spaceList | GET: SuperAdmin; POST: SuperAdmin | abrir spaceList | GET: verificar efectos antes de ejecutar; POST spaceSave: solo aislado | NOT RUN |
+| `/tutores/alta` | tutorList | GET: SuperAdmin; POST: SuperAdmin | abrir tutorList | GET: verificar efectos antes de ejecutar; POST tutorSave: solo aislado | NOT RUN |
+| `/tutores/editar` | tutorEdit | GET: SuperAdmin; POST: SuperAdmin | abrir tutorEdit | GET: verificar efectos antes de ejecutar; POST tutorUpdate: solo aislado | NOT RUN |
+| `/tutores/notificar-correo` | acción; sin pantalla propia | POST: SuperAdmin | acción tutorNotifyEmail | —; POST tutorNotifyEmail: solo aislado | NOT RUN |
+| `/infantes` | infantSearch | GET: SuperAdmin+Personal Pedagogico | abrir infantSearch | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/infantes/plantilla-pdf` | infantRegistrationPdf | GET: SuperAdmin+Personal Pedagogico | abrir infantRegistrationPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/infantes/ficha-pdf` | infantFichaPdf | GET: SuperAdmin+Personal Pedagogico | abrir infantFichaPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/infantes/observaciones` | observationList | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir observationList | GET: verificar efectos antes de ejecutar; POST observationCreate: solo aislado | NOT RUN |
+| `/infantes/editar` | infantEdit | GET: SuperAdmin; POST: SuperAdmin | abrir infantEdit | GET: verificar efectos antes de ejecutar; POST infantUpdate: solo aislado | NOT RUN |
+| `/infantes/custodia` | infantCustody | GET: SuperAdmin | abrir infantCustody | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/asistencia` | attendanceForm | GET: SuperAdmin+Personal Pedagogico | abrir attendanceForm | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/asistencia/guardar` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción attendanceSubmit | —; POST attendanceSubmit: solo aislado | NOT RUN |
+| `/asistencia/retiro` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción attendanceDeparture | —; POST attendanceDeparture: solo aislado | NOT RUN |
+| `/asistencia/retiro/anular` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción attendanceDepartureAnnul | —; POST attendanceDepartureAnnul: solo aislado | NOT RUN |
+| `/comedor` | kitchenOrder | GET: SuperAdmin | abrir kitchenOrder | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/comedor/emitir` | acción; sin pantalla propia | POST: SuperAdmin | acción kitchenEmit | —; POST kitchenEmit: solo aislado | NOT RUN |
+| `/comedor/pdf` | kitchenPdf | GET: SuperAdmin | abrir kitchenPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/infantes/medica` | medicalShow | GET: SuperAdmin+Personal Pedagogico | abrir medicalShow | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/infantes/medica/basica` | acción; sin pantalla propia | POST: SuperAdmin | acción medicalSaveBasic | —; POST medicalSaveBasic: solo aislado | NOT RUN |
+| `/infantes/medica/componente` | acción; sin pantalla propia | POST: SuperAdmin | acción medicalAddComponent | —; POST medicalAddComponent: solo aislado | NOT RUN |
+| `/memoria-anual` | annualReport | GET: SuperAdmin | abrir annualReport | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/memoria-anual/generar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportGenerate | —; POST annualReportGenerate: solo aislado | NOT RUN |
+| `/memoria-anual/aprobar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportApprove | —; POST annualReportApprove: solo aislado | NOT RUN |
+| `/memoria-anual/guardar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportSaveDraft | —; POST annualReportSaveDraft: solo aislado | NOT RUN |
+| `/memoria-anual/descartar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportDiscard | —; POST annualReportDiscard: solo aislado | NOT RUN |
+| `/memoria-anual/pdf` | annualReportPdf | GET: SuperAdmin | abrir annualReportPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/memoria-anual/reabrir` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportReopen | —; POST annualReportReopen: solo aislado | NOT RUN |
+| `/memoria-anual/version/pdf` | annualReportHistoricalPdf | GET: SuperAdmin | abrir annualReportHistoricalPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/alertas` | alertsInbox | GET: SuperAdmin | abrir alertsInbox | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/alertas/resolver` | acción; sin pantalla propia | POST: SuperAdmin | acción alertResolve | —; POST alertResolve: solo aislado | NOT RUN |
+| `/alertas/ejecutar` | acción; sin pantalla propia | POST: SuperAdmin | acción alertRunControls | —; POST alertRunControls: solo aislado | NOT RUN |
+| `/alertas/aptos-vencidos` | expiredMedicalAlerts | GET: SuperAdmin | abrir expiredMedicalAlerts | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/alertas/asistencia-incompleta` | roomAttendanceOmissionAlerts | GET: SuperAdmin | abrir roomAttendanceOmissionAlerts | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/seguros` | insuranceList | GET: SuperAdmin | abrir insuranceList | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/seguros/guardar` | acción; sin pantalla propia | POST: SuperAdmin | acción insuranceSave | —; POST insuranceSave: solo aislado | NOT RUN |
+| `/seguros/editar` | insuranceEdit | GET: SuperAdmin; POST: SuperAdmin | abrir insuranceEdit | GET: verificar efectos antes de ejecutar; POST insuranceChange: solo aislado | NOT RUN |
+| `/infantes/alta` | infantCreateForm | GET: SuperAdmin; POST: SuperAdmin | abrir infantCreateForm | GET: verificar efectos antes de ejecutar; POST infantCreateSubmit: solo aislado | NOT RUN |
+| `/infantes/matricular` | matriculateForm | GET: SuperAdmin; POST: SuperAdmin | abrir matriculateForm | GET: verificar efectos antes de ejecutar; POST matriculateSubmit: solo aislado | NOT RUN |
+| `/infantes/lote` | infantBatch | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir infantBatch | GET: verificar efectos antes de ejecutar; POST infantBatchSave: solo aislado | NOT RUN |
+| `/infantes/baja` | infantArchive | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir infantArchive | GET: verificar efectos antes de ejecutar; POST infantArchiveSave: solo aislado | NOT RUN |
+| `/infantes/legajo` | infantDossier | GET: SuperAdmin+Personal Pedagogico | abrir infantDossier | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/infantes/espera` | infantWaitlist | GET: SuperAdmin+Personal Pedagogico | abrir infantWaitlist | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/infantes/espera/aceptar` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción infantOfferAccept | —; POST infantOfferAccept: solo aislado | NOT RUN |
+| `/infantes/espera/rechazar` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción infantOfferReject | —; POST infantOfferReject: solo aislado | NOT RUN |
+| `/infantes/espera/encolar` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción infantEnqueue | —; POST infantEnqueue: solo aislado | NOT RUN |
+| `/vacante/responder` | vacancyTokenForm | GET: público; POST: público | abrir vacancyTokenForm | GET: verificar efectos antes de ejecutar; POST vacancyTokenSubmit: solo aislado | NOT RUN |
+| `/asignaciones` | assignmentBoard | GET: SuperAdmin | abrir assignmentBoard | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/asignaciones/asignar` | acción; sin pantalla propia | POST: SuperAdmin | acción assignmentSave | —; POST assignmentSave: solo aislado | NOT RUN |
+| `/asignaciones/habitual` | acción; sin pantalla propia | POST: SuperAdmin | acción assignmentHabitualSave | —; POST assignmentHabitualSave: solo aislado | NOT RUN |
+| `/configuracion` | settings | GET: SuperAdmin; POST: SuperAdmin | abrir settings | GET: verificar efectos antes de ejecutar; POST saveSettings: solo aislado | NOT RUN |
+| `/auditoria` | audit | GET: SuperAdmin | abrir audit | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/auditoria/pdf` | auditPdf | GET: SuperAdmin | abrir auditPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/admin` | admin | GET: SuperAdmin | abrir admin | GET: verificar efectos antes de ejecutar | NOT RUN |
+
+
 Inventario estático de 55 plantillas PHP rastreadas, cotejado con `git ls-files 'views/*.php' 'views/**/*.php'` y descubrimiento previo mediante `find`. Las 23 filas del índice de reconciliación son **frentes**, no 23 vistas. `source_traced` significa lectura de plantilla, controlador y consulta principal suficiente para describir la proyección; no significa prueba funcional, visual ni aceptación. `pending` significa que falta esa lectura, aunque se indique la ruta conocida. Las 55 filas tienen traza de fuente; referencias específicas no localizadas y cotejos funcionales, visuales o de permisos quedan identificados en cada fila para triage T6–T12. La muestra independiente de T5 cotejó 8 familias solo en fuente; no convierte esas referencias desconocidas en evidencia. No se registran datos almacenados.
 
 ## Verificación independiente de T5

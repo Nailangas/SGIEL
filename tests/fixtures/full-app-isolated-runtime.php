@@ -1,0 +1,213 @@
+<?php
+declare(strict_types=1);
+
+// Parent-run only: this creates and destroys an owned disposable MySQL instance.
+const MYSQLD = 'C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe';
+$mode = $argv[1] ?? '';
+if (!in_array($mode, ['--smoke', '--audit'], true) || array_slice($argv, 1) !== [$mode, '--mysqld='.MYSQLD]) {
+    fwrite(STDERR, "Usage: php tests/fixtures/full-app-isolated-runtime.php --smoke|--audit --mysqld=".MYSQLD."\n");
+    exit(1);
+}
+
+function auditCopy(string $source, string $target): void {
+    if (is_link($source) || !is_dir($source) || !mkdir($target, 0700)) throw new RuntimeException('audit_copy');
+    foreach (new DirectoryIterator($source) as $entry) {
+        if ($entry->isDot()) continue;
+        if ($entry->isLink()) throw new RuntimeException('audit_link');
+        $destination = $target.'/'.$entry->getFilename();
+        if ($entry->isDir()) auditCopy($entry->getPathname(), $destination);
+        elseif (!$entry->isFile() || !copy($entry->getPathname(), $destination)) throw new RuntimeException('audit_copy');
+    }
+}
+function auditRemove(string $root): void {
+    if (is_link($root) || !is_dir($root)) throw new RuntimeException('audit_cleanup');
+    $items = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($items as $item) {
+        if ($item->isLink() || !($item->isDir() ? @rmdir($item->getPathname()) : @unlink($item->getPathname()))) throw new RuntimeException('audit_cleanup');
+    }
+    if (!rmdir($root)) throw new RuntimeException('audit_cleanup');
+}
+function auditStop(mixed $process): void {
+    if (!is_resource($process)) return;
+    $status = proc_get_status($process);
+    if ($status['running']) {
+        $killer = proc_open(['taskkill', '/PID', (string)$status['pid'], '/T', '/F'], [['pipe','r'], ['file','NUL','w'], ['file','NUL','w']], $pipes, null, null, ['bypass_shell'=>true]);
+        if (!is_resource($killer)) throw new RuntimeException('audit_stop');
+        fclose($pipes[0]);
+        $code = proc_close($killer);
+        if ($code !== 0 && proc_get_status($process)['running']) throw new RuntimeException('audit_stop');
+    }
+    proc_close($process);
+}
+function runAudit(string $repo, string $root, int $port, string $dbPassword, string $loginPassword, PDO $db, int $directorId): void {
+    $dni = '8'.str_pad((string)random_int(0, 9999999), 7, '0', STR_PAD_LEFT);
+    $beforeTutors = (int)$db->query('SELECT COUNT(*) FROM tutor_responsable')->fetchColumn();
+    $beforeAudit = (int)$db->query("SELECT COUNT(*) FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchColumn();
+    if ($beforeTutors !== 0 || $beforeAudit !== 0) throw new RuntimeException('fixture_tutor_not_empty');
+    $app = $root.'/app';
+    if (!mkdir($app, 0700)) throw new RuntimeException('audit_mirror');
+    $server = null; $driver = null;
+    try {
+        foreach (['controllers','models','services','middleware','lib','views','public'] as $dir) auditCopy($repo.'/'.$dir, $app.'/'.$dir);
+        foreach (['config','vendor','storage','sessions'] as $dir) if (!mkdir($app.'/'.$dir, 0700)) throw new RuntimeException('audit_mirror');
+        foreach (['index.php','config/bootstrap.php','config/Database.php','config/routes.php'] as $file) {
+            if (is_link($repo.'/'.$file) || !is_file($repo.'/'.$file) || !copy($repo.'/'.$file, $app.'/'.$file)) throw new RuntimeException('audit_copy');
+        }
+        $autoload = realpath($repo.'/vendor/autoload.php');
+        if ($autoload === false || is_link($repo.'/vendor/autoload.php') || file_put_contents($app.'/vendor/autoload.php', '<?php require '.var_export($autoload, true).';') === false) throw new RuntimeException('audit_vendor');
+        $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+        if (!$socket) throw new RuntimeException('audit_port');
+        $address = stream_socket_get_name($socket, false);
+        $httpPort = (int)substr($address, strrpos($address, ':') + 1);
+        fclose($socket);
+        if ($httpPort < 1024 || $httpPort === 3306 || $httpPort === $port) throw new RuntimeException('audit_port');
+        $env = [];
+        foreach (['SystemRoot','WINDIR','PATH','TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','COMSPEC','PATHEXT'] as $key) {
+            $value = getenv($key); if ($value !== false) $env[$key] = $value;
+        }
+        $env += ['SGIEL_DB_HOST'=>'127.0.0.1','SGIEL_DB_PORT'=>(string)$port,'SGIEL_DB_NAME'=>'seed_fixture','SGIEL_DB_USER'=>'sgiel_fixture','SGIEL_DB_PASSWORD'=>$dbPassword];
+        // The front controller serves only its own allowlisted static paths.
+        $server = proc_open([PHP_BINARY,'-d','session.save_path='.$app.'/sessions','-S','127.0.0.1:'.$httpPort,'-t',$app,$app.'/index.php'], [['pipe','r'],['file',$root.'/http.stdout','w'],['file',$root.'/http.stderr','w']], $pipes, $app, $env, ['bypass_shell'=>true]);
+        if (!is_resource($server)) throw new RuntimeException('audit_server');
+        fclose($pipes[0]);
+        $deadline = microtime(true)+10; $probe = false;
+        do {
+            if (!proc_get_status($server)['running']) throw new RuntimeException('audit_server');
+            $probe = @stream_socket_client('tcp://127.0.0.1:'.$httpPort, $errno, $error, 0.2);
+            if ($probe) { fclose($probe); break; }
+            usleep(50000);
+        } while (microtime(true)<$deadline);
+        if (!$probe) throw new RuntimeException('audit_server_timeout');
+        $env['SGIEL_AUDIT_BASE_URL'] = 'http://127.0.0.1:'.$httpPort.'/';
+        $env['SGIEL_AUDIT_USERNAME'] = 'fixture_login'; $env['SGIEL_AUDIT_PASSWORD'] = $loginPassword;
+        $env['SGIEL_AUDIT_TUTOR_DNI'] = $dni;
+        $driver = proc_open(['node',$repo.'/tests/full-app-isolated-browser.cjs'], [['pipe','r'],['file',$root.'/driver.stdout','w'],['file',$root.'/driver.stderr','w']], $pipes, $repo, $env, ['bypass_shell'=>true]);
+        if (!is_resource($driver)) throw new RuntimeException('audit_driver');
+        fclose($pipes[0]); $deadline = microtime(true)+120;
+        do {
+            $status = proc_get_status($driver);
+            if (!$status['running']) break;
+            if (!proc_get_status($server)['running']) throw new RuntimeException('audit_server');
+            usleep(100000);
+        } while (microtime(true)<$deadline);
+        if ($status['running']) throw new RuntimeException('audit_timeout');
+        $exit = $status['exitcode']; proc_close($driver); $driver = null;
+        $output = file_get_contents($root.'/driver.stdout');
+        if ($output !== false && $output !== '') echo $output;
+        if ($exit !== 0) throw new RuntimeException('audit_driver_failed');
+        $tutors = $db->query('SELECT id_tutor,dni,nombre,apellido,parentesco,telefono_whatsapp,email,domicilio_barrio FROM tutor_responsable')->fetchAll(PDO::FETCH_ASSOC);
+        $audits = $db->query("SELECT id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchAll(PDO::FETCH_ASSOC);
+        $tutor = $tutors[0] ?? [];
+        $tutorOk = count($tutors) === 1 && ($tutor['dni'] ?? null) === $dni && ($tutor['nombre'] ?? null) === 'Zorplin' && ($tutor['apellido'] ?? null) === 'Ficticio' && ($tutor['parentesco'] ?? null) === 'Tutor' && ($tutor['telefono_whatsapp'] ?? null) === '+5493764123456' && ($tutor['email'] ?? null) === 'tutor@example.invalid' && ($tutor['domicilio_barrio'] ?? null) === 'Barrio Sintetico';
+        $audit = $audits[0] ?? [];
+        $auditOk = count($audits) === 1 && (int)($audit['id_usuario'] ?? 0) === $directorId && ($audit['accion'] ?? null) === 'Registrar Tutor' && ($audit['tabla_afectada'] ?? null) === 'tutor_responsable' && (int)($audit['id_registro_afectado'] ?? 0) === (int)($tutor['id_tutor'] ?? -1) && ($audit['detalle_cambio'] ?? null) === 'Alta de tutor responsable.' && ($audit['ip_origen'] ?? null) === '127.0.0.1';
+        echo json_encode(['mode'=>'tutor-final-db-check', 'exact_tutor'=>$tutorOk, 'exact_audit'=>$auditOk, 'tutor_count'=>count($tutors), 'tutor_audit_count'=>count($audits), 'limitation'=>'final state only; no per-rejection snapshots or counter proof'], JSON_THROW_ON_ERROR)."\n";
+        echo "AUDIT_DRIVER exit=0\n";
+    } finally { try { auditStop($driver); } finally { auditStop($server); } }
+}
+
+$repo = dirname(__DIR__, 2);
+$mirror = null;
+$failed = false;
+try {
+    $temp = realpath(sys_get_temp_dir());
+    if ($temp === false || is_link($temp)) throw new RuntimeException('temp_invalid');
+    $candidate = $temp.'/sgiel-runtime-'.bin2hex(random_bytes(16));
+    if (!mkdir($candidate, 0700)) throw new RuntimeException('mirror_create');
+    $mirror = $candidate;
+    foreach (['lib', 'lib/Seed', 'database', 'storage'] as $dir) {
+        if (!mkdir($mirror.'/'.$dir, 0700)) throw new RuntimeException('mirror_create');
+    }
+    foreach (['lib/Seed/NativeMysqlFactory.php', 'database/schema.sql'] as $file) {
+        if (is_link($repo.'/'.$file) || !is_file($repo.'/'.$file) || !copy($repo.'/'.$file, $mirror.'/'.$file)) {
+            throw new RuntimeException('mirror_copy');
+        }
+    }
+    require $mirror.'/lib/Seed/NativeMysqlFactory.php';
+    NativeMysqlFactory::run(static function (NativeMysqlFactory $owner) use ($mode, $repo, $mirror): void {
+        $db = $owner->connection();
+        $identity = $db->query('SELECT @@port AS port, DATABASE() AS db, VERSION() AS version')->fetch(PDO::FETCH_ASSOC);
+        $port = (int)$identity['port'];
+        if ($port < 1024 || $port > 65535 || $port === 3306 || $identity['db'] !== 'seed_fixture' || $identity['version'] !== '8.4.3') {
+            throw new RuntimeException('fixture_identity');
+        }
+        echo 'IDENTITY port='.$port.' schema=seed_fixture version=8.4.3'."\n";
+
+        $account = 'sgiel_fixture';
+        $dbPassword = bin2hex(random_bytes(24));
+        $loginPassword = bin2hex(random_bytes(24));
+        $hash = password_hash($loginPassword, PASSWORD_DEFAULT);
+        if ($hash === false) throw new RuntimeException('password_hash');
+        // Identifiers are fixed and the random hexadecimal password is quoted by PDO.
+        $db->exec("CREATE USER 'sgiel_fixture'@'127.0.0.1' IDENTIFIED BY ".$db->quote($dbPassword));
+        $db->exec("GRANT SELECT, INSERT, UPDATE, DELETE ON seed_fixture.* TO 'sgiel_fixture'@'127.0.0.1'");
+        $db->prepare('INSERT INTO rol (nombre_rol, descripcion) VALUES (?, ?)')->execute(['SuperAdmin', 'Synthetic fixture role']);
+        $roleId = (int)$db->lastInsertId();
+        $insertUser = $db->prepare('INSERT INTO usuario (id_rol, username, email, password_hash, activo, debe_cambiar_password) VALUES (?, ?, ?, ?, 1, 0)');
+        $insertUser->execute([$roleId, 'fixture_login', 'fixture@example.invalid', $hash]);
+        $insertUser->execute([$roleId, 'fixture_director', 'director@example.invalid', $hash]);
+        $directorId = (int)$db->lastInsertId();
+        $insertPerson = $db->prepare('INSERT INTO personal_voluntario (id_usuario, dni, nombre, apellido, telefono_whatsapp, funcion_operativa, pin_fichaje, activo) VALUES (?, ?, ?, ?, ?, ?, ?, 1)');
+        $insertPerson->execute([$directorId, '90000001', 'Fixture', 'Director', '0000000000', 'Directora', $hash]);
+        $db->prepare('INSERT INTO rol (nombre_rol, descripcion) VALUES (?, ?)')->execute(['Personal Pedagogico', 'Synthetic fixture role']);
+        $insertUser->execute([(int)$db->lastInsertId(), 'fixture_auxiliar', 'auxiliar@example.invalid', $hash]);
+        $insertPerson->execute([(int)$db->lastInsertId(), '90000002', 'Fixture', 'Auxiliar', '0000000000', 'Auxiliar de Sala', $hash]);
+        $auxiliaryPersonId = (int)$db->lastInsertId();
+        // The registration model creates this operational relation for auxiliary personnel.
+        $db->prepare('INSERT INTO auxiliar_sala (id_voluntario) VALUES (?)')->execute([$auxiliaryPersonId]);
+
+        // Match config/Database.php's SGIEL_DB_HOST, PORT, NAME, USER and PASSWORD DSN semantics.
+        $app = new PDO('mysql:host=127.0.0.1;port='.$port.';dbname=seed_fixture;charset=utf8mb4', $account, $dbPassword, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ]);
+        $appIdentity = $app->query('SELECT @@port AS port, DATABASE() AS db, VERSION() AS version, CURRENT_USER() AS account')->fetch();
+        if ((int)$appIdentity['port'] !== $port || $appIdentity['db'] !== 'seed_fixture' || $appIdentity['version'] !== '8.4.3' || $appIdentity['account'] !== 'sgiel_fixture@127.0.0.1') {
+            throw new RuntimeException('app_identity');
+        }
+        $query = $app->prepare('SELECT u.password_hash, u.activo, r.nombre_rol FROM usuario u JOIN rol r ON r.id_rol=u.id_rol WHERE u.username=?');
+        $query->execute(['fixture_login']);
+        $row = $query->fetch();
+        if (!$row || (int)$row['activo'] !== 1 || $row['nombre_rol'] !== 'SuperAdmin' || !password_verify($loginPassword, $row['password_hash']) || $query->fetch() !== false) {
+            throw new RuntimeException('fixture_login');
+        }
+        $count = (int)$app->query('SELECT COUNT(*) FROM rol')->fetchColumn();
+        if ($count !== 2) throw new RuntimeException('fixture_roles');
+        $director = $app->prepare("SELECT COUNT(*) FROM usuario u JOIN personal_voluntario p ON p.id_usuario=u.id_usuario WHERE u.username=? AND u.activo=1 AND p.activo=1 AND p.funcion_operativa='Directora'");
+        $director->execute(['fixture_director']);
+        if ((int)$director->fetchColumn() !== 1) throw new RuntimeException('fixture_director');
+        echo "APP_ACCOUNT nonroot ok\nLOGIN password_verify ok\nROLE_COUNT $count\n";
+        $app = null;
+        if ($mode === '--audit') runAudit($repo, $mirror, $port, $dbPassword, $loginPassword, $db, $directorId);
+    });
+} catch (Throwable $e) {
+    // Do not emit exception messages: database drivers can include SQL or credentials.
+    fwrite(STDERR, 'FAILED '.get_class($e)."\n");
+    $failed = true;
+} finally {
+    if ($mirror !== null && is_dir($mirror) && !is_link($mirror)) {
+        // Remove only owned audit artifacts; the factory owns storage contents.
+        try {
+            if (is_dir($mirror.'/app')) auditRemove($mirror.'/app');
+            foreach (['http.stdout','http.stderr','driver.stdout','driver.stderr'] as $log) {
+                $path = $mirror.'/'.$log;
+                if (is_link($path) || (is_file($path) && !unlink($path))) throw new RuntimeException('audit_cleanup');
+            }
+        } catch (Throwable) { fwrite(STDERR, "MIRROR_RETAINED $mirror\n"); $failed = true; }
+        foreach (['lib/Seed/NativeMysqlFactory.php', 'database/schema.sql'] as $file) {
+            $path = $mirror.'/'.$file;
+            if (is_file($path) && !is_link($path) && !unlink($path)) $failed = true;
+        }
+        foreach (['lib/Seed', 'lib', 'database', 'storage', ''] as $dir) {
+            $path = $mirror.($dir === '' ? '' : '/'.$dir);
+            if (is_dir($path) && !is_link($path) && !@rmdir($path)) {
+                fwrite(STDERR, "MIRROR_RETAINED $mirror\n");
+                $failed = true;
+                break;
+            }
+        }
+        if (!file_exists($mirror)) echo "MIRROR_CLEANUP yes\n";
+    }
+}
+exit($failed ? 1 : 0);
