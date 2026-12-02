@@ -1,5 +1,7 @@
 # CU16/17 — pertenencia exacta del recibo (T18)
 
+**Cierre final S71/T39c:** fixture y evidencia en `a0c19c0`; revisión aprobada con advisory informativo no bloqueante sobre CRLF. HTTP sigue 13/14, FAIL; todas las ejecuciones concedidas consumidas. [Revisión, claim y límites](reproduccion.md#cierre-final-nativo-s71--t39c).
+
 ## Oráculo Windows — ejecución única S71 / T39c
 
 Decisión `authorize_windows_path_oracle_once`: «Sí, corregir rutas y verificar una vez». Se normalizaron exclusivamente separadores del diagnóstico completo y raíz esperada; el autocontrol rechaza mensaje, archivo y línea adicional alterados. Se conserva el sufijo numérico y el conteo estricto.

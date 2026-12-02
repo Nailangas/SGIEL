@@ -1,5 +1,13 @@
 # Reproducción y límites
 
+## Cierre final nativo S71 / T39c
+
+Fixture de prueba y evidencia guardados en commit `a0c19c0`; revisión nativa `review-74e10aa298bcd2c9` CLOSED, aprobada, acknowledgement registrado y autoridad consumida, sobre base `ce3f1f00b7fb00af3362d3d057c9891ea6327092`. Dos forecasts por `pi_host_relay`: review-risk y review-reliability. Un único advisory NONBLOCKING, R3-crlf-diagnostic-oracle, `tests/liquidation-receipt-contract.php:159–160`, WARNING informativo; claim literal:
+
+«El oráculo de errores sigue rechazando diagnósticos válidos terminados en CRLF: las líneas se separan únicamente por LF y el patrón exige el final inmediatamente después del número de línea, por lo que un CR terminal queda sin consumir y convierte la regresión HTTP en fallo aunque el diagnóstico productivo esperado coincida.»
+
+Sin transición de corrección, reapertura ni reinicio de límites. HTTP sigue exit 1, 14 checks, 13 PASS/1 FAIL por el CR del diagnóstico conocido; no es PASS global. Todas las ejecuciones concedidas están consumidas. Solo se propone para futura autorización explícita separar CRLF preservando diagnósticos estrictos, sin recortar otros espacios; no se implementa ni ejecuta ahora. Se conserva el historial de fallos anterior.
+
 ## Resultado vigente comunicado S71 / T39c
 
 S71/T39c permanece **parcial**: la última ejecución HTTP `php tests/liquidation-receipt-contract.php --public-http` terminó exit 1, 14 checks, 13 PASS/1 FAIL. Las respuestas públicas HTML/JSON/texto, estado de sesión y redirect pasaron, pero el resultado HTTP global falla por el oráculo de logs. El modo predeterminado anterior conserva 27/27; PHPStan anterior exit 0, `[OK] No errors`, no se repitió en esta consolidación.

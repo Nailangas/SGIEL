@@ -1,5 +1,7 @@
 # Inventario de Suites de Prueba y Métricas de Cobertura — S.G.I.E.L.
 
+**Cierre final S71/T39c:** fixture y evidencia en `a0c19c0`; revisión cerrada y aprobada con un advisory informativo no bloqueante. HTTP permanece 13/14, FAIL; ejecuciones concedidas consumidas. [Revisión, claim y límites](../evidencias/reproduccion.md#cierre-final-nativo-s71--t39c).
+
 ## Resultado vigente comunicado S71 / T39c
 
 S71/T39c permanece **parcial**: la última ejecución HTTP `php tests/liquidation-receipt-contract.php --public-http` terminó exit 1, 14 checks, 13 PASS/1 FAIL. Las respuestas públicas HTML/JSON/texto, estado de sesión y redirect pasaron, pero el resultado HTTP global falla por el oráculo de logs. El modo predeterminado anterior conserva 27/27; PHPStan anterior exit 0, `[OK] No errors`, no se repitió en esta consolidación.
