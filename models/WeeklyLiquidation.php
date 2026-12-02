@@ -136,9 +136,20 @@ final class WeeklyLiquidation
         ];
     }
 
-    public function emit(int $volunteerId, string $dateFrom, string $dateTo, int $directoraUserId): int
+    public function emit(int $volunteerId, string $dateFrom, string $dateTo, int $directoraUserId, float $ajusteMonto = 0.0, string $ajusteConcepto = ''): int
     {
         $this->requireMembershipStorage();
+        $ajusteMonto = round($ajusteMonto, 2);
+        $ajusteConcepto = trim($ajusteConcepto);
+        if (mb_strlen($ajusteConcepto) > 120) {
+            throw new InvalidArgumentException('El concepto del ajuste no puede superar los 120 caracteres.');
+        }
+        $hasAdjustment = ($ajusteMonto !== 0.0 || $ajusteConcepto !== '');
+        $supportsAdj = $this->hasAdjustmentColumns();
+        if ($hasAdjustment && !$supportsAdj) {
+            throw new DomainException('La base de datos requiere la migración 039 para registrar ajustes puntuales.');
+        }
+
         $this->db->beginTransaction();
         try {
             $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
@@ -155,20 +166,41 @@ final class WeeklyLiquidation
             }
 
             $totalHoras = $preview['total_horas'];
-            $montoTotal = round($totalHoras * $tarifaVigente, 2);
+            $subtotal = round($totalHoras * $tarifaVigente, 2);
+            if ($subtotal + $ajusteMonto < 0) {
+                throw new DomainException('El ajuste negativo no puede superar el subtotal de horas ($' . number_format($subtotal, 2) . ').');
+            }
+            $montoTotal = round($subtotal + $ajusteMonto, 2);
 
-            $ins = $this->db->prepare(
-                'INSERT INTO liquidacion (id_voluntario, fecha_desde, fecha_hasta, total_horas_liquidadas, tarifa_hora_congelada, monto_total)
-                 VALUES (?, ?, ?, ?, ?, ?)'
-            );
-            $ins->execute([
-                $volunteerId,
-                $dateFrom,
-                $dateTo,
-                $totalHoras,
-                $tarifaVigente,
-                $montoTotal,
-            ]);
+            if ($hasAdjustment) {
+                $ins = $this->db->prepare(
+                    'INSERT INTO liquidacion (id_voluntario, fecha_desde, fecha_hasta, total_horas_liquidadas, tarifa_hora_congelada, ajuste_monto, ajuste_concepto, monto_total)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                );
+                $ins->execute([
+                    $volunteerId,
+                    $dateFrom,
+                    $dateTo,
+                    $totalHoras,
+                    $tarifaVigente,
+                    $ajusteMonto,
+                    $ajusteConcepto === '' ? null : $ajusteConcepto,
+                    $montoTotal,
+                ]);
+            } else {
+                $ins = $this->db->prepare(
+                    'INSERT INTO liquidacion (id_voluntario, fecha_desde, fecha_hasta, total_horas_liquidadas, tarifa_hora_congelada, monto_total)
+                     VALUES (?, ?, ?, ?, ?, ?)'
+                );
+                $ins->execute([
+                    $volunteerId,
+                    $dateFrom,
+                    $dateTo,
+                    $totalHoras,
+                    $tarifaVigente,
+                    $montoTotal,
+                ]);
+            }
             $idLiq = (int)$this->db->lastInsertId();
             $snapshot = $this->db->prepare(
                 'INSERT INTO liquidacion_jornada
@@ -185,13 +217,19 @@ final class WeeklyLiquidation
                 'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
                  VALUES (?, ?, ?, ?, ?, ?)'
             );
-            $detail = json_encode([
+            $detailPayload = [
                 'id_voluntario' => $volunteerId,
                 'periodo' => "{$dateFrom} al {$dateTo}",
                 'total_horas' => $totalHoras,
                 'tarifa_congelada' => $tarifaVigente,
                 'monto_total' => $montoTotal,
-            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            ];
+            if ($hasAdjustment) {
+                $detailPayload['subtotal_horas'] = $subtotal;
+                $detailPayload['ajuste_monto'] = $ajusteMonto;
+                $detailPayload['ajuste_concepto'] = $ajusteConcepto;
+            }
+            $detail = json_encode($detailPayload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
             $audit->execute([
                 $directoraUserId,
@@ -212,17 +250,22 @@ final class WeeklyLiquidation
 
     public function receipt(int $idLiq): ?array
     {
+        $adjCols = $this->hasAdjustmentColumns() ? ', l.ajuste_monto, l.ajuste_concepto' : '';
         $q = $this->db->prepare(
-            'SELECT l.id_liquidacion, l.id_voluntario, l.fecha_desde, l.fecha_hasta,
-                    l.total_horas_liquidadas, l.tarifa_hora_congelada, l.monto_total, l.fecha_emision,
+            "SELECT l.id_liquidacion, l.id_voluntario, l.fecha_desde, l.fecha_hasta,
+                    l.total_horas_liquidadas, l.tarifa_hora_congelada{$adjCols}, l.monto_total, l.fecha_emision,
                     p.nombre, p.apellido, p.dni, p.funcion_operativa
              FROM liquidacion l
              JOIN personal_voluntario p ON p.id_voluntario = l.id_voluntario
-             WHERE l.id_liquidacion = ?'
+             WHERE l.id_liquidacion = ?"
         );
         $q->execute([$idLiq]);
         $row = $q->fetch(PDO::FETCH_ASSOC);
         if (!$row) return null;
+        if (!array_key_exists('ajuste_monto', $row)) {
+            $row['ajuste_monto'] = 0.0;
+            $row['ajuste_concepto'] = null;
+        }
 
         // Unknown historical membership remains unknown, including before deployment of 022.
         $row['desglose'] = [];
@@ -237,6 +280,26 @@ final class WeeklyLiquidation
         }
 
         return $row;
+    }
+
+    private function hasAdjustmentColumns(): bool
+    {
+        try {
+            $driver = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME);
+            if ($driver === 'mysql') {
+                $q = $this->db->query("SHOW COLUMNS FROM `liquidacion` LIKE 'ajuste_monto'");
+                return (bool)$q->fetch(PDO::FETCH_ASSOC);
+            }
+            $cols = $this->db->query("PRAGMA table_info(`liquidacion`)")->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($cols as $col) {
+                if (($col['name'] ?? '') === 'ajuste_monto') {
+                    return true;
+                }
+            }
+        } catch (Throwable) {
+            return false;
+        }
+        return false;
     }
 
     /** Recent issued liquidations for browsing and re-opening receipts (read-only). */

@@ -166,6 +166,12 @@ $traceCode = 'AUD-LIQ-' . str_pad((string)$r['id_liquidacion'], 6, '0', STR_PAD_
     <div class="receipt-total">
         <p>Total de horas computadas: <?= number_format((float)$r['total_horas_liquidadas'], 2) ?> hs</p>
         <p>Tarifa horaria congelada: $<?= number_format((float)$r['tarifa_hora_congelada'], 2) ?> / hora</p>
+        <?php $adjMonto = (float)($r['ajuste_monto'] ?? 0); $adjConcepto = trim((string)($r['ajuste_concepto'] ?? '')); ?>
+        <?php if (abs($adjMonto) > 0.0001): ?>
+            <?php $subtotalHoras = round((float)$r['total_horas_liquidadas'] * (float)$r['tarifa_hora_congelada'], 2); ?>
+            <p>Subtotal horas: $<?= number_format($subtotalHoras, 2) ?></p>
+            <p>Ajuste puntual<?= $adjConcepto !== '' ? ' (' . escape($adjConcepto) . ')' : '' ?>: <?= $adjMonto >= 0 ? '+' : '-' ?>$<?= number_format(abs($adjMonto), 2) ?></p>
+        <?php endif; ?>
         <p style="font-size: 1.25em; color: #4a235a;">MONTO TOTAL LIQUIDADO: $<?= number_format((float)$r['monto_total'], 2) ?></p>
     </div>
 

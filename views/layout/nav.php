@@ -75,8 +75,6 @@ if ($isAdmin && class_exists('Database')) {
                 <a href="<?= escape(BASE_PATH) ?>/personal?estado=0" class="glass-dropdown-item<?= ($currentPath === '/personal' && ($_GET['estado'] ?? '') === '0') ? ' active' : '' ?>"><i class="fa-solid fa-user-check"></i> Personal Inactivo / Reactivar</a>
                 <a href="<?= escape(BASE_PATH) ?>/asignaciones"<?= $dropdownAttrs('/asignaciones') ?>><i class="fa-solid fa-clipboard-list"></i> Custodia y Salas</a>
                 <a href="<?= escape(BASE_PATH) ?>/ausencias/revision"<?= $dropdownAttrs('/ausencias/revision') ?>><i class="fa-solid fa-user-clock"></i> Revisar Inasistencias<?php if ($pendingAbsencesCount > 0): ?> <span class="badge nav-count-badge"><?= $pendingAbsencesCount ?></span><?php endif; ?></a>
-                <a href="<?= escape(BASE_PATH) ?>/terminal"<?= $dropdownAttrs('/terminal') ?>><i class="fa-solid fa-desktop"></i> Habilitar Terminal Única</a>
-                <a href="<?= escape(BASE_PATH) ?>/fichaje" target="_blank"<?= $dropdownAttrs('/fichaje', 'glass-dropdown-item--highlight') ?>><i class="fa-solid fa-clock"></i> Terminal de Fichaje ↗</a>
                 <a href="<?= escape(BASE_PATH) ?>/liquidacion"<?= $dropdownAttrs('/liquidacion') ?>><i class="fa-solid fa-file-invoice-dollar"></i> Liquidación y Recibos</a>
                 <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas"<?= $dropdownAttrs('/jornadas/inconclusas') ?>><i class="fa-solid fa-triangle-exclamation"></i> Jornadas Inconclusas</a>
             </div>

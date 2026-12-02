@@ -38,7 +38,7 @@ return [
     '/personal/ficha-pdf' => ['GET' => ['personnelFichaPdf', ['SuperAdmin']]],
     '/personal/ficha' => ['GET' => ['personnelDetail', ['SuperAdmin']]],
     '/liquidacion' => ['GET' => ['liquidationForm', ['SuperAdmin']]],
-    '/liquidacion/emitir' => ['POST' => ['liquidationEmit', ['SuperAdmin']]],
+    '/liquidacion/emitir' => ['GET' => ['liquidationEmit', ['SuperAdmin']], 'POST' => ['liquidationEmit', ['SuperAdmin']]],
     '/liquidacion/recibo' => ['GET' => ['liquidationReceipt', ['SuperAdmin']]],
     '/salas' => ['GET' => ['spaceList', ['SuperAdmin']], 'POST' => ['spaceSave', ['SuperAdmin']]],
     '/salas/alta' => ['GET' => ['spaceList', ['SuperAdmin']], 'POST' => ['spaceSave', ['SuperAdmin']]],

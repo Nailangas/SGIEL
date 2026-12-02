@@ -11,31 +11,67 @@ if ($hasLayout) {
 <h1>Legajo Integral de Infante</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
-<div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
-    <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Padrón de Infantes</a>
-    <a href="<?= escape(BASE_PATH) ?>/infantes/ficha-pdf?id=<?= (int)$d['id_infante'] ?>" data-pdf-modal data-pdf-title="Ficha Individual — <?= escape($d['apellido'] . ', ' . $d['nombre']) ?>" data-pdf-scope="Ficha oficial completada con los datos del infante y su tutor responsable." class="btn btn-pdf"><i class="fa-solid fa-file-pdf mr-1"></i> Ficha PDF</a>
-    <a href="<?= escape(BASE_PATH) ?>/infantes/observaciones?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-book-open mr-1"></i> Observaciones pedagógicas</a>
-    <?php if ($userRole === 'SuperAdmin'): ?>
-        <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica y Vacunas</a>
-    <?php else: ?>
-        <a href="<?= escape(BASE_PATH) ?>/salud-preventiva?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-heart-pulse mr-1"></i> Salud preventiva</a>
-    <?php endif; ?>
-    <?php if ($userRole === 'SuperAdmin'): ?>
-        <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar infante</a>
-        <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-shield-halved mr-1"></i> Historial de custodia</a>
-        <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-id-card mr-1"></i> Matricular</a>
-        <?php if (($d['estado_expediente'] ?? '') === 'Baja Logica'): ?>
-            <a href="<?= escape(BASE_PATH) ?>/infantes/lote?dni=<?= urlencode((string)$d['dni']) ?>&amp;estado=Baja+Logica" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-rotate-left mr-1"></i> Reactivar expediente</a>
-        <?php endif; ?>
-    <?php endif; ?>
-    <?php if ($canArchive ?? false): ?><a href="<?= escape(BASE_PATH) ?>/infantes/baja?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary" style="color: var(--danger);"><i class="fa-solid fa-user-xmark mr-1"></i> Dar de baja matrícula</a><?php endif; ?>
-</div>
-
 <style>
+    .dossier-toolbar {
+        display: flex; justify-content: space-between; align-items: center;
+        flex-wrap: wrap; gap: 0.65rem; margin-bottom: 1.25rem;
+    }
+    .dossier-btn-group {
+        display: inline-flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;
+    }
+    .dossier-btn-group .btn {
+        margin: 0; padding: 0.42rem 0.82rem; font-size: 0.84rem;
+    }
     .dossier-box { background: var(--surface); padding: 22px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); margin-bottom: 20px; box-shadow: var(--shadow); }
     .dossier-title { border-bottom: 2px solid var(--border); padding-bottom: 8px; color: var(--accent); font-size: 1.25rem; font-weight: 800; margin-top: 0; }
     .badge-active { background: var(--success-bg); color: var(--success-text); padding: 4px 10px; border-radius: 9999px; font-weight: 800; border: 1px solid var(--success); font-size: 0.8rem; display: inline-flex; align-items: center; }
+    .dossier-email-box {
+        margin-top: 0.85rem; background: var(--surface-alt); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 0.85rem 1rem;
+    }
+    .dossier-email-box summary {
+        cursor: pointer; font-weight: 700; color: var(--primary);
+    }
+    .dossier-email-box label {
+        color: var(--text); font-weight: 600; font-size: 0.88rem; margin: 0;
+    }
+    .dossier-email-box input[type="email"],
+    .dossier-email-box input[type="text"],
+    .dossier-email-box textarea {
+        width: 100%; margin-top: 0.3rem; padding: 0.55rem 0.75rem;
+        background: var(--surface); color: var(--text);
+        border: 1.5px solid var(--border); border-radius: var(--radius);
+        font-family: inherit; font-size: 0.92rem;
+    }
 </style>
+
+<div class="dossier-toolbar">
+    <div class="dossier-btn-group">
+        <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Padrón de Infantes</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/ficha-pdf?id=<?= (int)$d['id_infante'] ?>" data-pdf-modal data-pdf-title="Ficha Individual — <?= escape($d['apellido'] . ', ' . $d['nombre']) ?>" data-pdf-scope="Ficha oficial completada con los datos del infante y su tutor responsable." class="btn btn-pdf"><i class="fa-solid fa-file-pdf mr-1"></i> Ficha PDF</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/observaciones?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-book-open mr-1"></i> Observaciones pedagógicas</a>
+        <?php if ($userRole === 'SuperAdmin'): ?>
+            <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica y Vacunas</a>
+        <?php else: ?>
+            <a href="<?= escape(BASE_PATH) ?>/salud-preventiva?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-heart-pulse mr-1"></i> Salud preventiva</a>
+        <?php endif; ?>
+    </div>
+    <?php if ($userRole === 'SuperAdmin' || ($canArchive ?? false)): ?>
+        <div class="dossier-btn-group">
+            <?php if ($userRole === 'SuperAdmin'): ?>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar infante</a>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-shield-halved mr-1"></i> Historial de custodia</a>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-id-card mr-1"></i> Matricular</a>
+                <?php if (($d['estado_expediente'] ?? '') === 'Baja Logica'): ?>
+                    <a href="<?= escape(BASE_PATH) ?>/infantes/lote?dni=<?= urlencode((string)$d['dni']) ?>&amp;estado=Baja+Logica" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-rotate-left mr-1"></i> Reactivar expediente</a>
+                <?php endif; ?>
+            <?php endif; ?>
+            <?php if ($canArchive ?? false): ?>
+                <a href="<?= escape(BASE_PATH) ?>/infantes/baja?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary" style="color: var(--danger); border-color: var(--danger);"><i class="fa-solid fa-user-xmark mr-1"></i> Dar de baja matrícula</a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+</div>
 
     <?php if ($success !== ''): ?>
         <div role="status" class="alert alert-success" style="margin-bottom: 1rem;"><i class="fa-solid fa-circle-check mr-1"></i> <?= escape($success) ?></div>
@@ -85,24 +121,24 @@ if ($hasLayout) {
         <?php if ($canSeeFullTutor): ?>
             <p><strong>Correo electrónico:</strong> <?= !empty($d['tutor_email']) ? escape((string)$d['tutor_email']) : '<em>Sin correo registrado</em>' ?></p>
             <?php if (!empty($d['id_tutor'])): ?>
-                <details style="margin-top: 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem;">
-                    <summary style="cursor: pointer; font-weight: 700; color: #1E4D2B;"><i class="fa-solid fa-envelope mr-1"></i> Enviar correo electrónico al tutor</summary>
-                    <form method="post" action="<?= escape(BASE_PATH) ?>/tutores/notificar-correo" style="margin-top: 0.85rem; display: flex; flex-direction: column; gap: 0.65rem;">
+                <details class="dossier-email-box">
+                    <summary><i class="fa-solid fa-envelope mr-1"></i> Enviar correo electrónico al tutor</summary>
+                    <form method="post" action="<?= escape(BASE_PATH) ?>/tutores/notificar-correo" style="margin-top: 0.85rem; display: flex; flex-direction: column; gap: 0.7rem;">
                         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                         <input type="hidden" name="id_tutor" value="<?= (int)$d['id_tutor'] ?>">
                         <input type="hidden" name="id_infante" value="<?= (int)$d['id_infante'] ?>">
                         <input type="hidden" name="return_to" value="/infantes/legajo?id=<?= (int)$d['id_infante'] ?>">
-                        <label style="margin: 0; font-weight: 600; font-size: 0.88rem;">Correo destinatario
+                        <label>Correo destinatario
                             <input type="email" name="destinatario" maxlength="120" value="<?= escape((string)($d['tutor_email'] ?? '')) ?>" placeholder="tutor@correo.com" required>
                         </label>
-                        <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; margin: 0; cursor: pointer;">
-                            <input type="checkbox" name="guardar_email" value="1" <?= empty($d['tutor_email']) ? 'checked' : '' ?>> Guardar/actualizar este correo en la ficha del tutor
+                        <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; font-weight: 500; cursor: pointer;">
+                            <input type="checkbox" name="guardar_email" value="1" <?= empty($d['tutor_email']) ? 'checked' : '' ?> style="width: auto; margin: 0;"> Guardar/actualizar este correo en la ficha del tutor
                         </label>
-                        <label style="margin: 0; font-weight: 600; font-size: 0.88rem;">Asunto
+                        <label>Asunto
                             <input type="text" name="asunto" maxlength="150" value="Comunicación institucional — <?= escape($d['apellido'] . ', ' . $d['nombre']) ?>" required>
                         </label>
-                        <label style="margin: 0; font-weight: 600; font-size: 0.88rem;">Mensaje
-                            <textarea name="mensaje" rows="4" maxlength="2000" placeholder="Escribí el mensaje para el tutor responsable..." required style="width: 100%; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: var(--radius); font-family: inherit;"></textarea>
+                        <label>Mensaje
+                            <textarea name="mensaje" rows="4" maxlength="2000" placeholder="Escribí el mensaje para el tutor responsable..." required></textarea>
                         </label>
                         <div>
                             <button type="submit" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff; margin: 0;"><i class="fa-solid fa-paper-plane mr-1"></i> Enviar correo</button>

@@ -79,6 +79,12 @@ final class LiquidationController
 
     public function emit(array $user): void
     {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                $_SESSION['liq_error'] = 'Seleccioná un colaborador desde la planilla para emitir una liquidación.';
+            }
+            redirectTo('/liquidacion');
+        }
         if (!validCsrf()) {
             http_response_code(403); echo 'Solicitud inválida.'; return;
         }
@@ -86,19 +92,69 @@ final class LiquidationController
         $volunteerId = filter_input(INPUT_POST, 'id_voluntario', FILTER_VALIDATE_INT);
         $dateFrom = $_POST['desde'] ?? '';
         $dateTo = $_POST['hasta'] ?? '';
+        $rawAdj = trim((string)($_POST['ajuste_monto'] ?? ''));
+        $ajusteMonto = 0.0;
+        if ($rawAdj !== '') {
+            if (!preg_match('/^[+-]?\d+(?:\.\d{1,2})?$/', $rawAdj)) {
+                http_response_code(422); echo 'El ajuste debe ser un monto numérico válido (hasta 2 decimales).'; return;
+            }
+            $ajusteMonto = (float)$rawAdj;
+        }
+        $ajusteConcepto = is_string($_POST['ajuste_concepto'] ?? null) ? trim($_POST['ajuste_concepto']) : '';
 
         if (!$volunteerId || !is_string($dateFrom) || !is_string($dateTo)) {
             http_response_code(400); echo 'Datos incompletos.'; return;
         }
 
+        $isFetch = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch')
+            || str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
+        $isHtmlBrowser = str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/html');
+        $backUrl = '/liquidacion?' . http_build_query(['desde' => $dateFrom, 'hasta' => $dateTo]);
+
         try {
-            $idLiq = $this->model->emit($volunteerId, $dateFrom, $dateTo, (int)$user['id_usuario']);
+            $idLiq = $this->model->emit($volunteerId, $dateFrom, $dateTo, (int)$user['id_usuario'], $ajusteMonto, $ajusteConcepto);
+            if ($isFetch) {
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    $_SESSION['liq_success'] = 'Liquidación #' . str_pad((string)$idLiq, 6, '0', STR_PAD_LEFT) . ' emitida correctamente. Se inició la descarga del recibo PDF.';
+                }
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'ok' => true,
+                    'id_liquidacion' => $idLiq,
+                    'pdf_url' => (defined('BASE_PATH') ? BASE_PATH : '') . '/liquidacion/recibo?id=' . $idLiq . '&pdf=1',
+                    'redirect_url' => (defined('BASE_PATH') ? BASE_PATH : '') . $backUrl,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                return;
+            }
             redirectTo('/liquidacion/recibo?id=' . $idLiq . '&pdf=1');
         } catch (DomainException $e) {
+            if ($isFetch) {
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    $_SESSION['liq_error'] = $e->getMessage();
+                }
+                http_response_code(409);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'ok' => false,
+                    'error' => $e->getMessage(),
+                    'redirect_url' => (defined('BASE_PATH') ? BASE_PATH : '') . $backUrl,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                return;
+            }
+            if ($isHtmlBrowser && session_status() === PHP_SESSION_ACTIVE) {
+                $_SESSION['liq_error'] = $e->getMessage();
+                redirectTo($backUrl);
+            }
             http_response_code(409);
             echo escape($e->getMessage());
             return;
         } catch (InvalidArgumentException | OutOfBoundsException $e) {
+            if ($isFetch) {
+                http_response_code(422);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['ok' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                return;
+            }
             http_response_code(422);
             echo escape($e->getMessage());
             return;

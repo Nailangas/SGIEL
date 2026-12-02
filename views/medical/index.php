@@ -56,10 +56,11 @@ if ($hasLayout) {
 </div>
 
 <style>
-    .med-section { background: var(--surface); padding: 22px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); margin-bottom: 25px; box-shadow: var(--shadow-sm); }
-    .med-badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 0.9em; }
+    .med-section { background: var(--surface); padding: 1.15rem 1.35rem; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); margin-bottom: 1rem; box-shadow: var(--shadow-sm); }
+    .med-badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 0.86em; }
     .badge-red { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); }
     .badge-green { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success); }
+    .med-empty-state { margin: 0; padding: 0.65rem 0.9rem; border-radius: 8px; background: var(--surface-alt); border: 1px dashed var(--border); color: var(--text); font-size: 0.88rem; }
 </style>
 
     <h2 style="color: var(--primary); font-weight: 800; margin-bottom: 1.25rem;"><i class="fa-solid fa-notes-medical mr-1"></i> Infante: <?= escape($r['infante']['apellido'] . ', ' . $r['infante']['nombre']) ?> (DNI <?= escape($r['infante']['dni']) ?>)</h2>
@@ -132,7 +133,7 @@ if ($hasLayout) {
                     <?php endforeach; ?>
                 </ul>
             <?php else: ?>
-                <p style="margin: 0;"><em>Sin vacunas registradas en el carnet digital.</em></p>
+                <p class="med-empty-state"><em>Sin vacunas registradas en el carnet digital.</em></p>
             <?php endif; ?>
 
             <?php if (!empty($canAddApto) || !empty($canAddVaccine)): ?>
@@ -205,7 +206,7 @@ if ($hasLayout) {
                     <?php endforeach; ?>
                 </ul>
             <?php else: ?>
-                <p style="margin: 0;"><em>Sin restricciones alimentarias registradas.</em></p>
+                <p class="med-empty-state"><em>Sin restricciones alimentarias registradas.</em></p>
             <?php endif; ?>
 
             <?php if (!empty($canAddApto)): ?>
@@ -256,7 +257,7 @@ if ($hasLayout) {
                     <?php endforeach; ?>
                 </ul>
             <?php else: ?>
-                <p style="margin: 0;"><em>Sin certificados de apto físico registrados.</em></p>
+                <p class="med-empty-state"><em>Sin certificados de apto físico registrados.</em></p>
             <?php endif; ?>
 
             <?php if (!empty($canAddApto)): ?>
@@ -308,7 +309,7 @@ if ($hasLayout) {
                     </p>
                 <?php endforeach; ?>
             <?php else: ?>
-                <p style="margin: 0;"><em>Sin estudio cardiológico registrado.</em></p>
+                <p class="med-empty-state"><em>Sin estudio cardiológico registrado.</em></p>
             <?php endif; ?>
 
             <?php if (!empty($canAddApto)): ?>

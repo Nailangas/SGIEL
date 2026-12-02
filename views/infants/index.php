@@ -13,6 +13,30 @@ if ($hasLayout) {
 <body><main>
 <h1>Padrón institucional de infantes</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
+<style>
+    .infant-missing-room-badge {
+        display: inline-flex; align-items: center; gap: 0.3rem;
+        padding: 0.22rem 0.55rem; border-radius: 999px;
+        background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;
+        font-weight: 700; font-size: 0.76rem; white-space: nowrap;
+    }
+    html.dark .infant-missing-room-badge, html.dark-mode .infant-missing-room-badge,
+    body.dark .infant-missing-room-badge, body.dark-mode .infant-missing-room-badge {
+        background: #451a03; color: #fde68a; border-color: #d97706;
+    }
+    .infant-assign-link {
+        display: inline-block; margin-left: 0.35rem; font-size: 0.78rem;
+        font-weight: 700; color: var(--primary); text-decoration: underline; white-space: nowrap;
+    }
+    .infant-row-actions {
+        display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: nowrap;
+    }
+    .infant-row-actions > .btn {
+        margin: 0; min-height: 32px; padding: 0.3rem 0.58rem;
+        font-size: 0.78rem; border-radius: 8px; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+    }
+</style>
 
 <?php if ($isMedicalContext): ?>
 <div style="background: linear-gradient(120deg, #117A65 0%, #0E6251 100%); color: #ffffff; border-radius: var(--radius-lg); padding: 1rem 1.35rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; box-shadow: var(--shadow);">
@@ -244,11 +268,11 @@ unset($_SESSION['flash_success']);
                             <?php if ($row['nombre_espacio']): ?>
                                 <?= escape($row['nombre_espacio']) ?> (<span style="font-weight: 600;"><?= escape($turnoLabel) ?></span>)
                             <?php elseif ($row['estado_expediente'] === 'Activo'): ?>
-                                <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; font-weight: 700; font-size: 0.76rem;">
-                                    <i class="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i> Falta asignar sala
+                                <span class="infant-missing-room-badge">
+                                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Falta asignar sala
                                 </span>
                                 <?php if ($canManageInfants ?? false): ?>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= $idInf ?>" style="display: inline-block; margin-left: 0.3rem; font-size: 0.76rem; font-weight: 700; color: var(--primary); text-decoration: underline;">Asignar</a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= $idInf ?>" class="infant-assign-link" title="Asignar o matricular en una sala activa">Asignar</a>
                                 <?php endif; ?>
                             <?php else: ?>
                                 <em style="color: #94a3b8;">Sin salita asignada</em>
@@ -259,12 +283,12 @@ unset($_SESSION['flash_success']);
                         <td><?= escape($row['estado_expediente']) ?></td>
                         <td style="white-space: nowrap;">
                             <div class="infant-row-actions">
-                                <button type="button" class="btn btn-primary btn-infant-quick" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>" style="margin: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 700; border-radius: 8px;"><i class="fa-solid fa-eye mr-1" aria-hidden="true"></i> Ficha</button>
+                                <button type="button" class="btn btn-primary btn-infant-quick" title="Ver ficha rápida del infante" aria-label="Ver ficha rápida del infante" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"><i class="fa-solid fa-eye mr-1" aria-hidden="true"></i> Ficha</button>
                                 <?php if ($canManageInfants ?? false): ?>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-secondary" title="Ficha Médica" aria-label="Ficha Médica"><i class="fa-solid fa-notes-medical" aria-hidden="true"></i></a>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= $idInf ?>" class="btn btn-secondary" title="Editar expediente" aria-label="Editar expediente"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= $idInf ?>" class="btn btn-secondary" title="Consultar custodia" aria-label="Consultar custodia"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></a>
-                                    <button type="button" class="btn btn-secondary btn-infant-state" title="Baja lógica / Reactivar" aria-label="Dar de baja / Cambiar estado" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"><i class="fa-solid <?= $row['estado_expediente'] === 'Baja Logica' ? 'fa-rotate-left' : 'fa-ban' ?>" aria-hidden="true"></i></button>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-secondary" title="Abrir ficha médica infantil" aria-label="Abrir ficha médica infantil"><i class="fa-solid fa-notes-medical" aria-hidden="true"></i></a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= $idInf ?>" class="btn btn-secondary" title="Editar expediente del infante" aria-label="Editar expediente del infante"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= $idInf ?>" class="btn btn-secondary" title="Consultar historial de custodia" aria-label="Consultar historial de custodia"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></a>
+                                    <button type="button" class="btn btn-secondary btn-infant-state" title="<?= $row['estado_expediente'] === 'Baja Logica' ? 'Reactivar expediente' : 'Dar de baja lógica' ?>" aria-label="<?= $row['estado_expediente'] === 'Baja Logica' ? 'Reactivar expediente' : 'Dar de baja lógica' ?>" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"><i class="fa-solid <?= $row['estado_expediente'] === 'Baja Logica' ? 'fa-rotate-left' : 'fa-ban' ?>" aria-hidden="true"></i></button>
                                 <?php endif; ?>
                             </div>
                         </td>

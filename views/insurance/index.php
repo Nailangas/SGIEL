@@ -197,16 +197,23 @@ if ($hasLayout) {
     }
     .ins-cov-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-        gap: 1rem;
-        margin-bottom: 1.35rem;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.1rem;
+        margin-bottom: 1.1rem;
+        align-items: stretch;
     }
     .ins-cov-card {
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
-        padding: 1rem 1.15rem;
+        padding: 1.15rem 1.25rem;
         box-shadow: var(--shadow-sm);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 0.8rem;
+    }
+    .ins-cov-card__body {
         display: flex;
         flex-direction: column;
         gap: 0.7rem;
@@ -215,14 +222,107 @@ if ($hasLayout) {
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
-        gap: 0.5rem;
+        gap: 0.6rem;
         flex-wrap: wrap;
+    }
+    .ins-cov-card__title {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-weight: 800;
+        font-size: 1rem;
+        color: var(--text);
+        line-height: 1.25;
     }
     .ins-cov-card__actions {
         display: flex;
-        gap: 0.35rem;
+        gap: 0.45rem;
         flex-wrap: wrap;
         align-items: center;
+        padding-top: 0.7rem;
+        border-top: 1px solid var(--border);
+    }
+    .ins-progress-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin-bottom: 0.3rem;
+    }
+    .ins-progress-pct {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--text);
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        padding: 0.08rem 0.45rem;
+        border-radius: 999px;
+    }
+    .ins-headline-box {
+        font-size: 0.82rem;
+        font-weight: 700;
+        line-height: 1.4;
+        background: var(--surface-alt);
+        border-radius: 8px;
+        padding: 0.5rem 0.7rem;
+        border: 1px solid var(--border);
+    }
+    .ins-due--danger { color: #991b1b; }
+    .ins-due--warning { color: #92400e; }
+    .ins-due--success { color: #166534; }
+    html.dark .ins-due--danger, body.dark .ins-due--danger, html.dark-mode .ins-due--danger, body.dark-mode .ins-due--danger { color: #fca5a5; }
+    html.dark .ins-due--warning, body.dark .ins-due--warning, html.dark-mode .ins-due--warning, body.dark-mode .ins-due--warning { color: #fde68a; }
+    html.dark .ins-due--success, body.dark .ins-due--success, html.dark-mode .ins-due--success, body.dark-mode .ins-due--success { color: #86efac; }
+
+    .ins-ref-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-bottom: 1.25rem;
+        font-size: 0.8rem;
+        color: var(--text);
+        padding: 0.6rem 0.95rem;
+        background: var(--surface-alt);
+        border-radius: 10px;
+        border: 1px solid var(--border);
+    }
+    .insurance-table th,
+    .insurance-table td {
+        padding: 0.78rem 0.95rem;
+        vertical-align: middle;
+    }
+    .insurance-table tbody tr {
+        border-bottom: 1px solid var(--border);
+        transition: background-color 0.15s ease;
+    }
+    .insurance-table tbody tr:hover {
+        background: var(--surface-alt);
+    }
+    .ins-date-cell {
+        white-space: nowrap;
+        font-size: 0.84rem;
+        color: var(--text);
+        line-height: 1.5;
+    }
+    .ins-row-actions {
+        display: inline-flex;
+        gap: 0.4rem;
+        align-items: center;
+        white-space: nowrap;
+    }
+    .ins-row-actions .btn {
+        margin: 0;
+        min-height: 34px;
+        padding: 0.34rem 0.72rem;
+        font-size: 0.8rem;
+        border-radius: 7px;
+        flex-shrink: 0;
     }
     .ins-progress-track {
         width: 100%;
@@ -356,106 +456,106 @@ if ($hasLayout) {
                 : '#dc2626';
         ?>
         <article class="ins-cov-card sgiel-settings-card" style="border-top: 4px solid <?= $borderColor ?>;">
-            <div class="ins-cov-card__head">
-                <div>
-                    <div style="display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 800; font-size: 0.95rem; color: var(--text);">
+            <div class="ins-cov-card__body">
+                <div class="ins-cov-card__head">
+                    <div class="ins-cov-card__title">
                         <?= escape($coverageLabel($cov)) ?>
                         <span class="sgiel-tooltip-wrapper">
                             <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre <?= escape($coverageLabel($cov)) ?>"></i>
                             <span class="sgiel-tooltip-content"><?= escape($coverageHelp[$cov] ?? 'Cobertura institucional obligatoria.') ?></span>
                         </span>
                     </div>
-                    <div style="margin-top: 0.25rem;">
+                    <div>
                         <?php if ($covStatus === 'Vigente'): ?>
-                            <span class="badge badge-success" style="font-size: 0.72rem;"><i class="fa-solid fa-shield-check"></i> Al día · Vigente</span>
+                            <span class="badge badge-success" style="font-size: 0.74rem;"><i class="fa-solid fa-shield-check"></i> Vigente</span>
                         <?php elseif ($covStatus === 'Proxima a Vencer'): ?>
-                            <span class="badge badge-warning" style="font-size: 0.72rem;"><i class="fa-solid fa-triangle-exclamation"></i> Próxima a vencer</span>
+                            <span class="badge badge-warning" style="font-size: 0.74rem;"><i class="fa-solid fa-triangle-exclamation"></i> Próxima a Vencer</span>
                         <?php elseif ($covStatus === 'Vencida'): ?>
-                            <span class="badge badge-danger" style="font-size: 0.72rem;"><i class="fa-solid fa-circle-xmark"></i> Vencida · Adeuda renovación</span>
+                            <span class="badge badge-danger" style="font-size: 0.74rem;"><i class="fa-solid fa-circle-xmark"></i> Vencida</span>
                         <?php else: ?>
-                            <span class="badge badge-danger" style="font-size: 0.72rem;"><i class="fa-solid fa-circle-exclamation"></i> Sin cobertura</span>
+                            <span class="badge badge-danger" style="font-size: 0.74rem;"><i class="fa-solid fa-circle-exclamation"></i> Sin cobertura</span>
                         <?php endif; ?>
                     </div>
                 </div>
 
-                <!-- Acciones e Historial arriba de la tarjeta -->
-                <div class="ins-cov-card__actions">
-                    <?php if ($covPolicy && $covPayload): ?>
-                        <a href="<?= escape($covPayload['renew_url']) ?>" class="btn btn-accent btn-card-renew" data-policy-action="renovar" data-policy-history="<?= $covPayloadJson ?>" style="margin: 0; background: #4A235A; color: #ffffff; padding: 0.3rem 0.65rem; border-radius: 7px; font-size: 0.76rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.28rem;">
-                            <i class="fa-solid fa-arrows-rotate"></i> Renovar
-                        </a>
-                        <a href="<?= escape($covPayload['update_url']) ?>" class="btn btn-secondary btn-card-edit" data-policy-action="actualizar" data-policy-history="<?= $covPayloadJson ?>" style="margin: 0; padding: 0.3rem 0.6rem; border-radius: 7px; font-size: 0.76rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.25rem;">
-                            <i class="fa-solid fa-pen-to-square"></i> Editar
-                        </a>
-                        <button type="button" class="btn btn-secondary btn-card-versions" data-policy-history="<?= $covPayloadJson ?>" style="margin: 0; padding: 0.3rem 0.6rem; border-radius: 7px; font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;" title="Ver historial de renovaciones y cambios de esta póliza">
-                            <i class="fa-solid fa-clock-rotate-left"></i> <?= count($covPayload['versions']) ?>
-                        </button>
-                    <?php else: ?>
-                        <button type="button" class="btn btn-accent btn-quick-create-cov" data-coverage="<?= escape($cov) ?>" style="margin: 0; background: #4A235A; color: #ffffff; padding: 0.32rem 0.7rem; border-radius: 7px; font-size: 0.78rem; font-weight: 700; border: none; cursor: pointer;">
-                            <i class="fa-solid fa-plus"></i> Cargar póliza
-                        </button>
-                    <?php endif; ?>
-                </div>
+                <?php if ($covPolicy && $covSchedule): ?>
+                    <div style="font-size: 0.85rem; color: var(--text);">
+                        <strong><?= escape($covPolicy['numero_poliza']) ?></strong> · <?= escape($covPolicy['compania_aseguradora']) ?>
+                        <div style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.2rem;">
+                            Vigencia: <strong style="color: var(--text);"><?= escape($fmtDate($covPolicy['fecha_vigencia_desde'])) ?></strong> al <strong style="color: var(--text);"><?= escape($fmtDate($covPolicy['fecha_vencimiento'])) ?></strong>
+                        </div>
+                    </div>
+
+                    <div class="ins-headline-box ins-due--<?= escape($covSchedule['tone']) ?>">
+                        <?= escape($covSchedule['headline']) ?>
+                    </div>
+
+                    <div>
+                        <div class="ins-progress-meta">
+                            <span>Inicio <?= escape($fmtDate($covPolicy['fecha_vigencia_desde'])) ?></span>
+                            <span class="ins-progress-pct"><?= (int)$covSchedule['progress_pct'] ?>%</span>
+                            <span>Vence <?= escape($fmtDate($covPolicy['fecha_vencimiento'])) ?></span>
+                        </div>
+                        <div class="ins-progress-track" role="progressbar" aria-valuenow="<?= (int)$covSchedule['progress_pct'] ?>" aria-valuemin="0" aria-valuemax="100">
+                            <div class="ins-progress-fill" style="width: <?= (int)$covSchedule['progress_pct'] ?>%; background: <?= $barColor ?>;"></div>
+                        </div>
+                    </div>
+
+                    <details style="font-size: 0.78rem;">
+                        <summary style="cursor: pointer; font-weight: 700; color: var(--text-muted); margin-bottom: 0.35rem;">Calendario mensual de cobertura</summary>
+                        <div class="ins-month-strip" aria-label="Calendario mensual de cobertura">
+                            <?php foreach ($covSchedule['months'] as $mc): ?>
+                                <span class="ins-month-chip ins-month-chip--<?= escape($mc['state']) ?>" title="<?= escape($mc['title']) ?>">
+                                    <?php if ($mc['state'] === 'covered'): ?>✓<?php elseif ($mc['state'] === 'current'): ?>●<?php elseif ($mc['state'] === 'due' || $mc['state'] === 'renewal'): ?>🔔<?php elseif ($mc['state'] === 'overdue'): ?>⚠<?php endif; ?>
+                                    <?= escape($mc['label']) ?>
+                                </span>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+                <?php else: ?>
+                    <div style="font-size: 0.84rem; color: var(--text-muted); background: var(--surface-alt); border-radius: 8px; padding: 0.75rem; border: 1px dashed var(--border);">
+                        <em>Todavía no hay póliza cargada para esta cobertura obligatoria. Hacé clic en <strong>Cargar póliza</strong> para registrarla.</em>
+                    </div>
+                <?php endif; ?>
             </div>
 
-            <?php if ($covPolicy && $covSchedule): ?>
-                <div style="font-size: 0.82rem; color: var(--text);">
-                    <strong><?= escape($covPolicy['numero_poliza']) ?></strong> · <?= escape($covPolicy['compania_aseguradora']) ?>
-                    <div style="color: var(--text-muted); font-size: 0.78rem; margin-top: 0.15rem;">
-                        Vigencia: <strong><?= escape($fmtDate($covPolicy['fecha_vigencia_desde'])) ?></strong> al <strong><?= escape($fmtDate($covPolicy['fecha_vencimiento'])) ?></strong>
-                    </div>
-                </div>
-
-                <!-- Mensaje claro estilo seguro de auto: qué mes renovar o cuál adeuda -->
-                <div style="font-size: 0.8rem; font-weight: 700; color: <?= $barColor ?>; background: var(--surface-alt); border-radius: 8px; padding: 0.45rem 0.65rem; border: 1px solid var(--border);">
-                    <?= escape($covSchedule['headline']) ?>
-                </div>
-
-                <!-- Barra de avance de vigencia -->
-                <div>
-                    <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.25rem;">
-                        <span>Inicio <?= escape($fmtDate($covPolicy['fecha_vigencia_desde'])) ?></span>
-                        <span><?= (int)$covSchedule['progress_pct'] ?>% transcurrido</span>
-                        <span>Vence <?= escape($fmtDate($covPolicy['fecha_vencimiento'])) ?></span>
-                    </div>
-                    <div class="ins-progress-track" role="progressbar" aria-valuenow="<?= (int)$covSchedule['progress_pct'] ?>" aria-valuemin="0" aria-valuemax="100">
-                        <div class="ins-progress-fill" style="width: <?= (int)$covSchedule['progress_pct'] ?>%; background: <?= $barColor ?>;"></div>
-                    </div>
-                </div>
-
-                <!-- Línea mensual de cobertura y renovación (desplegable para evitar sobrecarga visual) -->
-                <details style="font-size: 0.78rem;">
-                    <summary style="cursor: pointer; font-weight: 700; color: var(--text-muted); margin-bottom: 0.35rem;">Ver calendario mensual de cobertura</summary>
-                    <div class="ins-month-strip" aria-label="Calendario mensual de cobertura">
-                        <?php foreach ($covSchedule['months'] as $mc): ?>
-                            <span class="ins-month-chip ins-month-chip--<?= escape($mc['state']) ?>" title="<?= escape($mc['title']) ?>">
-                                <?php if ($mc['state'] === 'covered'): ?>✓<?php elseif ($mc['state'] === 'current'): ?>●<?php elseif ($mc['state'] === 'due' || $mc['state'] === 'renewal'): ?>🔔<?php elseif ($mc['state'] === 'overdue'): ?>⚠<?php endif; ?>
-                                <?= escape($mc['label']) ?>
-                            </span>
-                        <?php endforeach; ?>
-                    </div>
-                </details>
-            <?php else: ?>
-                <div style="font-size: 0.84rem; color: var(--text-muted); background: var(--surface-alt); border-radius: 8px; padding: 0.7rem; border: 1px dashed var(--border);">
-                    <em>Todavía no hay póliza cargada para esta cobertura obligatoria. Hacé clic en <strong>Cargar póliza</strong> para registrarla.</em>
-                </div>
-            <?php endif; ?>
+            <div class="ins-cov-card__actions">
+                <?php if ($covPolicy && $covPayload): ?>
+                    <a href="<?= escape($covPayload['renew_url']) ?>" class="btn btn-accent btn-card-renew" data-policy-action="renovar" data-policy-history="<?= $covPayloadJson ?>" style="margin: 0; background: #4A235A; color: #ffffff; padding: 0.34rem 0.72rem; border-radius: 7px; font-size: 0.78rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.3rem;">
+                        <i class="fa-solid fa-arrows-rotate"></i> Renovar
+                    </a>
+                    <a href="<?= escape($covPayload['update_url']) ?>" class="btn btn-secondary btn-card-edit" data-policy-action="actualizar" data-policy-history="<?= $covPayloadJson ?>" style="margin: 0; padding: 0.34rem 0.68rem; border-radius: 7px; font-size: 0.78rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.28rem;">
+                        <i class="fa-solid fa-pen-to-square"></i> Editar
+                    </a>
+                    <button type="button" class="btn btn-secondary btn-card-versions" data-policy-history="<?= $covPayloadJson ?>" style="margin: 0; margin-left: auto; padding: 0.34rem 0.68rem; border-radius: 7px; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.28rem;" title="Ver historial de renovaciones y cambios de esta póliza">
+                        <i class="fa-solid fa-clock-rotate-left"></i> <?= count($covPayload['versions']) ?>
+                    </button>
+                <?php else: ?>
+                    <button type="button" class="btn btn-accent btn-quick-create-cov" data-coverage="<?= escape($cov) ?>" style="margin: 0; background: #4A235A; color: #ffffff; padding: 0.36rem 0.75rem; border-radius: 7px; font-size: 0.8rem; font-weight: 700; border: none; cursor: pointer;">
+                        <i class="fa-solid fa-plus"></i> Cargar póliza
+                    </button>
+                <?php endif; ?>
+            </div>
         </article>
         <?php endforeach; ?>
     </section>
 
-    <!-- Leyenda compacta del calendario mensual + Explicación de "Historial" -->
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.2rem; font-size: 0.78rem; color: var(--text-muted); padding: 0.55rem 0.9rem; background: var(--surface-alt); border-radius: 10px; border: 1px solid var(--border);">
-        <div style="display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center;">
+    <!-- Leyenda compacta del calendario mensual + Ayuda de Historial -->
+    <div class="ins-ref-bar">
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
             <strong>Referencias:</strong>
             <span class="ins-month-chip ins-month-chip--covered">✓ Mes cubierto</span>
             <span class="ins-month-chip ins-month-chip--current">● Mes actual</span>
             <span class="ins-month-chip ins-month-chip--renewal">🔔 Mes de renovación</span>
             <span class="ins-month-chip ins-month-chip--overdue">⚠ Adeuda renovación</span>
         </div>
-        <div>
+        <div style="display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600;">
             <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary);"></i>
-            <strong>¿Qué es el Historial?</strong> Es el registro inmutable de cada <em>renovación o modificación</em> guardada sobre una póliza (qué cambió, quién lo hizo y cuándo).
+            <span>¿Qué es el Historial?</span>
+            <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right">
+                <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre el historial de pólizas"></i>
+                <span class="sgiel-tooltip-content">Registro inmutable de cada renovación o modificación guardada sobre una póliza (qué cambió, quién lo hizo y cuándo).</span>
+            </span>
         </div>
     </div>
 
@@ -469,9 +569,9 @@ if ($hasLayout) {
                 <p style="margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--text-muted);">Elegí directamente una póliza de la lista rápida o filtrá por número, compañía, cobertura o estado.</p>
             </div>
             <?php if (!empty($allPolicies)): ?>
-                <div style="min-width: 250px; flex: 0 1 340px;">
-                    <label for="insurance-quick-jump" style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.2rem;">Selección rápida (N° de Póliza — Compañía):</label>
-                    <select id="insurance-quick-jump" class="form-control" style="margin: 0; font-size: 0.84rem; padding: 0.42rem 0.65rem;">
+                <div style="min-width: 260px; flex: 0 1 360px;">
+                    <label for="insurance-quick-jump" style="display: block; font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 0.25rem;">Selección rápida (N° de Póliza — Compañía)</label>
+                    <select id="insurance-quick-jump" class="form-control" style="margin: 0; font-size: 0.86rem; padding: 0.45rem 0.7rem;">
                         <option value="">Elegir una póliza para filtrar al instante...</option>
                         <?php foreach ($allPolicies as $ap): ?>
                             <option value="<?= escape((string)$ap['numero_poliza']) ?>" <?= $filters['q'] === (string)$ap['numero_poliza'] ? 'selected' : '' ?>>
@@ -541,8 +641,8 @@ if ($hasLayout) {
             <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
                 <button type="submit" class="btn btn-primary" style="margin: 0; background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar</button>
                 <a href="<?= escape(BASE_PATH) ?>/seguros" class="btn btn-secondary" style="margin: 0;">Limpiar filtros</a>
-                <span style="margin-left: auto; font-size: 0.83rem; color: var(--text-muted); font-weight: 600;">
-                    Mostrando <strong><?= count($policies) ?></strong> de <strong><?= count($allPolicies) ?></strong> póliza(s)
+                <span class="badge" style="margin-left: auto; font-size: 0.85rem; color: var(--text); background: var(--surface-alt); border: 1px solid var(--border); padding: 0.38rem 0.75rem; font-weight: 700;">
+                    Mostrando <?= count($policies) ?> de <?= count($allPolicies) ?> póliza(s)
                 </span>
             </div>
         </form>
@@ -562,14 +662,14 @@ if ($hasLayout) {
             </div>
         <?php else: ?>
             <div style="overflow-x: auto;">
-                <table class="insurance-table" style="width: 100%; border-collapse: collapse; margin: 0; border-radius: var(--radius-lg); overflow: hidden; white-space: nowrap;">
+                <table class="insurance-table" style="width: 100%; border-collapse: collapse; margin: 0; border-radius: var(--radius-lg); overflow: hidden;">
                     <thead>
                         <tr style="background: linear-gradient(120deg, #1E4D2B 0%, #4A235A 100%); color: #ffffff;">
-                            <th style="padding: 0.72rem 0.9rem; text-align: left; font-size: 0.84rem; font-weight: 700; color: #ffffff;">Póliza y Compañía</th>
-                            <th style="padding: 0.72rem 0.9rem; text-align: left; font-size: 0.84rem; font-weight: 700; color: #ffffff;">Cobertura</th>
-                            <th style="padding: 0.72rem 0.9rem; text-align: left; font-size: 0.84rem; font-weight: 700; color: #ffffff;">Vigencia</th>
-                            <th style="padding: 0.72rem 0.9rem; text-align: left; font-size: 0.84rem; font-weight: 700; color: #ffffff;">Estado y Próxima Renovación</th>
-                            <th style="padding: 0.72rem 0.9rem; text-align: left; font-size: 0.84rem; font-weight: 700; color: #ffffff;">Acciones</th>
+                            <th style="text-align: left; font-size: 0.84rem; font-weight: 700; color: #ffffff;">Póliza y Compañía</th>
+                            <th style="text-align: left; font-size: 0.84rem; font-weight: 700; color: #ffffff;">Cobertura</th>
+                            <th style="text-align: left; font-size: 0.84rem; font-weight: 700; color: #ffffff;">Vigencia</th>
+                            <th style="text-align: left; font-size: 0.84rem; font-weight: 700; color: #ffffff;">Estado y Próxima Renovación</th>
+                            <th style="text-align: left; font-size: 0.84rem; font-weight: 700; color: #ffffff;">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -582,37 +682,37 @@ if ($hasLayout) {
                         ?>
                             <tr>
                                 <td>
-                                    <div style="font-weight: 800; color: var(--text);"><?= escape($p['numero_poliza']) ?></div>
-                                    <div style="font-size: 0.78rem; color: var(--text-muted);"><?= escape($p['compania_aseguradora']) ?></div>
+                                    <div style="font-weight: 800; color: var(--text); font-size: 0.9rem;"><?= escape($p['numero_poliza']) ?></div>
+                                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.15rem; font-weight: 600;"><?= escape($p['compania_aseguradora']) ?></div>
                                 </td>
-                                <td><?= escape($coverageLabel((string)$p['tipo_cobertura'])) ?></td>
-                                <td>
+                                <td style="font-weight: 600; color: var(--text); font-size: 0.86rem;"><?= escape($coverageLabel((string)$p['tipo_cobertura'])) ?></td>
+                                <td class="ins-date-cell">
                                     <div data-iso="<?= escape($p['fecha_vigencia_desde']) ?>" title="Desde <?= escape($p['fecha_vigencia_desde']) ?>">
-                                        <span style="font-size: 0.76rem; color: var(--text-muted);">Desde:</span> <?= escape($fmtDate((string)$p['fecha_vigencia_desde'])) ?>
+                                        <span style="font-weight: 600; color: var(--text-muted);">Desde:</span> <?= escape($fmtDate((string)$p['fecha_vigencia_desde'])) ?>
                                     </div>
                                     <div data-iso="<?= escape($p['fecha_vencimiento']) ?>" title="Vence <?= escape($p['fecha_vencimiento']) ?>">
-                                        <span style="font-size: 0.76rem; color: var(--text-muted);">Vence:</span> <strong><?= escape($fmtDate((string)$p['fecha_vencimiento'])) ?></strong>
+                                        <span style="font-weight: 600; color: var(--text-muted);">Vence:</span> <strong><?= escape($fmtDate((string)$p['fecha_vencimiento'])) ?></strong>
                                     </div>
                                 </td>
                                 <td>
-                                    <div style="margin-bottom: 0.25rem;">
+                                    <div style="margin-bottom: 0.3rem;">
                                         <?php if ($p['estado_poliza'] === 'Vigente'): ?>
                                             <span class="badge badge-success" style="display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px;"><i class="fa-solid fa-shield-check"></i> Vigente</span>
                                         <?php elseif ($p['estado_poliza'] === 'Proxima a Vencer'): ?>
-                                            <span class="badge badge-warning animate-pulse" style="display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px;"><i class="fa-solid fa-triangle-exclamation"></i> Próxima a Vencer</span>
+                                            <span class="badge badge-warning" style="display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px;"><i class="fa-solid fa-triangle-exclamation"></i> Próxima a Vencer</span>
                                         <?php else: ?>
                                             <span class="badge badge-danger" style="display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px;"><i class="fa-solid fa-circle-xmark"></i> Vencida</span>
                                         <?php endif; ?>
                                     </div>
-                                    <div style="font-size: 0.76rem; font-weight: 700; color: <?= $rowSchedule['tone'] === 'danger' ? '#dc2626' : ($rowSchedule['tone'] === 'warning' ? '#b45309' : 'var(--text-muted)') ?>;">
+                                    <div class="ins-due--<?= escape($rowSchedule['tone']) ?>" style="font-size: 0.79rem; font-weight: 700;">
                                         <?= escape($rowSchedule['short_due']) ?>
                                     </div>
                                 </td>
                                 <td>
-                                    <div style="display: inline-flex; gap: 0.38rem; align-items: center; white-space: nowrap;">
-                                        <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $pid . '&accion=renovar') ?>" class="btn btn-accent btn-policy-renew" data-policy-action="renovar" data-policy-history="<?= $payloadJson ?>" style="display: inline-flex; align-items: center; gap: 0.3rem; background: #4A235A; color: #ffffff; padding: 0.34rem 0.72rem; border-radius: 6px; font-weight: 700; text-decoration: none; font-size: 0.8rem; border: none;"><i class="fa-solid fa-arrows-rotate text-amber-300"></i> Renovar</a>
-                                        <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $pid . '&accion=actualizar') ?>" class="btn btn-secondary btn-policy-edit" data-policy-action="actualizar" data-policy-history="<?= $payloadJson ?>" style="display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.34rem 0.7rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.8rem;"><i class="fa-solid fa-pen-to-square"></i> Actualizar</a>
-                                        <button type="button" class="btn btn-primary btn-policy-versions" data-policy-history="<?= $payloadJson ?>" style="display: inline-flex; align-items: center; gap: 0.3rem; background: #1E4D2B; color: #ffffff; padding: 0.34rem 0.7rem; border-radius: 6px; font-weight: 700; font-size: 0.8rem; border: none;" title="Ver qué cambios y renovaciones tuvo esta póliza"><i class="fa-solid fa-clock-rotate-left"></i> Cambios (<?= count($timeline) ?>)</button>
+                                    <div class="ins-row-actions">
+                                        <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $pid . '&accion=renovar') ?>" class="btn btn-accent btn-policy-renew" data-policy-action="renovar" data-policy-history="<?= $payloadJson ?>" style="background: #4A235A; color: #ffffff; text-decoration: none; border: none;"><i class="fa-solid fa-arrows-rotate text-amber-300"></i> Renovar</a>
+                                        <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $pid . '&accion=actualizar') ?>" class="btn btn-secondary btn-policy-edit" data-policy-action="actualizar" data-policy-history="<?= $payloadJson ?>" style="text-decoration: none;"><i class="fa-solid fa-pen-to-square"></i> Actualizar</a>
+                                        <button type="button" class="btn btn-primary btn-policy-versions" data-policy-history="<?= $payloadJson ?>" style="background: #1E4D2B; color: #ffffff; border: none;" title="Ver qué cambios y renovaciones tuvo esta póliza"><i class="fa-solid fa-clock-rotate-left"></i> Cambios (<?= count($timeline) ?>)</button>
                                     </div>
                                 </td>
                             </tr>
