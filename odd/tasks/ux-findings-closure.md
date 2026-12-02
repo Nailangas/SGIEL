@@ -1,5 +1,17 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — checkpoint vigente: job 26 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición; este corte prevalece sobre los estados pendientes de cortes anteriores. Job 26 terminó exit 0: clínica 13/13, incluida la restricción nativa inicial por fecha de aplicación obligatoria ausente. Tras completar la fecha, el nombre de vacuna en espacios pasó la validación nativa y el servidor respondió 409 con el mensaje exacto `Nombre de vacuna y dosis son obligatorios.`. Los snapshots IPC antes y después del rechazo comprobaron sin cambios las filas clínicas especificadas, auditorías y TODOS los contadores `AUTO_INCREMENT`; no se extiende esa garantía a otros rechazos. La identidad final exacta de ficha y vacuna y sus auditorías se comprobó, con ocho eventos completos.
+
+Job 25 permanece registrado como fallido: no hubo POST por faltar la fecha de aplicación requerida; no demuestra defecto de la aplicación. La evidencia del job 26 supera la mención anterior de rechazo clínico pendiente sin borrar ese historial. Se preservaron las comprobaciones previas de navegación, tutor y GET, y las ediciones de infante 7/7 y personal 7/7. La ficha completa de personal se verificó después de editar; sigue faltando únicamente su enlace desde la tarjeta rápida.
+
+S8 y T12 siguen abiertos: faltan escrituras de asistencia, otros componentes clínicos, accesibilidad global, rendimiento y SMTP, además de otras superficies; no se afirma cobertura de las 94 rutas. En móvil, tres acciones de disponibilidad quedaron fuera de las métricas: no se confirma aún un defecto. El commit de las nuevas pruebas unitarias clínicas corresponde al parent.
+
+## S8 — clínica sintética y rechazo pendiente (corte histórico, superado por job 26)
+
+Job 24, evidencia comunicada por el parent: PASS, clínica 7 comprobaciones, filas exactas, ocho auditorías y snapshot final preservado. No acredita el rechazo clínico. Job 25 falló por timeout esperando el POST después de `rejection_form_identity_csrf`; checkpoint 1 reconocido y checkpoint 2 no alcanzado. No demuestra defecto de producto. La fuente muestra que el estado predeterminado Aplicada hace obligatoria la fecha de aplicación y el driver no la llenaba; el nombre en espacios satisface `required` nativo. Se corrige el fixture para comprobar esa invalidez inicial, completar la fecha y conservar el botón real; la hipótesis requiere confirmación en la única auditoría del parent. Dos checkpoints IPC comparan filas clínicas, infante, auditorías y todos los contadores antes y después; 409, mensaje exacto y preservación siguen pendientes. S8 permanece parcial.
+
 ## S8 — checkpoint vigente: jobs 19–23 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición; este corte prevalece sobre las afirmaciones de estado de los cortes históricos inferiores. Job 23 terminó exit 0: edición de infante 7/7 y personal 7/7; la ficha completa de personal se comprobó mediante POST, redirección, respuesta 200 y valor tras recarga. El enlace desde la tarjeta rápida sigue ausente: es un límite de descubribilidad, no ausencia global de cobertura de la ficha. El driver permite POST solo a los dos IDs de fixture en las rutas correspondientes.
