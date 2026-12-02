@@ -369,6 +369,7 @@ final class KioskController
             if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
                 throw new DomainException('Tu legajo no tiene un correo electrónico válido registrado. Consultá con Dirección.');
             }
+            $transport = $this->mailFactory !== null ? ($this->mailFactory)() : KioskMailTransportFactory::fromRuntime()->forRecipient($email);
             $now = $this->nowTs();
             $minutes = $this->model->temporalCodeMinutes();
             $windowSeconds = $minutes * 60;
@@ -378,7 +379,6 @@ final class KioskController
 
             $tokenId = $this->model->createVerificationToken((int)$vol['id_voluntario'], $code, $magicToken, $expiresAt, 'email_code');
             try {
-                $transport = $this->mailFactory !== null ? ($this->mailFactory)() : mailTransport();
                 $transport->sendKioskVerificationCode($email, $code, $minutes);
             } catch (Throwable $e) {
                 $this->model->revokeVerificationToken($tokenId, $now);

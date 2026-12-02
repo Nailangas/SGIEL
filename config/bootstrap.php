@@ -76,33 +76,13 @@ if (is_file(dirname(__DIR__) . '/controllers/AlertController.php')) require_once
 if (is_file(dirname(__DIR__) . '/models/Dni.php')) require_once dirname(__DIR__) . '/models/Dni.php';
 if (is_file(dirname(__DIR__) . '/models/PasswordRecovery.php')) require_once dirname(__DIR__) . '/models/PasswordRecovery.php';
 if (is_file(dirname(__DIR__) . '/services/MailTransport.php')) require_once dirname(__DIR__) . '/services/MailTransport.php';
+require_once dirname(__DIR__) . '/services/MailConfiguration.php';
+require_once dirname(__DIR__) . '/services/KioskMailTransportFactory.php';
 if (is_file(dirname(__DIR__) . '/controllers/PasswordRecoveryController.php')) require_once dirname(__DIR__) . '/controllers/PasswordRecoveryController.php';
 
 function mailTransport(): MailTransport
 {
-    $envHost = getenv('SGIEL_MAIL_HOST');
-    $envEnabled = getenv('SGIEL_MAIL_ENABLED');
-    if (($envHost !== false && $envHost !== '') || $envEnabled !== false) {
-        $portRaw = getenv('SGIEL_MAIL_PORT');
-        $config = [
-            'enabled' => in_array(strtolower((string)$envEnabled), ['1', 'true', 'yes', 'on'], true),
-            'local' => in_array(strtolower((string)getenv('SGIEL_MAIL_LOCAL')), ['1', 'true', 'yes', 'on'], true),
-            'host' => $envHost !== false ? $envHost : '',
-            'port' => $portRaw !== false && ctype_digit($portRaw) ? (int)$portRaw : 587,
-            'encryption' => (string)(getenv('SGIEL_MAIL_ENCRYPTION') ?: 'starttls'),
-            'username' => (string)(getenv('SGIEL_MAIL_USERNAME') ?: ''),
-            'password' => (string)(getenv('SGIEL_MAIL_PASSWORD') ?: ''),
-            'from_address' => (string)(getenv('SGIEL_MAIL_FROM_ADDRESS') ?: ''),
-            'from_name' => (string)(getenv('SGIEL_MAIL_FROM_NAME') ?: 'SGIEL'),
-        ];
-        return new MailTransport($config);
-    }
-
-    $prodPath = __DIR__ . '/mail.php';
-    $localPath = __DIR__ . '/mail.local.php';
-    $path = is_file($prodPath) ? $prodPath : $localPath;
-    $config = is_file($path) ? require $path : [];
-    return new MailTransport(is_array($config) ? $config : []);
+    return new MailTransport(MailConfiguration::production(true));
 }
 
 /** Explicit offline injection; production dependencies remain lazy and private config is runtime-only. */

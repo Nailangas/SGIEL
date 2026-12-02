@@ -2,6 +2,16 @@
 
 El flujo solicita DNI y envía un PIN temporal de seis dígitos para ingresarlo en la terminal habilitada. Se descartaron QR, cámara y fichaje móvil en este flujo. Cada entrada y salida requiere un PIN nuevo.
 
+## Entrega pendiente y migración (T5)
+
+El código de enrutamiento SMTP actual no agrega esquema ni migraciones. Para una base nueva, la tabla de tokens de fichaje requiere la migración existente `database/migrations/037_fichaje_temporal_y_asignacion_habitual.sql`, junto con sus prerrequisitos habituales. Una consulta local de metadatos mediante `SELECT ... LIMIT 0` confirmó la tabla y las columnas requeridas; no verifica producción ni ejecutó DDL o leyó registros. `database/migrations/040_espacio_horarios.sql` pertenece a espacios, queda fuera de este alcance y no fue evaluada ni ejecutada.
+
+Siguen pendientes de commit y publicación los archivos propios `.gitignore`, `config/bootstrap.php`, `controllers/KioskController.php`, `services/MailConfiguration.php`, `services/KioskMailTransportFactory.php`, `tests/mail-configuration.php` y `tests/kiosk-mail-routing.php`, además de esta actualización documental. La entrega corresponde al coordinador, tras revisión, en la rama actual; no implica PR ni merge. Los cambios ajenos y el artefacto `nul` no forman parte de ella.
+
+El despliegue debe provisionar por separado el archivo privado externo y el puntero ignorado `config/mail-path.php`, o configurar las variables de entorno SMTP. La instalación local usa `C:/laragon/etc/sgiel/mail.php`; `config/mail.php` fue retirado. No incorporar configuración privada ni credenciales a Git. No se realizó un nuevo envío: la autoprueba autorizada ya se consumió y la persona usuaria confirmó funcionamiento. Permanecen sin veredicto la revisión nativa actual y la prueba independiente; la confirmación humana no demuestra por sí sola una marcación completa.
+
+Comprobaciones focalizadas actuales: configuración 5/5, enrutamiento 7/7, PIN 41/41, verificación de correo 13/13, contrato de transporte 64/64, recuperación 145/145, marcado 50/50 e interacción 24/24; los seis lints PHP de los archivos de código y pruebas del enrutamiento terminaron sin errores. No sustituyen las verificaciones pendientes.
+
 ## Evidencia observada
 
 - Antes de adaptar los contratos, `php tests/ui01-markup.php` terminó con 20 fallos de 46; `node tests/ui01-interaction.cjs` falló al buscar el antiguo campo `pin`.
