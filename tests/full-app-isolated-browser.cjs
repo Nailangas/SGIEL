@@ -3,6 +3,23 @@
 // Parent-only: real login against the owned isolated runtime, never a working database.
 const path = require('path');
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+async function checkpoint(number) {
+  const root = process.env.SGIEL_AUDIT_CHECKPOINT_DIR || '';
+  assert(path.dirname(path.resolve(root)) === path.resolve(os.tmpdir()) && /^sgiel-runtime-[a-f0-9]{32}$/.test(path.basename(root)) && fs.realpathSync(root) === path.resolve(root), 'owned checkpoint directory required');
+  const request = path.join(root, `checkpoint-${number}.request`), ack = path.join(root, `checkpoint-${number}.ack`);
+  fs.writeFileSync(request, '', { flag: 'wx' });
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    if (fs.existsSync(ack)) {
+      const digest = fs.readFileSync(ack, 'utf8');
+      if (/^[a-f0-9]{64}$/.test(digest)) return digest;
+    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error('checkpoint digest required');
+}
 const tutorDni = process.env.SGIEL_AUDIT_TUTOR_DNI || '';
 assert(/^8[0-9]{7}$/.test(tutorDni), 'synthetic tutor DNI required');
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(__dirname, '..', 'storage', 'playwright-browsers');
@@ -333,11 +350,20 @@ async function boundedPopulatedJourney(context, kind) {
     await journey.catch(() => {});
   }
 }
+let clinicalFichaId = null;
 // Only form-encoded fixture edits may add write access; reject conflicting or duplicate IDs.
 function permittedMethod(role, method, target, body) {
   if (method === 'GET') return true;
   if (method !== 'POST') return false;
   if (target.pathname === '/login' || (role === 'director' && target.pathname === '/tutores/alta')) return true;
+  if (role === 'director' && ['/infantes/medica/basica', '/infantes/medica/componente'].includes(target.pathname)) {
+    const data = new URLSearchParams(body || '');
+    if ([...data.keys(), ...target.searchParams.keys()].some(key => /^(id_infante|id_ficha|component_type)(?:\[|$)/.test(key) && !['id_infante', 'id_ficha', 'component_type'].includes(key))) return false;
+    const exact = (key, value) => data.getAll(key).length === 1 && data.get(key) === value && !target.searchParams.has(key);
+    if (!exact('id_infante', fixtureIds.ACTIVE_INFANT)) return false;
+    if (target.pathname.endsWith('/basica')) return !data.has('id_ficha') && !data.has('component_type');
+    return clinicalFichaId !== null && exact('id_ficha', clinicalFichaId) && exact('component_type', 'vacuna');
+  }
   const id = target.pathname === '/infantes/editar' ? fixtureIds.ACTIVE_INFANT : target.pathname === '/personal/editar' ? fixtureIds.PERSONNEL : null;
   if (role !== 'director' || !id) return false;
   const posted = new URLSearchParams(body || '').getAll('id'), query = target.searchParams.getAll('id');
@@ -393,13 +419,74 @@ async function editJourney(page, infant) {
   }
   return { mode: 'edit-ui-journey', kind: infant ? 'infant' : 'personnel', checks };
 }
+async function clinicalJourney(page) {
+  const checks = [], id = fixtureIds.ACTIVE_INFANT, date = process.env.SGIEL_AUDIT_SERVER_DATE;
+  const check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  try {
+    check('server_date', /^\d{4}-\d{2}-\d{2}$/.test(date || ''));
+    const path = `/infantes/medica?id=${id}`;
+    const initial = await page.goto(origin + path);
+    check('initial_200_identity', initial?.status() === 200 && (await page.locator('main').innerText()).includes('Fixture'));
+    const basic = page.locator('form[action="/infantes/medica/basica"]');
+    check('basic_identity_csrf', await basic.count() === 1 && await basic.locator('[name=id_infante]').inputValue() === id && !!await basic.locator('[name=csrf]').inputValue());
+    await basic.locator('[name=grupo_sanguineo]').selectOption('AB');
+    await basic.locator('[name=factor_rh]').selectOption('-');
+    await basic.locator('[name=peso_kg]').fill('17');
+    await basic.locator('[name=talla_cm]').fill('105');
+    await basic.locator('[name=seguimiento_escuela45]').fill('Seguimiento Sintetico');
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/infantes/medica/basica'), basic.locator('button[type=submit]').click()]);
+    check('basic_redirect', post.status() === 303 && new URL(post.headers().location, origin).pathname === '/infantes/medica' && new URL(post.headers().location, origin).searchParams.get('id') === id);
+    await page.waitForURL(u => u.pathname === '/infantes/medica' && u.searchParams.get('id') === id);
+    await page.locator('[data-med-modal=vacuna]').click();
+    const form = page.locator('#med-modal-form-vacuna');
+    const ficha = await form.locator('[name=id_ficha]').inputValue();
+    check('rendered_vaccine_form', /^[1-9]\d*$/.test(ficha) && await form.locator('[name=id_infante]').inputValue() === id && await form.locator('[name=component_type]').inputValue() === 'vacuna' && !!await form.locator('[name=csrf]').inputValue());
+    clinicalFichaId = ficha;
+    await form.locator('[name=nombre_vacuna]').fill('Vacuna Sintetica');
+    await form.locator('[name=dosis]').fill('Dosis Sintetica');
+    await form.locator('[name=estado_vacunacion]').selectOption('Aplicada');
+    await form.locator('[name=fecha_aplicacion]').fill(date);
+    await form.locator('[name=lote]').fill('Lote Sintetico');
+    await form.locator('[name=centro_salud_efector]').fill('Centro Sintetico');
+    const [vaccine] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/infantes/medica/componente'), page.locator('button[form=med-modal-form-vacuna]').click()]);
+    check('vaccine_redirect', vaccine.status() === 303 && new URL(vaccine.headers().location, origin).pathname === '/infantes/medica' && new URL(vaccine.headers().location, origin).searchParams.get('id') === id);
+    await page.waitForURL(u => u.pathname === '/infantes/medica' && u.searchParams.get('id') === id);
+    const reload = await page.reload();
+    const text = await page.locator('main').innerText();
+    check('reload_identity_vaccine', reload?.status() === 200 && text.includes('Fixture') && ['Vacuna Sintetica','Dosis Sintetica','Aplicada','Lote Sintetico','Centro Sintetico'].every(value => text.includes(value)) && await page.locator(`span[data-iso="${date}"]`).count() > 0);
+    console.log(JSON.stringify({ mode: 'clinical-form-identity', fichaId: ficha }));
+    const full = await page.goto(origin + path);
+    check('rejection_reload', full?.status() === 200);
+    await page.locator('[data-med-modal=vacuna]').click();
+    const rejected = page.locator('#med-modal-form-vacuna');
+    check('rejection_form_identity_csrf', await rejected.locator('[name=id_ficha]').inputValue() === ficha && await rejected.locator('[name=id_infante]').inputValue() === id && await rejected.locator('[name=component_type]').inputValue() === 'vacuna' && !!await rejected.locator('[name=csrf]').inputValue());
+    await rejected.locator('[name=nombre_vacuna]').fill('   ');
+    await rejected.locator('[name=dosis]').fill('Dosis Sintetica');
+    const initialValidity = await rejected.evaluate(form => ({
+      invalid: Array.from(form.elements).filter(el => el.willValidate && !el.validity.valid).map(el => el.name),
+      nameValid: form.elements.namedItem('nombre_vacuna').validity.valid,
+      dateRequired: form.elements.namedItem('fecha_aplicacion').required,
+    }));
+    check('rejection_initial_native_date_missing', initialValidity.nameValid && initialValidity.dateRequired && initialValidity.invalid.length === 1 && initialValidity.invalid[0] === 'fecha_aplicacion');
+    await rejected.locator('[name=fecha_aplicacion]').fill(date);
+    check('rejection_native_valid_after_date', await rejected.evaluate(form => form.checkValidity()));
+    const before = await checkpoint(1);
+    const [invalid] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/infantes/medica/componente'), page.locator('button[form=med-modal-form-vacuna]').click()]);
+    const after = await checkpoint(2);
+    check('rejection_409_exact_message', invalid.status() === 409 && (await invalid.text()).trim() === 'Nombre de vacuna y dosis son obligatorios.');
+    check('rejection_rows_audits_all_counters_unchanged', before === after);
+  } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) }); }
+  return { mode: 'clinical-ui-journey', rejectionInput: 'whitespace passes native required after filling required application date; server trim rejection, not normal valid UI', checks };
+}
 async function auxiliaryClinical(page) {
   const checks = [], id = fixtureIds.ACTIVE_INFANT;
   for (const [name, route, expected] of [['preventive', `/salud-preventiva?id=${id}`, 200], ['clinical_projection', `/infantes/medica?id=${id}`, 200], ['personnel_denied', '/personal', 403]]) {
     try {
       const response = await page.goto(origin + route, { timeout: 3000 });
       const status = response?.status() || 0;
-      checks.push({ name, status, expectedStatus: expected, ok: status === expected && (name === 'personnel_denied' || (await page.locator('main').innerText()).includes('Fixture')) });
+      const text = await page.locator('main').innerText();
+      const privateAbsent = name === 'personnel_denied' || !['Vacuna Sintetica', 'Dosis Sintetica', 'Lote Sintetico', 'Centro Sintetico', 'Seguimiento Sintetico'].some(value => text.includes(value));
+      checks.push({ name, status, expectedStatus: expected, ok: status === expected && privateAbsent && (name === 'personnel_denied' || text.includes('Fixture')) });
     } catch { checks.push({ name, ok: false, error: 'navigation_failed' }); }
   }
   return { mode: 'populated-auxiliary-guards', checks };
@@ -516,13 +603,20 @@ function expectedStatus(role, route) {
         console.log(JSON.stringify({ mode: 'tutor-ui-journey', ...await tutorJourney(page) }));
         console.log(JSON.stringify(await boundedPopulatedJourney(context, 'infants')));
         console.log(JSON.stringify(await boundedPopulatedJourney(context, 'personnel')));
+        const clinical = await clinicalJourney(page);
+        console.log(JSON.stringify(clinical));
+        if (clinical.checks.some(check => !check.ok)) incomplete = true;
         for (const infant of [true, false]) {
           const result = await editJourney(page, infant);
           console.log(JSON.stringify(result));
           if (result.checks.some(check => !check.ok)) incomplete = true;
         }
       }
-      if (role === 'auxiliar') console.log(JSON.stringify(await auxiliaryClinical(page)));
+      if (role === 'auxiliar') {
+        const clinical = await auxiliaryClinical(page);
+        console.log(JSON.stringify(clinical));
+        if (clinical.checks.some(check => !check.ok)) incomplete = true;
+      }
       const advertisedDenied = role === 'admin' ? ['/salas', '/tutores/alta', '/infantes/espera'].filter(p => navLinks.includes(p)) : [];
       for (const route of advertisedDenied) findings.push({ route, severity: 'medium', kind: 'navigation_advertises_director_only' });
       console.log(JSON.stringify({ mode: 'real-index-browser', role, routeCount: routes.length, navLinks, advertisedDenied, results, blocked, findings, findingsCount: findings.length, severityCounts: { high: findings.filter(f => f.severity === 'high').length, medium: findings.filter(f => f.severity === 'medium').length } }));
