@@ -1,6 +1,11 @@
 # Reproducción y límites
 
+**Estado vigente S71/T39c — alcance acotado:** incidencias conocidas de T39c resueltas en el alcance observado. El escritor `mx6d25i4-17-5ujz` comunicó una corrección exclusiva de separación de registros CRLF del fixture y una única ejecución `php tests/liquidation-receipt-contract.php --public-http`: exit 0, `CHECKS: 14`, `FAILURES: 0`, stderr vacío. El oráculo puro equipara LF/CRLF y rechaza mensaje, archivo, línea adicional o espacio alterados; raíz temporal propia y socket limpiados. Sin cambio productivo. PHPStan exit 0 y modo predeterminado 27/27 son evidencia histórica válida, no reejecutada. Commit de esta continuación pendiente del padre, sin hash atribuido. La verificación más amplia sigue parcial: MySQL nativo, SMTP, rendimiento y accesibilidad global requieren evidencia adicional; no hay certificación integral ni afirmación de base real.
+
+
 ## Cierre final nativo S71 / T39c
+
+**Corte histórico 2026-12-02, anterior a la continuación CRLF; el estado vigente figura arriba.**
 
 Fixture de prueba y evidencia guardados en commit `a0c19c0`; revisión nativa `review-74e10aa298bcd2c9` CLOSED, aprobada, acknowledgement registrado y autoridad consumida, sobre base `ce3f1f00b7fb00af3362d3d057c9891ea6327092`. Dos forecasts por `pi_host_relay`: review-risk y review-reliability. Un único advisory NONBLOCKING, R3-crlf-diagnostic-oracle, `tests/liquidation-receipt-contract.php:159–160`, WARNING informativo; claim literal:
 
@@ -8,7 +13,7 @@ Fixture de prueba y evidencia guardados en commit `a0c19c0`; revisión nativa `r
 
 Sin transición de corrección, reapertura ni reinicio de límites. HTTP sigue exit 1, 14 checks, 13 PASS/1 FAIL por el CR del diagnóstico conocido; no es PASS global. Todas las ejecuciones concedidas están consumidas. Solo se propone para futura autorización explícita separar CRLF preservando diagnósticos estrictos, sin recortar otros espacios; no se implementa ni ejecuta ahora. Se conserva el historial de fallos anterior.
 
-## Resultado vigente comunicado S71 / T39c
+## Resultado histórico comunicado (2026-12-02) S71 / T39c
 
 S71/T39c permanece **parcial**: la última ejecución HTTP `php tests/liquidation-receipt-contract.php --public-http` terminó exit 1, 14 checks, 13 PASS/1 FAIL. Las respuestas públicas HTML/JSON/texto, estado de sesión y redirect pasaron, pero el resultado HTTP global falla por el oráculo de logs. El modo predeterminado anterior conserva 27/27; PHPStan anterior exit 0, `[OK] No errors`, no se repitió en esta consolidación.
 
@@ -17,7 +22,7 @@ El fixture ya extrae `redirectTo` real del bootstrap y comprueba 303 y `Content-
 Continuaciones y ejecución única autorizadas consumidas; no se cambia fuente ni se ejecuta otra prueba aquí. Propuesta mínima futura, sujeta a nueva delimitación: dividir CRLF o retirar solo el CR terminal, sin recortar otros espacios y manteniendo rechazo estricto de errores desconocidos. No se implementa ni implica compromiso de ejecución. Sin aceptación integral.
 
 
-## Cierre nativo actual S71 / T39c
+## Cierre nativo histórico S71 / T39c
 
 Fuente, pruebas y evidencia guardadas en commit `717c8b6`; [tracker S71/T39c](../../odd/tasks/functional-completion.md#resultado-comunicado-s71--t39c--unidad-actual). Revisión nativa `review-e282d250fb08c9b9` cerrada y aprobada, acknowledgement registrado y autoridad consumida; base `64d597036b1e06a9c4ad766410a993e23d8fdf7f`. Tres lentes (risk, resilience, reliability), tres ejecuciones de forecasts por `pi_host_relay`. Dos advisories **NONBLOCKING**, sin transición de corrección ni reapertura:
 

@@ -1,8 +1,13 @@
 # Finalización funcional de SGIEL
 
-**Cierre final S71/T39c:** fixture y evidencia en `a0c19c0`; revisión aprobada con advisory informativo no bloqueante, sin reapertura ni reinicio de límites. HTTP sigue 13/14, FAIL; ejecuciones concedidas consumidas. [Revisión, claim y límites](../../docs/evidencias/reproduccion.md#cierre-final-nativo-s71--t39c).
+**Estado vigente S71/T39c — alcance acotado:** incidencias conocidas de T39c resueltas en el alcance observado. El escritor `mx6d25i4-17-5ujz` comunicó una corrección exclusiva de separación de registros CRLF del fixture y una única ejecución `php tests/liquidation-receipt-contract.php --public-http`: exit 0, `CHECKS: 14`, `FAILURES: 0`, stderr vacío. El oráculo puro equipara LF/CRLF y rechaza mensaje, archivo, línea adicional o espacio alterados; raíz temporal propia y socket limpiados. Sin cambio productivo. PHPStan exit 0 y modo predeterminado 27/27 son evidencia histórica válida, no reejecutada. Commit de esta continuación pendiente del padre, sin hash atribuido. La verificación más amplia sigue parcial: MySQL nativo, SMTP, rendimiento y accesibilidad global requieren evidencia adicional; no hay certificación integral ni afirmación de base real.
 
-## Resultado comunicado S71 / T39c — unidad actual
+
+**Resultado posterior S71/T39c:** continuación literal «continua», corrección CRLF del fixture y única regresión HTTP exit 0, 14 PASS/0 FAIL. Sin cambios productivos ni reinicio de otros límites; no implica aceptación integral. [Evidencia](../../docs/evidencias/liquidacion-recibo-contrato.md#continuación-crlf-s71--t39c).
+
+**Cierre histórico S71/T39c (2026-12-02, anterior a la continuación CRLF):** fixture y evidencia en `a0c19c0`; revisión aprobada con advisory informativo no bloqueante, sin reapertura ni reinicio de límites. HTTP sigue 13/14, FAIL; ejecuciones concedidas consumidas. [Revisión, claim y límites](../../docs/evidencias/reproduccion.md#cierre-final-nativo-s71--t39c).
+
+## Resultado histórico comunicado S71 / T39c (2026-12-02)
 
 S71/T39c permanece **parcial**: la última ejecución HTTP `php tests/liquidation-receipt-contract.php --public-http` terminó exit 1, 14 checks, 13 PASS/1 FAIL. Las respuestas públicas HTML/JSON/texto, estado de sesión y redirect pasaron, pero el resultado HTTP global falla por el oráculo de logs. El modo predeterminado anterior conserva 27/27; PHPStan anterior exit 0, `[OK] No errors`, no se repitió en esta consolidación.
 
@@ -265,7 +270,7 @@ Offline se separa del resto del quinto bloque. S4 resolvió la decisión: rechaz
 | --- | --- | --- |
 | T39a | Inventario actual de pruebas, herramientas, versiones, comandos reales y documentación existente; evaluar aislamiento antes de cada ejecución, sin asumir que el inventario previo es completo. | delivered_scoped — inventario y límites registrados, no exhaustividad; commit `22f66f1` |
 | T39b | Ejecutar verificaciones aplicables en entornos aislados y registrar comandos, requisitos, resultados y brechas por área; preservar datos y seguridad. | delivered_scoped — resultados y desviación PDF-01 en L128; bloqueos permanecen; commit `22f66f1` |
-| T39c | Reproducir defectos confirmados, delimitar correcciones acotadas y ejecutar regresiones pertinentes sin debilitar contratos ni reiniciar límites agotados. | partial — PHPStan anterior PASS; recibo HTTP último 13 PASS/1 FAIL por diagnóstico, redirect real 303 y respuestas públicas comprobados en fixture. Continuaciones y ejecución única consumidas; 27/27 predeterminado previo. Cuenta 24 PASS, salas 8 combinaciones y PDF 10 PASS históricos preservados. Detalle y límites en reproducción. |
+| T39c | Reproducir defectos confirmados, delimitar correcciones acotadas y ejecutar regresiones pertinentes sin debilitar contratos ni reiniciar límites agotados. | resolved_scoped — incidencias conocidas resueltas en alcance observado; HTTP 14/14 PASS, PHPStan previo PASS y modo predeterminado previo 27/27. Verificación integral sigue parcial; detalle y límites en reproducción. |
 | T39d | Actualizar documentos existentes con evidencia y estados diferenciados; preparar commits locales selectivos revisables conservando cambios ajenos; no push. | partial — actualización documental de diagnóstico bloqueado y contraste posterior; entrega integral pendiente |
 
 S71/T39c, resultado posterior comunicado: sin evidencia de agotamiento general de aceptación de personal, escritor corrigió solo `tests/personnel-account-lifecycle-acceptance.php:86` para `strong id="temp-web-password"` con exactamente ocho dígitos ASCII. RED 17 PASS exit 255; GREEN 24 checks/0 fallos exit 0; padre repitió `php tests/personnel-account-lifecycle-acceptance.php --isolated-only` exit 0, 24 checks/0 fallos. Sin cambios productivos ni salida de credenciales. Sin nuevas ejecuciones PHPStan, PDF-01 o preparación browser; límites intactos y T39c parcial. [Evidencia](../../docs/evidencias/reproduccion.md#cuenta-aislada-s71--t39c--resultado-posterior).
@@ -1136,6 +1141,8 @@ S71/T39c — nueva solicitud humana literal: «dime todo lo que detectaste y emp
 S71/T39c — decisión humana `authorize_html_oracle_fix_once`: «Sí, corregir y ejecutar una vez — recomendado». Exclusivamente quitar la normalización PDF inaplicable de la comparación HTML completa y ejecutar una regresión HTTP; no reinicia el 2/2 anterior ni autoriza otras correcciones funcionales.
 
 S71/T39c — decisión humana `authorize_windows_path_oracle_once`: «Sí, corregir rutas y verificar una vez». Una corrección exclusiva de separadores del oráculo y una regresión HTTP, sin reiniciar presupuestos previos ni autorizar otras correcciones o reintentos.
+
+S71/T39c — nueva decisión humana literal: «continua», ante la propuesta concreta de separar correctamente CRLF preservando validación estricta de diagnósticos desconocidos. Autoriza una corrección agrupada del fixture y una sola regresión HTTP enfocada, sin reiniciar otros límites ni modificar producción.
 
 ## Log
 

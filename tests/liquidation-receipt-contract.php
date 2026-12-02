@@ -159,16 +159,25 @@ function publicHttp(): void {
             $location = $code !== 303 || (in_array('Content-Length: 0',$headers,true) && in_array('Location: /sgiel/liquidacion'.(str_contains($suffix,'domain=1') ? '?desde=2026-01-05&hasta=2026-01-07' : '/recibo?id=1&pdf=1'),$headers,true));
             check(str_contains($headers[0], ' '.$code.' ') && $response === $expected && in_array('X-Fixture-State: '.$state,$headers,true) && ($kind !== 'fetch' || in_array('Content-Type: application/json; charset=utf-8',$headers,true)) && $location && $data !== null && $data['state'] == $expectedState && $data['session'] === $session && $data['transaction'] === false, 'emit '.$kind.' HTTP'.$code.' exact body/headers/session/complete state');
         }
+        $records = static function (string $log): array {
+            if ($log === '') return [];
+            $lines = preg_split('/\r?\n/', $log);
+            if (end($lines) === '' && str_ends_with($log, "\n")) array_pop($lines);
+            return $lines;
+        };
         $logs = file_get_contents($root.'/errors.log');
-        $errorLines = array_filter(explode("\n",trim($logs)));
+        $errorLines = $records($logs);
         $stderr = file_get_contents($root.'/stderr.log');
-        $transportLines = array_filter(explode("\n",trim($stderr)));
+        $transportLines = $records($stderr);
         $errorPattern = '/^\[[^\]\r\n]+\] SGIEL: request failed \(RuntimeException\): La emisión requiere la migración 022 de jornadas de liquidación\. in '.preg_quote(str_replace('\\', '/', $root), '/').'\/models\/WeeklyLiquidation\.php:\d+$/u';
         $matchesError = static fn($line) => (bool)preg_match($errorPattern, str_replace('\\', '/', $line));
         $sample = '[fixture] SGIEL: request failed (RuntimeException): La emisión requiere la migración 022 de jornadas de liquidación. in '.str_replace('/', '\\', $root).'\\models\\WeeklyLiquidation.php:383';
-        check($matchesError($sample) && !$matchesError(str_replace('RuntimeException', 'WrongException', $sample))
-            && !$matchesError(str_replace('WeeklyLiquidation.php', 'Other.php', $sample))
-            && !$matchesError($sample."\nextra"), 'diagnostic oracle normalizes separators only and rejects altered message/file/extra line');
+        $validErrors = static fn($lines) => count($lines) === 2 && count(array_filter($lines, static fn($line) => !$matchesError($line))) === 0;
+        check($validErrors($records($sample."\n".$sample."\n")) && $validErrors($records($sample."\r\n".$sample."\r\n"))
+            && !$validErrors($records(str_replace('RuntimeException', 'WrongException', $sample)."\n".$sample."\n"))
+            && !$validErrors($records(str_replace('WeeklyLiquidation.php', 'Other.php', $sample)."\r\n".$sample."\r\n"))
+            && !$validErrors($records($sample."\n".$sample."\nextra\n"))
+            && !$validErrors($records($sample." \n".$sample."\n")), 'diagnostic oracle accepts LF/CRLF only and rejects altered message/file/extra line/whitespace');
         $transportPattern = '/^\[[^\]\r\n]+\] (?:PHP [0-9.]+ Development Server \(http:\/\/'.preg_quote($address, '/').'\) started|127\.0\.0\.1:\d+ (?:Accepted|Closing|Closed without sending a request; it was probably just an unused speculative preconnection))$/';
         $unknownErrors = array_filter($errorLines, static fn($line) => !$matchesError($line));
         $unknownTransport = array_filter($transportLines, static fn($line) => !preg_match($transportPattern, $line));
@@ -177,9 +186,10 @@ function publicHttp(): void {
         $serverStdout = file_get_contents($root.'/stdout.log');
         if (!$knownErrors || !$knownTransport || $serverStdout !== '') {
             fwrite(STDERR, "Synthetic fixture diagnostic: errors count=".count($errorLines).", knownErrors=".(int)$knownErrors.", knownTransport=".(int)$knownTransport.", stdoutEmpty=".(int)($serverStdout === '')."\n");
-            foreach ($unknownErrors as $line) fwrite(STDERR, "UNRECOGNIZED ERROR: $line\n");
-            foreach ($unknownTransport as $line) fwrite(STDERR, "UNRECOGNIZED TRANSPORT: $line\n");
-            if ($serverStdout !== '') fwrite(STDERR, "SERVER STDOUT: $serverStdout\n");
+            $redact = static fn($value) => str_replace([$root, str_replace('\\', '/', $root), str_replace('/', '\\', $root)], '[fixture-root]', $value);
+            foreach ($unknownErrors as $line) fwrite(STDERR, "UNRECOGNIZED ERROR: ".$redact($line)."\n");
+            foreach ($unknownTransport as $line) fwrite(STDERR, "UNRECOGNIZED TRANSPORT: ".$redact($line)."\n");
+            if ($serverStdout !== '') fwrite(STDERR, "SERVER STDOUT: ".$redact($serverStdout)."\n");
         }
         check($knownErrors && $knownTransport && $serverStdout === '', 'only two expected private diagnostics and known server transport; stdout empty');
     } finally {

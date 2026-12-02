@@ -1,6 +1,15 @@
 # CU16/17 — pertenencia exacta del recibo (T18)
 
-**Cierre final S71/T39c:** fixture y evidencia en `a0c19c0`; revisión aprobada con advisory informativo no bloqueante sobre CRLF. HTTP sigue 13/14, FAIL; todas las ejecuciones concedidas consumidas. [Revisión, claim y límites](reproduccion.md#cierre-final-nativo-s71--t39c).
+**Estado vigente S71/T39c — alcance acotado:** incidencias conocidas de T39c resueltas en el alcance observado. El escritor `mx6d25i4-17-5ujz` comunicó una corrección exclusiva de separación de registros CRLF del fixture y una única ejecución `php tests/liquidation-receipt-contract.php --public-http`: exit 0, `CHECKS: 14`, `FAILURES: 0`, stderr vacío. El oráculo puro equipara LF/CRLF y rechaza mensaje, archivo, línea adicional o espacio alterados; raíz temporal propia y socket limpiados. Sin cambio productivo. PHPStan exit 0 y modo predeterminado 27/27 son evidencia histórica válida, no reejecutada. Commit de esta continuación pendiente del padre, sin hash atribuido. La verificación más amplia sigue parcial: MySQL nativo, SMTP, rendimiento y accesibilidad global requieren evidencia adicional; no hay certificación integral ni afirmación de base real.
+
+
+## Continuación CRLF S71 / T39c
+
+Decisión literal «continua»: una corrección agrupada del fixture y una ejecución HTTP, sin reiniciar otros límites. Dividir por LF dejaba CR terminal en registros CRLF; ahora se separan LF/CRLF sin recortar otros espacios ni descartar líneas desconocidas. Se conservan mensaje, raíz, archivo y línea numérica esperados, exactamente dos diagnósticos y stdout vacío. El autocontrol puro cubre equivalencia LF/CRLF y rechaza mensaje, archivo, línea adicional y espacio alterados; diagnóstico de fallo sanea la raíz temporal antes de limpiar.
+
+`php tests/liquidation-receipt-contract.php --public-http`: exit 0, 14 PASS, `CHECKS: 14`, `FAILURES: 0`; stderr vacío. Socket cerrado y fixture temporal retirado. RED previo observado: exit 1, 13 PASS/1 FAIL, 14 checks. Sin cambios productivos; no se repitieron modo predeterminado, PDF, browser ni PHPStan. Esta comprobación sintética no implica aceptación integral.
+
+**Cierre histórico S71/T39c (2026-12-02, anterior a la continuación CRLF):** fixture y evidencia en `a0c19c0`; revisión aprobada con advisory informativo no bloqueante sobre CRLF. HTTP sigue 13/14, FAIL; todas las ejecuciones concedidas consumidas. [Revisión, claim y límites](reproduccion.md#cierre-final-nativo-s71--t39c).
 
 ## Oráculo Windows — ejecución única S71 / T39c
 
@@ -26,7 +35,7 @@ Solicitud literal y alcance registrados en el tracker. RED HTTP: 13 checks, un f
 
 Resultado parcial: primera corrección agrupada no encontró helper por espacio inexistente antes de `}`; segunda corrigió esa expresión, pero HTTP sigue exit 1 con 5 checks y `RuntimeException: Expected exactly one receipt emission timestamp`. No se observó la causa concreta de esa ausencia; no afirmar GREEN ni ejecutar más correcciones en este alcance. Modo predeterminado 27/27 exit 0; lint y `git diff --check` exit 0. No se modificó producto ni se reabrieron PDF/browser. La aceptación HTTP permanece pendiente del padre.
 
-## Resultado vigente comunicado S71 / T39c
+## Resultado histórico comunicado S71 / T39c (2026-12-02)
 
 S71/T39c permanece **parcial**: la última ejecución HTTP `php tests/liquidation-receipt-contract.php --public-http` terminó exit 1, 14 checks, 13 PASS/1 FAIL. Las respuestas públicas HTML/JSON/texto, estado de sesión y redirect pasaron, pero el resultado HTTP global falla por el oráculo de logs. El modo predeterminado anterior conserva 27/27; PHPStan anterior exit 0, `[OK] No errors`, no se repitió en esta consolidación.
 

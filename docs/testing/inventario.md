@@ -1,8 +1,11 @@
 # Inventario de Suites de Prueba y Métricas de Cobertura — S.G.I.E.L.
 
-**Cierre final S71/T39c:** fixture y evidencia en `a0c19c0`; revisión cerrada y aprobada con un advisory informativo no bloqueante. HTTP permanece 13/14, FAIL; ejecuciones concedidas consumidas. [Revisión, claim y límites](../evidencias/reproduccion.md#cierre-final-nativo-s71--t39c).
+**Estado vigente S71/T39c — alcance acotado:** incidencias conocidas de T39c resueltas en el alcance observado. El escritor `mx6d25i4-17-5ujz` comunicó una corrección exclusiva de separación de registros CRLF del fixture y una única ejecución `php tests/liquidation-receipt-contract.php --public-http`: exit 0, `CHECKS: 14`, `FAILURES: 0`, stderr vacío. El oráculo puro equipara LF/CRLF y rechaza mensaje, archivo, línea adicional o espacio alterados; raíz temporal propia y socket limpiados. Sin cambio productivo. PHPStan exit 0 y modo predeterminado 27/27 son evidencia histórica válida, no reejecutada. Commit de esta continuación pendiente del padre, sin hash atribuido. La verificación más amplia sigue parcial: MySQL nativo, SMTP, rendimiento y accesibilidad global requieren evidencia adicional; no hay certificación integral ni afirmación de base real.
 
-## Resultado vigente comunicado S71 / T39c
+
+**Cierre histórico S71/T39c (2026-12-02, anterior a la continuación CRLF):** fixture y evidencia en `a0c19c0`; revisión cerrada y aprobada con un advisory informativo no bloqueante. HTTP permanece 13/14, FAIL; ejecuciones concedidas consumidas. [Revisión, claim y límites](../evidencias/reproduccion.md#cierre-final-nativo-s71--t39c).
+
+## Resultado histórico comunicado (2026-12-02) S71 / T39c
 
 S71/T39c permanece **parcial**: la última ejecución HTTP `php tests/liquidation-receipt-contract.php --public-http` terminó exit 1, 14 checks, 13 PASS/1 FAIL. Las respuestas públicas HTML/JSON/texto, estado de sesión y redirect pasaron, pero el resultado HTTP global falla por el oráculo de logs. El modo predeterminado anterior conserva 27/27; PHPStan anterior exit 0, `[OK] No errors`, no se repitió en esta consolidación.
 
