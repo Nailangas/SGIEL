@@ -1,5 +1,9 @@
 # Inventario de Suites de Prueba y Métricas de Cobertura — S.G.I.E.L.
 
+> **Reconciliación en curso, no certificación vigente.** El corredor actual `tests/run-all.php` enumera 20 suites unit, 10 HTTP, 16 browser y 3 MySQL (49, no 48). Las cifras y resultados inferiores son históricos, no una ejecución de esta unidad. No ejecutar `fast`, `all` ni niveles completos hasta inspeccionar cada suite y sus límites agotados: la etiqueta del corredor no demuestra aislamiento. `tests/browser.cjs` apunta al Apache local real; `phpunit.xml` configura caché y cobertura dentro del árbol y `phpstan.neon` configura `storage/phpstan`.
+>
+> **Versiones observadas:** `php --version`: 8.5.12, Xdebug 3.5.3; `node --version`: 22.20.0; `npm --version`: 10.9.3; `php vendor/bin/phpstan --version`: 2.3.5; `php vendor/bin/phpunit --version`: 11.5.58; `node node_modules/@playwright/test/cli.js --version`: 1.65.0. Los seis comandos terminaron con código 0; `php -m` también terminó con 0 y muestra PDO SQLite, PDO MySQL, mysqli, Xdebug, DOM y mbstring. Son ejecutables instalados observados, no prueba de incorporación reciente: no hay línea base anterior conocida. Manifiestos: `composer.json` declara PHP ^8.2, PHPStan ^2.1 y PHPUnit ^11.5; `package.json` declara Playwright 1.65.0. Composer y MySQL no encontrados en PATH según el contexto recibido no demuestra ausencia en disco. Ninguna suite funcional fue ejecutada en esta unidad.
+
 **Última actualización:** Diciembre 2026  
 **Entorno verificado:** PHP 8.5.12 (NTS VS17 x64) + Xdebug 3.5.3 + PHPUnit 11.5.58  
 
