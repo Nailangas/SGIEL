@@ -1057,7 +1057,7 @@ $calendario = $calendario ?? [];
 
             <?php if (!empty($dashboard1['espacios'])): ?>
             <!-- SVG Bar Chart -->
-            <svg viewBox="0 0 800 <?= max(220, count($dashboard1['espacios']) * 36 + 40) ?>" width="100%" height="auto" style="overflow: visible; font-family: system-ui, sans-serif; margin-top: 0.85rem;">
+            <svg viewBox="0 0 800 <?= max(220, count($dashboard1['espacios']) * 36 + 40) ?>" width="100%" style="height: auto; overflow: visible; font-family: system-ui, sans-serif; margin-top: 0.85rem;">
                 <?php
                     $y = 20;
                     $barHeight = 18;

@@ -147,6 +147,21 @@ function diagnosticError(error) {
     .replace(/\b(?:token|csrf|password|secret|credential|authorization)[\w-]*\b\s*[:=]\s*['"]?[^\s,;<>]+/gi, '[credential withheld]')
     .replace(/(?:[A-Za-z]:[\\/]|\/(?:Users|home|home2)\/)[^\s'"<>]*/gi, '[user path withheld]');
 }
+// Additional console details are confined to the two fixture pages and contain strings only.
+function consoleDiagnosticText(value) {
+  return diagnosticError(value ? { message: value } : {})
+    .replace(/\?[^\s'"<>]*/g, '?[query withheld]')
+    .replace(/(?:[A-Za-z]:[\\/]|\/(?:Users|home|home2)\/)[^\s'"<>]*/gi, '[user path withheld]')
+    .slice(0, 512);
+}
+function consoleSource(location) {
+  try {
+    const source = new URL(location.url, origin);
+    if (source.origin !== origin) return { path: '[path withheld]', lineNumber: location.lineNumber };
+    const safePath = ['/', '/admin'].includes(source.pathname) ? source.pathname : assetPath(source.href);
+    return { path: safePath, lineNumber: location.lineNumber };
+  } catch { return { path: '[path withheld]', lineNumber: location.lineNumber }; }
+}
 // Populated reads use only synthetic fixture IDs and visible controls; no mutation is submitted.
 const fixtureIds = Object.fromEntries(['TUTOR', 'ACTIVE_INFANT', 'ASPIRANT_INFANT', 'SPACE', 'ENROLLMENT', 'PERSONNEL'].map(key => {
   const value = process.env[`SGIEL_AUDIT_${key}_ID`] || '';
@@ -343,8 +358,22 @@ function expectedStatus(role, route) {
       });
       const page = await context.newPage();
       page.setDefaultTimeout(5000); page.setDefaultNavigationTimeout(5000);
-      const events = [];
-      page.on('console', msg => { if (msg.type() === 'error') events.push({ type: 'console', message: consoleMessage(msg.text()) }); });
+      const events = [], pendingConsoleDiagnostics = [];
+      page.on('console', msg => {
+        if (msg.type() !== 'error') return;
+        const event = { type: 'console', message: consoleMessage(msg.text()) };
+        events.push(event);
+        let current;
+        try { current = new URL(page.url()); } catch { return; }
+        if (current.origin !== origin || !['/', '/admin'].includes(current.pathname) || current.search || current.hash) return;
+        event.source = consoleSource(msg.location());
+        const pending = Promise.all(msg.args().map(arg => arg.evaluate(value => ({ type: value === null ? 'null' : typeof value, text: typeof value === 'string' ? value : null })).catch(() => ({ type: 'unknown', text: null }))))
+          .then(values => {
+            if (values.every(value => !['object', 'function', 'unknown'].includes(value.type))) event.literal = consoleDiagnosticText(msg.text());
+            event.stringArgs = values.filter(value => value.type === 'string').map(value => consoleDiagnosticText(value.text));
+          });
+        pendingConsoleDiagnostics.push(pending);
+      });
       page.on('pageerror', error => events.push({ type: 'pageerror', errorClass: errorClass(error), message: consoleMessage(`${error.name}: ${error.message}`) }));
       page.on('requestfailed', req => { if (new URL(req.url()).origin === origin && assets.has(req.resourceType())) events.push({ type: 'failed_asset', path: assetPath(req.url()), status: null, errorText: req.failure()?.errorText || 'unknown' }); });
       page.on('response', res => { if (res.status() >= 400 && new URL(res.url()).origin === origin && assets.has(res.request().resourceType())) events.push({ type: 'failed_asset', path: assetPath(res.url()), status: res.status() }); });
@@ -408,11 +437,12 @@ function expectedStatus(role, route) {
               if (opened) { await summary.focus(); await page.keyboard.press('Enter'); }
             }
           }
+          await Promise.all(pendingConsoleDiagnostics);
           result.events = events.slice(start);
           const actionableEvents = result.events.filter(event => !(status === 403 && expected === 403 && event.type === 'console' && event.message === 'Failed to load resource: 403'));
           if (actionableEvents.length) add('medium', 'browser_errors');
           results.push(result);
-        } catch { incomplete = true; results.push({ route, error: 'navigation_or_inspection_failed', events: events.slice(start) }); findings.push({ route, severity: 'high', kind: 'inspection_failed' }); }
+        } catch { await Promise.all(pendingConsoleDiagnostics); incomplete = true; results.push({ route, error: 'navigation_or_inspection_failed', events: events.slice(start) }); findings.push({ route, severity: 'high', kind: 'inspection_failed' }); }
       }
       if (role === 'director') {
         console.log(JSON.stringify({ mode: 'tutor-ui-journey', ...await tutorJourney(page) }));
