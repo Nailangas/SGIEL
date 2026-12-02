@@ -39,11 +39,32 @@ const repo = path.resolve(__dirname, '..');
           assert(m.tw <= m.bw + 1 && m.th <= m.bh + 1 && m.sw <= m.bw + 1 && m.sh <= m.bh + 1, `unclipped label ${JSON.stringify(m)}`);
         };
         if (view === 'spaces') {
-          const actions = page.locator('.btn-space-edit, a[title="Ver custodia de este turno"], a[title="Tomar o ver asistencia"], a[title="Ver lista de espera FIFO de esta sala"]');
-          assert.equal(await actions.count(), 4);
-          await actions.first().focus();
-          assert(await actions.first().evaluate(e => document.activeElement === e && getComputedStyle(e).outlineStyle !== 'none'));
-          for (const el of await actions.all()) { await visibleLabel(el); assert(await el.evaluate(e => getComputedStyle(e).whiteSpace === 'nowrap'), 'room action remains horizontal'); }
+          const edit = page.locator('.btn-space-edit');
+          const toggle = page.getByRole('button', {name:'Accesos', exact:true});
+          assert.equal(await edit.count(), 1);
+          assert.equal(await toggle.count(), 1);
+          await edit.focus();
+          assert(await edit.evaluate(e => document.activeElement === e && getComputedStyle(e).outlineStyle !== 'none'));
+          await visibleLabel(edit);
+          assert(await edit.evaluate(e => getComputedStyle(e).whiteSpace === 'nowrap'), 'room action remains horizontal');
+          await visibleLabel(toggle);
+          assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+          await toggle.focus();
+          assert(await toggle.evaluate(e => document.activeElement === e && getComputedStyle(e).outlineStyle !== 'none'));
+          await page.keyboard.press('Enter');
+          assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+          const actions = [
+            ['Custodia del turno', '/asignaciones?turno=Manana'],
+            ['Tomar / ver asistencia', '/asistencia?id_espacio=1&turno=Manana'],
+            ['Lista de espera (0)', '/infantes/espera?id_espacio=1'],
+          ];
+          for (const [name, href] of actions) {
+            const action = page.getByRole('menuitem', {name, exact:true});
+            assert.equal(await action.count(), 1);
+            assert.equal(await action.getAttribute('href'), href);
+            await visibleLabel(action);
+            assert(await action.evaluate(e => getComputedStyle(e).whiteSpace === 'nowrap'), 'room action remains horizontal');
+          }
         } else {
           const rooms=page.locator('.assignment-room'); assert.equal(await rooms.count(), 3);
           for (let i=0;i<3;i++) {

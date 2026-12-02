@@ -279,7 +279,7 @@ final class SpaceRegistry
             $dias = trim((string) ($row['dias_semana'] ?? ''));
             $ini = !empty($row['horario_inicio']) ? substr((string) $row['horario_inicio'], 0, 5) : '';
             $fin = !empty($row['horario_fin']) ? substr((string) $row['horario_fin'], 0, 5) : '';
-            $dur = isset($row['duracion_horas']) && $row['duracion_horas'] !== null ? (float) $row['duracion_horas'] : null;
+            $dur = isset($row['duracion_horas']) ? (float) $row['duracion_horas'] : null;
             $row['dias_semana'] = $dias;
             $row['horario_inicio'] = $ini;
             $row['horario_fin'] = $fin;

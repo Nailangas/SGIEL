@@ -480,7 +480,7 @@ final class KioskController
         if (preg_match('/\A(?:localhost|127\.0\.0\.1)(:[0-9]+)?\z/i', $host, $m)) {
             $port = $m[1] ?? '';
             $lanIp = @gethostbyname((string)gethostname());
-            if (is_string($lanIp) && filter_var($lanIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false && !str_starts_with($lanIp, '127.')) {
+            if (filter_var($lanIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false && !str_starts_with($lanIp, '127.')) {
                 $host = $lanIp . $port;
             }
         }

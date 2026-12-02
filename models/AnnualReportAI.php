@@ -279,7 +279,7 @@ final class AnnualReportAI
                 $dias = trim((string)($ed['dias_semana'] ?? ''));
                 $ini = !empty($ed['horario_inicio']) ? substr((string)$ed['horario_inicio'], 0, 5) : '';
                 $fin = !empty($ed['horario_fin']) ? substr((string)$ed['horario_fin'], 0, 5) : '';
-                $dur = isset($ed['duracion_horas']) && $ed['duracion_horas'] !== null ? rtrim(rtrim(number_format((float)$ed['duracion_horas'], 2, '.', ''), '0'), '.') : '';
+                $dur = isset($ed['duracion_horas']) ? rtrim(rtrim(number_format((float)$ed['duracion_horas'], 2, '.', ''), '0'), '.') : '';
                 $sch = trim(($dias !== '' ? $dias : '') . ($ini !== '' && $fin !== '' ? " {$ini}-{$fin} hs" : '') . ($dur !== '' ? " ({$dur} hs)" : ''));
                 $espaciosDetalle[] = "{$ed['nombre_espacio']} [{$ed['tipo_espacio']} · Turno {$tLbl}" . ($sch !== '' ? " · {$sch}" : '') . " · {$ed['ocupados']}/{$ed['cupo_maximo']} cupos]";
             }
