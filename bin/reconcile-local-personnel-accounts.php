@@ -2,7 +2,8 @@
 declare(strict_types=1);
 if ($argc===2 && $argv[1]==='--help') {
     echo "Uso: php bin/reconcile-local-personnel-accounts.php --protected-admin=ID --andrea-personnel=ID [--apply --expected-digest=SHA256 --backup=RUTA --credentials=RUTA --backup-sha256=SHA256 --backup-validated]\n";
-    echo "Sin --apply genera un plan sin escrituras. Aplicación real requiere respaldo privado validado y salida privada nueva. --test-sqlite=RUTA es solo para pruebas sintéticas.\n"; exit(0);
+    echo "Sin --apply genera un plan sin escrituras. ID Andrea debe identificar la única Andrea Motte directora activa vinculada; el duplicado inactivo no se reactiva. Se conserva su cuenta y se corrigen permisos. Directora tiene acceso SuperAdmin efectivo.\n";
+    echo "Aplicación real requiere respaldo privado validado y salida privada nueva. --test-sqlite=RUTA es solo para pruebas sintéticas.\n"; exit(0);
 }
 // Windows ACL checks fail closed if PowerShell or any SID translation fails.
 function windowsPrivatePath(string $path, bool $file): bool {

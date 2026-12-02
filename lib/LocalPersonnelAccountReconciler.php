@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/../models/PersonnelWebCredentials.php';
 require_once __DIR__.'/../models/LogAuditoria.php';
+require_once __DIR__.'/../models/Usuario.php';
 
 final class LocalPersonnelAccountReconciler
 {
@@ -13,12 +14,14 @@ final class LocalPersonnelAccountReconciler
         $users = $this->db->query('SELECT id_usuario,id_rol,username,email,password_hash,activo,debe_cambiar_password FROM usuario ORDER BY id_usuario')->fetchAll(PDO::FETCH_ASSOC);
         $people = $this->db->query('SELECT id_voluntario,id_usuario,nombre,apellido,funcion_operativa,activo FROM personal_voluntario ORDER BY id_voluntario')->fetchAll(PDO::FETCH_ASSOC);
         $ids=[]; foreach ($roles as $r) $ids[$r['nombre_rol']][]=(int)$r['id_rol'];
-        foreach (['SuperAdmin','Auxiliar de Sala'] as $name) if (count($ids[$name] ?? []) !== 1) throw new DomainException('ambiguous_role');
+        foreach (['Directora','SuperAdmin','Auxiliar de Sala'] as $name) if (count($ids[$name] ?? []) > 1) throw new DomainException('ambiguous_role');
+        if (count($ids['Auxiliar de Sala'] ?? []) !== 1 || (!isset($ids['Directora']) && !isset($ids['SuperAdmin']))) throw new DomainException('ambiguous_role');
+        $adminRole=($ids['Directora'] ?? $ids['SuperAdmin'])[0];
         $byId=[]; $names=[]; foreach ($users as $u) { $byId[(int)$u['id_usuario']]=$u; $names[strtolower($u['username'])]=true; }
         $admin=$byId[$this->admin] ?? null;
-        if (!$admin || !(int)$admin['activo'] || (int)$admin['id_rol'] !== $ids['SuperAdmin'][0]) throw new DomainException('invalid_protected_admin');
-        $andrea=array_values(array_filter($people, fn($p)=>mb_strtolower(trim($p['nombre']))==='andrea' && in_array(mb_strtolower(trim($p['apellido'])),['motte','motta'],true) && $p['funcion_operativa']==='Directora'));
-        if (count($andrea)!==1 || (int)$andrea[0]['id_voluntario']!==$this->andreaPersonnel) throw new DomainException('ambiguous_andrea');
+        if (!$admin || !(int)$admin['activo'] || (new Usuario($this->db))->byId($this->admin)['role'] !== 'SuperAdmin') throw new DomainException('invalid_protected_admin');
+        $andrea=array_values(array_filter($people, fn($p)=>mb_strtolower(trim($p['nombre']))==='andrea' && mb_strtolower(trim($p['apellido']))==='motte' && $p['funcion_operativa']==='Directora' && (int)$p['activo']===1));
+        if (count($andrea)!==1 || (int)$andrea[0]['id_voluntario']!==$this->andreaPersonnel || $andrea[0]['id_usuario']===null) throw new DomainException('ambiguous_andrea');
         $andreaId=(int)$andrea[0]['id_voluntario']; $keep=[$this->admin=>true]; $actions=[]; $linked=[];
         foreach ($people as $p) {
             $pid=(int)$p['id_voluntario']; $uid=$p['id_usuario']===null ? null : (int)$p['id_usuario'];
@@ -31,12 +34,12 @@ final class LocalPersonnelAccountReconciler
                 $keep[$uid]=true;
                 if ($aux && (int)$byId[$uid]['id_rol']!==$ids['Auxiliar de Sala'][0]) throw new DomainException('auxiliary_role_mismatch');
                 if ($aux && !(int)$byId[$uid]['activo']) throw new DomainException('inactive_auxiliary_account');
-                if ($isAndrea && (!(int)$p['activo'] || !(int)$byId[$uid]['activo'] || (int)$byId[$uid]['id_rol'] !== $ids['SuperAdmin'][0])) $actions[]=['type'=>'andrea','person'=>$pid,'user'=>$uid];
+                if ($isAndrea && (!(int)$byId[$uid]['activo'] || (new Usuario($this->db))->byId($uid)['role'] !== 'SuperAdmin')) $actions[]=['type'=>'andrea','person'=>$pid,'user'=>$uid,'role'=>$adminRole];
                 if ($aux) {
                     $email=$this->localName($p).'@localhost.test';
                     if ($byId[$uid]['email'] !== $email) $actions[]=['type'=>'email','person'=>$pid,'user'=>$uid,'email'=>$email];
                 }
-            } elseif ($aux || $isAndrea) {
+            } elseif ($aux) {
                 $name=$this->localName($p);
                 if (isset($names[strtolower($name)])) throw new DomainException('username_collision');
                 $names[strtolower($name)]=true;
@@ -77,9 +80,8 @@ final class LocalPersonnelAccountReconciler
                         if (fwrite($credentials,$line)!==strlen($line) || !fflush($credentials)) throw new RuntimeException('credential_write_failed');
                         $audit->record($this->admin,'Reconciliación local','usuario',$id,'Cuenta creada y vinculada'); break;
                     case 'andrea':
-                        $this->db->prepare('UPDATE usuario SET activo=1,id_rol=? WHERE id_usuario=?')->execute([$this->superAdmin(),$a['user']]);
-                        $this->db->prepare('UPDATE personal_voluntario SET activo=1 WHERE id_voluntario=?')->execute([$a['person']]);
-                        $audit->record($this->admin,'Reconciliación local','usuario',$a['user'],'Directora reactivada'); break;
+                        $this->db->prepare('UPDATE usuario SET activo=1,id_rol=? WHERE id_usuario=?')->execute([$a['role'],$a['user']]);
+                        $audit->record($this->admin,'Reconciliación local','usuario',$a['user'],'Permisos de directora actualizados'); break;
                     case 'email':
                         $this->db->prepare('UPDATE usuario SET email=? WHERE id_usuario=?')->execute([$a['email'],$a['user']]);
                         $audit->record($this->admin,'Reconciliación local','usuario',$a['user'],'Correo local actualizado'); break;
@@ -102,7 +104,6 @@ final class LocalPersonnelAccountReconciler
             throw $e;
         }
     }
-    private function superAdmin(): int { return (int)$this->db->query("SELECT id_rol FROM rol WHERE nombre_rol='SuperAdmin'")->fetchColumn(); }
 }
 final class UsuarioForReconcile
 {
