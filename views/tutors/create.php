@@ -123,16 +123,17 @@ if ($hasLayout) {
 </div>
 
 <template id="tutor-create-tpl">
-    <form id="modal-tutor-create-form" method="post" action="<?= escape(BASE_PATH) ?>/tutores/alta">
+    <form id="modal-tutor-create-form" method="post" action="<?= escape(BASE_PATH) ?>/tutores/alta" data-reopen-create="<?= !empty($createError) ? '1' : '0' ?>">
+        <?php if (!empty($createError)): ?><div class="alert alert-danger" role="alert"><?= escape($createError) ?></div><?php endif; ?>
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
-            <label style="margin: 0; font-weight: 600;">DNI <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos numéricos" required></label>
-            <label style="margin: 0; font-weight: 600;">Nombre <input name="nombre" maxlength="80" placeholder="Ej: María" required></label>
-            <label style="margin: 0; font-weight: 600;">Apellido <input name="apellido" maxlength="80" placeholder="Ej: González" required></label>
-            <label style="margin: 0; font-weight: 600;">Parentesco <input name="parentesco" maxlength="40" placeholder="Ej: Madre / Padre / Tutor Legal" required></label>
-            <label style="margin: 0; font-weight: 600;">WhatsApp <input name="telefono_whatsapp" maxlength="25" placeholder="Ej: +5493764123456" required></label>
-            <label style="margin: 0; font-weight: 600;">Correo electrónico (opcional) <input type="email" name="email" maxlength="120" placeholder="Ej: tutor@correo.com"></label>
-            <label style="margin: 0; font-weight: 600;">Domicilio o barrio <input name="domicilio_barrio" maxlength="150" placeholder="Ej: Barrio A-4, Manzana 12" required></label>
+            <label style="margin: 0; font-weight: 600;">DNI <input type="text" name="dni" value="<?= escape($createValues['dni'] ?? '') ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos numéricos" required></label>
+            <label style="margin: 0; font-weight: 600;">Nombre <input name="nombre" value="<?= escape($createValues['nombre'] ?? '') ?>" maxlength="80" placeholder="Ej: María" required></label>
+            <label style="margin: 0; font-weight: 600;">Apellido <input name="apellido" value="<?= escape($createValues['apellido'] ?? '') ?>" maxlength="80" placeholder="Ej: González" required></label>
+            <label style="margin: 0; font-weight: 600;">Parentesco <input name="parentesco" value="<?= escape($createValues['parentesco'] ?? '') ?>" maxlength="40" placeholder="Ej: Madre / Padre / Tutor Legal" required></label>
+            <label style="margin: 0; font-weight: 600;">WhatsApp <input name="telefono_whatsapp" value="<?= escape($createValues['telefono_whatsapp'] ?? '') ?>" maxlength="25" placeholder="Ej: +5493764123456" required></label>
+            <label style="margin: 0; font-weight: 600;">Correo electrónico (opcional) <input type="email" name="email" value="<?= escape($createValues['email'] ?? '') ?>" maxlength="120" placeholder="Ej: tutor@correo.com"></label>
+            <label style="margin: 0; font-weight: 600;">Domicilio o barrio <input name="domicilio_barrio" value="<?= escape($createValues['domicilio_barrio'] ?? '') ?>" maxlength="150" placeholder="Ej: Barrio A-4, Manzana 12" required></label>
         </div>
     </form>
 </template>
@@ -162,6 +163,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 footerHtml: '<button type="submit" form="modal-tutor-create-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-save"></i> Registrar Tutor</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
             });
         });
+        if (createTpl.content.querySelector('[data-reopen-create="1"]')) createBtn.click();
     }
 
     document.querySelectorAll('.btn-tutor-edit').forEach(function(btn) {

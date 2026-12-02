@@ -13,6 +13,8 @@ final class TutorController
             return;
         }
 
+        $createError = '';
+        $createValues = [];
         if ($save) {
             if (!validCsrf()) {
                 http_response_code(403);
@@ -26,8 +28,10 @@ final class TutorController
                 redirectTo('/tutores/alta?dni=' . rawurlencode($values['dni']));
             } catch (InvalidArgumentException | DomainException) {
                 http_response_code(422);
-                echo 'Datos inválidos o DNI ya registrado. Revisá los campos.';
-                return;
+                $createError = 'Datos inválidos o DNI ya registrado. Revisá los campos.';
+                foreach (['dni', 'nombre', 'apellido', 'parentesco', 'telefono_whatsapp', 'email', 'domicilio_barrio'] as $field) {
+                    $createValues[$field] = is_string($_POST[$field] ?? null) ? $_POST[$field] : '';
+                }
             }
         }
 
@@ -48,6 +52,8 @@ final class TutorController
             'dir' => $dir,
             'tutors' => $this->registry->search($dni, $orden, $dir),
             'success' => $success,
+            'createError' => $createError,
+            'createValues' => $createValues,
         ]);
     }
 }
