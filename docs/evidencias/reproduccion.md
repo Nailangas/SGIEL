@@ -1,5 +1,13 @@
 # Reproducción y límites
 
+## Actualización de diagnóstico S71
+
+El trabajador diagnóstico `mx5q8n7o-d-q7mf` terminó por timeout tras 30 minutos esperando acceso fuera del worktree; el resultado de herramienta no identifica el destino exacto. Diagnóstico parcial y bloqueado por ese acceso faltante: no se probó causa productiva ni se aplicó corrección. No repetir el diagnóstico ni inferir acceso autorizado. T39c sigue bloqueada; PDF-01 y PHPStan conservan los límites indicados abajo.
+
+El contraste posterior ya registrado abajo acredita navegación 6/6, selección de personas 29/29 y navegación de lote 1/1; preparación UI de custodia terminó con hijo 255 sin checks responsive, y ciclo de cuenta aislado terminó 255 tras 17 PASS por credencial temporal, sin total. `/healthz` respondió HTTP 404: no confirma salud de Mailpit ni SMTP. Ningún resultado implica aceptación integral.
+
+El padre comunicó assess pasivo del commit `ca62e09`: `reviewDue false`; el anterior `22f66f1` fue medium, `under_budget`, no debido. Ninguno constituye aprobación de revisión. `docs/CONTINUAR-AQUI.md` sigue excluido y `nul` preexistente intacto.
+
 ## Referencia posterior S71
 
 Padre: commit `22f66f1` de seis rutas, base `c8714028b6de5a11237a8d2263bf3e3024baef62`. Assess nativo committed-only exitoso: medium, changedPaths 6, changedLines 101, reviewDue false, reviewDueReason `under_budget`; no se inició ni aprobó revisión nativa. El assess fallido del workspace descrito abajo es antecedente distinto. Este pie documental requiere commit separado del padre.
@@ -84,3 +92,18 @@ Una sola ejecución por comando; resultados de este árbol, sin extrapolar a ace
 | `php tests/pdf01-receipt.php` | **FAIL**, exit 1; stdout `CHECKS: 10`, `FAILURES: 1`; stderr vacío. Falló `actual PDF content unchanged after live rate/hour/state mutations`; los nueve checks restantes pasan, incluido PDF A4 y contenido congelado esperado individualmente. No se diagnosticó causa ni corrigió; no afirmar regresión de producción sin análisis. |
 
 No se ejecutó `audit-pdf-isolated-contract.php`: deja artefactos temporales sin limpieza; no se autorizó su eliminación manual. No se ejecutaron migraciones/rollback MySQL nativos: observación previa comunicada `where mysqld` sin PATH, no se buscó fuera del proyecto. Mailpit no consultado; disponibilidad y entrega reales no probadas. Excluidos los ámbitos agotados indicados para esta unidad, incluida preparación browser de kiosco, UI01, recuperación, settings teardown, borrador de personal y PDF anual; no se ejecutó `run-all` por incluir hijos no seguros/excluidos. No se modificaron pruebas ni aplicación. Resultado PDF sujeto a la autorización humana acotada indicada arriba; rollback sintético de personas/asignación/asistencia no demuestra rollback DDL MySQL.
+
+## T39b / S71 — último contraste seguro independiente
+
+Una ejecución por comando, sin repetición tras fallo. Se inspeccionaron fixtures y guardas: navegador local, plantillas sintéticas, SQLite temporal y loopback propio según corresponda; no DB real, Apache, configuración personal ni mensajes. No se registraron duraciones por comando: no hay medición de rendimiento ni prueba de carga.
+
+| Comando exacto | Resultado observado |
+| --- | --- |
+| `node tests/navigation-interaction-contract.cjs` | exit 0; stdout `CHECKS 6 FAILURES 0`, Chromium 158.0.8127.18; stderr vacío. Navegación sintética, ARIA, Escape y enlace interceptado; sin sesión real. |
+| `node tests/person-selection-contract.cjs` | exit 0; stdout `CHECKS 29 FAILURES 0; synthetic rerender only; modal not tested` y limpieza propia; stderr vacío. Selección y teclado de personal/infantes, sin modal ni DB. |
+| `node tests/infant-batch-navigation.cjs` | exit 0; stdout `CHECKS 1 FAILURES 0`; stderr vacío. POST sintético único, filtros y flash en SQLite temporal; no reactivación. |
+| `node tests/room-custody-ui-browser.cjs` | exit 1; stdout vacío; stderr `Command failed` al renderizar `tests/room-custody-ui-contract.php spaces`, hijo exit 255 y stderr hijo vacío; HTML parcial sintético en error. Sin contador final ni PASS impresos; las tres aserciones de enlaces por rol preceden al fallo pero no emiten contador. No se alcanzaron las combinaciones responsive; causa no diagnosticada, sin retry. |
+| `php tests/personnel-account-lifecycle-acceptance.php --isolated-only` | exit 255; 17 líneas PASS antes de fatal `FAIL reset issues temporary credential`, `tests/personnel-account-lifecycle-acceptance.php:86`; sin contador final. La herramienta mostró el fatal pero no separó flujos stdout/stderr. Alta, login, cambio, edición y rechazo CSRF sintéticos alcanzados; reset válido y etapas posteriores no acreditados. Sin diagnóstico ni retry. |
+| `curl --connect-timeout 2 --max-time 5 -sS -i http://127.0.0.1:8025/healthz` | exit 0; stdout HTTP `404 Not Found`, cuerpo `404 page not found`; stderr vacío. Un servicio respondió en loopback, pero health Mailpit no confirmado; no prueba SMTP ni entrega. |
+
+Límites estáticos específicos: `tests/modal-focus-contract.cjs` queda excluido por ciclo T3 de foco/modal agotado y PRESERVE pendiente (véase `ux-current-checkpoint.md`), no por prohibición general de UI. `tests/responsive-view-contract.cjs` corresponde al smoke responsive histórico agotado; `tests/insurance-history-keyboard-contract.cjs` al ciclo browser de seguros agotado. `tests/pdf01-receipt.php` 1/1 agotado (incluida ejecución indebida anterior), `tests/annual-report-pdf.php` CU44, borrador CU08, PHPStan setup, preparación browser kiosco, correcciones UI01, teardown settings y recuperación de contraseña permanecen excluidos sin reinicio. `tests/aspirant-lookup-browser-contract.cjs` escribe artefactos en `odd/scratch/verification-artifacts/`, fuera de superficies autorizadas; `tests/tutor-state-isolated-contract.php` deja logs y SQLite en temp sin teardown, por lo que no se ejecutaron. No se ejecutó contrato adicional de reactivación ni transacciones: no se estableció fixture independiente seguro dentro de esta pasada. El fallo de cuenta y la preparación responsive no acreditan defecto productivo ni aceptación global.

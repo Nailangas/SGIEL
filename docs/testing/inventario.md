@@ -1,5 +1,9 @@
 # Inventario de Suites de Prueba y Métricas de Cobertura — S.G.I.E.L.
 
+## Estado posterior S71
+
+[Contraste y diagnóstico](../evidencias/reproduccion.md#actualización-de-diagnóstico-s71): navegación 6/6, selección 29/29 y lote 1/1; custodia UI falló en preparación con hijo 255, sin checks responsive; ciclo de cuenta aislado exit 255 tras 17 PASS, sin total. HTTP 404 en `/healthz` no confirma Mailpit ni SMTP. Diagnóstico parcial bloqueado: trabajador agotó 30 minutos esperando acceso fuera del worktree, destino exacto no disponible; sin causa productiva probada ni corrección. T39c permanece bloqueada y no hay aceptación integral. Assess pasivo `ca62e09` no debido; `22f66f1` medium `under_budget`, tampoco debido: ninguno es aprobación.
+
 ## Referencia del corte S71
 
 El padre versionó seis rutas en `22f66f1`, sobre base `c8714028b6de5a11237a8d2263bf3e3024baef62`. Assess nativo solo del rango committed: medium, changedPaths 6, changedLines 101, reviewDue false (`under_budget`); no se inició ni aprobó revisión nativa. T39c sigue parcial: PDF-01 falló y PHPStan quedó bloqueado sin análisis. Sin certificación integral. El artefacto propio `docs/CONTINUAR-AQUI.md` se creó accidentalmente contra la instrucción de reutilizar documentación existente; permanece untracked, excluido de commits y entrega, no es continuidad canónica. Continuidad en maestro y tracker.
@@ -112,6 +116,10 @@ Tras la alineación de los 4 contratos pendientes (`tests/dni-contract.php`, `te
 Detalle, comandos y resultados: [reproducción T39b](../evidencias/reproduccion.md#t39b--s71--contratos-aislados-adicionales). once scripts individuales: diez exit 0 y uno exit 1. Clínica básica 28, asistencia 16, asignaciones 31, cupos 51, kiosco 53, migración 027 estructural 11, correo simulado 64 y cron 40 checks sin fallos; personas sintéticas y baja de infante informan PASS sin contador global. PDF01 falló 1 de 10 checks: igualdad de texto tras mutar datos; los checks individuales de contenido y A4 pasaron. No se afirma causa ni cierre funcional.
 
 Pendientes: MySQL nativo (binario no observado en PATH; sin búsqueda externa), aplicación y rollback de migraciones; scheduler instalado; entrega SMTP/Mailpit y disponibilidad de este último; PDF auditoría (fixture deja artefactos), aceptación integrada y visual. No inferir concurrencia MySQL del protocolo simulado. Los ámbitos históricos agotados siguen excluidos, sin reiniciar presupuestos. Sin correcciones de aplicación o tests en esta unidad.
+
+## T39b / S71 — último contraste seguro
+
+[Detalle y límites por comando](../evidencias/reproduccion.md#t39b--s71--último-contraste-seguro-independiente): navegación browser 6/6, selección 29/29 y navegación de lote 1/1; browser salas falló en preparación antes de responsive, y cuenta de personal falló tras 17 PASS al emitir credencial temporal. Health loopback respondió HTTP 404, sin confirmación Mailpit ni entrega SMTP. No se midió rendimiento; foco modal y responsive histórico mantienen sus límites específicos, sin prohibición general de UI. No hay aceptación integrada.
 
 ## 4. Transparencia de Cobertura y Recomendaciones para Defensa
 
