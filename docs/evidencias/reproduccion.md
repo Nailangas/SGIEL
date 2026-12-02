@@ -1,5 +1,21 @@
 # Reproducción y límites
 
+## Tanda acotada autorizada S71 / T39c — resultados comunicados
+
+Decisión humana `authorize_bounded_current_blockers`: «Autorizar la tanda acotada — recomendado». Exclusivamente una corrección de fixture y una ejecución browser; un análisis PHPStan; un diagnóstico PDF y hasta una corrección del oráculo solo si la diferencia única real es el timestamp. No es reset global ni reinicia otros límites.
+
+- Personal: resultado previo sobre `2a71a1b`, repetición paterna 24 checks PASS.
+- Custodia: RED `php` de fixture de salas exit 255, `Class "SpaceRegistry" not found`, 0 checks. Una corrección: `require_once` del modelo; `php -l` exit 0. Única ejecución `tests/room-custody-ui-browser.cjs`: exit 1, línea 43, esperaba 4 acciones y encontró 1, 0 líneas PASS. Dependencia de fixture resuelta; aceptación visual FAIL, sin causa productiva confirmada y sin rerun autorizado.
+- PDF-01: único diagnóstico exit 1, 10 checks/1 fallo, stderr vacío; textos extraídos de 2418 bytes cada uno con única diferencia en línea 2: `Emisión 02/12/2026 14:03:42` frente a `Emisión 02/12/2026 14:03:43`. Una corrección condicional del test normaliza exactamente un timestamp etiquetado y preserva comparación de texto completo y checks financieros. Una regresión exit 0, 10 checks/0 fallos, stderr vacío; diferencia cruda 0 por ocurrir en el mismo segundo. La causa exclusiva se estableció en el diagnóstico, no en la regresión. Sin más ejecuciones PDF autorizadas.
+- PHPStan: análisis único real del padre, job 2, `php vendor/bin/phpstan analyse --no-progress --memory-limit=256M`: 24 s, exit 1, **FAIL, 5 errores**. No es bloqueo de preparación: aquel pertenece al corte histórico. `phpstan.neon` no tiene supresión. Hallazgos comunicados:
+  - `controllers/KioskController.php:483`: `is_string()` con string siempre true, `function.alreadyNarrowedType`.
+  - `controllers/LiquidationController.php:131` y `:152`: condición `if` siempre false, `if.alwaysFalse` (2 errores).
+  - `models/AnnualReportAI.php:282` y `models/SpaceRegistry.php:282`: `!== null` siempre true, `notIdentical.alwaysTrue` (2 errores).
+
+Assess nativo previo de cuenta `2a71a1b`: medium, 43 líneas, `under_budget`, `reviewDue false`; no implica aprobación de revisión.
+
+No repetir browser, PDF ni análisis PHPStan bajo la tanda actual, tampoco por el padre: sus límites están consumidos. El alcance previo más amplio de corrección de código no queda cancelado, pero su regresión requiere una nueva autorización acotada. T39c sigue parcial; aceptación integral pendiente. Los cortes inferiores son históricos.
+
 ## Cuenta aislada S71 / T39c — resultado posterior
 
 Sin evidencia de agotamiento general de aceptación de personal, el escritor acotado modificó solo `tests/personnel-account-lifecycle-acceptance.php:86`: el regex reconoce `strong` con `id="temp-web-password"` y conserva exactamente ocho dígitos ASCII. RED observado: 17 PASS, exit 255; GREEN: 24 checks, 0 fallos, exit 0. El padre repitió `php tests/personnel-account-lifecycle-acceptance.php --isolated-only`: exit 0, 24 checks, 0 fallos. Resolución acotada de esta aceptación aislada, sin cambios productivos ni salida de credenciales. El fallo original abajo permanece como historia.

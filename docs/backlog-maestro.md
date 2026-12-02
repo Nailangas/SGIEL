@@ -1,5 +1,9 @@
 # Backlog maestro de SGIEL
 
+## S71 / T39c — tanda acotada posterior
+
+Decisión humana `authorize_bounded_current_blockers`: «Autorizar la tanda acotada — recomendado», sin reset global. Personal previo `2a71a1b`: repetición paterna 24 checks PASS. Custodia: una corrección de fixture resolvió dependencia; único browser exit 1, 0 líneas PASS, esperaba 4 acciones y encontró 1; aceptación visual FAIL, sin causa productiva confirmada. PDF-01: diagnóstico único 10 checks/1 fallo identificó exclusivamente timestamp; una corrección del oráculo y regresión única 10 checks/0 fallos. PHPStan único análisis real job 2 del padre: FAIL exit 1, 24 s, 5 errores; no bloqueo de preparación. Sin más ejecuciones PDF, browser ni análisis bajo esta tanda, tampoco paternas; el alcance previo más amplio de corrección no se cancela, pero su regresión requiere nueva autorización acotada. T39c parcial y aceptación integral pendiente. [Detalle, límites y evidencia](evidencias/reproduccion.md#tanda-acotada-autorizada-s71--t39c--resultados-comunicados). Los cortes inferiores son históricos.
+
 ## S71 / T39c — cuenta resuelta en alcance aislado
 
 Tras comprobar que no constaba agotamiento general de aceptación de personal, el escritor acotado corrigió únicamente el regex de `tests/personnel-account-lifecycle-acceptance.php:86`: exige `strong` con `id="temp-web-password"` y exactamente ocho dígitos ASCII. RED 17 PASS, exit 255; GREEN 24 checks, 0 fallos, exit 0; padre repitió `php tests/personnel-account-lifecycle-acceptance.php --isolated-only`: exit 0, 24 checks, 0 fallos. Sin cambios productivos ni salida de credenciales. [Detalle e historia](evidencias/reproduccion.md#cuenta-aislada-s71--t39c--resultado-posterior). T39c sigue parcial: sin nuevas ejecuciones PHPStan, PDF-01 o preparación browser; límites previos intactos.

@@ -75,15 +75,36 @@ try {
         [$exit,$text,$err] = run([pdftotextExecutable(),'-enc','UTF-8','-layout',$tmp.'/receipt.pdf','-']);
         if ($exit !== 0 || $err !== '') throw new RuntimeException('PDF text extraction unavailable: '.$err);
         $texts[] = $text;
+        if (file_put_contents($tmp.'/'.$mode.'.txt', $text) !== strlen($text)) throw new RuntimeException('Cannot capture extracted PDF text');
         $ok = true;
         foreach (['FUNDACIÓN "ESPERANZA DE LUZ"','Posadas, Misiones','no fiscal','05/01/2026','06/01/2026','08:00 hs','10:00 hs','09:30 hs','Cerrada','Regularizada','2.00 hs','1.50 hs','3.50 hs','$12.50','$43.75','Firma del Colaborador/a','Firma Dirección'] as $expected) $ok = $ok && str_contains($text,$expected);
         check($ok && !str_contains($text,'Inconclusa') && !str_contains($text,'09/01/2026') && !str_contains($text,'Descargar PDF') && !str_contains($text,'Volver a liquidaciones'), 'actual PDF letterhead/daily hours/frozen money/signatures; excludes unfinished/UI: '.$mode);
     }
-    check($texts[0] === $texts[1], 'actual PDF content unchanged after live rate/hour/state mutations');
+    $original = file_get_contents($tmp.'/original.txt');
+    $mutated = file_get_contents($tmp.'/mutated.txt');
+    if ($original === false || $mutated === false) throw new RuntimeException('Cannot read captured PDF text');
+    echo 'TEXT COMPARISON: original bytes=' . strlen($original) . ', mutated bytes=' . strlen($mutated) . "\n";
+    if ($original !== $mutated) {
+        $a = explode("\n", $original); $b = explode("\n", $mutated);
+        $different = 0;
+        for ($i = 0; $i < max(count($a), count($b)); ++$i) {
+            if (($a[$i] ?? null) !== ($b[$i] ?? null)) {
+                ++$different;
+                echo 'TEXT DIFFERENCE line ' . ($i + 1) . ': original=' . json_encode($a[$i] ?? null, JSON_UNESCAPED_UNICODE) . ' mutated=' . json_encode($b[$i] ?? null, JSON_UNESCAPED_UNICODE) . "\n";
+            }
+        }
+        echo 'TEXT DIFFERENT LINES: ' . $different . "\n";
+    } else echo "TEXT DIFFERENT LINES: 0\n";
+    $normalized = [];
+    foreach ($texts as $text) {
+        $normalized[] = preg_replace('/(?<=Emisión: )\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/u', '[emission timestamp]', $text, -1, $count);
+        if ($count !== 1) throw new RuntimeException('Expected exactly one PDF emission timestamp');
+    }
+    check($normalized[0] === $normalized[1], 'actual PDF content unchanged after live rate/hour/state mutations');
 } catch (Throwable $e) { ++$failures; fwrite(STDERR,get_class($e).': '.$e->getMessage()."\n"); }
 finally {
     if ($tmp !== null && is_dir($tmp)) {
-        if (is_file($tmp.'/receipt.pdf')) unlink($tmp.'/receipt.pdf');
+        foreach (['receipt.pdf','original.txt','mutated.txt'] as $file) if (is_file($tmp.'/'.$file)) unlink($tmp.'/'.$file);
         rmdir($tmp);
         check(!is_dir($tmp), 'owned synthetic PDF temporary directory removed');
     }

@@ -5,6 +5,7 @@ function escape(mixed $v): string { return htmlspecialchars((string)$v, ENT_QUOT
 function csrfToken(): string { return 'synthetic-csrf'; }
 $user = ['role'=>$argv[2] ?? 'SuperAdmin'];
 if (($argv[1] ?? '') === 'spaces') {
+    require_once __DIR__ . '/../models/SpaceRegistry.php';
     $spaces = [['id_espacio'=>1, 'nombre_espacio'=>str_repeat('Sala extensa ', 8), 'tipo_espacio'=>'Salita Maternal', 'turno'=>'Manana', 'cupo_maximo'=>20, 'cupo_disponible'=>10, 'ocupados'=>10, 'personas_recomendadas'=>1, 'ratio_recomendado_auxiliar'=>10, 'activo'=>1]];
     require __DIR__ . '/../views/spaces/create.php';
 } else {

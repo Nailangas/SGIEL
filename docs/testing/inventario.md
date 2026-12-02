@@ -1,5 +1,9 @@
 # Inventario de Suites de Prueba y Métricas de Cobertura — S.G.I.E.L.
 
+## S71 / T39c — tanda acotada posterior
+
+Decisión `authorize_bounded_current_blockers`, «Autorizar la tanda acotada — recomendado»: una corrección fixture + un browser, un PHPStan y un diagnóstico PDF + hasta una corrección de oráculo solo ante timestamp como única diferencia; sin reset global. Personal previo `2a71a1b`: repetición paterna 24 checks PASS. Custodia: fixture RED exit 255, 0 checks; corregida dependencia, lint exit 0; browser único exit 1, esperaba 4 acciones y encontró 1, 0 líneas PASS: aceptación visual FAIL, causa productiva no confirmada. PDF diagnóstico 10/1 exit 1, diferencia exclusiva de timestamp; corrección de oráculo y regresión única 10/0 exit 0. PHPStan único job 2 del padre: análisis real FAIL exit 1, 24 s, 5 errores; no bloqueo de preparación. No repetir PDF, browser ni análisis bajo esta tanda; regresión de una eventual corrección requiere nueva autorización acotada, sin cancelar el alcance previo más amplio. Aceptación integral pendiente. [Conteos y límites](../evidencias/reproduccion.md#tanda-acotada-autorizada-s71--t39c--resultados-comunicados). Los cortes inferiores son históricos.
+
 ## S71 / T39c — cuenta aislada resuelta
 
 El escritor corrigió solo el oráculo en `tests/personnel-account-lifecycle-acceptance.php:86`, manteniendo exactamente ocho dígitos ASCII y reconociendo el `id` actual. RED 17 PASS exit 255; GREEN 24 checks/0 fallos exit 0; padre repitió `php tests/personnel-account-lifecycle-acceptance.php --isolated-only` con exit 0 y 24 checks/0 fallos. Sin cambios productivos ni salida de credenciales; resultado limitado a esa aceptación aislada. [Historia y límites](../evidencias/reproduccion.md#cuenta-aislada-s71--t39c--resultado-posterior). Sin nuevas ejecuciones PHPStan, PDF-01 ni preparación browser; límites intactos y T39c parcial.
