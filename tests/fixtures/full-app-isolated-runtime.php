@@ -44,9 +44,11 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
     $beforeTutors = (int)$db->query('SELECT COUNT(*) FROM tutor_responsable')->fetchColumn();
     $beforeAudit = (int)$db->query("SELECT COUNT(*) FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchColumn();
     $snapshot = [];
-    foreach (['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','personal_voluntario'=>'id_voluntario'] as $table => $key) {
-        $snapshot[$table] = $db->query("SELECT * FROM $table ORDER BY $key")->fetchAll(PDO::FETCH_ASSOC);
+    $tables = ['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','personal_voluntario'=>'id_voluntario', 'usuario'=>'id_usuario', 'alergia_infante'=>null, 'apto_fisico'=>null, 'estudio_cardiograma'=>null, 'ficha_medica'=>null, 'vacuna_infante'=>null, 'auxiliar_sala'=>null, 'asignacion_sala_turno'=>null];
+    foreach ($tables as $table => $key) {
+        $snapshot[$table] = $db->query("SELECT * FROM $table ORDER BY ".($key ?? '1'))->fetchAll(PDO::FETCH_ASSOC);
     }
+    $auditSnapshot = $db->query('SELECT * FROM log_auditoria ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
     $app = $root.'/app';
     if (!mkdir($app, 0700)) throw new RuntimeException('audit_mirror');
     $server = null; $driver = null;
@@ -107,14 +109,90 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $matchingAudits = array_values(array_filter($audits, static fn(array $row): bool => (int)$row['id_registro_afectado'] === (int)($tutor['id_tutor'] ?? -1)));
         $audit = $matchingAudits[0] ?? [];
         $auditOk = count($audits) === $beforeAudit + 1 && count($matchingAudits) === 1 && (int)($audit['id_usuario'] ?? 0) === $directorId && ($audit['accion'] ?? null) === 'Registrar Tutor' && ($audit['tabla_afectada'] ?? null) === 'tutor_responsable' && (int)($audit['id_registro_afectado'] ?? 0) === (int)($tutor['id_tutor'] ?? -1) && ($audit['detalle_cambio'] ?? null) === 'Alta de tutor responsable.' && ($audit['ip_origen'] ?? null) === '127.0.0.1';
-        $preserved = true;
-        foreach (['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','personal_voluntario'=>'id_voluntario'] as $table => $key) {
-            $rows = $db->query("SELECT * FROM $table ORDER BY $key")->fetchAll(PDO::FETCH_ASSOC);
-            if ($table === 'tutor_responsable') $rows = array_values(array_filter($rows, static fn(array $row): bool => $row['dni'] !== $dni));
-            if ($rows !== $snapshot[$table]) $preserved = false;
+        $expected = $snapshot;
+        $changes = [];
+        foreach ([['infante','id_infante',$fixtureIds['ACTIVE_INFANT'],'escuela_contra_turno','Escuela Sintetica'], ['personal_voluntario','id_voluntario',$fixtureIds['PERSONNEL'],'telefono_whatsapp','+5493764123456']] as [$table,$key,$id,$field,$value]) {
+            $found = 0;
+            foreach ($expected[$table] as &$row) {
+                if ((int)$row[$key] !== $id) continue;
+                $found++;
+                $changes[$table] = [$field => ['before'=>$row[$field], 'after'=>$value]];
+                $row[$field] = $value;
+            }
+            unset($row);
+            if ($found !== 1) throw new RuntimeException('fixture_snapshot_identity');
         }
+        $preserved = true;
+        foreach ($tables as $table => $key) {
+            $rows = $db->query("SELECT * FROM $table ORDER BY ".($key ?? '1'))->fetchAll(PDO::FETCH_ASSOC);
+            if ($table === 'tutor_responsable') $rows = array_values(array_filter($rows, static fn(array $row): bool => $row['dni'] !== $dni));
+            if ($rows !== $expected[$table]) $preserved = false;
+        }
+        $allAudit = $db->query('SELECT * FROM log_auditoria ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
+        $newAudit = array_slice($allAudit, count($auditSnapshot));
+        $editAuditOk = array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot && count($newAudit) === 6;
+        $loginAuditOk = true;
+        $loginDiagnostics = [];
+        foreach (['fixture_login'=>'LOGIN_ADMIN', 'fixture_director'=>'LOGIN_DIRECTOR', 'fixture_auxiliar'=>'LOGIN_AUX'] as $username => $fixtureKey) {
+            $id = $fixtureIds[$fixtureKey];
+            $matching = array_values(array_filter($newAudit, static fn(array $row): bool => ($row['accion'] ?? null) === 'Inicio de Sesion' && (int)($row['id_usuario'] ?? 0) === $id));
+            $entry = $matching[0] ?? [];
+            $valid = count($matching) === 1 && (int)($entry['id_usuario'] ?? 0) === $id && ($entry['accion'] ?? null) === 'Inicio de Sesion' && ($entry['tabla_afectada'] ?? null) === 'usuario' && (int)($entry['id_registro_afectado'] ?? 0) === $id && ($entry['detalle_cambio'] ?? null) === 'Evento de sesión web.' && ($entry['ip_origen'] ?? null) === '127.0.0.1';
+            $loginAuditOk = $loginAuditOk && $valid;
+            $loginDiagnostics[$username] = ['synthetic_id'=>$id, 'matching_count'=>count($matching), 'exact'=>$valid];
+        }
+        foreach ([['infante','Modificar Infante',$fixtureIds['ACTIVE_INFANT']], ['personal_voluntario','Modificar Personal',$fixtureIds['PERSONNEL']]] as [$table,$action,$id]) {
+            $matching = array_values(array_filter($newAudit, static fn(array $row): bool => $row['tabla_afectada'] === $table));
+            $entry = $matching[0] ?? [];
+            $editAuditOk = $editAuditOk && count($matching) === 1 && ($entry['accion'] ?? null) === $action && (int)($entry['id_usuario'] ?? 0) === $directorId && (int)($entry['id_registro_afectado'] ?? 0) === $id && ($entry['ip_origen'] ?? null) === '127.0.0.1' && json_decode($entry['detalle_cambio'] ?? '', true) === $changes[$table];
+        }
+        // Diagnostics never expose unrelated audit details or a non-loopback address.
+        $diagnostics = ['before_count'=>count($auditSnapshot), 'new_count'=>count($newAudit),
+            'prefix_preserved'=>array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot,
+            'new_count_is_six'=>count($newAudit) === 6, 'logins'=>$loginDiagnostics, 'edits'=>[]];
+        foreach ([['infante','Modificar Infante',$fixtureIds['ACTIVE_INFANT'],'escuela_contra_turno'], ['personal_voluntario','Modificar Personal',$fixtureIds['PERSONNEL'],'telefono_whatsapp']] as [$table,$action,$id,$field]) {
+            $matching = array_values(array_filter($newAudit, static fn(array $row): bool => $row['tabla_afectada'] === $table));
+            $entry = $matching[0] ?? [];
+            $detail = json_decode($entry['detalle_cambio'] ?? '', true);
+            $actualField = is_array($detail) ? ($detail[$field] ?? null) : null;
+            $safeDelta = [];
+            if (is_array($actualField)) {
+                foreach (['before','after'] as $part) {
+                    if (array_key_exists($part, $actualField) && (is_string($actualField[$part]) || $actualField[$part] === null)) $safeDelta[$part] = $actualField[$part];
+                }
+            }
+            $types = static function ($value) use ($field): array {
+                if (!is_array($value)) return ['type'=>gettype($value)];
+                $result = ['type'=>'array', 'known_field_present'=>array_key_exists($field, $value),
+                    'other_key_count'=>count(array_diff(array_keys($value), [$field]))];
+                if (array_key_exists($field, $value)) {
+                    $parts = $value[$field];
+                    $result['field_type'] = gettype($parts);
+                    if (is_array($parts)) {
+                        $result['part_keys'] = array_values(array_intersect(['before','after'], array_keys($parts)));
+                        $result['other_part_key_count'] = count(array_diff(array_keys($parts), ['before','after']));
+                        foreach (['before','after'] as $part) if (array_key_exists($part, $parts)) $result[$part.'_type'] = gettype($parts[$part]);
+                    }
+                }
+                return $result;
+            };
+            $diagnostics['edits'][$table] = [
+                'matching_count'=>count($matching), 'one_matching'=>count($matching) === 1,
+                'action_matches'=>($entry['accion'] ?? null) === $action,
+                'table_matches'=>($entry['tabla_afectada'] ?? null) === $table,
+                'user_matches'=>(int)($entry['id_usuario'] ?? 0) === $directorId,
+                'id_matches'=>(int)($entry['id_registro_afectado'] ?? 0) === $id,
+                'user_type'=>gettype($entry['id_usuario'] ?? null), 'id_type'=>gettype($entry['id_registro_afectado'] ?? null),
+                'ip_loopback'=>($entry['ip_origen'] ?? null) === '127.0.0.1',
+                'ip_category'=>($entry['ip_origen'] ?? null) === '127.0.0.1' ? '127.0.0.1' : 'nonloopback',
+                'delta_exact'=>$detail === $changes[$table], 'actual_delta'=>[$field=>$safeDelta],
+                'actual_shape'=>$types($detail), 'expected_shape'=>$types($changes[$table]),
+            ];
+        }
+        echo json_encode(['mode'=>'edit-audit-diagnostics'] + $diagnostics, JSON_THROW_ON_ERROR)."\n";
+        echo json_encode(['mode'=>'edit-final-db-check', 'exact_deltas_and_preservation'=>$preserved, 'exact_edit_audits'=>$editAuditOk, 'exact_login_audits'=>$loginAuditOk], JSON_THROW_ON_ERROR)."\n";
         echo json_encode(['mode'=>'tutor-final-db-check', 'exact_tutor'=>$tutorOk, 'exact_audit'=>$auditOk, 'fixture_preserved'=>$preserved, 'tutor_count'=>count($tutors), 'tutor_audit_count'=>count($audits), 'limitation'=>'final state only; no per-rejection snapshots or counter proof'], JSON_THROW_ON_ERROR)."\n";
-        if (!$tutorOk || !$auditOk || !$preserved) throw new RuntimeException('audit_final_state');
+        if (!$tutorOk || !$auditOk || !$preserved || !$editAuditOk || !$loginAuditOk) throw new RuntimeException('audit_final_state');
         echo "AUDIT_DRIVER exit=0\n";
     } finally { try { auditStop($driver); } finally { auditStop($server); } }
 }
@@ -158,6 +236,7 @@ try {
         $roleId = (int)$db->lastInsertId();
         $insertUser = $db->prepare('INSERT INTO usuario (id_rol, username, email, password_hash, activo, debe_cambiar_password) VALUES (?, ?, ?, ?, 1, 0)');
         $insertUser->execute([$roleId, 'fixture_login', 'fixture@example.invalid', $hash]);
+        $adminId = (int)$db->lastInsertId();
         $insertUser->execute([$roleId, 'fixture_director', 'director@example.invalid', $hash]);
         $directorId = (int)$db->lastInsertId();
         $insertPerson = $db->prepare('INSERT INTO personal_voluntario (id_usuario, dni, nombre, apellido, telefono_whatsapp, funcion_operativa, pin_fichaje, activo) VALUES (?, ?, ?, ?, ?, ?, ?, 1)');
@@ -165,7 +244,8 @@ try {
         $directorPersonId = (int)$db->lastInsertId();
         $db->prepare('INSERT INTO rol (nombre_rol, descripcion) VALUES (?, ?)')->execute(['Personal Pedagogico', 'Synthetic fixture role']);
         $insertUser->execute([(int)$db->lastInsertId(), 'fixture_auxiliar', 'auxiliar@example.invalid', $hash]);
-        $insertPerson->execute([(int)$db->lastInsertId(), '90000002', 'Fixture', 'Auxiliar', '0000000000', 'Auxiliar de Sala', $hash]);
+        $auxiliaryId = (int)$db->lastInsertId();
+        $insertPerson->execute([$auxiliaryId, '90000002', 'Fixture', 'Auxiliar', '0000000000', 'Auxiliar de Sala', $hash]);
         $auxiliaryPersonId = (int)$db->lastInsertId();
         // The registration model creates this operational relation for auxiliary personnel.
         $db->prepare('INSERT INTO auxiliar_sala (id_voluntario) VALUES (?)')->execute([$auxiliaryPersonId]);
@@ -182,7 +262,7 @@ try {
         $spaceId = (int)$db->lastInsertId();
         $db->prepare("INSERT INTO matricula (id_infante,id_espacio,ciclo_lectivo,fecha_alta,estado_matricula) VALUES (?,?,YEAR(CURRENT_DATE()),CURRENT_DATE(),'Vigente')")->execute([$activeInfantId,$spaceId]);
         $enrollmentId = (int)$db->lastInsertId();
-        $fixtureIds = ['TUTOR'=>$tutorId,'ACTIVE_INFANT'=>$activeInfantId,'ASPIRANT_INFANT'=>$aspirantInfantId,'SPACE'=>$spaceId,'ENROLLMENT'=>$enrollmentId,'PERSONNEL'=>$directorPersonId];
+        $fixtureIds = ['TUTOR'=>$tutorId,'ACTIVE_INFANT'=>$activeInfantId,'ASPIRANT_INFANT'=>$aspirantInfantId,'SPACE'=>$spaceId,'ENROLLMENT'=>$enrollmentId,'PERSONNEL'=>$directorPersonId,'LOGIN_ADMIN'=>$adminId,'LOGIN_DIRECTOR'=>$directorId,'LOGIN_AUX'=>$auxiliaryId];
 
         // Match config/Database.php's SGIEL_DB_HOST, PORT, NAME, USER and PASSWORD DSN semantics.
         $app = new PDO('mysql:host=127.0.0.1;port='.$port.';dbname=seed_fixture;charset=utf8mb4', $account, $dbPassword, [

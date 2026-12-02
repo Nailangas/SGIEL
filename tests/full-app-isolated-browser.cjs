@@ -45,7 +45,12 @@ async function navigationJourney(page) {
     const menu = page.locator('details.site-navigation'), summary = menu.locator('summary').first();
     const item = menu.locator('.nav-item').filter({ has: page.locator('.nav-dropdown-content') }).first();
     const trigger = item.locator('button.nav-item-btn'), link = item.locator('.nav-dropdown-content a').first();
-    check('mobile_initially_closed', !(await menu.evaluate(el => el.open)));
+    const closed = await page.waitForFunction(() => {
+      const menu = document.querySelector('details.site-navigation');
+      return menu && !menu.open;
+    }, null, { timeout: 3000 }).then(() => true, () => false);
+    check('mobile_initially_closed', closed);
+    if (!closed) return { mode: 'navigation-journey', checks, findings };
     await summary.click();
     check('mobile_click_open', await menu.evaluate(el => el.open));
     await trigger.click();
@@ -143,6 +148,9 @@ function diagnosticError(error) {
     if (value && value.length >= 4) message = message.split(value).join('[environment value withheld]');
   }
   return message
+    // Playwright strict-mode diagnostics can print entire input elements, including CSRF values.
+    .replace(/<input\b[^>]*>/gi, '[input withheld]')
+    .replace(/\bvalue\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, 'value="[withheld]"')
     .replace(/https?:\/\/[^\s'"<>]+/gi, value => diagnosticUrl(value))
     .replace(/\b(?:token|csrf|password|secret|credential|authorization)[\w-]*\b\s*[:=]\s*['"]?[^\s,;<>]+/gi, '[credential withheld]')
     .replace(/(?:[A-Za-z]:[\\/]|\/(?:Users|home|home2)\/)[^\s'"<>]*/gi, '[user path withheld]');
@@ -325,6 +333,66 @@ async function boundedPopulatedJourney(context, kind) {
     await journey.catch(() => {});
   }
 }
+// Only form-encoded fixture edits may add write access; reject conflicting or duplicate IDs.
+function permittedMethod(role, method, target, body) {
+  if (method === 'GET') return true;
+  if (method !== 'POST') return false;
+  if (target.pathname === '/login' || (role === 'director' && target.pathname === '/tutores/alta')) return true;
+  const id = target.pathname === '/infantes/editar' ? fixtureIds.ACTIVE_INFANT : target.pathname === '/personal/editar' ? fixtureIds.PERSONNEL : null;
+  if (role !== 'director' || !id) return false;
+  const posted = new URLSearchParams(body || '').getAll('id'), query = target.searchParams.getAll('id');
+  return posted.length <= 1 && query.length <= 1 && posted.length + query.length > 0 && [...posted, ...query].every(value => value === id);
+}
+for (const [role, method, route, body, expected] of [
+  ['director','POST','/infantes/editar',`id=${fixtureIds.ACTIVE_INFANT}`,true],
+  ['director','POST',`/personal/editar?id=${fixtureIds.PERSONNEL}`,'',true],
+  ['director','POST','/infantes/editar','id=0',false],
+  ['director','POST','/personal/editar',`id=${fixtureIds.PERSONNEL}&id=0`,false],
+  ['director','POST',`/personal/editar?id=0`,`id=${fixtureIds.PERSONNEL}`,false],
+  ['admin','POST','/infantes/editar',`id=${fixtureIds.ACTIVE_INFANT}`,false],
+  ['director','PUT','/personal/editar',`id=${fixtureIds.PERSONNEL}`,false],
+  ['director','POST','/personal/editar-extra',`id=${fixtureIds.PERSONNEL}`,false],
+  ['director','POST','/personal/editar','',false],
+]) assert.strictEqual(permittedMethod(role, method, new URL(route, origin), body), expected, 'write allowlist self-probe');
+
+async function editJourney(page, infant) {
+  const id = fixtureIds[infant ? 'ACTIVE_INFANT' : 'PERSONNEL'];
+  const editPath = infant ? '/infantes/editar' : '/personal/editar';
+  const detailPath = infant ? '/infantes/legajo' : '/personal/ficha';
+  const field = infant ? 'escuela_contra_turno' : 'telefono_whatsapp';
+  const value = infant ? 'Escuela Sintetica' : '+5493764123456';
+  const checks = [];
+  const check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  try {
+    if (infant) {
+      const response = await page.goto(`${origin}${editPath}?id=${id}`);
+      check('edit_get_200', response?.status() === 200);
+    } else {
+      const response = await page.goto(origin + '/personal');
+      check('list_200', response?.status() === 200);
+      await page.locator(`a.btn-personnel-edit[href="/personal/editar?id=${id}"]`).click();
+    }
+    const form = page.locator(infant ? 'main form[method="post"][action="/infantes/editar"]' : '#modal-personnel-edit-form');
+    check('edit_form_unique', await form.count() === 1);
+    check('form_identity_csrf', await form.locator('[name="id"]').inputValue() === id && !!await form.locator('[name="csrf"]').inputValue() && (infant || !!await form.locator('[name="snapshot"]').inputValue()));
+    check('field_changed', await form.locator(`[name="${field}"]`).inputValue() !== value);
+    await form.locator(`[name="${field}"]`).fill(value);
+    const [post] = await Promise.all([
+      page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === editPath),
+      (infant ? form.locator('button[type="submit"]') : page.locator('button[form="modal-personnel-edit-form"]')).click(),
+    ]);
+    check('post_redirect', post.status() === 303 && new URL(post.headers().location, origin).pathname === detailPath && new URL(post.headers().location, origin).searchParams.get('id') === id);
+    await page.waitForURL(u => u.pathname === detailPath && u.searchParams.get('id') === id);
+    const response = await page.reload();
+    const text = await page.locator('main').innerText();
+    check('detail_reload_200_identity_value', response?.status() === 200 && text.includes('Fixture') && text.includes(infant ? '70000002' : '90000001') && text.includes(value));
+    const edit = await page.goto(`${origin}${editPath}?id=${id}`);
+    check('edit_reload_persisted', edit?.status() === 200 && await page.locator(`form [name="${field}"]`).inputValue() === value);
+  } catch (error) {
+    checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) });
+  }
+  return { mode: 'edit-ui-journey', kind: infant ? 'infant' : 'personnel', checks };
+}
 async function auxiliaryClinical(page) {
   const checks = [], id = fixtureIds.ACTIVE_INFANT;
   for (const [name, route, expected] of [['preventive', `/salud-preventiva?id=${id}`, 200], ['clinical_projection', `/infantes/medica?id=${id}`, 200], ['personnel_denied', '/personal', 403]]) {
@@ -353,7 +421,7 @@ function expectedStatus(role, route) {
       await context.route('**/*', async route => {
         const req = route.request(), target = new URL(req.url());
         if (target.origin !== origin) { blocked.external++; return route.abort(); }
-        if (req.method() !== 'GET' && !(req.method() === 'POST' && (target.pathname === '/login' || (role === 'director' && target.pathname === '/tutores/alta')))) { blocked.methods++; return route.abort(); }
+        if (!permittedMethod(role, req.method(), target, req.postData())) { blocked.methods++; return route.abort(); }
         return route.continue();
       });
       const page = await context.newPage();
@@ -448,6 +516,11 @@ function expectedStatus(role, route) {
         console.log(JSON.stringify({ mode: 'tutor-ui-journey', ...await tutorJourney(page) }));
         console.log(JSON.stringify(await boundedPopulatedJourney(context, 'infants')));
         console.log(JSON.stringify(await boundedPopulatedJourney(context, 'personnel')));
+        for (const infant of [true, false]) {
+          const result = await editJourney(page, infant);
+          console.log(JSON.stringify(result));
+          if (result.checks.some(check => !check.ok)) incomplete = true;
+        }
       }
       if (role === 'auxiliar') console.log(JSON.stringify(await auxiliaryClinical(page)));
       const advertisedDenied = role === 'admin' ? ['/salas', '/tutores/alta', '/infantes/espera'].filter(p => navLinks.includes(p)) : [];
