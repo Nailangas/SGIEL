@@ -695,6 +695,13 @@ function parsePersonnelCsv(input) {
   if (quoted || field || row.length || closed) throw new Error('incomplete CSV');
   return rows;
 }
+// Shared response checks; no PDF bytes are logged or interpreted as text.
+function checkPdfResponse(check, name, headers, body, dispositionType = 'attachment') {
+  const disposition = headers['content-disposition'] || '';
+  check(name + '_mime', /^application\/pdf(?:;|$)/i.test(headers['content-type'] || ''));
+  check(name + '_safe_disposition', new RegExp(`^${dispositionType};\\s*filename="[A-Za-z0-9_-]+\\.pdf"$`, 'i').test(disposition));
+  check(name + '_signature_eof_size', body.length > 1000 && body.subarray(0, 5).toString('ascii') === '%PDF-' && /%%EOF\s*$/.test(body.subarray(-64).toString('ascii')));
+}
 // APIRequestContext shares the authenticated browser cookies; only fixed loopback GETs.
 async function personnelExportJourney(page, role) {
   const checks = [], findings = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
@@ -724,13 +731,60 @@ async function personnelExportJourney(page, role) {
         check('csv_exact_header_no_credentials', JSON.stringify(rows[0]) === JSON.stringify(expected) && !credentialColumnPresent);
         check('csv_fixture_only', rows.length === 2 && rows[1].length === expected.length && rows[1][0] === fixtureIds.PERSONNEL && rows[1][1] === '90000001' && (rows[1][2] + ' ' + rows[1][3]).includes('Fixture'));
       } else {
-        check(name + '_mime', /^application\/pdf(?:;|$)/i.test(headers['content-type'] || ''));
-        check(name + '_safe_disposition', /^attachment;\s*filename="[A-Za-z0-9_-]+\.pdf"$/i.test(disposition));
-        check(name + '_signature_eof_size', body.length > 1000 && body.subarray(0, 5).toString('ascii') === '%PDF-' && /%%EOF\s*$/.test(body.subarray(-64).toString('ascii')));
+        checkPdfResponse(check, name, headers, body);
       }
     }
   } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error) }); }
   return { mode: 'personnel-export-read-journey', role, checks, findings };
+}
+// Read only, after attendance writes. Visibility is an observation, not a defect.
+async function pdfReadJourney(page, role) {
+  const checks = [], findings = [], diagnostics = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  const date = process.env.SGIEL_AUDIT_SERVER_DATE;
+  const routes = [
+    ['template', '/infantes/plantilla-pdf', true],
+    ['infant', `/infantes/ficha-pdf?id=${fixtureIds.ACTIVE_INFANT}`, true],
+    ['kitchen', `/comedor/pdf?fecha=${encodeURIComponent(date)}&turno=Manana`, role === 'director'],
+  ];
+  for (const [name, route, allowed] of routes) {
+    for (const inline of [false, true]) {
+      const url = route + (route.includes('?') ? '&' : '?') + (inline ? 'inline=1' : 'inline=0');
+      const label = name + (inline ? '_inline' : '_attachment');
+      try {
+        const response = await page.context().request.get(origin + url, { maxRedirects: 0 });
+        const status = response.status(), rawMime = response.headers()['content-type'] || '';
+        const mime = /^(application\/pdf|text\/html|text\/plain)(?:\s*;|\s*$)/i.exec(rawMime)?.[1].toLowerCase() || 'other_or_missing';
+        const diagnostic = { name: label, status, mime, errorCategory: 'none' };
+        if (status !== (allowed ? 200 : 403) && mime !== 'application/pdf') {
+          const text = (await response.body()).subarray(0, 8192).toString('utf8');
+          const known = new Map([['Acceso denegado.', 'access_denied'], ['Identificador inválido.', 'invalid_identifier'], ['Infante no encontrado.', 'infant_not_found'], ['Parámetros inválidos.', 'invalid_parameters']]);
+          diagnostic.errorCategory = known.get(text.trim()) || 'unclassified';
+          if (mime === 'text/html') {
+            const fatal = /(?:Fatal error|Uncaught)\s*:?\s*(?:Uncaught\s+)?(PDOException|TypeError|ErrorException|ParseError|Error)\b/i.exec(text.replace(/<[^>]*>/g, ''));
+            if (fatal) diagnostic.phpFatalClass = fatal[1];
+          }
+        }
+        diagnostics.push(diagnostic);
+        check(label + '_status', status === (allowed ? 200 : 403));
+        if (allowed) checkPdfResponse(check, label, response.headers(), await response.body(), inline ? 'inline' : 'attachment');
+      } catch (error) { checks.push({ name: label + '_error', ok: false, errorClass: errorClass(error) }); }
+    }
+  }
+  try {
+    for (const [route, selector] of [
+      ['/infantes', 'a[href="/infantes/plantilla-pdf"]'],
+      [`/infantes/legajo?id=${fixtureIds.ACTIVE_INFANT}`, `a[href="/infantes/ficha-pdf?id=${fixtureIds.ACTIVE_INFANT}"]`],
+      ...(role === 'director' ? [[`/comedor?fecha=${encodeURIComponent(date)}&turno=Manana`, 'a[href^="/comedor/pdf?"]']] : []),
+    ]) {
+      const response = await page.goto(origin + route);
+      const link = page.locator(selector).first();
+      const visible = response?.status() === 200 && await link.count() > 0 && await link.isVisible();
+      let focused = false;
+      if (visible) { await link.focus(); focused = await link.evaluate(el => document.activeElement === el); }
+      findings.push({ route, status: response?.status() || 0, visible, focused });
+    }
+  } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error) }); }
+  return { mode: 'pdf-read-journey', role, checks, findings, diagnostics, contentVerification: 'not_verified_signature_only', visualVerification: 'not_verified', identityVerification: 'not_verified_no_pdf_text_extractor' };
 }
 // Router role checks precede controller policy; baja without an id is a 400 after policy.
 function expectedStatus(role, route) {
@@ -742,6 +796,7 @@ function expectedStatus(role, route) {
 (async () => {
   const browser = await chromium.launch({ headless: true });
   let incomplete = false;
+  const pdfPages = [];
   try {
     for (const role of ['admin', 'director', 'auxiliar']) {
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
@@ -891,7 +946,12 @@ function expectedStatus(role, route) {
       const advertisedDenied = role === 'admin' ? ['/salas', '/tutores/alta', '/infantes/espera'].filter(p => navLinks.includes(p)) : [];
       for (const route of advertisedDenied) findings.push({ route, severity: 'medium', kind: 'navigation_advertises_director_only' });
       console.log(JSON.stringify({ mode: 'real-index-browser', role, routeCount: routes.length, navLinks, advertisedDenied, results, blocked, findings, findingsCount: findings.length, severityCounts: { high: findings.filter(f => f.severity === 'high').length, medium: findings.filter(f => f.severity === 'medium').length } }));
-      await context.close();
+      pdfPages.push({ page, role });
+    }
+    for (const { page, role } of pdfPages) {
+      const pdfRead = await pdfReadJourney(page, role);
+      console.log(JSON.stringify(pdfRead));
+      if (pdfRead.checks.some(check => !check.ok)) incomplete = true;
     }
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;

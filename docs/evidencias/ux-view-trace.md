@@ -1,5 +1,22 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — checkpoint vigente: job 38, PDF de infantes y comedor (parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 38 terminó exit 0 en MySQL con el recorrido completo. Las comprobaciones PDF fueron SuperAdmin no directivo 18/18, Directora 24/24 y auxiliar 18/18. La plantilla en blanco y la ficha de infante respondieron 200 en modos attachment e inline para los tres roles; comedor respondió 200 para Directora y 403 para los otros dos, conforme a la expectativa derivada de fuente. Se preservaron los demás flujos, con exactamente diez auditorías y limpieza informada. Las comprobaciones PDF abarcan metadatos, firma y estructura básica, no contenido visual ni identidad completa.
+
+Los jobs 35–37 observaron 503 reales en la ficha; el diagnóstico de ejecución con `0exceptions[]` no identificó la causa. La fuente y la regresión sí la identificaron: la corrección productiva `0567055c` sustituye `fm.obra_social` y `fm.observaciones_generales` por alias NULL porque esas columnas no existen en el esquema canónico, sin escribir el esquema de DB. El esquema histórico es desconocido; no se afirma compatibilidad histórica. El worker inicial agotó tiempo y dejó trabajo parcial: no se registró RED del nuevo contrato aislado. El contrato obtuvo GREEN 17/17; la verificación independiente también dio PASS 17/17 con Dompdf real y SQLite. El contrato aislado comprueba escape HTML y banderas clínicas, no el aspecto visual global del PDF.
+
+Revisión nativa `review-b8a2ee8527c3f364`: cerrada y aprobada, dos lentes consumidas; dos WARNING no bloqueantes de carácter informativo. Se registran literalmente las afirmaciones, ambas en `controllers/InfantController.php:28`:
+
+> R1-medical-data-omitted: The infant dossier query now replaces existing medical fields with NULL, so generated infant dossiers no longer include the stored social-insurance and general-medical-observation values. This is a concrete data-loss regression for any valid dossier request that previously exposed those fields.
+
+> R3-001: The candidate replaces the infant's persisted medical insurance and general medical observations with SQL NULL values for every dossier PDF. A valid record containing either field will now render those values as absent, regressing the baseline behavior and potentially omitting medical information from the exported dossier.
+
+Estas afirmaciones se conservan sin descartarlas: el esquema canónico carece de esas columnas y no se inspeccionó historia de esquema; por tanto la existencia previa de tales valores en otros esquemas no queda establecida por esta evidencia. No se reabre ni corrige el recibo de revisión.
+
+S8 sigue abierto: restan contenido e identidad completos y presentación visual de PDF, otros flujos y rutas, rendimiento, SMTP y accesibilidad global. Este corte prevalece sobre pendientes históricos sin borrarlos; no certifica cobertura integral.
+
+
 ## S8 — checkpoint vigente: job 34, exportaciones de personal (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 34 terminó exit 0. La lectura de exportaciones obtuvo SuperAdmin no directivo 18/18, Directora 18/18 y auxiliar 3/3, incluidas las comprobaciones de denegación. Las rutas reales comprobadas fueron GET `/personal/plantilla-pdf`, `/personal/exportar-pdf` y `/personal/exportar`.

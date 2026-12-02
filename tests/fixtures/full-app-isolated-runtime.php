@@ -39,6 +39,26 @@ function auditStop(mixed $process): void {
     }
     proc_close($process);
 }
+function auditPdfErrorDiagnostics(string $root): void {
+    // PHP's built-in server stderr is owned by this audit; never output its raw contents.
+    $path = $root.'/http.stderr';
+    if (is_link($path) || !is_file($path) || dirname((string)realpath($path)) !== realpath($root)) return;
+    $lines = file($path, FILE_IGNORE_NEW_LINES);
+    if ($lines === false) return;
+    $seen = [];
+    foreach ($lines as $line) {
+        if (!preg_match('/SGIEL: request failed \((PDOException|Error|TypeError|RuntimeException|Exception|Dompdf\\\\Exception)\): (.*)/', $line, $match)) continue;
+        $entry = ['class'=>$match[1]];
+        if ($match[1] === 'PDOException' && preg_match('/SQLSTATE\[([A-Z0-9]{5})\]/', $match[2], $sql)) {
+            $entry['sqlstate'] = $sql[1];
+            if (preg_match('/SQLSTATE\[[A-Z0-9]{5}\]: [A-Za-z ]+: ([0-9]+)\b/', $match[2], $code)) $entry['code'] = $code[1];
+            if (preg_match("/Unknown column '([A-Za-z0-9_.]+)'/", $match[2], $column)) $entry['unknown_column'] = $column[1];
+        }
+        $key = json_encode($entry, JSON_THROW_ON_ERROR);
+        $seen[$key] = $entry;
+    }
+    echo json_encode(['mode'=>'pdf-error-diagnostics', 'scope'=>'caught_requests_unattributed', 'exceptions'=>array_values($seen)], JSON_THROW_ON_ERROR)."\n";
+}
 function runAudit(string $repo, string $root, int $port, string $dbPassword, string $loginPassword, PDO $db, int $directorId, array $fixtureIds): void {
     $dni = '8'.str_pad((string)random_int(0, 9999999), 7, '0', STR_PAD_LEFT);
     $beforeTutors = (int)$db->query('SELECT COUNT(*) FROM tutor_responsable')->fetchColumn();
@@ -267,7 +287,11 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         echo json_encode(['mode'=>'tutor-final-db-check', 'exact_tutor'=>$tutorOk, 'exact_audit'=>$auditOk, 'fixture_preserved'=>$preserved, 'tutor_count'=>count($tutors), 'tutor_audit_count'=>count($audits), 'limitation'=>'final state only; no per-rejection snapshots or counter proof'], JSON_THROW_ON_ERROR)."\n";
         if (!$tutorOk || !$auditOk || !$preserved || !$editAuditOk || !$loginAuditOk || !$clinicalOk || !$attendanceOk) throw new RuntimeException('audit_final_state');
         echo "AUDIT_DRIVER exit=0\n";
-    } finally { try { auditStop($driver); } finally { auditStop($server); } }
+    } finally {
+        try { auditStop($driver); } finally {
+            try { auditStop($server); } finally { auditPdfErrorDiagnostics($root); }
+        }
+    }
 }
 
 $repo = dirname(__DIR__, 2);
