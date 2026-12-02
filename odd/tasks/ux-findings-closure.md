@@ -1,5 +1,19 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — checkpoint vigente: job 31, lectura de personal (alcance parcial)
+
+Evidencia de ejecución real comunicada por el parent, no reejecutada en esta edición: job 31 terminó exit 0. Lectura de personal: SuperAdmin no directivo 3/3 (ficha GET 200, baja GET 200, PIN GET 403); Directora 13/13 (el enlace de fila abre tarjeta rápida, modal PIN con metadatos, ficha completa GET 200 renderizada, baja GET 200 renderizada y PIN GET 200 con metadatos del formulario); auxiliar 3/3, las tres respuestas 403. La tarjeta rápida no ofrece enlace a la ficha completa: es una brecha intencional de descubribilidad, no una ruta ausente.
+
+No se envió POST de baja ni PIN, ni se registraron credenciales o capturas de ellas. Se preservaron los demás recorridos y comprobaciones, con exactamente diez auditorías finales y limpieza informada. La matriz canónica de 27 GET y sus estados por rol se conserva; este recorrido específico con fixture no sustituye esa matriz ni demuestra escrituras.
+
+S8 sigue abierto: exportaciones, reactivación con fixture inactivo, pantallas de cuentas y otras rutas GET quedan pendientes de determinar posteriormente, además de otros flujos, rendimiento, SMTP y accesibilidad global. Este checkpoint prevalece sobre preparaciones y cortes históricos inferiores cuando difieran; no acredita cierre integral.
+
+## S8 — reconciliación de GET y recorrido preparado
+
+Job 30 comunicado por el parent conserva la matriz de 27 rutas × tres identidades, con estados esperados; la tabla canónica distingue esas cargas GET de POST y flujos profundos. Ya incluía /personal/alta, /infantes/alta y /infantes/matricular; no son rutas nuevas. La ficha de personal con ID fixture ya se cargó tras editar en job 23; el enlace de fila abre tarjeta rápida, que carece de enlace a ficha completa.
+
+Se prepara, sin ejecutar ni adelantar resultados, un único recorrido de lectura de personal. Lote nuevo de rutas fuera de la matriz genérica: /personal/ficha?id=fixture (GET ya cubierto tras edición, nueva comprobación de descubribilidad), /personal/baja?id=fixture y /personal/pin?id=fixture (renders GET no cubiertos por dicha matriz). Fuente: baja solo ejecuta mutación con save; PIN exige Directora activa y solo genera credenciales con save. Directora espera 200 y formularios; SuperAdmin no directivo espera 200 ficha/baja y 403 PIN; auxiliar espera 403 en las tres por router. La tarjeta abre modal PIN, mientras GET de PIN se consulta directamente; no se envía formulario, no se captura pantalla ni texto de credenciales. Exportaciones y reactivación sin fixture inactivo se difieren. Auditoría real y resultados nuevos pendientes del parent; S8 sigue abierto.
+
 ## S8 — checkpoint vigente: job 30 (alcance parcial)
 
 Evidencia de la ejecución real comunicada por el parent, no reejecutada en esta edición: job 30 terminó exit 0; disponibilidad móvil obtuvo 4/4 comprobaciones y clasificación `all_controls_reachable`. Las diez casillas semanales recibieron foco visible de 3 px sólido púrpura y, tras desplazamiento explícito centrado, quedaron estrictamente dentro del viewport, sin recorte por ancestros (`ancestorClipping: false`). La medición inicial tras esperar fuentes informó cero fuera; la matriz aún informó tres fuera en una medición anterior a la estabilización de fuentes y layout. Esa discrepancia no confirma un defecto de producto y esta evidencia no justifica cambiar CSS productivo.

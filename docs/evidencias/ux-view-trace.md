@@ -1,5 +1,13 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — checkpoint vigente: job 31, lectura de personal (alcance parcial)
+
+Evidencia de ejecución real comunicada por el parent, no reejecutada en esta edición: job 31 terminó exit 0. Lectura de personal: SuperAdmin no directivo 3/3 (ficha GET 200, baja GET 200, PIN GET 403); Directora 13/13 (el enlace de fila abre tarjeta rápida, modal PIN con metadatos, ficha completa GET 200 renderizada, baja GET 200 renderizada y PIN GET 200 con metadatos del formulario); auxiliar 3/3, las tres respuestas 403. La tarjeta rápida no ofrece enlace a la ficha completa: es una brecha intencional de descubribilidad, no una ruta ausente.
+
+No se envió POST de baja ni PIN, ni se registraron credenciales o capturas de ellas. Se preservaron los demás recorridos y comprobaciones, con exactamente diez auditorías finales y limpieza informada. La matriz canónica de 27 GET y sus estados por rol se conserva; este recorrido específico con fixture no sustituye esa matriz ni demuestra escrituras.
+
+S8 sigue abierto: exportaciones, reactivación con fixture inactivo, pantallas de cuentas y otras rutas GET quedan pendientes de determinar posteriormente, además de otros flujos, rendimiento, SMTP y accesibilidad global. Este checkpoint prevalece sobre preparaciones y cortes históricos inferiores cuando difieran; no acredita cierre integral.
+
 ## S8 — checkpoint vigente: job 30 (alcance parcial)
 
 Evidencia de la ejecución real comunicada por el parent, no reejecutada en esta edición: job 30 terminó exit 0; disponibilidad móvil obtuvo 4/4 comprobaciones y clasificación `all_controls_reachable`. Las diez casillas semanales recibieron foco visible de 3 px sólido púrpura y, tras desplazamiento explícito centrado, quedaron estrictamente dentro del viewport, sin recorte por ancestros (`ancestorClipping: false`). La medición inicial tras esperar fuentes informó cero fuera; la matriz aún informó tres fuera en una medición anterior a la estabilización de fuentes y layout. Esa discrepancia no confirma un defecto de producto y esta evidencia no justifica cambiar CSS productivo.
@@ -90,11 +98,11 @@ Job 5 del parent: login real SuperAdmin sintético sin vínculo de Directora; 13
 
 Recuento directo: 94 paths declarados (63 con GET, 31 solo POST), no 82; 61 plantillas PHP rastreadas, no las 55 históricas. Los paths GET no son conteo de pantallas únicas: `/salas/alta` comparte acción con `/salas`, `/restablecer-contrasena` es alias de `/recuperar-contrasena/restablecer`, y PDFs/exportaciones son salidas, no pantallas adicionales. Los 61 archivos incluyen layouts/parciales y PDF. Adicionalmente `index.php` normaliza `/infantes/medica/{id}` a `/infantes/medica`, y `/prototipo` y activos son bypass estático; no se cuentan como rutas declaradas. Asociaciones por acción son hipótesis de inventario estático, no prueba de render.
 
-Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y Personal Pedagogico son roles declarados, Directora activa y auxiliar son condiciones adicionales de controlador/modelo, no roles de router. En cada viaje contrastar permitido y denegado, sin relajar política. GET no se presume inocuo: comprobar implementación antes de ejecutar, particularmente `/liquidacion/emitir`. POST y GET con efectos solo en clon aislado. Todos NOT RUN en esta unidad, salvo GET público de login HTTP 200 documentado en checkpoint; no implica navegador.
+Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y Personal Pedagogico son roles declarados, Directora activa y auxiliar son condiciones adicionales de controlador/modelo, no roles de router. En cada viaje contrastar permitido y denegado, sin relajar política. GET no se presume inocuo: comprobar implementación antes de ejecutar, particularmente `/liquidacion/emitir`. POST y GET con efectos solo en clon aislado. Los estados GET de job 30 se reconcilian abajo; los demás NOT RUN son pendientes de esta matriz, no afirmaciones sobre toda otra evidencia. Los POST y flujos profundos requieren evidencia separada.
 
 | Ruta | Pantalla/salida o acción | Rol declarado por método | Recorrido previsto | Seguridad | Evidencia actual |
 |---|---|---|---|---|---|
-| `/salud-preventiva` | preventiveHealth | GET: Personal Pedagogico | abrir preventiveHealth | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/salud-preventiva` | preventiveHealth | GET: Personal Pedagogico | abrir preventiveHealth | GET: verificar efectos antes de ejecutar | GET job 30: admin 403, directora 403, auxiliar 200 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/vista-rol` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción rolePreview | —; POST rolePreview: solo aislado | NOT RUN |
 | `/terminal` | terminalShow | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir terminalShow | GET: verificar efectos antes de ejecutar; POST terminalEnable: solo aislado | NOT RUN |
 | `/fichaje` | kioskShow | GET: público; POST: público | abrir kioskShow | GET: verificar efectos antes de ejecutar; POST kioskPunch: solo aislado | NOT RUN |
@@ -104,7 +112,7 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/fichaje/solicitar-codigo` | acción; sin pantalla propia | POST: público | acción kioskRequestCode | —; POST kioskRequestCode: solo aislado | NOT RUN |
 | `/fichaje/fichar-con-codigo` | acción; sin pantalla propia | POST: público | acción kioskPunchWithCode | —; POST kioskPunchWithCode: solo aislado | NOT RUN |
 | `/fichaje/confirmar-celular` | kioskMobileConfirmShow | GET: público; POST: público | abrir kioskMobileConfirmShow | GET: verificar efectos antes de ejecutar; POST kioskMobileConfirmPost: solo aislado | NOT RUN |
-| `/jornadas/inconclusas` | jornadasInconclusas | GET: SuperAdmin | abrir jornadasInconclusas | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/jornadas/inconclusas` | jornadasInconclusas | GET: SuperAdmin | abrir jornadasInconclusas | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/jornadas/regularizar` | acción; sin pantalla propia | POST: SuperAdmin | acción jornadasRegularize | —; POST jornadasRegularize: solo aislado | NOT RUN |
 | `/recuperar-contrasena` | passwordRecovery | GET: público; POST: público | abrir passwordRecovery | GET: verificar efectos antes de ejecutar; POST passwordRecovery: solo aislado | NOT RUN |
 | `/recuperar-contrasena/restablecer` | passwordRecoveryReset | GET: público; POST: público | abrir passwordRecoveryReset | GET: verificar efectos antes de ejecutar; POST passwordRecoveryReset: solo aislado | NOT RUN |
@@ -113,14 +121,14 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/cambiar-contrasena` | changePassword | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir changePassword | GET: verificar efectos antes de ejecutar; POST changePasswordSave: solo aislado | NOT RUN |
 | `/personal/restablecer-cuenta` | personnelWebReset | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir personnelWebReset | GET: verificar efectos antes de ejecutar; POST personnelWebResetSave: solo aislado | NOT RUN |
 | `/logout` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción logout | —; POST logout: solo aislado | NOT RUN |
-| `/` | dashboard | GET: SuperAdmin+Personal Pedagogico | abrir dashboard | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/disponibilidad` | availability | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir availability | GET: verificar efectos antes de ejecutar; POST availabilitySave: solo aislado | NOT RUN |
+| `/` | dashboard | GET: SuperAdmin+Personal Pedagogico | abrir dashboard | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 200 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/disponibilidad` | availability | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir availability | GET: verificar efectos antes de ejecutar; POST availabilitySave: solo aislado | GET job 30: admin 403, directora 403, auxiliar 200 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/ausencias` | absenceNotice | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir absenceNotice | GET: verificar efectos antes de ejecutar; POST absenceNoticeSave: solo aislado | NOT RUN |
 | `/ausencias/anular` | acción; sin pantalla propia | POST: Personal Pedagogico | acción absenceNoticeCancel | —; POST absenceNoticeCancel: solo aislado | NOT RUN |
-| `/ausencias/revision` | absenceNoticeReview | GET: SuperAdmin | abrir absenceNoticeReview | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/ausencias/revision` | absenceNoticeReview | GET: SuperAdmin | abrir absenceNoticeReview | GET: verificar efectos antes de ejecutar | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/ausencias/revision/confirmar` | acción; sin pantalla propia | POST: SuperAdmin | acción absenceNoticeReviewConfirm | —; POST absenceNoticeReviewConfirm: solo aislado | NOT RUN |
-| `/personal` | personnel | GET: SuperAdmin | abrir personnel | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/personal/alta` | personnelCreate | GET: SuperAdmin; POST: SuperAdmin | abrir personnelCreate | GET: verificar efectos antes de ejecutar; POST personnelSave: solo aislado | NOT RUN |
+| `/personal` | personnel | GET: SuperAdmin | abrir personnel | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/personal/alta` | personnelCreate | GET: SuperAdmin; POST: SuperAdmin | abrir personnelCreate | GET: verificar efectos antes de ejecutar; POST personnelSave: solo aislado | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/personal/baja` | personnelDeactivate | GET: SuperAdmin; POST: SuperAdmin | abrir personnelDeactivate | GET: verificar efectos antes de ejecutar; POST personnelDeactivateSave: solo aislado | NOT RUN |
 | `/personal/reactivar` | personnelReactivate | GET: SuperAdmin; POST: SuperAdmin | abrir personnelReactivate | GET: verificar efectos antes de ejecutar; POST personnelReactivateSave: solo aislado | NOT RUN |
 | `/personal/reactivar-lote` | acción; sin pantalla propia | POST: SuperAdmin | acción personnelReactivateBatch | —; POST personnelReactivateBatch: solo aislado | NOT RUN |
@@ -130,32 +138,32 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/personal/exportar-pdf` | personnelExportPdf | GET: SuperAdmin | abrir personnelExportPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/personal/plantilla-pdf` | personnelRegistrationPdf | GET: SuperAdmin | abrir personnelRegistrationPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/personal/ficha-pdf` | personnelFichaPdf | GET: SuperAdmin | abrir personnelFichaPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/personal/ficha` | personnelDetail | GET: SuperAdmin | abrir personnelDetail | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/liquidacion` | liquidationForm | GET: SuperAdmin | abrir liquidationForm | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/personal/ficha` | personnelDetail | GET: SuperAdmin | abrir personnelDetail | GET: lectura de ficha | GET directora con ID fixture tras edición: 200 y valor recargado, [job 23](../../odd/tasks/ux-findings-closure.md); descubribilidad separada |
+| `/liquidacion` | liquidationForm | GET: SuperAdmin | abrir liquidationForm | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/liquidacion/emitir` | liquidationEmit | GET: SuperAdmin; POST: SuperAdmin | abrir liquidationEmit | GET potencial escritura, solo aislado; POST liquidationEmit: solo aislado | NOT RUN |
 | `/liquidacion/recibo` | liquidationReceipt | GET: SuperAdmin | abrir liquidationReceipt | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/salas` | spaceList | GET: SuperAdmin; POST: SuperAdmin | abrir spaceList | GET: verificar efectos antes de ejecutar; POST spaceSave: solo aislado | NOT RUN |
+| `/salas` | spaceList | GET: SuperAdmin; POST: SuperAdmin | abrir spaceList | GET: verificar efectos antes de ejecutar; POST spaceSave: solo aislado | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/salas/alta` | spaceList | GET: SuperAdmin; POST: SuperAdmin | abrir spaceList | GET: verificar efectos antes de ejecutar; POST spaceSave: solo aislado | NOT RUN |
-| `/tutores/alta` | tutorList | GET: SuperAdmin; POST: SuperAdmin | abrir tutorList | GET: verificar efectos antes de ejecutar; POST tutorSave: solo aislado | NOT RUN |
+| `/tutores/alta` | tutorList | GET: SuperAdmin; POST: SuperAdmin | abrir tutorList | GET: verificar efectos antes de ejecutar; POST tutorSave: solo aislado | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/tutores/editar` | tutorEdit | GET: SuperAdmin; POST: SuperAdmin | abrir tutorEdit | GET: verificar efectos antes de ejecutar; POST tutorUpdate: solo aislado | NOT RUN |
 | `/tutores/notificar-correo` | acción; sin pantalla propia | POST: SuperAdmin | acción tutorNotifyEmail | —; POST tutorNotifyEmail: solo aislado | NOT RUN |
-| `/infantes` | infantSearch | GET: SuperAdmin+Personal Pedagogico | abrir infantSearch | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/infantes` | infantSearch | GET: SuperAdmin+Personal Pedagogico | abrir infantSearch | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 200 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/infantes/plantilla-pdf` | infantRegistrationPdf | GET: SuperAdmin+Personal Pedagogico | abrir infantRegistrationPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/infantes/ficha-pdf` | infantFichaPdf | GET: SuperAdmin+Personal Pedagogico | abrir infantFichaPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/infantes/observaciones` | observationList | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir observationList | GET: verificar efectos antes de ejecutar; POST observationCreate: solo aislado | NOT RUN |
 | `/infantes/editar` | infantEdit | GET: SuperAdmin; POST: SuperAdmin | abrir infantEdit | GET: verificar efectos antes de ejecutar; POST infantUpdate: solo aislado | NOT RUN |
 | `/infantes/custodia` | infantCustody | GET: SuperAdmin | abrir infantCustody | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/asistencia` | attendanceForm | GET: SuperAdmin+Personal Pedagogico | abrir attendanceForm | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/asistencia` | attendanceForm | GET: SuperAdmin+Personal Pedagogico | abrir attendanceForm | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 200 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/asistencia/guardar` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción attendanceSubmit | —; POST attendanceSubmit: solo aislado | NOT RUN |
 | `/asistencia/retiro` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción attendanceDeparture | —; POST attendanceDeparture: solo aislado | NOT RUN |
 | `/asistencia/retiro/anular` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción attendanceDepartureAnnul | —; POST attendanceDepartureAnnul: solo aislado | NOT RUN |
-| `/comedor` | kitchenOrder | GET: SuperAdmin | abrir kitchenOrder | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/comedor` | kitchenOrder | GET: SuperAdmin | abrir kitchenOrder | GET: verificar efectos antes de ejecutar | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/comedor/emitir` | acción; sin pantalla propia | POST: SuperAdmin | acción kitchenEmit | —; POST kitchenEmit: solo aislado | NOT RUN |
 | `/comedor/pdf` | kitchenPdf | GET: SuperAdmin | abrir kitchenPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/infantes/medica` | medicalShow | GET: SuperAdmin+Personal Pedagogico | abrir medicalShow | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/infantes/medica/basica` | acción; sin pantalla propia | POST: SuperAdmin | acción medicalSaveBasic | —; POST medicalSaveBasic: solo aislado | NOT RUN |
 | `/infantes/medica/componente` | acción; sin pantalla propia | POST: SuperAdmin | acción medicalAddComponent | —; POST medicalAddComponent: solo aislado | NOT RUN |
-| `/memoria-anual` | annualReport | GET: SuperAdmin | abrir annualReport | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/memoria-anual` | annualReport | GET: SuperAdmin | abrir annualReport | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/memoria-anual/generar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportGenerate | —; POST annualReportGenerate: solo aislado | NOT RUN |
 | `/memoria-anual/aprobar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportApprove | —; POST annualReportApprove: solo aislado | NOT RUN |
 | `/memoria-anual/guardar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportSaveDraft | —; POST annualReportSaveDraft: solo aislado | NOT RUN |
@@ -163,31 +171,31 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/memoria-anual/pdf` | annualReportPdf | GET: SuperAdmin | abrir annualReportPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/memoria-anual/reabrir` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportReopen | —; POST annualReportReopen: solo aislado | NOT RUN |
 | `/memoria-anual/version/pdf` | annualReportHistoricalPdf | GET: SuperAdmin | abrir annualReportHistoricalPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/alertas` | alertsInbox | GET: SuperAdmin | abrir alertsInbox | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/alertas` | alertsInbox | GET: SuperAdmin | abrir alertsInbox | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/alertas/resolver` | acción; sin pantalla propia | POST: SuperAdmin | acción alertResolve | —; POST alertResolve: solo aislado | NOT RUN |
 | `/alertas/ejecutar` | acción; sin pantalla propia | POST: SuperAdmin | acción alertRunControls | —; POST alertRunControls: solo aislado | NOT RUN |
-| `/alertas/aptos-vencidos` | expiredMedicalAlerts | GET: SuperAdmin | abrir expiredMedicalAlerts | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/alertas/asistencia-incompleta` | roomAttendanceOmissionAlerts | GET: SuperAdmin | abrir roomAttendanceOmissionAlerts | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/seguros` | insuranceList | GET: SuperAdmin | abrir insuranceList | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/alertas/aptos-vencidos` | expiredMedicalAlerts | GET: SuperAdmin | abrir expiredMedicalAlerts | GET: verificar efectos antes de ejecutar | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/alertas/asistencia-incompleta` | roomAttendanceOmissionAlerts | GET: SuperAdmin | abrir roomAttendanceOmissionAlerts | GET: verificar efectos antes de ejecutar | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/seguros` | insuranceList | GET: SuperAdmin | abrir insuranceList | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/seguros/guardar` | acción; sin pantalla propia | POST: SuperAdmin | acción insuranceSave | —; POST insuranceSave: solo aislado | NOT RUN |
 | `/seguros/editar` | insuranceEdit | GET: SuperAdmin; POST: SuperAdmin | abrir insuranceEdit | GET: verificar efectos antes de ejecutar; POST insuranceChange: solo aislado | NOT RUN |
-| `/infantes/alta` | infantCreateForm | GET: SuperAdmin; POST: SuperAdmin | abrir infantCreateForm | GET: verificar efectos antes de ejecutar; POST infantCreateSubmit: solo aislado | NOT RUN |
-| `/infantes/matricular` | matriculateForm | GET: SuperAdmin; POST: SuperAdmin | abrir matriculateForm | GET: verificar efectos antes de ejecutar; POST matriculateSubmit: solo aislado | NOT RUN |
-| `/infantes/lote` | infantBatch | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir infantBatch | GET: verificar efectos antes de ejecutar; POST infantBatchSave: solo aislado | NOT RUN |
-| `/infantes/baja` | infantArchive | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir infantArchive | GET: verificar efectos antes de ejecutar; POST infantArchiveSave: solo aislado | NOT RUN |
+| `/infantes/alta` | infantCreateForm | GET: SuperAdmin; POST: SuperAdmin | abrir infantCreateForm | GET: verificar efectos antes de ejecutar; POST infantCreateSubmit: solo aislado | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/infantes/matricular` | matriculateForm | GET: SuperAdmin; POST: SuperAdmin | abrir matriculateForm | GET: verificar efectos antes de ejecutar; POST matriculateSubmit: solo aislado | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/infantes/lote` | infantBatch | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir infantBatch | GET: verificar efectos antes de ejecutar; POST infantBatchSave: solo aislado | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/infantes/baja` | infantArchive | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir infantArchive | GET: verificar efectos antes de ejecutar; POST infantArchiveSave: solo aislado | GET job 30: admin 403, directora 400, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/infantes/legajo` | infantDossier | GET: SuperAdmin+Personal Pedagogico | abrir infantDossier | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/infantes/espera` | infantWaitlist | GET: SuperAdmin+Personal Pedagogico | abrir infantWaitlist | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/infantes/espera` | infantWaitlist | GET: SuperAdmin+Personal Pedagogico | abrir infantWaitlist | GET: verificar efectos antes de ejecutar | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/infantes/espera/aceptar` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción infantOfferAccept | —; POST infantOfferAccept: solo aislado | NOT RUN |
 | `/infantes/espera/rechazar` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción infantOfferReject | —; POST infantOfferReject: solo aislado | NOT RUN |
 | `/infantes/espera/encolar` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción infantEnqueue | —; POST infantEnqueue: solo aislado | NOT RUN |
 | `/vacante/responder` | vacancyTokenForm | GET: público; POST: público | abrir vacancyTokenForm | GET: verificar efectos antes de ejecutar; POST vacancyTokenSubmit: solo aislado | NOT RUN |
-| `/asignaciones` | assignmentBoard | GET: SuperAdmin | abrir assignmentBoard | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/asignaciones` | assignmentBoard | GET: SuperAdmin | abrir assignmentBoard | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/asignaciones/asignar` | acción; sin pantalla propia | POST: SuperAdmin | acción assignmentSave | —; POST assignmentSave: solo aislado | NOT RUN |
 | `/asignaciones/habitual` | acción; sin pantalla propia | POST: SuperAdmin | acción assignmentHabitualSave | —; POST assignmentHabitualSave: solo aislado | NOT RUN |
-| `/configuracion` | settings | GET: SuperAdmin; POST: SuperAdmin | abrir settings | GET: verificar efectos antes de ejecutar; POST saveSettings: solo aislado | NOT RUN |
-| `/auditoria` | audit | GET: SuperAdmin | abrir audit | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/configuracion` | settings | GET: SuperAdmin; POST: SuperAdmin | abrir settings | GET: verificar efectos antes de ejecutar; POST saveSettings: solo aislado | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/auditoria` | audit | GET: SuperAdmin | abrir audit | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/auditoria/pdf` | auditPdf | GET: SuperAdmin | abrir auditPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/admin` | admin | GET: SuperAdmin | abrir admin | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/admin` | admin | GET: SuperAdmin | abrir admin | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 
 
 Inventario estático de 55 plantillas PHP rastreadas, cotejado con `git ls-files 'views/*.php' 'views/**/*.php'` y descubrimiento previo mediante `find`. Las 23 filas del índice de reconciliación son **frentes**, no 23 vistas. `source_traced` significa lectura de plantilla, controlador y consulta principal suficiente para describir la proyección; no significa prueba funcional, visual ni aceptación. `pending` significa que falta esa lectura, aunque se indique la ruta conocida. Las 55 filas tienen traza de fuente; referencias específicas no localizadas y cotejos funcionales, visuales o de permisos quedan identificados en cada fila para triage T6–T12. La muestra independiente de T5 cotejó 8 familias solo en fuente; no convierte esas referencias desconocidas en evidencia. No se registran datos almacenados.

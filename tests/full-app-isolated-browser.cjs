@@ -293,7 +293,7 @@ async function populatedJourney(page, kind) {
     const dialog = page.getByRole('dialog');
     check('detail_identity', await dialog.isVisible() && (await dialog.innerText()).includes('Fixture') && (await dialog.innerText()).includes(dni));
     if (!infant) {
-      coverageGaps.push('personnel_full_detail_not_covered_quick_card_has_no_detail_link');
+      coverageGaps.push('personnel_quick_card_has_no_full_detail_link');
       await page.keyboard.press('Escape');
       return;
     }
@@ -608,6 +608,42 @@ async function availabilityMobileJourney(page) {
   finally { await page.setViewportSize({ width: 1440, height: 900 }); }
   return { mode: 'availability-mobile-journey', initial, controls, classification: checks.every(check => check.ok) && controls.length === 10 && initial && initial.weeklyCount === 10 ? 'all_controls_reachable' : 'finding', checks };
 }
+// Read-only personnel probe: no form submission, screenshots, or credential values.
+async function personnelReadJourney(page, role) {
+  const checks = [], id = fixtureIds.PERSONNEL;
+  const check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  try {
+    if (role === 'director') {
+      check('list_200', (await page.goto(origin + '/personal'))?.status() === 200);
+      const link = page.locator(`a.btn-personnel-ficha[href="/personal/ficha?id=${id}"]`);
+      check('row_detail_link_visible', await link.count() === 1 && await link.isVisible());
+      await link.click();
+      const dialog = page.getByRole('dialog');
+      check('row_opens_quick_card', await dialog.isVisible());
+      check('quick_card_no_full_detail_link', await dialog.locator(`a[href="/personal/ficha?id=${id}"]`).count() === 0);
+      check('quick_card_pin_action', await dialog.locator('#ficha-btn-pin').isVisible());
+      await dialog.locator('#ficha-btn-pin').click();
+      check('pin_modal_metadata', await page.locator('#modal-pin-form[method="post"][action="/personal/pin"]').count() === 1);
+      for (const [name, route, selector] of [
+        ['detail', '/personal/ficha', 'main'],
+        ['deactivate', '/personal/baja', 'form[method="post"][action="/personal/baja"]'],
+        ['pin', '/personal/pin', 'form[method="post"][action="/personal/pin"]']
+      ]) {
+        const response = await page.goto(origin + route + '?id=' + id);
+        check(name + '_get_200', response?.status() === 200);
+        check(name + '_render', await page.locator(selector).count() > 0);
+      }
+      check('pin_form_metadata', await page.locator('input[name="pin"][maxlength="4"]').count() === 1 && await page.locator('#nuevo-pin, #codigo-respaldo').count() === 0);
+    } else {
+      for (const route of ['/personal/ficha', '/personal/baja', '/personal/pin']) {
+        const response = await page.goto(origin + route + '?id=' + id);
+        const expected = role === 'admin' && route !== '/personal/pin' ? 200 : 403;
+        check(route.slice(10) + '_expected_' + expected, response?.status() === expected);
+      }
+    }
+  } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error) }); }
+  return { mode: 'personnel-read-journey', role, checks };
+}
 // Router role checks precede controller policy; baja without an id is a 400 after policy.
 function expectedStatus(role, route) {
   if (role === 'auxiliar') return !pedagogical.has(route) || ['/infantes/espera', '/infantes/lote', '/infantes/baja'].includes(route) ? 403 : 200;
@@ -716,6 +752,9 @@ function expectedStatus(role, route) {
           results.push(result);
         } catch { await Promise.all(pendingConsoleDiagnostics); incomplete = true; results.push({ route, error: 'navigation_or_inspection_failed', events: events.slice(start) }); findings.push({ route, severity: 'high', kind: 'inspection_failed' }); }
       }
+      const personnelRead = await personnelReadJourney(page, role);
+      console.log(JSON.stringify(personnelRead));
+      if (personnelRead.checks.some(check => !check.ok)) incomplete = true;
       if (role === 'director') {
         console.log(JSON.stringify({ mode: 'tutor-ui-journey', ...await tutorJourney(page) }));
         console.log(JSON.stringify(await boundedPopulatedJourney(context, 'infants')));
