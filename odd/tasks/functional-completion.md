@@ -230,6 +230,8 @@ Las dos vistas públicas piden únicamente DNI como identidad, sin campo/label d
 
 Autoverificación del escritor (no independiente): RED transporte54/2 exit1, PHPMailer21/1 exit1 por API ausente; HTTP exit255 por campo correo/sessionStorage visible. Primer GREEN: transporte63/1 y PHPMailer21/1 exit1, HTTP exit255 por oráculos MIME no robustos. Única corrección agrupada1/1 consumida: seleccionar archivo recién creado y decodificar partes MIME; excluir cabeceras aleatorias/informativas de la búsqueda de OTP/URL. Final: transporte63/0, PHPMailer21/0, modelo145 y HTTP155 PASS, todos exit0. Modelo sin cambios: excepción RED acceptance-only; preserva hash/expiración/intentos/cuotas/races y DNI+correo. Lints/diff se reportan al padre aparte. Riesgos item2 privacidad y item3 API compartida quedan para verificación independiente paterna; no prueba visual de clientes de correo ni nueva entrega SMTP. No cierre global, commit/push o revisión inferidos; históricos intactos.
 
+S71. Solicitud íntegra de verificación integral registrada literalmente en L127. Contrastar el estado actual sin convertir notas o resultados anteriores en prueba vigente; inventariar herramientas y pruebas, ejecutar lo aplicable con aislamiento, corregir solo defectos reproducidos y documentar resultados diferenciando aprobado, fallido, bloqueado y no ejecutado. Preservar datos, controles, cambios ajenos y límites agotados; no instalar dependencias innecesariamente, borrar, hacer push ni operaciones destructivas sin autorización específica. Entrega futura mediante commits locales revisables y estrategia **ask-on-risk**; consultar decisiones de producto, accesos faltantes, riesgos o ampliaciones. Esta unidad solo actualiza el seguimiento existente: no descubre suites ni ejecuta pruebas, no modifica `docs/testing/inventario.md` y no acredita funcionamiento. Pronóstico inicial de documentación: ~100 líneas, no cuota ni evidencia de ejecución. El inventario fue parcialmente observado por el trabajador previo según el padre; su cobertura y seguridad de aislamiento no están completas ni verificadas aquí. No reiniciar presupuestos históricos ni declarar cierre global.
+
 ## Alcance y continuidad
 
 Esta iniciativa organiza el trabajo autorizado en S1–S2; no redefine las reglas de producto de los módulos existentes. El bootstrap fue únicamente documental; el cierre acotado de T1 y su evidencia posterior se distinguen debajo de esa preparación histórica. No se afirma cierre global ni despliegue del sistema.
@@ -241,6 +243,13 @@ El estado `pending` significa pendiente en este nuevo plan, no ausencia de códi
 Offline se separa del resto del quinto bloque. S4 resolvió la decisión: rechazo seguro y contingencia manual como trabajo actual pendiente de T7; diseñar registro offline del dispositivo después de terminar la programación, consolidado en [BM-038](../../docs/backlog-maestro.md#bm-038). No hay bloqueo decisional vigente. No se adopta caché de PIN ni sincronización por inferencia; T1 no implementa T7.
 
 ## Tasks
+
+| Unidad S71 | Trabajo futuro | Estado |
+| --- | --- | --- |
+| T39a | Inventario actual de pruebas, herramientas, versiones, comandos reales y documentación existente; evaluar aislamiento antes de cada ejecución, sin asumir que el inventario previo es completo. | pending — observación parcial comunicada; falta completar y verificar |
+| T39b | Ejecutar verificaciones aplicables en entornos aislados y registrar comandos, requisitos, resultados y brechas por área; preservar datos y seguridad. | pending |
+| T39c | Reproducir defectos confirmados, delimitar correcciones acotadas y ejecutar regresiones pertinentes sin debilitar contratos ni reiniciar límites agotados. | pending |
+| T39d | Actualizar documentos existentes con evidencia y estados diferenciados; preparar commits locales selectivos revisables conservando cambios ajenos; no push. | pending |
 
 T1 | S1–S2 | Ruta: escritor acotado; CU23 aceptación/rechazo y guardas FIFO, contratos existentes antes de editar | Estado: done — alcance CU23 acotado aceptado tras PASS independiente mwhd9g6e-11-joy5; límites explícitos conservados | Commit: `647f3564a9d5f9200fe753c4a746ae9f3d491fd6` (comunicado por padre).
 T2 | S1–S2,S6–S7,S9–S10 | Ruta: escritor acotado; CU26/CU27, capacidad compartida y ciclo de vida, continuidad del contrato de T1 | Estado: code_verified_scoped — CU26 done acotada; CU27 PASS independiente SQLite y contraste MySQL solo lectura SUCCESS; concurrencia nativa solo escritor. Operación018 deployment_preparing bajo S15 (sin ejecución) y evaluación nativa de revisión no disponible; no done | Commit: CU26 `3a16d0298530c6650077b81c4148b6ba6ff92a42` comunicado por padre; CU27 pendiente.
@@ -1098,6 +1107,53 @@ Aceptación pendiente: primera carga exacta sobre schema COMPLETO fresco, segund
 Secuencia: trabajador prepara únicamente fuentes y modo estructural seguro sin servidor/conexión, con RED/GREEN/PRESERVE aplicable y preservación memoria/default dry-run; entrega al padre. Comandos exactos por delimitar por el padre tras inspección, no inventados aquí. Primera ejecución nativa propia SOLO posteriormente por el padre en BACKGROUND supervisado después de estructura e inspección; trabajador no inicia servidor ni intenta nativo foreground/retry tras timeout. Independiente posterior de fuentes/estructura/log completo del candidato solo lectura, sin segundo servidor ni repetir nativo; independiente histórico fallido no se autorerrepite. Padre conserva revisión, comunicación, maestro y Git terminal. BM-032/BM-030 y aceptación integrada pendientes. Esta preparación solo readback/diff check, sin fuentes, servidor, tests funcionales, Git write ni lecturas privadas.
 
 ## Log
+
+L127. Solicitud humana exacta aportada por el padre; registrada sin ejecución ni cierre:
+
+> Trabajá en SGIEL, en C:\laragon\www\SGIEL.
+>
+> Quiero una verificación integral del sistema, con pruebas ejecutadas y resultados documentados en los archivos existentes. Instalé herramientas de pruebas nuevas: descubrí cuáles están disponibles y usalas cuando correspondan.
+>
+> Primero comprobá el estado actual. Otro agente pudo haber terminado o cambiado funcionalidades. No tomes notas antiguas, tareas pendientes ni afirmaciones de sesiones anteriores como prueba de cómo funciona.
+>
+> #### Alcance
+> 1. Inventariá las pruebas y herramientas existentes
+> - Revisá package.json, composer.json, configuración de PHPUnit, PHPStan, Playwright y otros archivos pertinentes.
+> - Identificá herramientas recién instaladas, versiones y comandos reales.
+> - Reutilizá los scripts y documentación existentes; no reinstales ni agregues dependencias sin necesidad.
+> 2. Ejecutá las pruebas aplicables
+> - Sintaxis, análisis estático y contratos.
+> - Unitarias, integración y extremo a extremo.
+> - Formularios y validaciones: entradas válidas, inválidas, límites, duplicados y mensajes.
+> - Autenticación, permisos por rol, sesiones, CSRF y acceso indebido.
+> - Base de datos: integridad referencial, transacciones, rollback, migraciones e idempotencia.
+> - Personas: infantes, tutores, personal, cuentas y datos médicos sintéticos.
+> - Asistencia, kiosco, cupos, asignaciones, bajas y reactivaciones.
+> - Correos con Mailpit, reportes, PDF y tareas programadas, si están disponibles.
+> - Interfaz: navegación, modales, filtros, responsive, contraste y accesibilidad.
+> - Rendimiento básico y comportamiento ante errores, sin hacer pruebas destructivas ni de carga sobre la base de trabajo.
+> 3. Usá datos aislados para las pruebas que escriban
+> - No borres ni modifiques datos existentes para hacer pasar una prueba.
+> - No inventes información médica real ni expongas credenciales o datos personales.
+> - No desactives restricciones, auditorías o controles de seguridad.
+> - Respetá los límites agotados de intentos anteriores; no los reinicies silenciosamente.
+> 4. Corregí los defectos confirmados
+> - Autorizo correcciones acotadas de código, pruebas y documentación necesarias para este objetivo.
+> - Reproducí el fallo, corregilo y ejecutá la regresión pertinente.
+> - No debilites las pruebas ni cambies el resultado esperado solo para obtener un PASS.
+> - Consultame únicamente por decisiones de producto, operaciones destructivas, accesos faltantes o cambios fuera de alcance.
+> 5. Documentá en los archivos ya existentes
+> - Localizá los documentos actuales de pruebas, evidencias y continuidad y actualizalos.
+> - Registrá herramientas nuevas, comandos, requisitos, alcance y resultados.
+> - No crees documentos paralelos ni una nueva colección de planes si los existentes sirven.
+> - Diferenciá claramente: aprobado, fallido, bloqueado y no ejecutado.
+> 6. Usá Git
+> - Conservá cambios ajenos y separá los tuyos en commits revisables, con pruebas y documentación.
+> - No hagas push, PR, reset, limpieza general ni borrados sin autorización específica.
+> Forma de trabajo: evitá la ceremonia y las preguntas repetidas. Mostrame al principio un plan breve; después ejecutá lo autorizado. No prometas “todo probado” si faltan comprobaciones.
+> Informe final breve: qué funciona, qué falló, qué corregiste, qué no pudiste probar y por qué, comandos ejecutados, documentos actualizados y commits.
+
+Continuidad comunicada: `mx5nlano-2-u40a` quedó parcial por alcance excesivo al combinar revisión de aislamiento de 49 suites con seguimiento; no hay trabajador activo. Esta unidad replantea exclusivamente el seguimiento, sin inventario ni revisión de suites. `docs/testing/inventario.md` contiene cambios del escritor previo y se preserva intacto; observación parcial no equivale a inventario completo ni a prueba ejecutada.
 
 L126. Preparación exclusivamente documental S70/T38; siguientes IDs contrastados tras S69/T37/L125. Reporte y solicitud humana literal íntegra:
 
