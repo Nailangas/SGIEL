@@ -1,5 +1,16 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — checkpoint vigente: job 33, lectura de cuentas (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 32 comprobó los formularios de lectura de cuentas por rol, pero confirmó `bare_denial` en restablecimiento para SuperAdmin no directivo y auxiliar. Tras la corrección `8c7b2f1`, job 33 terminó exit 0, sin hallazgos de cuentas y con todas sus comprobaciones aprobadas. La lectura cubrió cambio de contraseña por las tres identidades y restablecimiento con fixture: Directora accede al formulario y SuperAdmin no directivo y auxiliar reciben la denegación correspondiente. Recuperación anónima se examinó solo por metadatos; no se enviaron POST de cuentas ni se registraron valores de credenciales.
+
+La corrección presenta la denegación HTML compartida y preserva autorización, lecturas, JSON y el comportamiento genérico. El contrato HTTP obtuvo 38/38 tanto por parent como por writer y autenticación 19 comprobaciones aprobadas por writer. El parent confirma además 38 comprobaciones HTTP e integración real completa de navegador en job 33, exactamente diez auditorías, preservación de comprobaciones anteriores y limpieza.
+
+Revisión nativa `review-4886b0557df0cc5f`: cerrada y aprobada, dos lentes consumidas (riesgo y confiabilidad), sin advisory. El verificador independiente dio PASS estático, pero ejecución NO DISPONIBLE: setup agotó 60 s y el intento con PATH limpio malformado terminó exit 127 (entorno Files/OpenSSH), sin ejecutar PHP ni comprobación alguna; no queda presupuesto de reintento. Esto no constituye certificación independiente de ejecución.
+
+S8 sigue parcial: no se realizaron escrituras de cuentas; quedan SMTP, rendimiento, accesibilidad global y rutas y flujos restantes. Este checkpoint prevalece sobre afirmaciones pendientes de los cortes históricos inferiores sin borrarlas; no acredita cierre integral.
+
+
 ## S8 — checkpoint vigente: job 31, lectura de personal (alcance parcial)
 
 Evidencia de ejecución real comunicada por el parent, no reejecutada en esta edición: job 31 terminó exit 0. Lectura de personal: SuperAdmin no directivo 3/3 (ficha GET 200, baja GET 200, PIN GET 403); Directora 13/13 (el enlace de fila abre tarjeta rápida, modal PIN con metadatos, ficha completa GET 200 renderizada, baja GET 200 renderizada y PIN GET 200 con metadatos del formulario); auxiliar 3/3, las tres respuestas 403. La tarjeta rápida no ofrece enlace a la ficha completa: es una brecha intencional de descubribilidad, no una ruta ausente.

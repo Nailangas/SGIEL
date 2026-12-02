@@ -1,5 +1,24 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — checkpoint vigente: job 33, lectura de cuentas (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 32 comprobó los formularios de lectura de cuentas por rol, pero confirmó `bare_denial` en restablecimiento para SuperAdmin no directivo y auxiliar. Tras la corrección `8c7b2f1`, job 33 terminó exit 0, sin hallazgos de cuentas y con todas sus comprobaciones aprobadas. La lectura cubrió cambio de contraseña por las tres identidades y restablecimiento con fixture: Directora accede al formulario y SuperAdmin no directivo y auxiliar reciben la denegación correspondiente. Recuperación anónima se examinó solo por metadatos; no se enviaron POST de cuentas ni se registraron valores de credenciales.
+
+La corrección presenta la denegación HTML compartida y preserva autorización, lecturas, JSON y el comportamiento genérico. El contrato HTTP obtuvo 38/38 tanto por parent como por writer y autenticación 19 comprobaciones aprobadas por writer. El parent confirma además 38 comprobaciones HTTP e integración real completa de navegador en job 33, exactamente diez auditorías, preservación de comprobaciones anteriores y limpieza.
+
+Revisión nativa `review-4886b0557df0cc5f`: cerrada y aprobada, dos lentes consumidas (riesgo y confiabilidad), sin advisory. El verificador independiente dio PASS estático, pero ejecución NO DISPONIBLE: setup agotó 60 s y el intento con PATH limpio malformado terminó exit 127 (entorno Files/OpenSSH), sin ejecutar PHP ni comprobación alguna; no queda presupuesto de reintento. Esto no constituye certificación independiente de ejecución.
+
+S8 sigue parcial: no se realizaron escrituras de cuentas; quedan SMTP, rendimiento, accesibilidad global y rutas y flujos restantes. Este checkpoint prevalece sobre afirmaciones pendientes de los cortes históricos inferiores sin borrarlas; no acredita cierre integral.
+
+
+## S8 — denegación de restablecimiento, prueba de navegador pendiente
+
+Job 32 confirmó denegación desnuda para SuperAdmin no directivo y auxiliar en `/personal/restablecer-cuenta`. La guardia existente presenta ahora el 403 HTML compartido sin cambiar predicado, orden, CSRF ni mensaje plano. Contrato HTTP con stubs: RED 32/38, GREEN 38/38; verifica ausencia de llamadas de reset y estado sintético intacto, formulario GET y rechazo CSRF. No ejecuta POST de restablecimiento ni acredita navegador real o integración completa; verificación independiente y job 33 pendientes del parent. S8 permanece abierto.
+
+## S8 — lectura de cuentas preparada, prueba real pendiente
+
+Se prepara lectura GET de `/cambiar-contrasena`, `/personal/restablecer-cuenta?id=fixture` y `/recuperar-contrasena` para las tres identidades y recuperación en contexto anónimo aislado. El fixture de personal es Directora activa con usuario activo; la política de reset exige Directora activa, por lo que SuperAdmin no directivo y auxiliar esperan 403 desnudo existente. El cambio normal renderiza formulario 200: el controlador actual no redirige por `debe_cambiar_password=0`. Recuperación pública se despacha antes de autenticación incluso con sesión. Se comprueban metadatos sin registrar valores, enviar formularios ni capturar estas pantallas. La auditoría real y sus resultados quedan pendientes del parent; no se acredita cobertura todavía y S8 sigue abierto.
+
 ## S8 — checkpoint vigente: job 31, lectura de personal (alcance parcial)
 
 Evidencia de ejecución real comunicada por el parent, no reejecutada en esta edición: job 31 terminó exit 0. Lectura de personal: SuperAdmin no directivo 3/3 (ficha GET 200, baja GET 200, PIN GET 403); Directora 13/13 (el enlace de fila abre tarjeta rápida, modal PIN con metadatos, ficha completa GET 200 renderizada, baja GET 200 renderizada y PIN GET 200 con metadatos del formulario); auxiliar 3/3, las tres respuestas 403. La tarjeta rápida no ofrece enlace a la ficha completa: es una brecha intencional de descubribilidad, no una ruta ausente.

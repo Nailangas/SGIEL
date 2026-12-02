@@ -644,6 +644,40 @@ async function personnelReadJourney(page, role) {
   } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error) }); }
   return { mode: 'personnel-read-journey', role, checks };
 }
+// GET only: never inspect values or submit account forms.
+async function accountReadJourney(page, role, anonymous = false) {
+  const checks = [], findings = [];
+  const check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  const form = async (action, labels, inputs) => {
+    const target = page.locator(`form[method="post"][action="${action}"]`);
+    check(action + '_form_csrf', await target.count() === 1 && await target.locator('input[type=hidden][name=csrf]').count() === 1);
+    for (const [selector, label] of labels) check(action + '_label_' + selector, await target.locator(selector).count() === 1 && (await target.locator(selector).innerText()).trim().includes(label));
+    for (const selector of inputs) check(action + '_input_' + selector, await target.locator(selector).count() === 1);
+  };
+  try {
+    if (!anonymous) {
+      const change = await page.goto(origin + '/cambiar-contrasena');
+      check('change_get_200', change?.status() === 200 && new URL(page.url()).pathname === '/cambiar-contrasena');
+      await form('/cambiar-contrasena', [['label[for=actual]', 'Contraseña actual'], ['label[for=nueva]', 'Nueva contraseña'], ['label[for=confirmar]', 'Confirmar nueva contraseña']], ['input[type=password][name=actual][autocomplete=current-password][required]', 'input[type=password][name=nueva][autocomplete=new-password][required]', 'input[type=password][name=confirmar][autocomplete=new-password][required]']);
+      const reset = await page.goto(origin + '/personal/restablecer-cuenta?id=' + fixtureIds.PERSONNEL);
+      const expected = role === 'director' ? 200 : 403;
+      check('reset_expected_' + expected, reset?.status() === expected);
+      if (expected === 200) {
+        await form('/personal/restablecer-cuenta', [['label:has(input[name=confirmar])', 'Confirmo el restablecimiento']], ['input[type=checkbox][name=confirmar][required]']);
+        check('reset_no_generated_password', await page.locator('#temp-web-password').count() === 0);
+      } else if ((reset.headers()['content-type'] || '').includes('text/html')) {
+        const main = page.locator('main');
+        if (!await main.count() || !(await main.first().innerText()).trim()) findings.push({ route: '/personal/restablecer-cuenta', kind: 'bare_denial' });
+        checks.push({ name: 'reset_denial_main_inspected', ok: true });
+      }
+    }
+    const recovery = await page.goto(origin + '/recuperar-contrasena');
+    check('recovery_get_200', recovery?.status() === 200 && new URL(page.url()).pathname === '/recuperar-contrasena');
+    await form('/recuperar-contrasena', [['label[for=dni]', 'DNI']], ['input[name=dni][required][inputmode=numeric][pattern="[0-9]{8}"][minlength="8"][maxlength="8"][autocomplete=off]']);
+    check('recovery_no_password_inputs', await page.locator('form[action="/recuperar-contrasena"] input[type=password]').count() === 0);
+  } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error) }); }
+  return { mode: 'account-read-journey', role, checks, findings };
+}
 // Router role checks precede controller policy; baja without an id is a 400 after policy.
 function expectedStatus(role, route) {
   if (role === 'auxiliar') return !pedagogical.has(route) || ['/infantes/espera', '/infantes/lote', '/infantes/baja'].includes(route) ? 403 : 200;
@@ -751,6 +785,24 @@ function expectedStatus(role, route) {
           if (actionableEvents.length) add('medium', 'browser_errors');
           results.push(result);
         } catch { await Promise.all(pendingConsoleDiagnostics); incomplete = true; results.push({ route, error: 'navigation_or_inspection_failed', events: events.slice(start) }); findings.push({ route, severity: 'high', kind: 'inspection_failed' }); }
+      }
+      const accountRead = await accountReadJourney(page, role);
+      console.log(JSON.stringify(accountRead));
+      if (accountRead.checks.some(check => !check.ok)) incomplete = true;
+      if (role === 'admin') {
+        const anonymousContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+        try {
+          await anonymousContext.route('**/*', async route => {
+            const req = route.request(), target = new URL(req.url());
+            if (target.origin !== origin || req.method() !== 'GET') return route.abort();
+            return route.continue();
+          });
+          const anonymousPage = await anonymousContext.newPage();
+          anonymousPage.setDefaultTimeout(5000); anonymousPage.setDefaultNavigationTimeout(5000);
+          const publicRead = await accountReadJourney(anonymousPage, 'anonymous', true);
+          console.log(JSON.stringify(publicRead));
+          if (publicRead.checks.some(check => !check.ok)) incomplete = true;
+        } finally { await anonymousContext.close(); }
       }
       const personnelRead = await personnelReadJourney(page, role);
       console.log(JSON.stringify(personnelRead));
