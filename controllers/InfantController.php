@@ -79,6 +79,7 @@ final class InfantController
             'dni_tutor' => array_key_exists('dni_tutor', $_GET) ? $_GET['dni_tutor'] : '',
             'apellido_tutor' => $_GET['apellido_tutor'] ?? '',
             'id_espacio' => $_GET['id_espacio'] ?? '',
+            'sin_sala' => $_GET['sin_sala'] ?? '',
             'turno' => $_GET['turno'] ?? '',
             'estado' => $_GET['estado'] ?? '',
             'orden' => $orden,

@@ -15,9 +15,11 @@ final class InfantAttendance
         if ($role === 'SuperAdmin' && $forceSpaceId && $forceShift) {
             $q = $this->db->prepare(
                 'SELECT s.id_asignacion, s.id_espacio, s.id_auxiliar, s.fecha_asignacion, s.turno, s.estado_cobertura,
-                        e.nombre_espacio
+                        e.nombre_espacio, p.nombre AS auxiliar_nombre, p.apellido AS auxiliar_apellido
                  FROM asignacion_sala_turno s
                  JOIN espacio_formativo e ON e.id_espacio = s.id_espacio
+                 LEFT JOIN auxiliar_sala a ON a.id_auxiliar = s.id_auxiliar
+                 LEFT JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario
                  WHERE s.id_espacio = ? AND s.fecha_asignacion = ? AND s.turno = ? AND s.estado_cobertura = "Activa"'
             );
             $q->execute([$forceSpaceId, $today, $forceShift]);
@@ -27,7 +29,7 @@ final class InfantAttendance
         // For Pedagogical auxiliary, check active assignment under their id_voluntario
         $q = $this->db->prepare(
             'SELECT s.id_asignacion, s.id_espacio, s.id_auxiliar, s.fecha_asignacion, s.turno, s.estado_cobertura,
-                    e.nombre_espacio
+                    e.nombre_espacio, p.nombre AS auxiliar_nombre, p.apellido AS auxiliar_apellido
              FROM asignacion_sala_turno s
              JOIN auxiliar_sala a ON a.id_auxiliar = s.id_auxiliar
              JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario

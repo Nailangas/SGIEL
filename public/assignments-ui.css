@@ -25,6 +25,22 @@
 .assignment-board-header h2 { font-size: 1.1rem; color: var(--primary); margin: 0; }
 .assignment-board-note { margin: 0; font-size: 0.82rem; color: var(--text-muted); }
 
+.assignment-quick-filters {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem;
+    margin: 0.5rem 0 0.9rem; padding: 0.6rem 0.85rem;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.assignment-quick-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+.assignment-filter-pill {
+    padding: 0.35rem 0.8rem; border-radius: 999px; border: 1.5px solid var(--border);
+    background: var(--surface-alt); color: var(--text); font-size: 0.8rem; font-weight: 700;
+    cursor: pointer; transition: all 0.15s ease;
+}
+.assignment-filter-pill:hover { border-color: var(--primary); color: var(--primary); }
+.assignment-filter-pill.is-active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+.assignment-filter-pill.is-alert.is-active { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+.assignment-filter-counter { font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
+
 .assignment-board { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
 @media (min-width: 768px) {
   .assignment-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }

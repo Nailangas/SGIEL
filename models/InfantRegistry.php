@@ -36,7 +36,9 @@ final class InfantRegistry
             $where[] = "t.apellido LIKE :apellido_tutor ESCAPE '!'";
             $params['apellido_tutor'] = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($filters['apellido_tutor'])) . '%';
         }
-        if (!empty($filters['id_espacio'])) {
+        if ((!empty($filters['sin_sala']) && (string)$filters['sin_sala'] === '1') || (($filters['id_espacio'] ?? '') === 'sin_sala')) {
+            $where[] = "m.id_matricula IS NULL AND i.estado_expediente = 'Activo'";
+        } elseif (!empty($filters['id_espacio'])) {
             $where[] = 'm.id_espacio = :id_espacio';
             $params['id_espacio'] = (int)$filters['id_espacio'];
         }

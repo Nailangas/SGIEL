@@ -85,6 +85,7 @@ unset($_SESSION['flash_success']);
         <label style="font-weight: 700; font-size: 0.82rem; margin: 0;">Salita / Taller:
             <select name="id_espacio" class="form-control" style="width: 100%; margin-top: 0.2rem; border-radius: 10px;">
                 <option value="">Todas</option>
+                <option value="sin_sala" <?= ($filters['id_espacio'] === 'sin_sala' || ($filters['sin_sala'] ?? '') === '1') ? 'selected' : '' ?>>Falta asignar sala (Sin sala activa)</option>
                 <?php foreach ($spaces as $s): ?>
                     <option value="<?= (int)$s['id_espacio'] ?>" <?= $filters['id_espacio'] === (string)$s['id_espacio'] ? 'selected' : '' ?>>
                         <?= escape($s['nombre_espacio']) ?>
@@ -197,7 +198,9 @@ unset($_SESSION['flash_success']);
                         'dni' => (string)$row['dni'],
                         'nombre_completo' => trim((string)$row['apellido'] . ', ' . (string)$row['nombre']),
                         'edad' => (int)$row['edad'] . ' años',
-                        'salita' => $row['nombre_espacio'] ? ($row['nombre_espacio'] . ' (' . $turnoLabel . ')') : 'Sin salita asignada',
+                        'salita' => $row['nombre_espacio']
+                            ? ($row['nombre_espacio'] . ' (' . $turnoLabel . ')')
+                            : ($row['estado_expediente'] === 'Activo' ? 'Falta asignar sala' : 'Sin salita asignada'),
                         'estado' => (string)$row['estado_expediente'],
                         'tutor_nombre' => trim((string)$row['tutor_apellido'] . ', ' . (string)$row['tutor_nombre']),
                         'tutor_telefono' => (string)($row['tutor_telefono'] ?? ''),
@@ -240,6 +243,13 @@ unset($_SESSION['flash_success']);
                         <td>
                             <?php if ($row['nombre_espacio']): ?>
                                 <?= escape($row['nombre_espacio']) ?> (<span style="font-weight: 600;"><?= escape($turnoLabel) ?></span>)
+                            <?php elseif ($row['estado_expediente'] === 'Activo'): ?>
+                                <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; font-weight: 700; font-size: 0.76rem;">
+                                    <i class="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i> Falta asignar sala
+                                </span>
+                                <?php if ($canManageInfants ?? false): ?>
+                                    <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= $idInf ?>" style="display: inline-block; margin-left: 0.3rem; font-size: 0.76rem; font-weight: 700; color: var(--primary); text-decoration: underline;">Asignar</a>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <em style="color: #94a3b8;">Sin salita asignada</em>
                             <?php endif; ?>

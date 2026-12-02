@@ -82,7 +82,11 @@ $before=state($d); $r=callSpace($d,array_replace($edit,['cupo'=>'1']));
 check($r===[422,'El cupo máximo no puede ser menor que las matrículas vigentes.',''] && state($d)===$before,'capacity below occupancy exact422 all rows audit counters unchanged');
 foreach (['0','1'] as $active) {
     $before=state($d); $r=callSpace($d,array_replace($edit,['activo'=>$active,'nombre'=>'MOVE','tipo'=>'MOVE','turno'=>'Tarde'])); $s=state($d); $room=$s['espacio_formativo'][0];
-    check($r===[303,'','/salas/alta'] && $room['activo']===(int)$active && $room['cupo_maximo']===50 && $room['cupo_disponible']===48 && $room['nombre_espacio']==='<Sala>' && $room['turno']==='Manana' && $room['tipo_espacio']==='Salita Maternal' && $s['matricula']===$before['matricula'] && count($s['log_auditoria'])===count($before['log_auditoria'])+1,'edit active '.$active.' correct vacancies immutable identity matriculas preserved');
+    $vigentesAfter = count(array_filter($s['matricula'], static fn($m) => $m['estado_matricula'] === 'Vigente'));
+    $expectedMat = $active === '0'
+        ? array_map(static fn($m) => $m['estado_matricula'] === 'Vigente' ? array_replace($m, ['estado_matricula' => 'Inactiva']) : $m, $before['matricula'])
+        : $before['matricula'];
+    check($r===[303,'','/salas/alta'] && $room['activo']===(int)$active && $room['cupo_maximo']===50 && $room['cupo_disponible']===(50-$vigentesAfter) && $room['nombre_espacio']==='<Sala>' && $room['turno']==='Manana' && $room['tipo_espacio']==='Salita Maternal' && $s['matricula']===$expectedMat && count($s['log_auditoria'])===count($before['log_auditoria'])+1,'edit active '.$active.' correct vacancies immutable identity matriculas '.($active==='0'?'released':'preserved'));
 }
 $before=state($d); check(callSpace($d,$edit)===[303,'','/salas/alta'] && state($d)===$before,'no-op no audit/counter writes');
 foreach ([['id'=>'999'],['accion'=>'unknown'],['activo'=>'2'],['id'=>'0']] as $bad) {

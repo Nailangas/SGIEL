@@ -3,15 +3,279 @@ declare(strict_types=1);
 
 final class SpaceRegistry
 {
+    public const INACTIVATION_REASON = 'Sala inactivada - Falta asignar sala';
+
     public function __construct(private PDO $db) {}
+
+    public function db(): PDO
+    {
+        return $this->db;
+    }
+
+    /**
+     * Collects operational details per room (habitual/temporal custody, active infants, waitlist)
+     * and active auxiliaries. Fails closed per section if optional tables are absent in minimal fixtures.
+     */
+    public function operationalDetails(): array
+    {
+        $auxiliares = $this->safeFetchAll(
+            "SELECT a.id_auxiliar, p.nombre, p.apellido, p.funcion_operativa
+             FROM auxiliar_sala a
+             JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario
+             WHERE p.activo = 1
+             ORDER BY p.apellido, p.nombre"
+        );
+
+        $habitualBySpace = [];
+        foreach ($this->safeFetchAll(
+            "SELECT h.id_espacio, h.turno, h.id_auxiliar, p.nombre, p.apellido
+             FROM asignacion_habitual_sala h
+             JOIN auxiliar_sala a ON a.id_auxiliar = h.id_auxiliar
+             JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario"
+        ) as $r) {
+            $habitualBySpace[(int)$r['id_espacio']] = [
+                'id_auxiliar' => (int)$r['id_auxiliar'],
+                'nombre' => (string)$r['nombre'],
+                'apellido' => (string)$r['apellido'],
+                'turno' => (string)$r['turno'],
+            ];
+        }
+
+        $todayBySpace = [];
+        foreach ($this->safeFetchAll(
+            "SELECT s.id_asignacion, s.id_espacio, s.id_auxiliar, s.turno, p.nombre, p.apellido
+             FROM asignacion_sala_turno s
+             JOIN auxiliar_sala a ON a.id_auxiliar = s.id_auxiliar
+             JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario
+             WHERE s.fecha_asignacion = ? AND s.estado_cobertura = 'Activa'
+             ORDER BY s.id_asignacion DESC",
+            [date('Y-m-d')]
+        ) as $r) {
+            $sid = (int)$r['id_espacio'];
+            if (!isset($todayBySpace[$sid])) {
+                $todayBySpace[$sid] = [
+                    'id_asignacion' => (int)$r['id_asignacion'],
+                    'id_auxiliar' => (int)$r['id_auxiliar'],
+                    'nombre' => (string)$r['nombre'],
+                    'apellido' => (string)$r['apellido'],
+                    'turno' => (string)$r['turno'],
+                ];
+            }
+        }
+
+        $infantsBySpace = [];
+        $tz = new DateTimeZone('America/Argentina/Buenos_Aires');
+        $now = new DateTimeImmutable('now', $tz);
+        foreach ($this->safeFetchAll(
+            "SELECT m.id_espacio, i.id_infante, i.nombre, i.apellido, i.dni, i.fecha_nacimiento, i.observaciones_pedagogicas
+             FROM matricula m
+             JOIN infante i ON i.id_infante = m.id_infante
+             WHERE m.estado_matricula = 'Vigente' AND i.estado_expediente <> 'Baja Logica'
+             ORDER BY i.apellido, i.nombre"
+        ) as $r) {
+            $edad = null;
+            if (!empty($r['fecha_nacimiento']) && $r['fecha_nacimiento'] !== '0000-00-00') {
+                try {
+                    $edad = $now->diff(new DateTimeImmutable((string)$r['fecha_nacimiento'], $tz))->y;
+                } catch (Throwable) {
+                    $edad = null;
+                }
+            }
+            $infantsBySpace[(int)$r['id_espacio']][] = [
+                'id_infante' => (int)$r['id_infante'],
+                'nombre' => (string)$r['nombre'],
+                'apellido' => (string)$r['apellido'],
+                'dni' => (string)$r['dni'],
+                'edad' => $edad,
+                'observacion' => mb_substr(trim((string)($r['observaciones_pedagogicas'] ?? '')), 0, 90),
+            ];
+        }
+
+        $waitlistBySpace = [];
+        foreach ($this->safeFetchAll(
+            "SELECT le.id_espera, le.id_espacio_solicitado, le.id_infante, le.estado_espera, le.fecha_hora_inscripcion,
+                    i.nombre, i.apellido, i.dni
+             FROM lista_espera le
+             JOIN infante i ON i.id_infante = le.id_infante
+             WHERE le.estado_espera IN ('En Cola FIFO', 'Vacante Notificada')
+             ORDER BY le.fecha_hora_inscripcion ASC, le.id_espera ASC"
+        ) as $r) {
+            $waitlistBySpace[(int)$r['id_espacio_solicitado']][] = [
+                'id_espera' => (int)$r['id_espera'],
+                'id_infante' => (int)$r['id_infante'],
+                'nombre' => (string)$r['nombre'],
+                'apellido' => (string)$r['apellido'],
+                'dni' => (string)$r['dni'],
+                'estado' => (string)$r['estado_espera'],
+            ];
+        }
+
+        return [
+            'auxiliares' => $auxiliares,
+            'habitual' => $habitualBySpace,
+            'today' => $todayBySpace,
+            'infants' => $infantsBySpace,
+            'waitlist' => $waitlistBySpace,
+        ];
+    }
+
+    /**
+     * @param array<int|string, mixed> $params
+     * @return list<array<string, mixed>>
+     */
+    private function safeFetchAll(string $sql, array $params = []): array
+    {
+        try {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * @param array<int|string> $rawIds
+     * @return array{count:int, released_infants:int}
+     */
+    public function batchInactivate(array $rawIds, int $userId): array
+    {
+        return $this->batchToggleActive($rawIds, 0, $userId);
+    }
+
+    /**
+     * @param array<int|string> $rawIds
+     */
+    public function batchReactivate(array $rawIds, int $userId): int
+    {
+        return $this->batchToggleActive($rawIds, 1, $userId)['count'];
+    }
+
+    /**
+     * @param array<int|string> $rawIds
+     * @return array{count:int, released_infants:int}
+     */
+    private function batchToggleActive(array $rawIds, int $targetActive, int $userId): array
+    {
+        $ids = self::normalizeIds($rawIds);
+        $count = 0;
+        $totalReleased = 0;
+        $expectedCurrent = $targetActive === 0 ? 1 : 0;
+        foreach ($ids as $id) {
+            $q = $this->db->prepare('SELECT id_espacio, cupo_maximo, ratio_recomendado_auxiliar, activo FROM espacio_formativo WHERE id_espacio = ?');
+            $q->execute([$id]);
+            $room = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$room) {
+                throw new InvalidArgumentException();
+            }
+            if ((int)$room['activo'] === $expectedCurrent) {
+                $res = $this->update([
+                    'id' => (string)$id,
+                    'cupo' => (string)$room['cupo_maximo'],
+                    'ratio' => (string)$room['ratio_recomendado_auxiliar'],
+                    'activo' => (string)$targetActive,
+                ], $userId);
+                $count++;
+                $totalReleased += (int)$res['released_infants'];
+            }
+        }
+        return ['count' => $count, 'released_infants' => $totalReleased];
+    }
+
+    /**
+     * @param array<int|string> $rawIds
+     */
+    public function batchDelete(array $rawIds, int $userId): int
+    {
+        $ids = self::normalizeIds($rawIds);
+        if ($this->db->inTransaction()) {
+            throw new LogicException('Se requiere una transacción propia.');
+        }
+        $this->db->beginTransaction();
+        try {
+            $deleted = 0;
+            foreach ($ids as $id) {
+                $q = $this->db->prepare('SELECT id_espacio, nombre_espacio FROM espacio_formativo WHERE id_espacio = ?');
+                $q->execute([$id]);
+                $room = $q->fetch(PDO::FETCH_ASSOC);
+                if (!$room) {
+                    throw new InvalidArgumentException();
+                }
+                $refs = [
+                    ['matricula', 'id_espacio'],
+                    ['asignacion_sala_turno', 'id_espacio'],
+                    ['lista_espera', 'id_espacio_solicitado'],
+                    ['asignacion_habitual_sala', 'id_espacio'],
+                ];
+                foreach ($refs as [$table, $col]) {
+                    if ($this->hasTable($table)) {
+                        $qc = $this->db->prepare("SELECT COUNT(*) FROM `$table` WHERE `$col` = ?");
+                        $qc->execute([$id]);
+                        if ((int)$qc->fetchColumn() > 0) {
+                            throw new DomainException("No se puede eliminar físicamente \"{$room['nombre_espacio']}\" porque tiene historial de matrículas, custodia o lista de espera. Usá \"Dar de baja / Inactivar\".");
+                        }
+                    }
+                }
+                $this->db->prepare('DELETE FROM espacio_formativo WHERE id_espacio = ?')->execute([$id]);
+                $this->audit($userId, $id, 'EliminarSala', "Eliminación física de sala sin historial ({$room['nombre_espacio']}).");
+                $deleted++;
+            }
+            $this->db->commit();
+            return $deleted;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * @param array<mixed> $rawIds
+     * @return list<int>
+     */
+    private static function normalizeIds(array $rawIds): array
+    {
+        $ids = [];
+        foreach ($rawIds as $raw) {
+            $ids[] = self::positiveInteger(is_int($raw) ? (string)$raw : $raw);
+        }
+        $ids = array_values(array_unique($ids));
+        if ($ids === []) {
+            throw new InvalidArgumentException();
+        }
+        return $ids;
+    }
+
+    public static function defaultProfile(string $type, string $name = ''): string
+    {
+        $suffix = $name !== '' ? " ({$name})" : '';
+        return match ($type) {
+            'Salita Maternal' => "Primera infancia y cuidado maternal integral{$suffix}.",
+            'Taller Apoyo Escolar' => "Acompañamiento pedagógico y refuerzo escolar{$suffix}.",
+            'Taller Comunitario' => "Integración comunitaria y actividades formativas{$suffix}.",
+            default => "Espacio formativo institucional{$suffix}.",
+        };
+    }
 
     public function all(): array
     {
-        $rows = $this->db->query("SELECT e.*, (SELECT COUNT(*) FROM matricula m WHERE m.id_espacio=e.id_espacio AND m.estado_matricula='Vigente') AS ocupados FROM espacio_formativo e ORDER BY nombre_espacio, id_espacio")->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $this->db->query(
+            "SELECT e.*, (SELECT COUNT(*) FROM matricula m WHERE m.id_espacio=e.id_espacio AND m.estado_matricula='Vigente') AS ocupados
+             FROM espacio_formativo e
+             ORDER BY nombre_espacio, id_espacio"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
         foreach ($rows as &$row) {
             $row['ocupados'] = (int) $row['ocupados'];
+            $cupoMax = (int) $row['cupo_maximo'];
+            $row['cupo_libre'] = max(0, $cupoMax - $row['ocupados']);
+            $row['supera_cupo'] = $row['ocupados'] > $cupoMax;
             $ratio = self::positiveInteger((string) $row['ratio_recomendado_auxiliar']);
             $row['personas_recomendadas'] = intdiv($row['ocupados'], $ratio) + (int) ($row['ocupados'] % $ratio !== 0);
+            $desc = trim((string) ($row['descripcion'] ?? ''));
+            $row['descripcion'] = $desc;
+            $row['perfil_espacio'] = $desc !== '' ? $desc : self::defaultProfile((string) $row['tipo_espacio'], (string) $row['nombre_espacio']);
         }
         return $rows;
     }
@@ -32,27 +296,91 @@ final class SpaceRegistry
             || (float) $capacity > 2147483647) {
             throw new InvalidArgumentException();
         }
-        return [$name, $input['tipo'], $input['turno'], (int) $capacity, self::positiveInteger($input['ratio'] ?? '10')];
+        $description = self::validateDescription($input['descripcion'] ?? null);
+        return [$name, $input['tipo'], $input['turno'], (int) $capacity, self::positiveInteger($input['ratio'] ?? '10'), $description];
+    }
+
+    private static function validateDescription(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_string($value) || preg_match('/[\x00-\x1F\x7F]/', $value)) {
+            throw new InvalidArgumentException();
+        }
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return null;
+        }
+        if (mb_strlen($trimmed) > 255) {
+            throw new InvalidArgumentException();
+        }
+        return $trimmed;
     }
 
     private static function positiveInteger(mixed $value): int
     {
-        if (!is_string($value) || !preg_match('/^[1-9][0-9]{0,9}$/D', $value) || (float) $value > 2147483647) throw new InvalidArgumentException();
+        if (!is_string($value) || !preg_match('/^[1-9][0-9]{0,9}$/D', $value) || (float) $value > 2147483647) {
+            throw new InvalidArgumentException();
+        }
         return (int) $value;
     }
 
-    public function update(array $input, int $userId): void
+    private function hasColumn(string $table, string $column): bool
+    {
+        try {
+            $driver = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME);
+            if ($driver === 'mysql') {
+                $q = $this->db->prepare("SHOW COLUMNS FROM `$table` LIKE ?");
+                $q->execute([$column]);
+                return (bool) $q->fetch(PDO::FETCH_ASSOC);
+            }
+            $cols = $this->db->query("PRAGMA table_info(`$table`)")->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($cols as $col) {
+                if (($col['name'] ?? '') === $column) {
+                    return true;
+                }
+            }
+        } catch (Throwable) {
+            return false;
+        }
+        return false;
+    }
+
+    private function hasTable(string $table): bool
+    {
+        try {
+            $this->db->query("SELECT 1 FROM `$table` WHERE 1 = 0");
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * @return array{inactivated:bool, released_infants:int, room_name:string}
+     */
+    public function update(array $input, int $userId): array
     {
         $id = self::positiveInteger($input['id'] ?? null);
         $capacity = self::positiveInteger($input['cupo'] ?? null);
         $ratio = self::positiveInteger($input['ratio'] ?? null);
-        if (!in_array($input['activo'] ?? null, ['0','1'], true)) throw new InvalidArgumentException();
+        if (!in_array($input['activo'] ?? null, ['0', '1'], true)) {
+            throw new InvalidArgumentException();
+        }
         $active = (int) $input['activo'];
+        $hasDescInput = array_key_exists('descripcion', $input);
+        $description = $hasDescInput ? self::validateDescription($input['descripcion']) : null;
+
         // Own a fresh transaction; never change the isolation of a caller's transaction.
-        if ($this->db->inTransaction()) throw new LogicException('Se requiere una transacción propia.');
+        if ($this->db->inTransaction()) {
+            throw new LogicException('Se requiere una transacción propia.');
+        }
         $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
         // Next transaction ONLY, not SESSION: nonlocking COUNT even under a SERIALIZABLE session.
-        if ($mysql) $this->db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+        if ($mysql) {
+            $this->db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+        }
         $this->db->beginTransaction();
         try {
             $lock = $mysql ? ' FOR UPDATE' : '';
@@ -61,21 +389,73 @@ final class SpaceRegistry
             $q = $this->db->prepare('SELECT * FROM espacio_formativo WHERE id_espacio=?' . $lock);
             $q->execute([$id]);
             $room = $q->fetch(PDO::FETCH_ASSOC);
-            if (!$room) throw new InvalidArgumentException();
+            if (!$room) {
+                throw new InvalidArgumentException();
+            }
             // First consistent read AFTER acquiring room. RC sees commits preceding the lock;
             // an archive still waiting for room remains Vigente until it can release its vacancy.
             $q = $this->db->prepare("SELECT COUNT(*) FROM matricula WHERE id_espacio=? AND estado_matricula='Vigente'");
             $q->execute([$id]);
             $occupied = (int) $q->fetchColumn();
-            if ($capacity < $occupied) throw new DomainException('El cupo máximo no puede ser menor que las matrículas vigentes.');
-            $available = $capacity - $occupied;
-            if ([(int)$room['cupo_maximo'], (int)$room['cupo_disponible'], (int)$room['ratio_recomendado_auxiliar'], (int)$room['activo']] !== [$capacity, $available, $ratio, $active]) {
-                $this->db->prepare('UPDATE espacio_formativo SET cupo_maximo=?,cupo_disponible=?,ratio_recomendado_auxiliar=?,activo=? WHERE id_espacio=?')->execute([$capacity,$available,$ratio,$active,$id]);
-                $this->audit($userId, $id, 'ActualizarSala', 'Actualización de cupo, ratio o estado.');
+            if ($capacity < $occupied) {
+                throw new DomainException('El cupo máximo no puede ser menor que las matrículas vigentes.');
+            }
+
+            $wasActive = (int) $room['activo'];
+            $inactivating = ($wasActive === 1 && $active === 0);
+            $releasedInfants = 0;
+
+            if ($inactivating) {
+                if ($occupied > 0) {
+                    if ($this->hasColumn('matricula', 'motivo_baja')) {
+                        $updMat = $this->db->prepare("UPDATE matricula SET estado_matricula='Inactiva', motivo_baja=? WHERE id_espacio=? AND estado_matricula='Vigente'");
+                        $updMat->execute([self::INACTIVATION_REASON, $id]);
+                    } else {
+                        $updMat = $this->db->prepare("UPDATE matricula SET estado_matricula='Inactiva' WHERE id_espacio=? AND estado_matricula='Vigente'");
+                        $updMat->execute([$id]);
+                    }
+                    $releasedInfants = $updMat->rowCount();
+                }
+                if ($this->hasTable('asignacion_sala_turno')) {
+                    $this->db->prepare("UPDATE asignacion_sala_turno SET estado_cobertura='Finalizada' WHERE id_espacio=? AND estado_cobertura IN ('Activa','Requiere Suplente')")
+                        ->execute([$id]);
+                }
+                $available = $capacity;
+            } else {
+                $available = $capacity - $occupied;
+            }
+
+            $supportsDesc = array_key_exists('descripcion', $room);
+            $currentDesc = $supportsDesc ? ($room['descripcion'] ?? null) : null;
+            $nextDesc = $hasDescInput ? $description : $currentDesc;
+
+            $changed = [(int) $room['cupo_maximo'], (int) $room['cupo_disponible'], (int) $room['ratio_recomendado_auxiliar'], (int) $room['activo']] !== [$capacity, $available, $ratio, $active]
+                || ($supportsDesc && $hasDescInput && $currentDesc !== $nextDesc);
+
+            if ($changed) {
+                if ($supportsDesc && $hasDescInput) {
+                    $this->db->prepare('UPDATE espacio_formativo SET cupo_maximo=?,cupo_disponible=?,ratio_recomendado_auxiliar=?,activo=?,descripcion=? WHERE id_espacio=?')
+                        ->execute([$capacity, $available, $ratio, $active, $nextDesc, $id]);
+                } else {
+                    $this->db->prepare('UPDATE espacio_formativo SET cupo_maximo=?,cupo_disponible=?,ratio_recomendado_auxiliar=?,activo=? WHERE id_espacio=?')
+                        ->execute([$capacity, $available, $ratio, $active, $id]);
+                }
+                $auditAction = $inactivating ? 'InactivarSala' : 'ActualizarSala';
+                $auditDetail = $inactivating
+                    ? "Sala inactivada. Infantes pendientes de reasignación (Falta asignar sala): {$releasedInfants}."
+                    : 'Actualización de cupo, ratio, descripción o estado.';
+                $this->audit($userId, $id, $auditAction, $auditDetail);
             }
             $this->db->commit();
+            return [
+                'inactivated' => $inactivating,
+                'released_infants' => $releasedInfants,
+                'room_name' => (string) $room['nombre_espacio'],
+            ];
         } catch (Throwable $error) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $error;
         }
     }
@@ -88,12 +468,19 @@ final class SpaceRegistry
 
     public function create(array $values, int $userId): void
     {
+        $supportsDesc = $this->hasColumn('espacio_formativo', 'descripcion');
         $this->db->beginTransaction();
         try {
             [$name, $type, $shift, $capacity] = $values;
             $ratio = self::positiveInteger((string) ($values[4] ?? 10));
-            $insert = $this->db->prepare('INSERT INTO espacio_formativo (nombre_espacio,tipo_espacio,turno,cupo_maximo,cupo_disponible,ratio_recomendado_auxiliar) VALUES (?,?,?,?,?,?)');
-            $insert->execute([$name, $type, $shift, $capacity, $capacity, $ratio]);
+            $description = $values[5] ?? null;
+            if ($supportsDesc) {
+                $insert = $this->db->prepare('INSERT INTO espacio_formativo (nombre_espacio,descripcion,tipo_espacio,turno,cupo_maximo,cupo_disponible,ratio_recomendado_auxiliar) VALUES (?,?,?,?,?,?,?)');
+                $insert->execute([$name, $description, $type, $shift, $capacity, $capacity, $ratio]);
+            } else {
+                $insert = $this->db->prepare('INSERT INTO espacio_formativo (nombre_espacio,tipo_espacio,turno,cupo_maximo,cupo_disponible,ratio_recomendado_auxiliar) VALUES (?,?,?,?,?,?)');
+                $insert->execute([$name, $type, $shift, $capacity, $capacity, $ratio]);
+            }
             $id = (int) $this->db->lastInsertId();
             $this->audit($userId, $id, 'RegistrarSala', 'Alta de sala o taller.');
             $this->db->commit();

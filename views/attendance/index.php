@@ -91,8 +91,8 @@ require dirname(__DIR__) . '/layout/nav.php';
                     </div>
 
                     <div style="margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.4rem;">
-                        <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= (int)$sp['id_espacio'] ?>&amp;turno=<?= escape($sp['turno']) ?>" class="btn <?= $isSelected ? 'btn-accent' : 'btn-secondary' ?>" style="width: 100%; text-decoration: none; padding: 0.55rem 0.85rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px; margin: 0;">
-                            <?= $isSelected ? '✓ Sala en Vista de Lista' : '📋 Tomar / Ver Asistencia' ?>
+                        <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= (int)$sp['id_espacio'] ?>&amp;turno=<?= escape($sp['turno']) ?>#planilla-asistencia" class="btn <?= $isSelected ? 'btn-accent' : 'btn-secondary' ?>" style="width: 100%; text-decoration: none; padding: 0.55rem 0.85rem; font-size: 0.85rem; font-weight: 700; border-radius: 12px; margin: 0;">
+                            <?= $isSelected ? '✓ Sala en Planilla Inferior ↓' : '📋 Tomar / Ver Asistencia' ?>
                         </a>
                         <?php if (!$sp['asignacion']): ?>
                             <a href="<?= escape(BASE_PATH . '/asignaciones?fecha=' . date('Y-m-d') . '&turno=' . urlencode((string)$sp['turno'])) ?>" class="btn btn-secondary" style="width: 100%; text-decoration: none; padding: 0.42rem 0.85rem; font-size: 0.8rem; font-weight: 700; border-radius: 10px; margin: 0; color: #b91c1c; border-color: #fca5a5;">
@@ -107,7 +107,7 @@ require dirname(__DIR__) . '/layout/nav.php';
     <?php endif; ?>
 
     <?php if ($rosterSpace): ?>
-    <div class="phone-shell" style="background: var(--surface); padding: 1.5rem; border-radius: 20px; margin-bottom: 1.75rem; border: 2.5px solid #4A235A; position: relative; overflow: hidden; box-shadow: 0 10px 30px -5px rgba(74,35,90,0.18);">
+    <div id="planilla-asistencia" class="phone-shell" style="background: var(--surface); padding: 1.5rem; border-radius: 20px; margin-bottom: 1.75rem; border: 2.5px solid #4A235A; position: relative; overflow: hidden; box-shadow: 0 10px 30px -5px rgba(74,35,90,0.18);">
         <!-- Resplandor solar en cabecera orgánica -->
         <div class="phone-sun-glow"></div>
         <div style="position: relative; z-index: 10;">
@@ -118,17 +118,28 @@ require dirname(__DIR__) . '/layout/nav.php';
                 <span class="badge badge-purple" style="font-size: 0.78rem;">
                     Turno <?= escape($rosterSpace['turno'] === 'Manana' ? 'Mañana' : $rosterSpace['turno']) ?>
                 </span>
+                <?php if ($custody): ?>
+                    <span class="badge badge-success" style="font-size: 0.78rem;"><i class="fa-solid fa-shield-check mr-1"></i> Custodia Cubierta</span>
+                <?php else: ?>
+                    <span class="badge-alert" style="font-size: 0.78rem;"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Sala Descubierta</span>
+                <?php endif; ?>
             </div>
-            <h2 style="margin: 0.25rem 0 0.4rem; color: #4A235A; font-weight: 800; font-size: 1.35rem;">
-                <i class="fa-solid fa-clipboard-user mr-1 text-emerald-600"></i> Planilla de Asistencia: <?= escape($rosterSpace['nombre_espacio']) ?>
+            <h2 style="margin: 0.25rem 0 0.4rem; color: var(--accent); font-weight: 800; font-size: 1.35rem;">
+                <i class="fa-solid fa-clipboard-user mr-1"></i> Planilla de Asistencia: <?= escape($rosterSpace['nombre_espacio']) ?>
             </h2>
+            <?php
+            $custodianName = $custody
+                ? trim((string)($custody['auxiliar_apellido'] ?? '') . ', ' . (string)($custody['auxiliar_nombre'] ?? ''), ', ')
+                : '';
+            ?>
             <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;"><strong>Fecha:</strong> <time datetime="<?= date('Y-m-d') ?>" data-iso="<?= date('Y-m-d') ?>" title="<?= date('Y-m-d') ?>"><?= date('d/m/Y') ?></time>
                 <?php if ($custody): ?>
-                    &bull; <strong>Cadena de Custodia:</strong> Asignación directiva Nº <?= (int)$custody['id_asignacion'] ?>
+                    &bull; <strong>Custodia a cargo:</strong> <?= $custodianName !== '' ? escape($custodianName) . ' ' : '' ?>(Asignación Nº <?= (int)$custody['id_asignacion'] ?>)
                 <?php elseif (($userRole ?? '') === 'SuperAdmin'): ?>
-                    &bull; <strong>Modo Dirección:</strong> Podés tomar asistencia directamente sin asignación previa de auxiliar.
+                    &bull; <strong>Sin custodia asignada (Descubierta)</strong> — Modo Dirección: podés tomar asistencia directamente o
+                    <a href="<?= escape(BASE_PATH . '/asignaciones?fecha=' . date('Y-m-d') . '&turno=' . urlencode((string)$rosterSpace['turno'])) ?>" style="font-weight: 700; color: var(--primary); text-decoration: underline;">asignar auxiliar</a>.
                 <?php else: ?>
-                    &bull; Solo consulta: aún no hay custodia activa para esta salita y turno. Dirección debe asignar una custodia antes de guardar asistencia.
+                    &bull; <strong>Sin custodia asignada:</strong> Solo consulta. Dirección debe asignar una custodia antes de guardar asistencia.
                 <?php endif; ?>
             </p>
         </div>

@@ -95,6 +95,21 @@ $temporalesHoy = count(array_filter($salitas, static fn($sala) => ($sala['estado
         <p id="assignmentAvailability" class="assignment-board-note">Hereda la asignación habitual del turno y cruza disponibilidad y avisos de ausencia del día.</p>
     </div>
 
+    <?php
+    $totalSalitas = count($salitas);
+    $cubiertasCount = max(0, $totalSalitas - $sinCobertura);
+    ?>
+    <?php if ($totalSalitas > 0): ?>
+    <div class="assignment-quick-filters" role="group" aria-label="Filtro rápido de cobertura">
+        <div class="assignment-quick-pills">
+            <button type="button" class="assignment-filter-pill is-active" data-coverage-filter="all">Todas (<?= $totalSalitas ?>)</button>
+            <button type="button" class="assignment-filter-pill is-alert" data-coverage-filter="uncovered">Solo descubiertas (<?= $sinCobertura ?>)</button>
+            <button type="button" class="assignment-filter-pill" data-coverage-filter="covered">Cubiertas (<?= $cubiertasCount ?>)</button>
+        </div>
+        <span id="assignment-filter-counter" class="assignment-filter-counter">Mostrando <?= $totalSalitas ?> de <?= $totalSalitas ?> salas</span>
+    </div>
+    <?php endif; ?>
+
     <?php if (!$auxiliares): ?><p>No hay auxiliares para seleccionar en esta consulta.</p><?php endif; ?>
     <?php if (!$salitas): ?><p>No hay salas para mostrar en esta consulta.</p><?php endif; ?>
 
@@ -109,8 +124,9 @@ $temporalesHoy = count(array_filter($salitas, static fn($sala) => ($sala['estado
             $stateLabel = $statusKind === 'temporal' ? 'Solo por hoy (Suplente)' : ($statusKind === 'habitual' ? 'Habitual activa' : 'Descubierta');
             $aid = (int)($sala['asignacion']['id_asignacion'] ?? 0);
             $roomVersions = ($aid > 0 && isset($historyByAssignment[$aid])) ? $historyByAssignment[$aid] : [];
+            $coverageFilterVal = $statusKind === 'uncovered' ? 'uncovered' : 'covered';
         ?>
-            <article class="assignment-room <?= $roomClass ?>" aria-labelledby="room-<?= (int)$sala['id_espacio'] ?>">
+            <article class="assignment-room <?= $roomClass ?>" data-coverage-status="<?= $coverageFilterVal ?>" aria-labelledby="room-<?= (int)$sala['id_espacio'] ?>">
                 <div>
                     <div class="assignment-room-heading">
                         <h3 id="room-<?= (int)$sala['id_espacio'] ?>"><?= escape($sala['nombre_espacio']) ?></h3>
@@ -200,7 +216,35 @@ $temporalesHoy = count(array_filter($salitas, static fn($sala) => ($sala['estado
             </article>
         <?php endforeach; ?>
     </div>
+    <p id="assignment-filter-empty" style="display: none; text-align: center; padding: 1.25rem; color: var(--text-muted); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); margin-top: 0.75rem;">
+        No hay salas en esta categoría de cobertura.
+    </p>
 </section>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var pills = document.querySelectorAll('.assignment-filter-pill');
+    var cards = document.querySelectorAll('.assignment-board .assignment-room');
+    var counter = document.getElementById('assignment-filter-counter');
+    var emptyMsg = document.getElementById('assignment-filter-empty');
+    var total = cards.length;
+    if (!pills.length || !cards.length) return;
+    pills.forEach(function(pill) {
+        pill.addEventListener('click', function() {
+            var filter = pill.getAttribute('data-coverage-filter') || 'all';
+            pills.forEach(function(p) { p.classList.remove('is-active'); });
+            pill.classList.add('is-active');
+            var visible = 0;
+            cards.forEach(function(card) {
+                var show = filter === 'all' || card.getAttribute('data-coverage-status') === filter;
+                card.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            if (counter) counter.textContent = 'Mostrando ' + visible + ' de ' + total + ' salas';
+            if (emptyMsg) emptyMsg.style.display = visible === 0 ? 'block' : 'none';
+        });
+    });
+});
+</script>
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>
 <?php else: ?>

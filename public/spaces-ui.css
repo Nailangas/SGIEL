@@ -1,3 +1,263 @@
-/* Acciones de salas: conservar etiquetas completas dentro de la tabla desplazable. */
-.spaces-ui .spaces-actions { display: flex; align-items: center; gap: .3rem; width: max-content; }
-.spaces-ui .spaces-actions > .btn { flex: none; white-space: nowrap; overflow-wrap: normal; }
+/* Gestión de Salas y Espacios Formativos — Soporte Modo Claro / Oscuro */
+.spaces-ui .spaces-toolbar {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr)) auto;
+    gap: 0.75rem;
+    align-items: end;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.85rem;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.spaces-ui .spaces-toolbar label {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+.spaces-ui .spaces-toolbar input,
+.spaces-ui .spaces-toolbar select {
+    margin: 0;
+    min-height: 38px;
+}
+.spaces-ui .spaces-batch-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.6rem 0.9rem;
+    margin-bottom: 0.85rem;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.spaces-ui .spaces-batch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+.spaces-ui .spaces-rule-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.7rem 0.95rem;
+    margin-bottom: 1rem;
+    border-radius: var(--radius);
+    background: var(--accent-light);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.84rem;
+    line-height: 1.4;
+}
+.spaces-ui .spaces-rule-banner i {
+    color: var(--accent);
+    margin-top: 0.15rem;
+}
+.spaces-ui .spaces-flash {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: var(--radius);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+.spaces-ui .spaces-flash--warning {
+    background: #fef3c7;
+    border: 1.5px solid #f59e0b;
+    color: #92400e;
+}
+.spaces-ui .spaces-flash--danger {
+    background: var(--danger-bg);
+    border: 1.5px solid var(--danger);
+    color: var(--danger-text);
+}
+html.dark .spaces-ui .spaces-flash--warning,
+html.dark-mode .spaces-ui .spaces-flash--warning,
+body.dark-mode .spaces-ui .spaces-flash--warning {
+    background: #451a03;
+    border-color: #d97706;
+    color: #fde68a;
+}
+.spaces-ui .spaces-flash--success {
+    background: var(--success-bg);
+    border: 1px solid var(--success);
+    color: var(--success-text);
+}
+.spaces-ui .spaces-profile {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+    line-height: 1.35;
+    max-width: 280px;
+}
+.spaces-ui .spaces-occupancy {
+    min-width: 145px;
+}
+.spaces-ui .spaces-occupancy-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
+    font-size: 0.84rem;
+}
+.spaces-ui .spaces-occupancy-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+    margin: 0.3rem 0;
+}
+.spaces-ui .spaces-occupancy-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--primary);
+    transition: width 0.2s ease;
+}
+.spaces-ui .spaces-occupancy-fill.is-full { background: var(--amber); }
+.spaces-ui .spaces-occupancy-fill.is-over { background: var(--danger); }
+.spaces-ui .spaces-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    position: relative;
+}
+.spaces-ui .spaces-actions > .btn,
+.spaces-ui .spaces-dropdown-toggle {
+    flex: none;
+    white-space: nowrap;
+}
+.spaces-ui .spaces-dropdown {
+    position: relative;
+    display: inline-block;
+}
+/* Menú flotante cerrado por defecto; cuando se abre se posiciona fixed por JS para no recortarse */
+.spaces-dropdown-menu {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    min-width: 200px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 0.35rem;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+.spaces-dropdown-menu.is-open {
+    display: flex;
+}
+.spaces-dropdown-menu a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.spaces-dropdown-menu a:hover,
+.spaces-dropdown-menu a:focus-visible {
+    background: var(--primary-light);
+    color: var(--primary);
+    outline: none;
+}
+
+/* Modal integral con pestañas */
+.space-modal-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    border-bottom: 1.5px solid var(--border);
+    padding-bottom: 0.55rem;
+    margin-bottom: 0.9rem;
+}
+.space-modal-tab {
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.space-modal-tab.is-active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+.space-modal-panel {
+    display: none;
+}
+.space-modal-panel.is-active {
+    display: block;
+}
+.space-modal-box {
+    padding: 0.8rem 0.95rem;
+    border-radius: 10px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    margin-bottom: 0.75rem;
+}
+.space-modal-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.45rem 0 0;
+    max-height: 210px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+.space-modal-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+}
+.space-inactivate-warning {
+    margin-top: 0.9rem;
+    padding: 0.8rem 0.95rem;
+    border-radius: 10px;
+    background: #fef3c7;
+    border: 1.5px solid #f59e0b;
+    color: #92400e;
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+html.dark .space-inactivate-warning,
+html.dark-mode .space-inactivate-warning,
+body.dark-mode .space-inactivate-warning {
+    background: #451a03;
+    border-color: #d97706;
+    color: #fde68a;
+}
+@media (max-width: 960px) {
+    .spaces-ui .spaces-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 600px) {
+    .spaces-ui .spaces-toolbar {
+        grid-template-columns: 1fr;
+    }
+}
