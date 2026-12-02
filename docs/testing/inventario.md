@@ -1,11 +1,15 @@
 # Inventario de Suites de Prueba y Métricas de Cobertura — S.G.I.E.L.
 
+## Cierre documental S71 — alcance limitado
+
+El inventario y las verificaciones se entregan en alcance acotado, no como certificación integral. La evidencia completa, correcciones de fixture/test y resultados posteriores se reconcilian en [reproducción](../evidencias/reproduccion.md#consolidación-final-s71--alcance-acotado). DNI terminó 273/0 tras corregir fixture y rerun paterno; AnnualReport enfocado 1 test/20 assertions PASS tras corregir únicamente el test y rerun paterno. Unit completa no se repitió; PHPStan quedó bloqueado sin análisis. PDF-01 falló 1 de 10 checks y se ejecutó indebidamente con límite histórico 1/1 agotado, descubierto después: requiere autorización humana acotada, sin nuevo rerun o fix. Los recuentos y métricas históricas inferiores no son estado global actual.
+
 ## Corte acotado S71 — 2026-12-02
 
 Revisión al inicio y final de pruebas: `741da07b347ff2104547aa0c736ea0951e6019cc`; `nul` ya estaba sin seguimiento. No se asume estabilidad concurrente entre esas observaciones. Resultados y límites por comando en [reproducción](../evidencias/reproduccion.md#corte-s71--2026-12-02). No se concluye aceptación integral.
 
 - Ejecutables previamente observados: PHP 8.5.12, Node 22.20.0, PHPUnit 11.5.58, PHPStan 2.3.5, Playwright 1.65.0; no son evidencia de herramienta recién instalada. `where mysqld` no encontró ejecutable en PATH; no se inspeccionaron rutas externas. Chromium del proyecto fue utilizado por `tests/operational-overview.cjs` sin descarga.
-- Comandos individuales seguros inspeccionados: `php tests/phone.php` (sin DB/red), `php tests/dni-contract.php` (SQLite memoria), `php tests/rbac-infants-clinical-http.php` (SQLite y loopback propios) y `node tests/operational-overview.cjs` (fixture PHP y navegador local, red HTTP bloqueada). DNI terminó en error de fixture; no ejecutar nivel unit completo por inclusión de suites excluidas y seguridad no revisada.
+- Comandos individuales seguros inspeccionados: `php tests/phone.php` (sin DB/red), `php tests/dni-contract.php` (SQLite memoria), `php tests/rbac-infants-clinical-http.php` (SQLite y loopback propios) y `node tests/operational-overview.cjs` (fixture PHP y navegador local, red HTTP bloqueada). DNI terminó inicialmente en error de fixture (resuelto en el cierre anterior); no ejecutar nivel unit completo por inclusión de suites excluidas y seguridad no revisada.
 - `tests/run-all.php` contiene 20 unit, 10 HTTP, 16 browser y 3 MySQL; `fast`, `all` y niveles completos no se ejecutaron. `tests/browser.cjs` usa Apache real; `tests/http.php` tiene advertencia histórica de copia y `nul`. MySQL descartable, Mailpit, recuperación, UI01 y kiosk browser no se ejecutaron en este corte; no inferir ausencia de herramientas ni autorización de reintentos agotados.
 
 > **Reconciliación en curso, no certificación vigente.** El corredor actual `tests/run-all.php` enumera 20 suites unit, 10 HTTP, 16 browser y 3 MySQL (49, no 48). Las cifras y resultados inferiores son históricos, no una ejecución de esta unidad. No ejecutar `fast`, `all` ni niveles completos hasta inspeccionar cada suite y sus límites agotados: la etiqueta del corredor no demuestra aislamiento. `tests/browser.cjs` apunta al Apache local real; `phpunit.xml` configura caché y cobertura dentro del árbol y `phpstan.neon` configura `storage/phpstan`.
@@ -98,6 +102,12 @@ Time: 00:02.302, Memory: 22.00 MB
 Tras la alineación de los 4 contratos pendientes (`tests/dni-contract.php`, `tests/ghibli-local-import.php`, `tests/password-minimum-contract.php` y `tests/annual-report-save-draft.php`), el nivel `unit` (**19/19 PASS**) y el nivel `http` (**9–10/10 PASS** con loopback habilitado y `XDEBUG_MODE=off` en subprocesos PDF) conforman la batería rápida de **29 suites** del corredor maestro.
 
 ---
+
+## T39b / S71 — contraste aislado adicional
+
+Detalle, comandos y resultados: [reproducción T39b](../evidencias/reproduccion.md#t39b--s71--contratos-aislados-adicionales). once scripts individuales: diez exit 0 y uno exit 1. Clínica básica 28, asistencia 16, asignaciones 31, cupos 51, kiosco 53, migración 027 estructural 11, correo simulado 64 y cron 40 checks sin fallos; personas sintéticas y baja de infante informan PASS sin contador global. PDF01 falló 1 de 10 checks: igualdad de texto tras mutar datos; los checks individuales de contenido y A4 pasaron. No se afirma causa ni cierre funcional.
+
+Pendientes: MySQL nativo (binario no observado en PATH; sin búsqueda externa), aplicación y rollback de migraciones; scheduler instalado; entrega SMTP/Mailpit y disponibilidad de este último; PDF auditoría (fixture deja artefactos), aceptación integrada y visual. No inferir concurrencia MySQL del protocolo simulado. Los ámbitos históricos agotados siguen excluidos, sin reiniciar presupuestos. Sin correcciones de aplicación o tests en esta unidad.
 
 ## 4. Transparencia de Cobertura y Recomendaciones para Defensa
 

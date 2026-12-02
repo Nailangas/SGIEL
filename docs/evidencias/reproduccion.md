@@ -1,5 +1,13 @@
 # Reproducción y límites
 
+## Consolidación final S71 — alcance acotado
+
+Este resultado posterior actualiza, sin borrar, los registros de ejecución inferiores. El padre confirmó independientemente `phone.php` 8 PASS; DNI, tras agregar solo `m2.ciclo_lectivo` al fixture, 273 checks/0 fallos y rerun paterno exit 0 (antes 235 PASS y fatal). En `AnnualReportAnonymizationTest` se corrigió solo el test: esquema completo de métricas y canarios sintéticos; enfoque 1 test/20 assertions PASS y rerun paterno exit 0. No hubo cambios productivos ni rerun de toda la suite Unit: su resultado inicial sigue siendo 14 tests/80 assertions/1 fallo. Integración: 8 tests/45 assertions PASS; lint PHP: 433 PASS. PHPStan: `--tmp-dir` no soportado, luego configuración corregida falló al crear tempfile de stdout; preparación agotada, BLOCKED, sin análisis.
+
+**Desviación de proceso PDF-01:** el trabajador de cobertura ejecutó `php tests/pdf01-receipt.php` pese a que `docs/evidencias/pdf01-recibo.md` y tracker 296 ya registraban presupuesto agotado 1/1, advertido después. Resultado exit 1, 10 checks/1 fallo: igualdad textual tras mutación de fuente, aunque contenido congelado individual y A4 pasaron. Defecto sin diagnóstico; no hubo rerun ni fix tras descubrir el límite. Para investigar o corregir se requiere autorización humana explícita y acotada; esto no reinicia otros presupuestos.
+
+MySQL nativo bloqueado por binario no hallado en PATH, sin permiso para buscar en filesystem externo. No se ejecutaron health Mailpit, correo real ni scheduler; sin flujos vivos completos, aceptación global de accesibilidad/contraste/responsive/rendimiento ni cobertura integral. Assess nativo del workspace falló por declaración explícita de untracked (`nul` preexistente): sin linaje ni aprobación. HEAD `741da07` pertenece a otro agente activo, que hizo el primer commit de inventario/seguimiento; no se atribuye a esta unidad. Commit selectivo de estos cambios pendiente del padre y enlace pendiente.
+
 ## Corte S71 — 2026-12-02
 
 Snapshot Git observado antes y después: `741da07b347ff2104547aa0c736ea0951e6019cc`; `?? nul` preexistente, conservado. No garantiza ausencia de cambios concurrentes entre observaciones. Los resultados son de este corte, no certificación de las suites completas. El output completo quedó en la salida del harness; no se creó archivo de log propio. Las salidas abajo son extractos sin datos privados; stderr vacío donde se indica.
@@ -50,3 +58,23 @@ codigo=$?
 En PowerShell nativo usar `1> ruta-nueva-stdout 2> ruta-nueva-stderr`; en Bash `> ruta-nueva-stdout 2> ruta-nueva-stderr`, sustituyendo por rutas privadas nuevas y verificadas. Redactar antes de compartir: no incluir secretos, PIN reales, datos personales, identidad de base real ni configuración. Registrar los campos de la [plantilla](plantilla-resultado.md), con desconocidos como «no disponible».
 
 No ejecutar aquí la suite amplia `tests/http.php`: el registro L26–L27 advierte copia recursiva y `nul`. No archivar recursivamente el árbol ni incluir `.env`, `config/local.php` u otros archivos sensibles. No usar comandos destructivos Git ni cambiar de revisión sobre trabajo pendiente. Una reproducción independiente de un commit requiere una copia aislada preparada y autorizada, sin modificar el árbol actual ni incorporar configuración privada; no equivale a recuperar logs históricos. Los bloqueos diferenciales y de revisión requieren su propia resolución, no un rerun automático.
+
+## T39b / S71 — contratos aislados adicionales
+
+Una sola ejecución por comando; resultados de este árbol, sin extrapolar a aceptación integrada. Los procesos usaron SQLite en memoria o archivos sintéticos temporales, y donde corresponde servidor PHP de loopback propio. Se inspeccionó `bin/complete-synthetic-person-data.php`: escritura/restauración exige fixture SQLite marcado en temp del sistema, confirmación y digest; no se invocó su modo por defecto directamente. No se usaron DB de trabajo ni destinatarios reales. Salvo la primera fila, stderr estuvo vacío; stdout se resume por su resultado final y cantidad observada, no se guarda contenido privado.
+
+| Comando exacto | Resultado observado y alcance |
+| --- | --- |
+| `php tests/synthetic-person-completion.php` | exit 0; stdout `PASS synthetic planner and apply CLI` (sin contador de checks); stderr `post-apply patch keys: []`. Plan, apply, idempotencia y restauración en fixture sintético. |
+| `php tests/medical-basic.php` | exit 0; stdout `ALL 28 CHECKS PASSED`; clínica básica y rollback de auditoría. |
+| `php tests/infant-attendance.php` | exit 0; stdout `CHECKS: 16`, 16 PASS; asistencia y versiones sintéticas. |
+| `php tests/assignment-history.php` | exit 0; stdout `CHECKS: 31`, 31 PASS; asignaciones, historia y rollback. |
+| `php tests/space-capacity.php` | exit 0; stdout `CHECKS 51 FAILURES 0`; cupos y baja/activación de sala; protocolo MySQL simulado, no concurrencia nativa. |
+| `php tests/infant-archival.php` | exit 0; cuatro líneas PASS, sin contador; baja, FIFO y rollback sintéticos. |
+| `php tests/kiosk-terminal.php` | exit 0; stdout `CHECKS 53`, 53 PASS; terminal HTTP propia y SQLite, no browser histórico ni Apache real. |
+| `php tests/migration-027-contract.php` | exit 0; stdout `CHECKS 11 FAILURES 0`; inspección estructural DDL, no aplicación ni rollback nativos. |
+| `php tests/mail-transport-contract.php` | exit 0; stdout `CHECKS 64 FAILURES 0`; adaptador simulado y outbox temporal, sin SMTP real. |
+| `php tests/cron-mvp-acceptance.php` | exit 0; stdout `CHECKS: 40` y `FAILURES: 0`; modelo sintético, no scheduler instalado. |
+| `php tests/pdf01-receipt.php` | **FAIL**, exit 1; stdout `CHECKS: 10`, `FAILURES: 1`; stderr vacío. Falló `actual PDF content unchanged after live rate/hour/state mutations`; los nueve checks restantes pasan, incluido PDF A4 y contenido congelado esperado individualmente. No se diagnosticó causa ni corrigió; no afirmar regresión de producción sin análisis. |
+
+No se ejecutó `audit-pdf-isolated-contract.php`: deja artefactos temporales sin limpieza; no se autorizó su eliminación manual. No se ejecutaron migraciones/rollback MySQL nativos: observación previa comunicada `where mysqld` sin PATH, no se buscó fuera del proyecto. Mailpit no consultado; disponibilidad y entrega reales no probadas. Excluidos los ámbitos agotados indicados para esta unidad, incluida preparación browser de kiosco, UI01, recuperación, settings teardown, borrador de personal y PDF anual; no se ejecutó `run-all` por incluir hijos no seguros/excluidos. No se modificaron pruebas ni aplicación. Resultado PDF sujeto a la autorización humana acotada indicada arriba; rollback sintético de personas/asignación/asistencia no demuestra rollback DDL MySQL.

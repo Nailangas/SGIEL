@@ -23,7 +23,7 @@ function fixture(): DniPDO {
     CREATE TABLE tutor_responsable(id_tutor INTEGER PRIMARY KEY AUTOINCREMENT,dni TEXT UNIQUE,nombre TEXT,apellido TEXT,parentesco TEXT,telefono_whatsapp TEXT,domicilio_barrio TEXT);
     CREATE TABLE infante(id_infante INTEGER PRIMARY KEY AUTOINCREMENT,id_tutor INTEGER,dni TEXT UNIQUE,nombre TEXT,apellido TEXT,fecha_nacimiento TEXT,estado_expediente TEXT,escuela_contra_turno TEXT);
     CREATE TABLE ficha_medica(id_ficha INTEGER PRIMARY KEY AUTOINCREMENT,id_infante INTEGER,grupo_sanguineo TEXT,factor_rh TEXT,peso_kg REAL,talla_cm REAL,derivacion_caps23 INTEGER,ultima_actualizacion TEXT);
-    CREATE TABLE matricula(id_matricula INTEGER PRIMARY KEY,id_infante INTEGER,id_espacio INTEGER,estado_matricula TEXT);
+    CREATE TABLE matricula(id_matricula INTEGER PRIMARY KEY,id_infante INTEGER,id_espacio INTEGER,ciclo_lectivo INTEGER NOT NULL,estado_matricula TEXT);
     CREATE TABLE espacio_formativo(id_espacio INTEGER PRIMARY KEY,nombre_espacio TEXT,turno TEXT NOT NULL CHECK(turno IN ('Manana','Tarde')));
     CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY,id_voluntario INTEGER);
     CREATE TABLE disponibilidad_auxiliar(id_auxiliar INTEGER,dia_semana INTEGER,turno TEXT,disponible INTEGER);
