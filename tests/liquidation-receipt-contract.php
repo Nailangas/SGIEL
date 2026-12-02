@@ -50,7 +50,7 @@ function html(array $r, bool $isPdf = false): string { ob_start(); require __DIR
 if (PHP_SAPI === 'cli-server') {
     require_once __DIR__.'/../controllers/LiquidationController.php';
     function validCsrf(): bool { return ($_POST['csrf'] ?? '') === 'fixture-valid'; }
-    function redirectTo(string $url): never { header('Location: '.BASE_PATH.$url); exit; }
+    eval(file_get_contents(__DIR__.'/redirect-helper.txt'));
     function renderView(string $view, array $data): void {
         if ($view !== 'liquidation/receipt') throw new LogicException('Unexpected fixture view');
         echo html($data['r']);
@@ -99,6 +99,10 @@ function publicHttp(): void {
         $catch = substr($index,$pos);
         if (!str_contains($catch,"http_response_code(503);") || !str_contains($catch,'Servicio temporalmente no disponible. Intentá nuevamente más tarde.')) throw new RuntimeException('Global service contract changed');
         $created[] = $root.'/tests/global-catch.txt'; file_put_contents(end($created),$catch);
+        $bootstrap = file_get_contents(__DIR__.'/../config/bootstrap.php');
+        if (!preg_match('/function redirectTo\(string \$path\): never\s*\{.*?\n\}/s', $bootstrap, $helper)) throw new RuntimeException('Production redirect helper not found');
+        $created[] = $root.'/tests/redirect-helper.txt'; file_put_contents(end($created),$helper[0]);
+        echo 'Production redirect helper SHA256: '.hash('sha256', $helper[0])."\n";
         $socket = stream_socket_server('tcp://127.0.0.1:0',$errno,$error);
         if (!$socket) throw new RuntimeException('Cannot reserve loopback port');
         $address = stream_socket_get_name($socket,false); fclose($socket);
@@ -133,8 +137,8 @@ function publicHttp(): void {
             ['?fixture=emit', 'id_voluntario=1&desde=bad&hasta=2026-01-07&csrf=fixture-valid', 'fetch', 422, '{"ok":false,"error":"Fechas con formato inválido. Use YYYY-MM-DD."}', 'unchanged'],
             ['?fixture=emit&domain=1', $query.'&csrf=fixture-valid', 'plain', 409, escape($domain), 'unchanged'],
         ];
-        $cases[] = ['?fixture=emit', $query.'&csrf=fixture-valid', 'html', 302, '', 'CHANGED'];
-        $cases[] = ['?fixture=emit&domain=1', $query.'&csrf=fixture-valid', 'html', 302, '', 'unchanged'];
+        $cases[] = ['?fixture=emit', $query.'&csrf=fixture-valid', 'html', 303, '', 'CHANGED'];
+        $cases[] = ['?fixture=emit&domain=1', $query.'&csrf=fixture-valid', 'html', 303, '', 'unchanged'];
         $initial = state(fixture());
         $success = $initial;
         $success['liquidacion'] = [['id_liquidacion'=>1,'id_voluntario'=>1,'fecha_desde'=>'2026-01-05','fecha_hasta'=>'2026-01-07','total_horas_liquidadas'=>3.5,'tarifa_hora_congelada'=>12.5,'monto_total'=>43.75,'fecha_emision'=>'2026-01-08 12:00:00']];
@@ -152,16 +156,32 @@ function publicHttp(): void {
             $expectedState = $state === 'CHANGED' ? $success : $initial;
             if (str_contains($suffix,'domain=1')) $expectedState['jornada'][3]['estado_jornada'] = 'Inconclusa';
             $session = $kind === 'fetch' && $code === 200 ? ['liq_success'=>'Liquidación #000001 emitida correctamente. Se inició la descarga del recibo PDF.'] : ((str_contains($suffix,'domain=1') && $kind !== 'plain') ? ['liq_error'=>$domain] : []);
-            $location = $code !== 302 || in_array('Location: /sgiel/liquidacion'.(str_contains($suffix,'domain=1') ? '?desde=2026-01-05&hasta=2026-01-07' : '/recibo?id=1&pdf=1'),$headers,true);
+            $location = $code !== 303 || (in_array('Content-Length: 0',$headers,true) && in_array('Location: /sgiel/liquidacion'.(str_contains($suffix,'domain=1') ? '?desde=2026-01-05&hasta=2026-01-07' : '/recibo?id=1&pdf=1'),$headers,true));
             check(str_contains($headers[0], ' '.$code.' ') && $response === $expected && in_array('X-Fixture-State: '.$state,$headers,true) && ($kind !== 'fetch' || in_array('Content-Type: application/json; charset=utf-8',$headers,true)) && $location && $data !== null && $data['state'] == $expectedState && $data['session'] === $session && $data['transaction'] === false, 'emit '.$kind.' HTTP'.$code.' exact body/headers/session/complete state');
         }
         $logs = file_get_contents($root.'/errors.log');
         $errorLines = array_filter(explode("\n",trim($logs)));
         $stderr = file_get_contents($root.'/stderr.log');
         $transportLines = array_filter(explode("\n",trim($stderr)));
-        $knownErrors = count($errorLines) === 2 && count(array_filter($errorLines, static fn($line) => (bool)preg_match('/^\[.+\] SGIEL: request failed \(RuntimeException\): La emisión requiere la migración 022 de jornadas de liquidación\.$/u', $line))) === 2;
-        $knownTransport = count(array_filter($transportLines, static fn($line) => !preg_match('/^\[.+\] (PHP .+ Development Server \(http:\/\/127\.0\.0\.1:\d+\) started|127\.0\.0\.1:\d+ \[(?:Accepted|Closing)\])$/', $line))) === 0;
-        check($knownErrors && $knownTransport && file_get_contents($root.'/stdout.log') === '', 'only two expected private diagnostics and known server transport; stdout empty');
+        $errorPattern = '/^\[[^\]\r\n]+\] SGIEL: request failed \(RuntimeException\): La emisión requiere la migración 022 de jornadas de liquidación\. in '.preg_quote(str_replace('\\', '/', $root), '/').'\/models\/WeeklyLiquidation\.php:\d+$/u';
+        $matchesError = static fn($line) => (bool)preg_match($errorPattern, str_replace('\\', '/', $line));
+        $sample = '[fixture] SGIEL: request failed (RuntimeException): La emisión requiere la migración 022 de jornadas de liquidación. in '.str_replace('/', '\\', $root).'\\models\\WeeklyLiquidation.php:383';
+        check($matchesError($sample) && !$matchesError(str_replace('RuntimeException', 'WrongException', $sample))
+            && !$matchesError(str_replace('WeeklyLiquidation.php', 'Other.php', $sample))
+            && !$matchesError($sample."\nextra"), 'diagnostic oracle normalizes separators only and rejects altered message/file/extra line');
+        $transportPattern = '/^\[[^\]\r\n]+\] (?:PHP [0-9.]+ Development Server \(http:\/\/'.preg_quote($address, '/').'\) started|127\.0\.0\.1:\d+ (?:Accepted|Closing|Closed without sending a request; it was probably just an unused speculative preconnection))$/';
+        $unknownErrors = array_filter($errorLines, static fn($line) => !$matchesError($line));
+        $unknownTransport = array_filter($transportLines, static fn($line) => !preg_match($transportPattern, $line));
+        $knownErrors = count($errorLines) === 2 && count($unknownErrors) === 0;
+        $knownTransport = count($unknownTransport) === 0;
+        $serverStdout = file_get_contents($root.'/stdout.log');
+        if (!$knownErrors || !$knownTransport || $serverStdout !== '') {
+            fwrite(STDERR, "Synthetic fixture diagnostic: errors count=".count($errorLines).", knownErrors=".(int)$knownErrors.", knownTransport=".(int)$knownTransport.", stdoutEmpty=".(int)($serverStdout === '')."\n");
+            foreach ($unknownErrors as $line) fwrite(STDERR, "UNRECOGNIZED ERROR: $line\n");
+            foreach ($unknownTransport as $line) fwrite(STDERR, "UNRECOGNIZED TRANSPORT: $line\n");
+            if ($serverStdout !== '') fwrite(STDERR, "SERVER STDOUT: $serverStdout\n");
+        }
+        check($knownErrors && $knownTransport && $serverStdout === '', 'only two expected private diagnostics and known server transport; stdout empty');
     } finally {
         if (is_resource($proc)) {
             proc_terminate($proc); proc_close($proc);
