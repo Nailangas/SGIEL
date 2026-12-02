@@ -1,5 +1,13 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — checkpoint vigente: job 44, matrícula (parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 44 terminó con exit 0. El formulario real de matrícula del SuperAdmin sintético pasó 10/10 comprobaciones: identidad y año del fixture, CSRF, turno, validación nativa, redirección y feedback, y estado y fecha del expediente. El POST duplicado devolvió 409 con el mensaje exacto esperado y sin redirección; los checkpoints inmediatamente anterior y posterior conservaron filas, auditorías y todos los contadores sin cambios.
+
+El estado final contiene exactamente la matrícula esperada, el cupo reducido y `estado_expediente=Activo`, con el campo separado `estado` sin cambios; se comprobó la auditoría exacta `MatricularInfante`. Hubo 11 auditorías finales: las diez anteriores más la nueva. Se preservó el snapshot de lista de espera; todos los recorridos previos y el texto seleccionado de los cuatro PDF pasaron, y se informó limpieza.
+
+Esta es cobertura nueva, no una corrección de aplicación. El POST solo está probado parcialmente: éxito y duplicado para esa identidad y fixture, no todos los límites ni roles. La limitación final del recorrido de tutor permanece: no hay prueba de IPC allí. La revisión visual PDF y demás pendientes de S8 continúan abiertos; no se acredita cierre integral. Este corte prevalece sobre preparaciones pendientes y cifras finales históricas donde difieran, sin borrar su contexto.
+
 ## S8 — checkpoint vigente: job 43, texto seleccionado de PDF (parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 43 terminó exit 0. Sobre PDF reales y fixtures sintéticos, `pdftotext` confirmó para Directora DNI, nombre, tutor, escuela y grupo sanguíneo de la ficha de infante; en comedor pasaron la fecha y el oráculo estricto `-layout`, con una cabecera y una fila sintética Mañana 1/1/0; también pasaron los marcadores sintéticos anual e histórico. Son comprobaciones seleccionadas, no certificación de contenido completo.
@@ -236,7 +244,7 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/seguros/guardar` | acción; sin pantalla propia | POST: SuperAdmin | acción insuranceSave | —; POST insuranceSave: solo aislado | NOT RUN |
 | `/seguros/editar` | insuranceEdit | GET: SuperAdmin; POST: SuperAdmin | abrir insuranceEdit | GET: verificar efectos antes de ejecutar; POST insuranceChange: solo aislado | NOT RUN |
 | `/infantes/alta` | infantCreateForm | GET: SuperAdmin; POST: SuperAdmin | abrir infantCreateForm | GET: verificar efectos antes de ejecutar; POST infantCreateSubmit: solo aislado | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
-| `/infantes/matricular` | matriculateForm | GET: SuperAdmin; POST: SuperAdmin | abrir matriculateForm | GET: verificar efectos antes de ejecutar; POST matriculateSubmit: solo aislado | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/infantes/matricular` | matriculateForm | GET: SuperAdmin; POST: SuperAdmin | abrir matriculateForm | GET: verificar efectos antes de ejecutar; POST matriculateSubmit: solo aislado | GET job 30: admin 200, directora 200, auxiliar 403 esperados; POST job 44: éxito y duplicado 409 probados parcialmente con SuperAdmin y fixture aislado, no todos los límites ni roles ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)). |
 | `/infantes/lote` | infantBatch | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir infantBatch | GET: verificar efectos antes de ejecutar; POST infantBatchSave: solo aislado | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/infantes/baja` | infantArchive | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir infantArchive | GET: verificar efectos antes de ejecutar; POST infantArchiveSave: solo aislado | GET job 30: admin 403, directora 400, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/infantes/legajo` | infantDossier | GET: SuperAdmin+Personal Pedagogico | abrir infantDossier | GET: verificar efectos antes de ejecutar | NOT RUN |

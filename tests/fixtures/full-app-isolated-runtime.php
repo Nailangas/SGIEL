@@ -64,7 +64,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
     $beforeTutors = (int)$db->query('SELECT COUNT(*) FROM tutor_responsable')->fetchColumn();
     $beforeAudit = (int)$db->query("SELECT COUNT(*) FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchColumn();
     $snapshot = [];
-    $tables = ['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','personal_voluntario'=>'id_voluntario', 'usuario'=>'id_usuario', 'alergia_infante'=>null, 'apto_fisico'=>null, 'estudio_cardiograma'=>null, 'ficha_medica'=>null, 'vacuna_infante'=>null, 'alerta_sistema'=>null, 'auxiliar_sala'=>null, 'asignacion_sala_turno'=>null, 'asistencia_infante'=>'id_asistencia', 'asistencia_evento'=>'id_evento', 'orden_comedor'=>'id_orden', 'memoria_anual_ia'=>'id_memoria', 'annual_report_reopenings'=>'id'];
+    $tables = ['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','lista_espera'=>'id_espera','personal_voluntario'=>'id_voluntario', 'usuario'=>'id_usuario', 'alergia_infante'=>null, 'apto_fisico'=>null, 'estudio_cardiograma'=>null, 'ficha_medica'=>null, 'vacuna_infante'=>null, 'alerta_sistema'=>null, 'auxiliar_sala'=>null, 'asignacion_sala_turno'=>null, 'asistencia_infante'=>'id_asistencia', 'asistencia_evento'=>'id_evento', 'orden_comedor'=>'id_orden', 'memoria_anual_ia'=>'id_memoria', 'annual_report_reopenings'=>'id'];
     foreach ($tables as $table => $key) {
         $snapshot[$table] = $db->query("SELECT * FROM $table ORDER BY ".($key ?? '1'))->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -120,9 +120,10 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $checkpoint = 0;
         do {
             $next = $checkpoint + 1;
-            if ($next <= 2 && is_file($root.'/checkpoint-'.$next.'.request')) {
+            if ($next <= 4 && is_file($root.'/checkpoint-'.$next.'.request')) {
                 $state = [];
-                foreach (['ficha_medica','vacuna_infante','alerta_sistema','log_auditoria','infante'] as $table) {
+                $checkpointTables = $next <= 2 ? ['ficha_medica','vacuna_infante','alerta_sistema','log_auditoria','infante'] : ['matricula','espacio_formativo','lista_espera','log_auditoria','infante'];
+                foreach ($checkpointTables as $table) {
                     $rows = $db->query("SELECT * FROM $table")->fetchAll(PDO::FETCH_ASSOC);
                     $rows = array_map(static fn(array $row): string => json_encode($row, JSON_THROW_ON_ERROR), $rows);
                     sort($rows, SORT_STRING);
@@ -142,7 +143,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $exit = $status['exitcode']; proc_close($driver); $driver = null;
         $output = file_get_contents($root.'/driver.stdout');
         if ($output !== false && $output !== '') echo $output;
-        if ($exit !== 0 || $checkpoint !== 2) throw new RuntimeException('audit_driver_failed');
+        if ($exit !== 0 || $checkpoint !== 4) throw new RuntimeException('audit_driver_failed');
         $tutors = $db->query('SELECT id_tutor,dni,nombre,apellido,parentesco,telefono_whatsapp,email,domicilio_barrio FROM tutor_responsable')->fetchAll(PDO::FETCH_ASSOC);
         $audits = $db->query("SELECT id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchAll(PDO::FETCH_ASSOC);
         $matchingTutors = array_values(array_filter($tutors, static fn(array $row): bool => $row['dni'] === $dni));
@@ -173,6 +174,19 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $clinicalOk = $fichaId > 0 && $vaccineId > 0 && count($identityLines) === 1 && ($identityLines[0]['fichaId'] ?? null) === (string)$fichaId && in_array($record['ultima_actualizacion'] ?? null, [$startDate, $endDate], true) && $normal($record) === $expectedRecord && $normal($vaccine) === $expectedVaccine;
         $expected = $snapshot;
         $expected['ficha_medica'][] = $record; $expected['vacuna_infante'][] = $vaccine;
+        $matriculas = $db->query('SELECT * FROM matricula ORDER BY id_matricula')->fetchAll(PDO::FETCH_ASSOC);
+        $enrollment = count($matriculas) === count($snapshot['matricula']) + 1 ? end($matriculas) : [];
+        $enrollmentId = (int)($enrollment['id_matricula'] ?? 0);
+        $expectedEnrollment = ['id_matricula'=>$enrollmentId, 'id_infante'=>$fixtureIds['ASPIRANT_INFANT'], 'id_espacio'=>$fixtureIds['SPACE'], 'ciclo_lectivo'=>(int)substr($startDate, 0, 4), 'fecha_alta'=>$startDate, 'estado_matricula'=>'Vigente', 'motivo_baja'=>null];
+        $normalizeEnrollment = static function(array $row): array { foreach (['id_matricula','id_infante','id_espacio','ciclo_lectivo'] as $key) if (isset($row[$key])) $row[$key] = (int)$row[$key]; return $row; };
+        $matriculationOk = $startDate === $endDate && $enrollmentId > 0 && $normalizeEnrollment($enrollment) === $expectedEnrollment;
+        $expected['matricula'][] = $enrollment;
+        $foundInfant = 0; $foundSpace = 0;
+        foreach ($expected['infante'] as &$row) if ((int)$row['id_infante'] === $fixtureIds['ASPIRANT_INFANT']) { $foundInfant++; $row['estado_expediente'] = 'Activo'; }
+        unset($row);
+        foreach ($expected['espacio_formativo'] as &$row) if ((int)$row['id_espacio'] === $fixtureIds['SPACE']) { $foundSpace++; $row['cupo_disponible'] = (int)$row['cupo_disponible'] - 1; }
+        unset($row);
+        $matriculationOk = $matriculationOk && $foundInfant === 1 && $foundSpace === 1;
         $attendanceDetail = []; $orderDetail = []; $attendanceId = 0; $eventId = 0; $orderId = 0;
         if ($attendanceEnabled) {
             $attendanceRows = $db->query('SELECT * FROM asistencia_infante ORDER BY id_asistencia')->fetchAll(PDO::FETCH_ASSOC);
@@ -213,7 +227,12 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         }
         $allAudit = $db->query('SELECT * FROM log_auditoria ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
         $newAudit = array_slice($allAudit, count($auditSnapshot));
-        $editAuditOk = array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot && count($newAudit) === ($attendanceEnabled ? 10 : 8);
+        $editAuditOk = array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot && count($newAudit) === ($attendanceEnabled ? 11 : 9);
+        $matriculationAudits = array_values(array_filter($newAudit, static fn(array $row): bool => ($row['tabla_afectada'] ?? null) === 'matricula'));
+        $matriculationAudit = $matriculationAudits[0] ?? [];
+        $matriculationDetail = ['infante'=>'Aspirante, Fixture (DNI 70000003)', 'salita'=>'Sala Sintetica', 'ciclo_lectivo'=>(int)substr($startDate, 0, 4), 'cupo_restante'=>8];
+        $matriculationOk = $matriculationOk && count($matriculationAudits) === 1 && (int)($matriculationAudit['id_usuario'] ?? 0) === $fixtureIds['LOGIN_ADMIN'] && ($matriculationAudit['accion'] ?? null) === 'Matricular Infante' && (int)($matriculationAudit['id_registro_afectado'] ?? 0) === $enrollmentId && ($matriculationAudit['ip_origen'] ?? null) === '127.0.0.1' && json_decode($matriculationAudit['detalle_cambio'] ?? '', true) === $matriculationDetail;
+        echo json_encode(['mode'=>'matriculation-final-db-check', 'exact_enrollment_and_audit'=>$matriculationOk], JSON_THROW_ON_ERROR)."\n";
         if ($attendanceEnabled) {
             foreach ([['orden_comedor','Emitir Orden Comedor',$orderId,$orderDetail], ['asistencia_infante','Tomar Asistencia',$fixtureIds['ASSIGNMENT'],$attendanceDetail]] as [$table,$action,$id,$detail]) {
                 $matching = array_values(array_filter($newAudit, static fn(array $row): bool => ($row['tabla_afectada'] ?? null) === $table));
@@ -246,7 +265,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         // Diagnostics never expose unrelated audit details or a non-loopback address.
         $diagnostics = ['before_count'=>count($auditSnapshot), 'new_count'=>count($newAudit),
             'prefix_preserved'=>array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot,
-            'new_count_expected'=>$attendanceEnabled ? 10 : 8, 'new_count_exact'=>count($newAudit) === ($attendanceEnabled ? 10 : 8), 'logins'=>$loginDiagnostics, 'edits'=>[]];
+            'new_count_expected'=>$attendanceEnabled ? 11 : 9, 'new_count_exact'=>count($newAudit) === ($attendanceEnabled ? 11 : 9), 'logins'=>$loginDiagnostics, 'edits'=>[]];
         foreach ([['infante','Modificar Infante',$fixtureIds['ACTIVE_INFANT'],'escuela_contra_turno'], ['personal_voluntario','Modificar Personal',$fixtureIds['PERSONNEL'],'telefono_whatsapp']] as [$table,$action,$id,$field]) {
             $matching = array_values(array_filter($newAudit, static fn(array $row): bool => $row['tabla_afectada'] === $table));
             $entry = $matching[0] ?? [];
@@ -289,7 +308,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         echo json_encode(['mode'=>'edit-audit-diagnostics'] + $diagnostics, JSON_THROW_ON_ERROR)."\n";
         echo json_encode(['mode'=>'edit-final-db-check', 'exact_deltas_and_preservation'=>$preserved, 'exact_edit_audits'=>$editAuditOk, 'exact_login_audits'=>$loginAuditOk], JSON_THROW_ON_ERROR)."\n";
         echo json_encode(['mode'=>'tutor-final-db-check', 'exact_tutor'=>$tutorOk, 'exact_audit'=>$auditOk, 'fixture_preserved'=>$preserved, 'tutor_count'=>count($tutors), 'tutor_audit_count'=>count($audits), 'limitation'=>'final state only; no per-rejection snapshots or counter proof'], JSON_THROW_ON_ERROR)."\n";
-        if (!$tutorOk || !$auditOk || !$preserved || !$editAuditOk || !$loginAuditOk || !$clinicalOk || !$attendanceOk) throw new RuntimeException('audit_final_state');
+        if (!$tutorOk || !$auditOk || !$preserved || !$editAuditOk || !$loginAuditOk || !$clinicalOk || !$attendanceOk || !$matriculationOk) throw new RuntimeException('audit_final_state');
         echo "AUDIT_DRIVER exit=0\n";
     } finally {
         try { auditStop($driver); } finally {
@@ -412,7 +431,7 @@ try {
         // Remove only owned audit artifacts; the factory owns storage contents.
         try {
             if (is_dir($mirror.'/app')) auditRemove($mirror.'/app');
-            foreach (['http.stdout','http.stderr','driver.stdout','driver.stderr','checkpoint-1.request','checkpoint-1.ack','checkpoint-2.request','checkpoint-2.ack'] as $log) {
+            foreach (['http.stdout','http.stderr','driver.stdout','driver.stderr','checkpoint-1.request','checkpoint-1.ack','checkpoint-2.request','checkpoint-2.ack','checkpoint-3.request','checkpoint-3.ack','checkpoint-4.request','checkpoint-4.ack'] as $log) {
                 $path = $mirror.'/'.$log;
                 if (is_link($path) || (is_file($path) && !unlink($path))) throw new RuntimeException('audit_cleanup');
             }

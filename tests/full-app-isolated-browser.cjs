@@ -357,6 +357,12 @@ function permittedMethod(role, method, target, body) {
   if (method === 'GET') return true;
   if (method !== 'POST') return false;
   if (target.pathname === '/login' || (role === 'director' && target.pathname === '/tutores/alta')) return true;
+  if (role === 'admin' && target.pathname === '/infantes/matricular') {
+    const data = new URLSearchParams(body || '');
+    if (target.search || [...data.keys()].some(key => !['csrf', 'id_infante', 'id_espacio', 'ciclo_lectivo'].includes(key))) return false;
+    return ['csrf', 'id_infante', 'id_espacio', 'ciclo_lectivo'].every(key => data.getAll(key).length === 1)
+      && data.get('id_infante') === fixtureIds.ASPIRANT_INFANT && data.get('id_espacio') === fixtureIds.SPACE;
+  }
   if (role === 'director' && target.pathname === '/asistencia/guardar') {
     const data = new URLSearchParams(body || ''), key = `asistencia[${fixtureIds.ENROLLMENT}]`;
     if ([...target.searchParams.keys()].some(k => /^(id_asignacion|id_espacio|turno|asistencia)(?:\[|$)/.test(k))) return false;
@@ -377,6 +383,11 @@ function permittedMethod(role, method, target, body) {
   return posted.length <= 1 && query.length <= 1 && posted.length + query.length > 0 && [...posted, ...query].every(value => value === id);
 }
 for (const [role, method, route, body, expected] of [
+  ['admin','POST','/infantes/matricular',`csrf=x&id_infante=${fixtureIds.ASPIRANT_INFANT}&id_espacio=${fixtureIds.SPACE}&ciclo_lectivo=2026`,true],
+  ['director','POST','/infantes/matricular',`csrf=x&id_infante=${fixtureIds.ASPIRANT_INFANT}&id_espacio=${fixtureIds.SPACE}&ciclo_lectivo=2026`,false],
+  ['admin','POST','/infantes/matricular',`csrf=x&id_infante=${fixtureIds.ASPIRANT_INFANT}&id_espacio=0&ciclo_lectivo=2026`,false],
+  ['admin','POST','/infantes/matricular',`csrf=x&id_infante=${fixtureIds.ASPIRANT_INFANT}&id_espacio=${fixtureIds.SPACE}&id_espacio=0&ciclo_lectivo=2026`,false],
+  ['admin','POST',`/infantes/matricular?id_espacio=0`,`csrf=x&id_infante=${fixtureIds.ASPIRANT_INFANT}&id_espacio=${fixtureIds.SPACE}&ciclo_lectivo=2026`,false],
   ['director','POST','/asistencia/guardar',`id_asignacion=${fixtureIds.ASSIGNMENT}&asistencia%5B${fixtureIds.ENROLLMENT}%5D=Presente`,true],
   ['auxiliar','POST','/asistencia/guardar',`id_asignacion=${fixtureIds.ASSIGNMENT}&asistencia%5B${fixtureIds.ENROLLMENT}%5D=Presente`,false],
   ['director','POST','/asistencia/guardar?id_asignacion=0',`id_asignacion=${fixtureIds.ASSIGNMENT}&asistencia%5B${fixtureIds.ENROLLMENT}%5D=Presente`,false],
@@ -489,6 +500,39 @@ async function clinicalJourney(page) {
     check('rejection_rows_audits_all_counters_unchanged', before === after);
   } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) }); }
   return { mode: 'clinical-ui-journey', rejectionInput: 'whitespace passes native required after filling required application date; server trim rejection, not normal valid UI', checks };
+}
+async function matriculationJourney(page) {
+  const checks = [], id = fixtureIds.ASPIRANT_INFANT, space = fixtureIds.SPACE;
+  const check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  try {
+    const date = process.env.SGIEL_AUDIT_SERVER_DATE || '', year = date.slice(0, 4);
+    check('fixture_year', /^\d{4}-\d{2}-\d{2}$/.test(date) && +year >= 2020 && +year <= 2035);
+    const initial = await page.goto(origin + `/infantes/matricular?id_infante=${id}`);
+    const form = page.locator('form[action="/infantes/matricular"]');
+    check('form_identity', initial?.status() === 200 && await form.count() === 1 && await form.locator('[name=id_infante]').inputValue() === id);
+    const csrf = await form.locator('[name=csrf]').inputValue();
+    check('csrf_present', !!csrf);
+    await form.locator('[name=ciclo_lectivo]').fill(year);
+    const option = form.locator('[name=id_espacio] option').filter({ hasText: 'Sala Sintetica' });
+    check('fixture_turno', await option.count() === 1 && await option.getAttribute('value') === space && (await option.innerText()).includes('Mañana'));
+    await form.locator('[name=id_espacio]').selectOption(space);
+    check('native_valid', await form.evaluate(el => el.checkValidity()));
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/infantes/matricular'), form.locator('button[type=submit]').click()]);
+    const destination = new URL(post.headers().location || '/', origin);
+    check('success_redirect', post.status() === 303 && destination.pathname === '/infantes/legajo' && destination.searchParams.get('id') === id);
+    await page.waitForURL(u => u.pathname === '/infantes/legajo' && u.searchParams.get('id') === id);
+    check('success_feedback', await page.getByRole('status').filter({ hasText: '¡Matriculación confirmada exitosamente!' }).isVisible());
+    check('dossier_status_date', (await page.locator('main').innerText()).includes('Activo') && (await page.locator('main').innerText()).includes('Vigente') && await page.locator(`span[data-iso="${date}"]`).count() > 0);
+    const before = await checkpoint(3);
+    const response = await page.evaluate(async ({ csrf, id, space, year }) => {
+      const r = await fetch('/infantes/matricular', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ csrf, id_infante: id, id_espacio: space, ciclo_lectivo: year }) });
+      return { status: r.status, body: await r.text(), redirected: r.redirected, location: r.headers.get('location') };
+    }, { csrf, id, space, year });
+    const after = await checkpoint(4);
+    check('duplicate_409_exact_no_redirect', response.status === 409 && response.body === `El infante ya posee una matrícula activa vigente para el ciclo lectivo ${year}.` && !response.redirected && response.location === null);
+    check('duplicate_rows_audits_all_counters_unchanged', before === after);
+  } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) }); }
+  return { mode: 'matriculation-ui-journey', checks };
 }
 async function attendanceJourney(page, clinicalPassed) {
   const checks = [], date = process.env.SGIEL_AUDIT_SERVER_DATE;
@@ -1076,6 +1120,10 @@ function expectedStatus(role, route) {
       console.log(JSON.stringify(reportRead));
       if (reportRead.checks.some(check => !check.ok)) incomplete = true;
     }
+    const adminPage = pdfPages.find(entry => entry.role === 'admin').page;
+    const matriculation = await matriculationJourney(adminPage);
+    console.log(JSON.stringify(matriculation));
+    if (matriculation.checks.some(check => !check.ok)) incomplete = true;
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });
