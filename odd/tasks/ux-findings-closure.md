@@ -1,5 +1,18 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — checkpoint vigente: jobs 19–23 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición; este corte prevalece sobre las afirmaciones de estado de los cortes históricos inferiores. Job 23 terminó exit 0: edición de infante 7/7 y personal 7/7; la ficha completa de personal se comprobó mediante POST, redirección, respuesta 200 y valor tras recarga. El enlace desde la tarjeta rápida sigue ausente: es un límite de descubribilidad, no ausencia global de cobertura de la ficha. El driver permite POST solo a los dos IDs de fixture en las rutas correspondientes.
+
+El estado final de DB2 preservó los deltas exactos de campos y todos los demás fixtures. Hubo exactamente seis auditorías: tres login, una creación de tutor y dos ediciones, con actor, tabla, ID, acción, detalle e IP comprobados. El snapshot prueba estado final, no contadores por cada rechazo ni una garantía más amplia. Jobs 20 (selector) y 21/22 (expectativa equivocada de tres auditorías totales al olvidar login) permanecen registrados como fallidos; no son bugs demostrados de la aplicación.
+
+Job 19: corrección SVG en `78d35ad`, contrato de render 6 comprobaciones y desaparición de los errores reales de consola tanto en dashboard como en admin. Revisión nativa `review-7c3d37e49ca16f39` cerrada y consumida (burned), con un advisory no bloqueante íntegro:
+
+- R3-dashboard-svg-contract-coverage: The new contract verifies only the synthetic dashboard render with an empty layout and two counts of synthetic spaces. It does not exercise the normal dashboard layout, real data shapes, or browser SVG rendering, so it can pass while integration-specific rendering regressions remain undetected.
+
+En los 81 GET no hubo denegaciones desnudas ni estados inesperados. Job 23 todavía etiqueta el 400 esperado de baja como `browser_errors`; no es un bug confirmado. Auditoría parcial: siguen pendientes escrituras clínicas y de asistencia, las demás de las 94 rutas, contraste, rendimiento y SMTP, entre otras superficies. No se declara completo S8 ni T12. Último commit comunicado `78d35ad`; el siguiente commit del harness corresponde al parent.
+
+
 Índice de evidencia: `docs/evidencias/ux-session-reconciliation.md`. No transferir cierres de otras raíces sin coincidencia actual.
 
 IMPLEMENTATIONAUTHORIZED — ejecución autorizada en orden, sin pedir permiso por cada paso; la delimitación técnica y verificaciones siguen a cargo del parent. Varias unidades independientes ya avanzaron; T4 permanece parcial por dependencias y límites de prueba. Ninguna autorización del plan habilita importación, despliegue, backup ni acceso a base real bloqueados o excluidos.
@@ -31,6 +44,46 @@ S8. Solicitud humana exacta:
 > Para reorganizaciones importantes, mostri una propuesta visual antes de implementarla. Consultame solamente decisiones de producto, accesos faltantes u operaciones riesgosas. Actualizá los documentos existentes y separá los cambios en commits, sin push. Informá qué revisaste, qué corregiste y qué sigue sin comprobarse.
 
 ## Tasks
+
+## S8 — SVG de dashboard, alcance parcial
+
+Job 18 informó errores SVG `height="auto"` en `/` y `/admin`. El gráfico conserva viewBox y ancho responsive y usa `height: auto` en estilo, sin atributo SVG inválido. Contrato de render sintético de la vista completa con layout vacío: RED 8 comprobaciones, 4 fallos; GREEN 6 comprobaciones, 0 fallos (el número varía al retirar el atributo). No sustituye verificación en navegador ni cierra la auditoría S8.
+
+## S8 — evidencia consolidada por subunidad
+
+Evidencia comunicada por el parent; no implica cierre global de S8 ni de T12. Los cortes históricos inferiores conservan su contexto y quedan superados donde difieran del presente.
+
+- Diseño y sincronización `fc6fb41`, tres alternativas; elección humana literal ya registrada abajo: «Barra lateral — recomendada para escritorio», propuesta 02.
+- `62f6c01`: harness poblado; infantes 14/14, personal 10/10, ficha completa de personal pendiente; tutor 12/12 y auxiliar 3/3, alcances acotados.
+- `beb38f8`: sidebar PHP 56/56, navegación 77/77 y nueva navegación 15/15; primer Escape RED 13/15, corrección GREEN 15/15. Risk 3 `review-c8ff62572673edc9` cerrado, aprobado y consumido (burned), con tres claims no bloqueantes íntegros en `docs/evidencias/ux-current-checkpoint.md`.
+- `893c161`: middleware HTML 19/19; Risk 2 `review-6f3e82c43bf588a8` cerrado con dos claims no bloqueantes de mantenibilidad de pruebas, íntegros en el checkpoint.
+- `eabd0b5`: cinco denegaciones de controladores, 28/28 incluyendo Accept q=0; Risk 2 `review-355b038af92cf147` cerrado sin claims.
+- `3be9379`: denegaciones restantes de asistencia y alertas 25/25; Risk 2 `review-bf57857bc2abb8ee` cerrado sin claims.
+
+Job 17: matriz de 81 GET por tres identidades, sin `bare_denial`; 403 esperados con título, main y enlace de retorno; sin hallazgos high. Job 18: mismos GET y recorridos en verde según parent; clasificación de consola pendiente de parseo, sin inventar resultados adicionales. Errores de consola de `/` y `/admin` aún sin clasificar; baja sin ID devuelve 400 esperado por recurso, no defecto. Los contratos HTTP preservados suman 72/72 (25+28+19). Tutor 26/26 PASS del parent; preparación independiente del fixture falló con `no such table` y `unlink` booleano, sin defecto de aplicación demostrado ni borrar ese fallo.
+
+Las 22 capturas sintéticas siguen no rastreadas y no seleccionadas para Git, no versionadas. S8 continúa abierto: escrituras ampliadas aisladas, rendimiento, SMTP, contraste, ficha completa de personal y demás cobertura pendientes. No hay decisión de producto detenida.
+
+
+## S8 — cinco denegaciones restantes, alcance parcial
+
+Las cinco guardias de revisión de ausencias, comedor, asistencia y ambas alertas usan el render 403 sin terminar la ejecución; los predicados y mensajes se preservan. Contrato HTTP aislado con stubs: RED 18/25, GREEN 25/25; contratos previos 28/28 y 19/19. No acredita navegador real, dispatcher ni integración completa; S8 sigue parcial y requiere verificación independiente.
+
+## S8 — denegación de elegibilidad en controladores, alcance parcial
+
+Cinco guardias presentan 403 HTML y conservan el mensaje plano para clientes JSON y genéricos, sin cambiar CSRF ni predicados. Contrato HTTP aislado de controladores con stubs: RED 17/22, GREEN 22/22; middleware 19/19 y tutor 26/26 tras incluir explícitamente el helper para pruebas sin autoload. No acredita navegador real, dispatcher ni integración completa; S8 sigue parcial y requiere verificación independiente.
+
+## S8 — denegación de rol, alcance parcial
+
+El middleware presenta una página 403 accesible para solicitudes que anuncian `text/html`; conserva el cuerpo exacto `Acceso denegado.` para clientes JSON y genéricos. Contrato HTTP aislado sin base: RED 13/19 y GREEN 19/19, con restricciones de vista previa, rol efectivo, acceso permitido y redirección de invitado; navegación directiva 77/77. Lint de los tres PHP exitoso. No acredita navegador real posterior, integración completa ni verificación independiente; S8 permanece parcial y el parent decide revisión y commit.
+
+## S8 — dirección visual seleccionada
+
+La persona seleccionó «Barra lateral — recomendada para escritorio», `design/sgiel-audit-navigation/02-barra-lateral.html`; las otras propuestas permanecen como alternativas, no como dirección aprobada. La implementación lateral sigue parcial: se agregó encabezado compacto con estilos acotados y se preservaron las acciones existentes en fuente; contrato de render 56/56 y navegación por rol 77/77. Faltan comprobaciones en navegador real por rol, teclado, interacción de submenús, responsive, tema y capturas visuales, además de verificación independiente del shell compartido. La prueba de render no sustituye esa evidencia ni cierra S8.
+
+## S8 — navegación compartida: prueba acotada
+
+En navegador aislado, Directora a 390 y 1440 px: RED 13/15, fallaron `first_escape_navigation_open` y `first_escape_trigger_focus`; GREEN 15/15 tras ceder Escape al manejador existente cuando `.nav-item.is-open`. Ambas ejecuciones `php tests/fixtures/full-app-isolated-runtime.php --audit --mysqld=C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe` terminaron exit 0 y reportaron limpieza del proceso y espejo; exit 0 por sí solo no representa las comprobaciones JSON. Infantes 14/14 y personal 10/10 en ambas, con detalle completo de personal aún no cubierto. El título comprobado es el `<title>` no vacío, no su visibilidad visual. No se ejecutó la suite T3; S8 sigue parcial y requiere verificación independiente.
 
 ## S8 — actualización vigente del parent
 
@@ -152,6 +205,10 @@ Estos contratos y comandos son propuestas exactas, no archivos existentes ni eje
 No instalar navegadores ni dependencias como sustituto de evidencia; declarar cualquier limitación pendiente.
 
 ## Log
+
+S8 — Job 22: el oráculo histórico esperaba tres eventos nuevos, pero la captura precede los tres inicios de sesión sintéticos además del alta de tutor y dos ediciones: seis eventos esperados. El fallo de conteo corresponde al fixture, no demuestra defecto de producción. Se ajustó el contrato para comprobar cada inicio de sesión por identidad y campos exactos, conservar las comprobaciones de tutor, ediciones y snapshot, y exigir seis en total. Validación integral de navegador pendiente del parent; no se afirma GREEN de auditoría aquí.
+
+Propuesta S8: `design/sgiel-audit-navigation/` reúne `01-barra-tareas.html`, `02-barra-lateral.html` y `03-inicio-tareas.html` como alternativas pendientes de elección humana; sistema sincronizado desde CSS operativo y kiosco. Solo diseño, sin implementación ni cambio de permisos; S8 permanece parcial.
 
 S8 avance parcial: ejecutable MySQL autorizado `--version` exit 0, versión 8.4.3; la persona acepta nombre fijo `seed_fixture` exclusivamente en instancia propia identificada con puerto no 3306. Sin instancia, login, navegador ni guardias negativas ejecutadas; harness y smoke pendientes. Se preserva el trabajo preexistente.
 

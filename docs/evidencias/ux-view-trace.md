@@ -1,5 +1,37 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — checkpoint vigente: jobs 19–23 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición; este corte prevalece sobre las afirmaciones de estado de los cortes históricos inferiores. Job 23 terminó exit 0: edición de infante 7/7 y personal 7/7; la ficha completa de personal se comprobó mediante POST, redirección, respuesta 200 y valor tras recarga. El enlace desde la tarjeta rápida sigue ausente: es un límite de descubribilidad, no ausencia global de cobertura de la ficha. El driver permite POST solo a los dos IDs de fixture en las rutas correspondientes.
+
+El estado final de DB2 preservó los deltas exactos de campos y todos los demás fixtures. Hubo exactamente seis auditorías: tres login, una creación de tutor y dos ediciones, con actor, tabla, ID, acción, detalle e IP comprobados. El snapshot prueba estado final, no contadores por cada rechazo ni una garantía más amplia. Jobs 20 (selector) y 21/22 (expectativa equivocada de tres auditorías totales al olvidar login) permanecen registrados como fallidos; no son bugs demostrados de la aplicación.
+
+Job 19: corrección SVG en `78d35ad`, contrato de render 6 comprobaciones y desaparición de los errores reales de consola tanto en dashboard como en admin. Revisión nativa `review-7c3d37e49ca16f39` cerrada y consumida (burned), con un advisory no bloqueante íntegro:
+
+- R3-dashboard-svg-contract-coverage: The new contract verifies only the synthetic dashboard render with an empty layout and two counts of synthetic spaces. It does not exercise the normal dashboard layout, real data shapes, or browser SVG rendering, so it can pass while integration-specific rendering regressions remain undetected.
+
+En los 81 GET no hubo denegaciones desnudas ni estados inesperados. Job 23 todavía etiqueta el 400 esperado de baja como `browser_errors`; no es un bug confirmado. Auditoría parcial: siguen pendientes escrituras clínicas y de asistencia, las demás de las 94 rutas, contraste, rendimiento y SMTP, entre otras superficies. No se declara completo S8 ni T12. Último commit comunicado `78d35ad`; el siguiente commit del harness corresponde al parent.
+
+
+## S8 — cobertura consolidada vigente
+
+Evidencia del parent; cortes inferiores históricos. Diseño sincronizado `fc6fb41`: tres alternativas, elección humana de propuesta 02 ya citada abajo. Harness `62f6c01`: infantes 14/14, personal 10/10 (ficha completa pendiente), tutor 12/12 y auxiliar 3/3. Sidebar `beb38f8`: PHP 56/56, navegación 77/77, navegación nueva GREEN 15/15 tras primer Escape RED 13/15. Middleware `893c161` 19/19, cinco denegaciones de controlador `eabd0b5` 28/28 incluyendo Accept q=0 y restantes de asistencia y alertas `3be9379` 25/25: 72 contratos HTTP preservados.
+
+Job 17: 81 GET por tres identidades, sin `bare_denial`, 403 esperados con título, main y retorno, sin high. Job 18: mismos GET y recorridos verdes según parent; parseo de consola pendiente. Errores de consola `/` y `/admin` aún sin clasificar; baja sin ID responde 400 esperado por recurso, no defecto. Tutor 26/26 PASS parent; preparación independiente falló con `no such table` y `unlink` booleano, sin defecto de aplicación demostrado.
+
+Risk 3 `review-c8ff62572673edc9` cerrada, aprobada y consumida con tres claims no bloqueantes; Risk 2 `review-6f3e82c43bf588a8` cerrada con dos claims no bloqueantes de mantenibilidad de pruebas; texto íntegro en `docs/evidencias/ux-current-checkpoint.md`. Risk 2 `review-355b038af92cf147` y `review-bf57857bc2abb8ee` cerradas sin claims. Las 22 capturas sintéticas siguen no rastreadas, no seleccionadas para Git ni versionadas. S8 y T12 siguen abiertos: faltan escrituras ampliadas aisladas, rendimiento, SMTP, contraste, ficha completa de personal y otras superficies. Sin pregunta de producto detenida.
+
+
+## S8 — actualización de cobertura: job 14 y navegación
+
+Según evidencia del parent, job 14 cubrió infantes poblados 14/14 y personal 10/10; la ficha completa de personal sigue sin cubrirse y falta enlace desde la tarjeta rápida. Tutor 12/12 y auxiliar 3/3 son recorridos acotados. Fixture preservado en estado final, sin prueba de contadores por rechazo; base privada intacta y limpieza aislada realizada.
+
+La dirección elegida es «Barra lateral — recomendada para escritorio», propuesta 02; tres artboards y seis viewports muestran propuestas estáticas, no cobertura funcional. Shell lateral implementado y pendiente de revisión nativa del ítem compartido 3. Test nuevo de navegación: RED 13/15 por cierre exterior y foco incorrecto al primer Escape; GREEN 15/15 tras ceder Escape al submenú abierto. Sidebar PHP 56/56 y navegación por rol 77/77 repetidos independientemente.
+
+Observación visual del parent: inicio desktop con título/main visibles, inicio del contenido ~129 px y navegación lateral; salas a 390 px con header ~244 px, navegación ~70 px y main ~332 px, antes ~550 px. No acredita AA ni rendimiento global. 403 desnudo sin layout de error compartido sigue confirmado; errores de consola dashboard/admin no clasificados. Baja GET sin ID devuelve 400 esperado, no defecto JS.
+
+S8 sigue parcial: ampliar recorridos y permisos, ficha completa, escrituras clínicas y de personal aisladas, SMTP, rendimiento, contraste y accesibilidad. T3 agotado no fue modificado. La entrega por commits de artboards, harness y shell queda al parent, sin IDs conocidos; los cortes inferiores conservan su fecha lógica y no son estado vigente.
+
 ## S8 — resultado vigente job 10 (parent)
 
 Auditoría real exit 0, 23 s: tres identidades, 27 rutas, 81 GET. Tutor en navegador 12/12 PASS: creación válida 303 y vista creada; invalidación y duplicado 422 con alerta exacta, campos retenidos, modal visible y foco de teclado. MySQL propio terminó con exactamente un tutor y una auditoría; es prueba del estado final, no de contadores nativos por rechazo. Instancia y espejo limpiados. Sin escrituras de red no deseadas; bloqueos externos 0.

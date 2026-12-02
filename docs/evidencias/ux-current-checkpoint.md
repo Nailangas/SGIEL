@@ -1,5 +1,45 @@
 # Corte de consolidación UX
 
+## S8 — checkpoint vigente: jobs 19–23 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición; este corte prevalece sobre las afirmaciones de estado de los cortes históricos inferiores. Job 23 terminó exit 0: edición de infante 7/7 y personal 7/7; la ficha completa de personal se comprobó mediante POST, redirección, respuesta 200 y valor tras recarga. El enlace desde la tarjeta rápida sigue ausente: es un límite de descubribilidad, no ausencia global de cobertura de la ficha. El driver permite POST solo a los dos IDs de fixture en las rutas correspondientes.
+
+El estado final de DB2 preservó los deltas exactos de campos y todos los demás fixtures. Hubo exactamente seis auditorías: tres login, una creación de tutor y dos ediciones, con actor, tabla, ID, acción, detalle e IP comprobados. El snapshot prueba estado final, no contadores por cada rechazo ni una garantía más amplia. Jobs 20 (selector) y 21/22 (expectativa equivocada de tres auditorías totales al olvidar login) permanecen registrados como fallidos; no son bugs demostrados de la aplicación.
+
+Job 19: corrección SVG en `78d35ad`, contrato de render 6 comprobaciones y desaparición de los errores reales de consola tanto en dashboard como en admin. Revisión nativa `review-7c3d37e49ca16f39` cerrada y consumida (burned), con un advisory no bloqueante íntegro:
+
+- R3-dashboard-svg-contract-coverage: The new contract verifies only the synthetic dashboard render with an empty layout and two counts of synthetic spaces. It does not exercise the normal dashboard layout, real data shapes, or browser SVG rendering, so it can pass while integration-specific rendering regressions remain undetected.
+
+En los 81 GET no hubo denegaciones desnudas ni estados inesperados. Job 23 todavía etiqueta el 400 esperado de baja como `browser_errors`; no es un bug confirmado. Auditoría parcial: siguen pendientes escrituras clínicas y de asistencia, las demás de las 94 rutas, contraste, rendimiento y SMTP, entre otras superficies. No se declara completo S8 ni T12. Último commit comunicado `78d35ad`; el siguiente commit del harness corresponde al parent.
+
+
+## S8 — consolidación vigente comunicada por el parent
+
+Las secciones inferiores son cortes históricos. Diseño sincronizado y tres alternativas `fc6fb41`; elección humana propuesta 02 ya citada abajo. Harness poblado `62f6c01`: infantes 14/14, personal 10/10, ficha completa pendiente; tutor 12/12 y auxiliar 3/3. Sidebar `beb38f8`: PHP 56/56, navegación 77/77 y navegación nueva GREEN 15/15 tras RED 13/15 del primer Escape. Middleware HTML `893c161` 19/19; cinco denegaciones de controlador `eabd0b5` 28/28 incluyendo Accept q=0; restantes de asistencia y alertas `3be9379` 25/25. Contratos HTTP preservados 72/72 (25+28+19).
+
+Job 17: 81 GET, tres identidades, sin `bare_denial`; 403 esperados con título, main y enlace de retorno; sin high. Job 18: mismos GET y recorridos verdes según parent; parseo de consola pendiente. Consola en `/` y `/admin` aún sin clasificar; 400 de baja sin ID es respuesta esperada por recurso, no defecto. Tutor 26/26 PASS del parent; preparación independiente del fixture falló con `no such table` y `unlink` booleano: no se borra el fallo ni se atribuye defecto a la aplicación.
+
+Review Risk 3 `review-c8ff62572673edc9`: cerrada, aprobada y consumida (burned). Risk 2 `review-6f3e82c43bf588a8`: cerrada. Todos los siguientes claims son WARNING informativos no bloqueantes; no reabren el recibo ni implican corrección:
+
+- R2-split-shell-boundary: The new application-shell structure is opened and closed across separate layout partials, with a bare closing </div> at the start of this file and its matching closure deferred to footer.php. This makes the DOM nesting implicit and fragile: future changes to header, navigation, or footer can silently place main content or the footer outside the intended shell.
+- R3-sidebar-role-fixture: La prueba declara usuarios en la variable local `$user`, pero no establece explícitamente la sesión o el contexto de autenticación que consumen normalmente las vistas de layout. Por ello, las comprobaciones de navegación para Directora y Auxiliar pueden ejecutarse con el usuario global/default en lugar de con cada identidad declarada, dejando sin probar realmente los límites por rol.
+- R3-sidebar-runtime-coverage: El contrato nuevo solo inspecciona HTML y presencia de reglas CSS; no ejercita el comportamiento introducido por `matchMedia`, la apertura/cierre responsive de `<details>`, Escape, devolución de foco al summary, submenús abiertos ni el layout en distintos viewport. Un resultado PASS de este archivo no demostraría esos flujos interactivos.
+- R2-001: The denial-path fixture is duplicated in two separate loops, so adding or removing a case in one loop can silently leave the HTML and JSON coverage out of sync.
+- R2-002: Response-header retrieval uses an opaque eval fallback, which obscures the test's behavior and makes failures harder to diagnose; the test could normalize access to the standard HTTP response-header variable directly.
+
+Risk 2 `review-355b038af92cf147` y `review-bf57857bc2abb8ee` cerradas sin claims. Las 22 capturas sintéticas permanecen no rastreadas y no seleccionadas para Git; no están versionadas. S8 sigue abierto: escrituras ampliadas aisladas, rendimiento, SMTP, contraste, ficha completa de personal y otras superficies pendientes; T12 no se cierra. No hay pregunta de producto detenida.
+
+
+## S8 — checkpoint posterior: job 14 y shell lateral
+
+Evidencia comunicada por el parent: job 14 con datos sintéticos poblados, infantes 14/14 y personal 10/10; queda sin cubrir la ficha completa de personal, ausente el enlace desde la tarjeta rápida. Tutor 12/12 y auxiliar 3/3 en sus recorridos acotados. El fixture quedó preservado en estado final; esto no demuestra contadores por rechazo. Base privada intacta; proceso y espejo aislados limpiados.
+
+La persona eligió literalmente «Barra lateral — recomendada para escritorio» (design/sgiel-audit-navigation/02-barra-lateral.html). Las tres propuestas y seis viewports son artefactos estáticos, no pruebas de la aplicación. El shell lateral está implementado, pendiente de revisión nativa independiente del ítem compartido 3. Navegación nueva en navegador: RED 13/15, primer Escape cerraba el exterior y foco incorrecto; GREEN 15/15 al ceder Escape cuando abre un submenú. Contratos PHP de sidebar 56/56 y navegación por rol 77/77 rerun independientemente. No certifican todos los roles ni el shell completo.
+
+El parent observó en inicio desktop título y contenido principal visibles, con parte superior aproximadamente en 129 px y navegación lateral; en salas a 390 px, header ~244 px, navegación ~70 px y main ~332 px, frente al corte anterior ~550 px. Son observaciones puntuales, no conformidad AA ni rendimiento global.
+
+Sigue confirmada la UX de 403 desnudo sin layout de error compartido; errores de consola en dashboard/admin siguen sin clasificar. GET de baja sin ID da 400 esperado, no bug JS. Pendientes recorridos más amplios por rol, ficha completa, escrituras clínicas y de personal aisladas, SMTP, rendimiento, contraste y accesibilidad. T3 agotado permanece intacto; S8 no está cerrado. Los commits de artboards, harness y shell corresponden al parent; IDs aún desconocidos. Los cortes inferiores son históricos.
+
 ## S8 — resultado vigente job 10 (parent)
 
 Auditoría real exit 0 en 23 s: tres identidades, 27 rutas y 81 GET. Tutor UI real 12/12 PASS: alta válida 303 y vista creada; tanto inválido como duplicado 422 con alerta exacta, campos retenidos, modal visible y foco de teclado. MySQL propio: estado final exacto de un tutor y una auditoría PASS, sin demostrar contadores nativos por rechazo; instancia y espejo limpiados. Sin escrituras de red no deseadas y bloqueos externos 0.
