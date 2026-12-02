@@ -1,0 +1,40 @@
+<?php
+declare(strict_types=1);
+$path = tempnam(sys_get_temp_dir(), 'sgiel-synthetic-');
+if ($path === false) throw new RuntimeException('temp file');
+try {
+    $db = new PDO('sqlite:' . $path, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $db->exec("CREATE TABLE synthetic_fixture_marker (marker TEXT); INSERT INTO synthetic_fixture_marker VALUES ('SGIEL_SYNTHETIC_TEST_ONLY');
+    CREATE TABLE infante (id_infante INTEGER PRIMARY KEY, fecha_nacimiento TEXT, escuela_contra_turno TEXT, autorizados_retiro TEXT, observaciones_pedagogicas TEXT);
+    CREATE TABLE tutor_responsable (id_tutor INTEGER PRIMARY KEY, domicilio TEXT, observaciones TEXT);
+    CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, fecha_nacimiento TEXT);
+    CREATE TABLE ficha_medica (id_ficha INTEGER PRIMARY KEY AUTOINCREMENT, id_infante INTEGER, grupo_sanguineo TEXT, factor_rh TEXT, peso_kg REAL, talla_cm REAL, derivacion_caps23 INTEGER, ultima_actualizacion TEXT, seguimiento_escuela45 TEXT, obs_psicopedagogica_confidencial TEXT, derivacion TEXT);
+    CREATE TABLE vacuna_infante (id_vacuna INTEGER PRIMARY KEY, id_ficha INTEGER, nombre_vacuna TEXT, dosis TEXT, estado_vacunacion TEXT, fecha_aplicacion TEXT, lote TEXT, centro_salud_efector TEXT, vacuna TEXT, efector TEXT);
+    CREATE TABLE alergia_infante (id_alergia INTEGER PRIMARY KEY, id_ficha INTEGER, severidad TEXT, menu_sustituto_indicado TEXT, protocolo_emergencia TEXT, menu_sustituto_obligatorio TEXT, gravedad TEXT);
+    INSERT INTO infante VALUES (1,'2020-01-01','existing',NULL,NULL),(2,'2024-01-01',NULL,NULL,NULL);
+    INSERT INTO tutor_responsable VALUES (1,NULL,'existing'); INSERT INTO personal_voluntario VALUES (1,NULL);
+    INSERT INTO ficha_medica VALUES (30,1,'O','+',20,110,0,'2024-01-01',NULL,NULL,NULL);
+    INSERT INTO vacuna_infante VALUES (7,30,'Demo','1','Pendiente',NULL,NULL,NULL,NULL,NULL), (9,30,'Otra','1','Aplicada',NULL,NULL,'Centro',NULL,NULL);
+    INSERT INTO alergia_infante VALUES (8,30,'Leve','Menú',NULL,NULL,NULL);");
+    $snapshot = static function () use ($db): array { $s=[]; foreach (['infante','tutor_responsable','personal_voluntario','ficha_medica','vacuna_infante','alergia_infante','sqlite_sequence'] as $t) $s[$t]=$db->query('SELECT * FROM '.$t)->fetchAll(PDO::FETCH_ASSOC); return $s; };
+    $before=$snapshot();
+    $cmd=escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/../bin/complete-synthetic-person-data.php').' --fixture '.escapeshellarg($path);
+    $run=static function(string $cmd): array { exec($cmd.' 2>&1',$out,$exit); return [$exit,implode("\n",$out)]; };
+    [$exit,$output]=$run($cmd.' --plan-details');
+    if ($exit!==0) throw new RuntimeException('details failed: '.$output);
+    $plan=json_decode($output,true,512,JSON_THROW_ON_ERROR);
+    [$exit2,$output2]=$run($cmd.' --plan-details'); if ($exit2!==0 || $output!==$output2) throw new RuntimeException('not deterministic');
+    $medical=$plan['proposed_medical_records'][0]??[];
+    foreach (['id_infante','grupo_sanguineo','factor_rh','peso_kg','talla_cm','derivacion_caps23','ultima_actualizacion'] as $f) if (!array_key_exists($f,$medical)) throw new RuntimeException('missing medical '.$f);
+    if ($medical['id_infante']!=2 || !in_array($medical['grupo_sanguineo'],['A','B','AB','O'],true) || !in_array($medical['factor_rh'],['+','-'],true) || $medical['peso_kg']<=0 || $medical['talla_cm']<=0 || $medical['ultima_actualizacion']<'2024-01-01' || $medical['ultima_actualizacion']>date('Y-m-d')) throw new RuntimeException('invalid medical');
+    $patches=$plan['patches']; $lookup=static function($table,$id,$field) use ($patches) { foreach($patches as $p) if($p['table']===$table && $p['id']==$id && $p['field']===$field) return $p['value']; return null; };
+    if ($lookup('vacuna_infante',7,'fecha_aplicacion')!==null || ($d=$lookup('vacuna_infante',9,'fecha_aplicacion'))===null || $d<'2020-01-01' || $d>date('Y-m-d')) throw new RuntimeException('vaccine dates');
+    if ($lookup('vacuna_infante',9,'vacuna')!=='Otra' || $lookup('vacuna_infante',9,'efector')!=='Centro' || $lookup('alergia_infante',8,'gravedad')!=='Leve' || $lookup('infante',2,'escuela_contra_turno')!==null || $lookup('infante',1,'escuela_contra_turno')!==null) throw new RuntimeException('preservation or mapping');
+    if ($lookup('alergia_infante',8,'protocolo_emergencia')!=='Dato sintético de demostración') throw new RuntimeException('missing demo protocol');
+    if (($plan['proposed_vaccines'][0]['id_ficha_ref']??null)!==($medical['symbol']??null) || ($plan['proposed_vaccines'][0]['fecha_aplicacion']??null)!==null || count($plan['proposed_allergies'])!==0) throw new RuntimeException('invalid symbolic relationships');
+    if ($before!==$snapshot()) throw new RuntimeException('fixture modified');
+    [$e,$aggregate]=$run($cmd); if ($e!==0 || str_contains($aggregate,'Dato sintético') || array_key_exists('patches',json_decode($aggregate,true,512,JSON_THROW_ON_ERROR))) throw new RuntimeException('aggregate leaked details');
+    [$e,$ignored]=$run(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/../bin/complete-synthetic-person-data.php').' --plan-details'); if ($e===0) throw new RuntimeException('details allowed without fixture');
+    [$e,$ignored]=$run(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/../bin/complete-synthetic-person-data.php').' --apply'); if ($e===0) throw new RuntimeException('apply accepted');
+    echo "PASS synthetic planner CLI (10 checks)\n";
+} finally { unset($snapshot, $db); unlink($path); }
