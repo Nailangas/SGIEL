@@ -1,4 +1,5 @@
 </main>
+</div>
 
 <!-- Pie de página institucional estructural (sticky footer) -->
 <footer class="institutional-footer no-print">

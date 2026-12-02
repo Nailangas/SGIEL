@@ -41,6 +41,10 @@ if ($isAdmin && class_exists('Database')) {
     } catch (Throwable) {}
 }
 ?>
+</div>
+<div class="app-shell">
+<details class="site-navigation no-print" open>
+    <summary>Menú de navegación</summary>
 <nav class="op-navigation op-nav-system nav-subsystems-bar w-full flex items-center justify-between no-print" aria-label="Navegación principal">
     <!-- Inicio -->
     <div class="nav-item nav-item--home<?= $currentPath === '/' ? ' active' : '' ?>">
@@ -165,6 +169,24 @@ if ($isAdmin && class_exists('Database')) {
         </div>
     <?php endif; ?>
 </nav>
-</div>
-
+</details>
+<script>
+(function () {
+    var menu = document.querySelector('.site-navigation');
+    if (!menu) return;
+    var desktop = window.matchMedia('(min-width: 901px)');
+    function syncLayout() { menu.open = desktop.matches; }
+    syncLayout();
+    if (desktop.addEventListener) desktop.addEventListener('change', syncLayout);
+    else if (desktop.addListener) desktop.addListener(syncLayout);
+    menu.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && menu.open && !desktop.matches) {
+            if (menu.querySelector('.nav-item.is-open')) return;
+            event.preventDefault();
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
+    });
+})();
+</script>
 <main id="main-content" style="position: relative; z-index: 10;">

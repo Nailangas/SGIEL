@@ -54,7 +54,7 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
 
 <!-- Encabezado Maestro Institucional y Navegación Acoplada -->
 <div class="header-nav-shell">
-<header class="institutional-header">
+<header class="institutional-header institutional-header--sidebar-compact">
     <div class="institutional-header__inner">
         <div class="institutional-header__top">
             <div class="institutional-header__identity">

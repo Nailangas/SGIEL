@@ -1760,6 +1760,38 @@ body.dark-mode .institutional-footer__credit {
   100% { transform: scaleY(0.95) rotate(-1.5deg); }
 }
 
+/* S8: encabezado compacto de la navegación lateral, sin alterar acciones. */
+.institutional-header--sidebar-compact { padding: .45rem 1.25rem; }
+.institutional-header--sidebar-compact .institutional-header__inner { gap: .2rem; }
+.institutional-header--sidebar-compact .institutional-header__top { gap: .35rem 1rem; }
+.institutional-header--sidebar-compact .institutional-header__identity { flex: 1 1 240px; }
+.institutional-header--sidebar-compact .institutional-header__logo { width: 34px; height: 34px; }
+.institutional-header--sidebar-compact .brand-acronym { font-size: 1.15rem; }
+.institutional-header--sidebar-compact .brand-subtitle { font-size: .75rem; }
+.institutional-header--sidebar-compact .header-utilities { width: auto; flex: 0 1 auto; flex-wrap: wrap; margin-left: auto; padding-right: 0; }
+.institutional-header--sidebar-compact .institutional-header__module-row { padding-top: .2rem; gap: .2rem .75rem; }
+.institutional-header--sidebar-compact .page-module-title { margin: 0; font-size: 1.1rem; }
+.institutional-header--sidebar-compact .institutional-header__status { margin-top: 0; }
+@media (max-width: 640px) {
+  .institutional-header--sidebar-compact { padding: .4rem .75rem; }
+  .institutional-header--sidebar-compact .institutional-header__identity { flex-basis: 100%; }
+  .institutional-header--sidebar-compact .header-utilities { justify-content: flex-start; width: 100%; margin-left: 0; }
+}
+
+/* S8: estructura lateral, limitada al shell operativo. */
+.app-shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; min-width: 0; }
+.app-shell > main { min-width: 0; }
+.app-shell .site-navigation { min-width: 0; background: var(--surface); border-right: 1px solid var(--border); }
+.app-shell .site-navigation > summary { padding: .8rem 1rem; cursor: pointer; font-weight: 700; color: var(--accent); }
+.app-shell .site-navigation .op-nav-system { display: flex !important; flex-direction: column !important; align-items: stretch !important; padding: .75rem !important; gap: .4rem !important; background: transparent !important; box-shadow: none !important; }
+.app-shell .site-navigation .nav-item { display: block; flex: none; width: 100%; }
+.app-shell .site-navigation .nav-item-btn { justify-content: flex-start; text-align: left; white-space: normal; min-height: 44px; }
+.app-shell .site-navigation .nav-dropdown-content { position: static !important; width: 100% !important; min-width: 0 !important; max-width: none !important; transform: none !important; box-shadow: none !important; }
+.app-shell .site-navigation :focus-visible { outline: 3px solid var(--accent) !important; outline-offset: 2px; }
+@media (min-width: 901px) { .app-shell .site-navigation > summary { display: none; } }
+@media (max-width: 900px) { .app-shell { display: block; } .app-shell .site-navigation { border-right: 0; border-bottom: 1px solid var(--border); } }
+@media (prefers-reduced-motion: reduce) { .app-shell .site-navigation *, .app-shell .site-navigation *::before, .app-shell .site-navigation *::after { transition: none !important; animation: none !important; } }
+
 /* 5. Vista Móvil de Asistencia Orgánica */
 .phone-shell {
   position: relative;
