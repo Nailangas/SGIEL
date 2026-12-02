@@ -16,14 +16,14 @@ $periodLabel = AnnualReportAI::formatPeriodLabel((int)$year, $templateKey, $mont
 
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Asistente de Memoria Anual IA';
+    $pageHeading = 'Secretario Redactor AI';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Asistente de Memoria Anual IA — S.G.I.E.L.</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Secretario Redactor AI — S.G.I.E.L.</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
 <body style="background: #F8F9FA; min-height: 100vh; margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;"><main style="max-width: 1100px; margin: 2rem auto; padding: 0 1rem;">
-<h1 style="color: #1E4D2B; font-weight: 800; font-size: 1.6rem; margin-top: 0; margin-bottom: 0.5rem;">Asistente de Memoria Anual IA <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Memoria Anual IA"></i><span class="sgiel-tooltip-content">Genera borradores con Ollama local (o fallback offline) usando datos anonimizados (Ley N° 25.326). Requiere revisión y aprobación humana antes de exportar PDF oficial.</span></span></h1><a href="<?= escape(BASE_PATH) ?>/" style="color: #4A235A; text-decoration: none; font-weight: 600; font-size: 0.9rem;">&larr; Volver al Inicio</a>
+<h1 style="color: #1E4D2B; font-weight: 800; font-size: 1.6rem; margin-top: 0; margin-bottom: 0.5rem;">Secretario Redactor AI <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Secretario Redactor AI"></i><span class="sgiel-tooltip-content">Genera borradores con Ollama local (o fallback offline) usando métricas anonimizadas de toda la base de datos (Ley N° 25.326). Requiere revisión humana antes de exportar PDF oficial.</span></span></h1><a href="<?= escape(BASE_PATH) ?>/" style="color: #4A235A; text-decoration: none; font-weight: 600; font-size: 0.9rem;">&larr; Volver al Inicio</a>
 <?php } ?>
 
 <style>
@@ -51,8 +51,8 @@ if ($hasLayout) {
         <div style="display: flex; align-items: center; gap: 0.65rem;">
             <i class="fa-solid fa-shield-halved text-amber-300" style="color: #fde047; font-size: 1.15rem;"></i>
             <div>
-                <div style="font-weight: 800; font-size: 0.95rem;">Secretario Administrativo Institucional — Nivel 1 Activo</div>
-                <div class="" style="font-size: 0.78rem; color: rgba(255,255,255,0.88);">Privacidad estricta Ley N° 25.326: ningún nombre propio ni DNI es enviado a la IA</div>
+                <div style="font-weight: 800; font-size: 0.95rem;">Secretario Redactor AI — Nivel 1 Activo</div>
+                <div class="" style="font-size: 0.78rem; color: rgba(255,255,255,0.88);">Informes EBY, Memorias Anuales, Actas y Circulares DGPJRP · Privacidad estricta Ley N° 25.326 (sin PII)</div>
             </div>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;">
@@ -91,7 +91,12 @@ if ($hasLayout) {
                 Plantilla Legal Oficial (6 Tipos Institucionales):
                 <select id="sel-plantilla-nav" name="plantilla" onchange="window.toggleMonthSelector(this)" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text);">
                     <?php foreach ($templatesCatalog as $tplKey => $tplInfo): ?>
-                        <option value="<?= escape($tplKey) ?>" data-periodicidad="<?= escape($tplInfo['periodicidad']) ?>" <?= $templateKey === $tplKey ? 'selected' : '' ?>>
+                        <option value="<?= escape($tplKey) ?>"
+                                data-periodicidad="<?= escape($tplInfo['periodicidad']) ?>"
+                                data-desc="<?= escape((string)($tplInfo['descripcion'] ?? '')) ?>"
+                                data-dest="<?= escape($tplInfo['destinatario']) ?>"
+                                data-norm="<?= escape($tplInfo['normativa']) ?>"
+                                <?= $templateKey === $tplKey ? 'selected' : '' ?>>
                             [<?= escape($tplInfo['periodicidad']) ?>] <?= escape($tplInfo['label']) ?>
                         </option>
                     <?php endforeach; ?>
@@ -110,28 +115,44 @@ if ($hasLayout) {
             </button>
         </form>
 
-        <div class="annual-help" style="margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; font-size: 0.82rem; color: var(--text-muted);">
-            <span><strong>Destinatario:</strong> <?= escape($templateMeta['destinatario']) ?> &bull; <strong>Normativa:</strong> <?= escape($templateMeta['normativa']) ?></span>
-            <?php if (!empty($yearDocuments)): ?>
-                <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
-                    <strong class="annual-main" style="color: var(--text);">Documentos <?= (int)$year ?>:</strong>
-                    <?php foreach ($yearDocuments as $yd):
-                        $ydKey = AnnualReportAI::normalizeTemplate($yd['tipo_plantilla'] ?? null);
-                        $ydMonth = (int)($yd['periodo_mes'] ?? 0);
-                        $ydShort = $templatesCatalog[$ydKey]['short_label'] ?? $ydKey;
-                        if ($ydMonth > 0 && isset($monthNames[$ydMonth])) {
-                            $ydShort .= ' (' . $monthNames[$ydMonth] . ')';
-                        }
-                        $ydUrl = BASE_PATH . '/memoria-anual?anio=' . (int)$year . '&plantilla=' . urlencode($ydKey) . '&mes=' . $ydMonth;
-                        $isCurrent = ($ydKey === $templateKey && $ydMonth === $month);
-                    ?>
-                        <a class="annual-badge" href="<?= escape($ydUrl) ?>" style="text-decoration: none; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid <?= $isCurrent ? '#1E4D2B' : 'var(--border)' ?>; background: <?= $isCurrent ? '#dcfce7' : 'var(--surface-alt)' ?>; color: <?= $isCurrent ? '#14532d' : 'var(--text)' ?>;">
-                            <?= escape($ydShort) ?> &middot; <?= escape((string)$yd['estado_documento']) ?>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
+        <div id="tpl-purpose-box" style="margin-top: 0.9rem; padding: 0.7rem 0.95rem; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); border-left: 4px solid var(--accent); font-size: 0.85rem; color: var(--text); line-height: 1.45;">
+            <div><strong>¿Para qué sirve esta plantilla?</strong> <span id="tpl-purpose-desc"><?= escape((string)($templateMeta['descripcion'] ?? '')) ?></span></div>
+            <div style="margin-top: 0.25rem; font-size: 0.8rem; color: var(--text-muted);">
+                <strong>Destinatario:</strong> <span id="tpl-purpose-dest"><?= escape($templateMeta['destinatario']) ?></span> &bull;
+                <strong>Normativa:</strong> <span id="tpl-purpose-norm"><?= escape($templateMeta['normativa']) ?></span>
+            </div>
         </div>
+
+        <details style="margin-top: 0.65rem; font-size: 0.82rem;">
+            <summary style="cursor: pointer; font-weight: 700; color: var(--primary);">Ver guía rápida de las 6 plantillas</summary>
+            <ul style="margin: 0.5rem 0 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; color: var(--text);">
+                <?php foreach ($templatesCatalog as $tplInfo): ?>
+                    <li><strong>[<?= escape($tplInfo['periodicidad']) ?>] <?= escape($tplInfo['short_label']) ?>:</strong> <?= escape((string)($tplInfo['descripcion'] ?? '')) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </details>
+
+        <?php if (!empty($yearDocuments)): ?>
+        <div class="annual-help" style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; font-size: 0.82rem; color: var(--text-muted);">
+            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
+                <strong class="annual-main" style="color: var(--text);">Documentos <?= (int)$year ?>:</strong>
+                <?php foreach ($yearDocuments as $yd):
+                    $ydKey = AnnualReportAI::normalizeTemplate($yd['tipo_plantilla'] ?? null);
+                    $ydMonth = (int)($yd['periodo_mes'] ?? 0);
+                    $ydShort = $templatesCatalog[$ydKey]['short_label'] ?? $ydKey;
+                    if ($ydMonth > 0 && isset($monthNames[$ydMonth])) {
+                        $ydShort .= ' (' . $monthNames[$ydMonth] . ')';
+                    }
+                    $ydUrl = BASE_PATH . '/memoria-anual?anio=' . (int)$year . '&plantilla=' . urlencode($ydKey) . '&mes=' . $ydMonth;
+                    $isCurrent = ($ydKey === $templateKey && $ydMonth === $month);
+                ?>
+                    <a class="annual-badge" href="<?= escape($ydUrl) ?>" style="text-decoration: none; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid <?= $isCurrent ? '#1E4D2B' : 'var(--border)' ?>; background: <?= $isCurrent ? '#dcfce7' : 'var(--surface-alt)' ?>; color: <?= $isCurrent ? '#14532d' : 'var(--text)' ?>;">
+                        <?= escape($ydShort) ?> &middot; <?= escape((string)$yd['estado_documento']) ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php endif; ?>
     </div>
 
     <!-- Indicadores KPI Horizontales -->
@@ -161,6 +182,30 @@ if ($hasLayout) {
                 <div class="annual-help" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">Menús adaptados por alergias</div>
             </div>
         </div>
+
+        <details style="margin-top: 1rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.9rem;">
+            <summary style="cursor: pointer; font-weight: 700; font-size: 0.85rem; color: var(--primary);">
+                <i class="fa-solid fa-database mr-1"></i> Ver indicadores completos de la base de datos disponibles para la redacción (anonimizados)
+            </summary>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.65rem; margin-top: 0.75rem; font-size: 0.82rem; color: var(--text);">
+                <div style="padding: 0.55rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
+                    <strong>Salas y Cupos:</strong> <?= (int)($metrics['espacios_activos'] ?? 0) ?> activas (<?= (int)($metrics['cupo_total_activo'] ?? 0) ?> cupos)<br>
+                    <span style="color: var(--text-muted);">Sin sala: <?= (int)($metrics['infantes_sin_sala'] ?? 0) ?> · Espera FIFO: <?= (int)($metrics['lista_espera_pendiente'] ?? 0) ?></span>
+                </div>
+                <div style="padding: 0.55rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
+                    <strong>Asistencia en período:</strong> <?= escape((string)($metrics['presentismo_pct'] ?? 0)) ?>% presentismo<br>
+                    <span style="color: var(--text-muted);"><?= (int)($metrics['asistencias_presentes'] ?? 0) ?>/<?= (int)($metrics['asistencias_totales'] ?? 0) ?> presentes · <?= (int)($metrics['retiros_anticipados'] ?? 0) ?> retiros</span>
+                </div>
+                <div style="padding: 0.55rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
+                    <strong>Salud Preventiva:</strong> <?= (int)($metrics['fichas_medicas'] ?? 0) ?> fichas · <?= (int)($metrics['derivaciones_caps23'] ?? 0) ?> CAPS 23<br>
+                    <span style="color: var(--text-muted);">Vacunas: <?= (int)($metrics['vacunas_aplicadas'] ?? 0) ?> apl. / <?= (int)($metrics['vacunas_pendientes'] ?? 0) ?> pend. · Aptos: <?= (int)($metrics['aptos_vigentes'] ?? 0) ?> vig. / <?= (int)($metrics['aptos_vencidos'] ?? 0) ?> venc.</span>
+                </div>
+                <div style="padding: 0.55rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
+                    <strong>Equipo y Gestión:</strong> <?= (int)($metrics['voluntarios_activos'] ?? 0) ?> voluntarios · <?= (int)($metrics['coberturas_turno'] ?? 0) ?> coberturas<br>
+                    <span style="color: var(--text-muted);">Obs. pedagógicas: <?= (int)($metrics['observaciones_pedagogicas'] ?? 0) ?> · Liquidaciones: <?= (int)($metrics['liquidaciones_emitidas'] ?? 0) ?></span>
+                </div>
+            </div>
+        </details>
     </div>
 
     <!-- Checklist Legal Preventivo (No bloqueante) -->
@@ -527,9 +572,17 @@ if ($hasLayout) {
 <script>
 window.toggleMonthSelector = function(sel) {
     var opt = sel && sel.options ? sel.options[sel.selectedIndex] : null;
+    if (!opt) return;
     var wrap = document.getElementById('wrap-mes-nav');
-    if (!opt || !wrap) return;
-    wrap.style.display = (opt.getAttribute('data-periodicidad') === 'Mensual') ? 'flex' : 'none';
+    if (wrap) {
+        wrap.style.display = (opt.getAttribute('data-periodicidad') === 'Mensual') ? 'flex' : 'none';
+    }
+    var descEl = document.getElementById('tpl-purpose-desc');
+    var destEl = document.getElementById('tpl-purpose-dest');
+    var normEl = document.getElementById('tpl-purpose-norm');
+    if (descEl) descEl.textContent = opt.getAttribute('data-desc') || '';
+    if (destEl) destEl.textContent = opt.getAttribute('data-dest') || '';
+    if (normEl) normEl.textContent = opt.getAttribute('data-norm') || '';
 };
 
 window.syncReportDraftText = function(val, targetId) {

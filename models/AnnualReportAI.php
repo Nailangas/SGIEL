@@ -11,6 +11,7 @@ final class AnnualReportAI
             'label' => 'Informe Mensual Convenio EBY — Jardín Maternal "Rayito de Luz"',
             'short_label' => 'Informe Mensual EBY (Jardín)',
             'periodicidad' => 'Mensual',
+            'descripcion' => 'Rendición mensual de actividades pedagógicas, asistencia, comedor y DDJJ de pólizas del Jardín Maternal para presentar ante EBY.',
             'normativa' => 'Convenio EBY — Rendición Mensual Semanas 1 a 5 + DDJJ No Siniestralidad',
             'pdf_title' => 'INFORME MENSUAL CONVENIO EBY — JARDÍN MATERNAL "RAYITO DE LUZ"',
             'destinatario' => 'Sector Reasentamiento — Entidad Binacional Yacyretá (EBY)',
@@ -23,6 +24,7 @@ final class AnnualReportAI
             'label' => 'Informe Mensual Convenio EBY — Cooperación Mutua (Desmalezamiento y Limpieza)',
             'short_label' => 'Informe Mensual EBY (Cooperación Mutua)',
             'periodicidad' => 'Mensual',
+            'descripcion' => 'Rendición mensual de tareas de mantenimiento, desmalezamiento, limpieza edilicia y huerta comunitaria bajo el Convenio de Cooperación Mutua EBY.',
             'normativa' => 'Convenio EBY de Cooperación Mutua — Sector Reasentamiento EBY',
             'pdf_title' => 'INFORME MENSUAL CONVENIO EBY — COOPERACIÓN MUTUA (DESMALEZAMIENTO Y LIMPIEZA)',
             'destinatario' => 'Sector Reasentamiento — Entidad Binacional Yacyretá (EBY)',
@@ -35,6 +37,7 @@ final class AnnualReportAI
             'label' => 'Memoria Anual Institucional (DGPJRP Misiones / EBY)',
             'short_label' => 'Memoria Anual Institucional (DGPJRP / EBY)',
             'periodicidad' => 'Anual',
+            'descripcion' => 'Balance narrativo y cuantitativo de todo el ejercicio anual (impacto social, salud, educación y ODS 2030) exigido por Personas Jurídicas y EBY.',
             'normativa' => 'DGPJRP Misiones — Disposición N° 664/2022 (Sección ODS Agenda 2030)',
             'pdf_title' => 'MEMORIA ANUAL INSTITUCIONAL',
             'destinatario' => 'Dirección General de Personas Jurídicas y Registro Público (DGPJRP Misiones) y Entidad Binacional Yacyretá (EBY)',
@@ -47,6 +50,7 @@ final class AnnualReportAI
             'label' => 'Acta de Convocatoria del Consejo de Administración (DGPJRP Misiones)',
             'short_label' => 'Acta de Convocatoria Consejo (DGPJRP)',
             'periodicidad' => 'Anual',
+            'descripcion' => 'Documento formal para llamar a reunión anual del Consejo de Administración (fija fecha, hora, sede y orden del día con 15 días hábiles de anticipación).',
             'normativa' => 'DGPJRP Misiones — Art. 9°, Disposición N° 25/2025 (15 días hábiles previos Portal Web a distancia)',
             'pdf_title' => 'ACTA DE CONVOCATORIA DEL CONSEJO DE ADMINISTRACIÓN',
             'destinatario' => 'Consejo de Administración y DGPJRP Misiones (Portal Web a distancia)',
@@ -59,6 +63,7 @@ final class AnnualReportAI
             'label' => 'Circular de Notificación de Reunión Anual (DGPJRP Misiones)',
             'short_label' => 'Circular Notificación Reunión Anual (DGPJRP)',
             'periodicidad' => 'Anual',
+            'descripcion' => 'Nota/circular individual para avisar fehacientemente a los miembros del Consejo y fundadores sobre la convocatoria y el temario de la reunión anual.',
             'normativa' => 'DGPJRP Misiones — Comunicación fehaciente al Consejo de Administración y Miembros Fundadores',
             'pdf_title' => 'CIRCULAR DE NOTIFICACIÓN DE REUNIÓN ANUAL',
             'destinatario' => 'Miembros del Consejo de Administración y Miembros Fundadores',
@@ -71,6 +76,7 @@ final class AnnualReportAI
             'label' => 'Acta de Reunión Anual Especial (DGPJRP Misiones)',
             'short_label' => 'Acta de Reunión Anual Especial (DGPJRP)',
             'periodicidad' => 'Anual',
+            'descripcion' => 'Acta de cierre posterior a la reunión anual con los temas tratados, resoluciones y nómina de asistentes para transcribir al Libro de Actas rubricado.',
             'normativa' => 'DGPJRP Misiones — Libro de Actas rubricado y presentación digital 15 días hábiles posteriores (Art. 9°, Disp. N° 25/2025)',
             'pdf_title' => 'ACTA DE REUNIÓN ANUAL ESPECIAL',
             'destinatario' => 'Libro de Actas Rubricado — DGPJRP Misiones',
@@ -222,6 +228,47 @@ final class AnnualReportAI
         $totalRaciones = (int)($racRow[0] ?? 0);
         $racionesEspeciales = (int)($racRow[1] ?? 0);
 
+        // Extended anonymized institutional metrics across all subsystems (fail-closed on minimal fixtures)
+        $espaciosActivos = (int)$this->safeScalar('SELECT COUNT(*) FROM espacio_formativo WHERE activo = 1');
+        $cupoTotal = (int)$this->safeScalar('SELECT COALESCE(SUM(cupo_maximo), 0) FROM espacio_formativo WHERE activo = 1');
+        $infantesSinSala = (int)$this->safeScalar(
+            "SELECT COUNT(*) FROM infante i
+             LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
+             WHERE i.estado_expediente = 'Activo' AND m.id_matricula IS NULL"
+        );
+        $listaEsperaPendiente = (int)$this->safeScalar(
+            "SELECT COUNT(*) FROM lista_espera WHERE estado_espera IN ('En Cola FIFO', 'Vacante Notificada', 'Confirmada')"
+        );
+
+        $asistTotales = (int)$this->safeScalar('SELECT COUNT(*) FROM asistencia_infante WHERE fecha BETWEEN ? AND ?', [$startDate, $endDate]);
+        $asistPresentes = (int)$this->safeScalar("SELECT COUNT(*) FROM asistencia_infante WHERE fecha BETWEEN ? AND ? AND estado_presentismo = 'Presente'", [$startDate, $endDate]);
+        $presentismoPct = $asistTotales > 0 ? round(($asistPresentes / $asistTotales) * 100, 1) : 0.0;
+        $retirosAnticipados = (int)$this->safeScalar('SELECT COUNT(*) FROM retiro_infante WHERE activo = 1 AND DATE(registrado_en) BETWEEN ? AND ?', [$startDate, $endDate]);
+
+        $fichasMedicas = (int)$this->safeScalar('SELECT COUNT(*) FROM ficha_medica');
+        $derivacionesCaps = (int)$this->safeScalar('SELECT COUNT(*) FROM ficha_medica WHERE derivacion_caps23 = 1');
+        $vacunasAplicadas = (int)$this->safeScalar("SELECT COUNT(*) FROM vacuna_infante WHERE estado_vacunacion = 'Aplicada'");
+        $vacunasPendientes = (int)$this->safeScalar("SELECT COUNT(*) FROM vacuna_infante WHERE estado_vacunacion = 'Pendiente'");
+        $alergiasActivas = (int)$this->safeScalar('SELECT COUNT(*) FROM alergia_infante WHERE activa = 1');
+        $aptosVigentes = (int)$this->safeScalar('SELECT COUNT(*) FROM apto_fisico WHERE fecha_vencimiento >= CURDATE()');
+        $aptosVencidos = (int)$this->safeScalar('SELECT COUNT(*) FROM apto_fisico WHERE fecha_vencimiento < CURDATE()');
+        $cardiogramas = (int)$this->safeScalar('SELECT COUNT(*) FROM estudio_cardiograma');
+        $obsPedagogicas = (int)$this->safeScalar('SELECT COUNT(*) FROM observacion_pedagogica WHERE DATE(fecha_hora) BETWEEN ? AND ?', [$startDate, $endDate]);
+
+        $voluntariosActivos = (int)$this->safeScalar('SELECT COUNT(*) FROM personal_voluntario WHERE activo = 1');
+        $coberturasTurno = (int)$this->safeScalar('SELECT COUNT(*) FROM asignacion_sala_turno WHERE fecha_asignacion BETWEEN ? AND ?', [$startDate, $endDate]);
+        $avisosInasistencia = (int)$this->safeScalar('SELECT COUNT(*) FROM aviso_inasistencia WHERE fecha_ausencia BETWEEN ? AND ?', [$startDate, $endDate]);
+        $liquidacionesEmitidas = (int)$this->safeScalar('SELECT COUNT(*) FROM liquidacion WHERE fecha_desde >= ? AND fecha_hasta <= ?', [$startDate, $endDate]);
+        $montoLiquidado = (float)$this->safeScalar('SELECT COALESCE(SUM(monto_total), 0) FROM liquidacion WHERE fecha_desde >= ? AND fecha_hasta <= ?', [$startDate, $endDate]);
+
+        $espaciosPerfiles = [];
+        try {
+            $qEsp = $this->db->query("SELECT tipo_espacio, COUNT(*) AS cant, COALESCE(SUM(cupo_maximo), 0) AS cupo FROM espacio_formativo WHERE activo = 1 GROUP BY tipo_espacio ORDER BY tipo_espacio");
+            foreach ($qEsp->fetchAll(PDO::FETCH_ASSOC) as $er) {
+                $espaciosPerfiles[] = "{$er['tipo_espacio']}: {$er['cant']} espacio(s), {$er['cupo']} cupos";
+            }
+        } catch (Throwable) {}
+
         return [
             'anio' => $year,
             'mes' => $month,
@@ -229,7 +276,42 @@ final class AnnualReportAI
             'horas_voluntarias' => round($horas, 2),
             'raciones_comedor' => $totalRaciones,
             'raciones_especiales' => $racionesEspeciales,
+            'espacios_activos' => $espaciosActivos,
+            'cupo_total_activo' => $cupoTotal,
+            'espacios_resumen' => implode('; ', $espaciosPerfiles),
+            'infantes_sin_sala' => $infantesSinSala,
+            'lista_espera_pendiente' => $listaEsperaPendiente,
+            'asistencias_totales' => $asistTotales,
+            'asistencias_presentes' => $asistPresentes,
+            'presentismo_pct' => $presentismoPct,
+            'retiros_anticipados' => $retirosAnticipados,
+            'fichas_medicas' => $fichasMedicas,
+            'derivaciones_caps23' => $derivacionesCaps,
+            'vacunas_aplicadas' => $vacunasAplicadas,
+            'vacunas_pendientes' => $vacunasPendientes,
+            'alergias_activas' => $alergiasActivas,
+            'aptos_vigentes' => $aptosVigentes,
+            'aptos_vencidos' => $aptosVencidos,
+            'cardiogramas' => $cardiogramas,
+            'observaciones_pedagogicas' => $obsPedagogicas,
+            'voluntarios_activos' => $voluntariosActivos,
+            'coberturas_turno' => $coberturasTurno,
+            'avisos_inasistencia' => $avisosInasistencia,
+            'liquidaciones_emitidas' => $liquidacionesEmitidas,
+            'monto_liquidado' => round($montoLiquidado, 2),
         ];
+    }
+
+    /** @param array<int, mixed> $params */
+    private function safeScalar(string $sql, array $params = []): mixed
+    {
+        try {
+            $q = $this->db->prepare($sql);
+            $q->execute($params);
+            return $q->fetchColumn() ?: 0;
+        } catch (Throwable) {
+            return 0;
+        }
     }
 
     public function getPoliciesSnapshot(): array
@@ -791,10 +873,15 @@ final class AnnualReportAI
             $optionalBlocks[] = "Bloque habilitado 1 — " . $policiesSnapshot['ddjj_text'];
         }
         if ($includeMetrics) {
-            $optionalBlocks[] = "Bloque habilitado 2 — CUADROS ESTADÍSTICOS OPERATIVOS ANÓNIMOS ({$periodLabel}):\n" .
-                "- Infantes matriculados en el ciclo: {$metrics['infantes_matriculados']}\n" .
-                "- Horas netas de servicio voluntario y cuidado: {$metrics['horas_voluntarias']} horas\n" .
-                "- Raciones de comedor escolar servidas: {$metrics['raciones_comedor']} (incluyendo {$metrics['raciones_especiales']} menús especiales por alergias)";
+            $extLines = [
+                "- Infantes matriculados en el ciclo: {$metrics['infantes_matriculados']} (pendientes de sala: " . (int)($metrics['infantes_sin_sala'] ?? 0) . ", en lista de espera FIFO: " . (int)($metrics['lista_espera_pendiente'] ?? 0) . ")",
+                "- Espacios formativos activos: " . (int)($metrics['espacios_activos'] ?? 0) . " (cupo total: " . (int)($metrics['cupo_total_activo'] ?? 0) . ")" . (!empty($metrics['espacios_resumen']) ? " [{$metrics['espacios_resumen']}]" : ''),
+                "- Asistencia en período: " . (int)($metrics['asistencias_presentes'] ?? 0) . " presentes sobre " . (int)($metrics['asistencias_totales'] ?? 0) . " registros (" . ($metrics['presentismo_pct'] ?? 0) . "% presentismo; retiros anticipados: " . (int)($metrics['retiros_anticipados'] ?? 0) . ")",
+                "- Horas netas de servicio voluntario y cuidado: {$metrics['horas_voluntarias']} horas (personal activo: " . (int)($metrics['voluntarios_activos'] ?? 0) . "; coberturas de sala: " . (int)($metrics['coberturas_turno'] ?? 0) . "; liquidaciones emitidas: " . (int)($metrics['liquidaciones_emitidas'] ?? 0) . ")",
+                "- Raciones de comedor escolar servidas: {$metrics['raciones_comedor']} (incluyendo {$metrics['raciones_especiales']} menús especiales por alergias; alergias activas registradas: " . (int)($metrics['alergias_activas'] ?? 0) . ")",
+                "- Salud preventiva y pedagogía: " . (int)($metrics['fichas_medicas'] ?? 0) . " fichas médicas, " . (int)($metrics['derivaciones_caps23'] ?? 0) . " derivaciones CAPS N° 23, " . (int)($metrics['vacunas_aplicadas'] ?? 0) . " vacunas aplicadas / " . (int)($metrics['vacunas_pendientes'] ?? 0) . " pendientes, " . (int)($metrics['aptos_vigentes'] ?? 0) . " aptos vigentes / " . (int)($metrics['aptos_vencidos'] ?? 0) . " vencidos, " . (int)($metrics['cardiogramas'] ?? 0) . " cardiogramas y " . (int)($metrics['observaciones_pedagogicas'] ?? 0) . " observaciones pedagógicas",
+            ];
+            $optionalBlocks[] = "Bloque habilitado 2 — CUADROS ESTADÍSTICOS OPERATIVOS ANÓNIMOS ({$periodLabel}):\n" . implode("\n", $extLines);
         }
         if ($optionalBlocks !== []) {
             $parts[] = "(E) BLOQUES COMPLEMENTARIOS HABILITADOS\n" . implode("\n\n", $optionalBlocks);

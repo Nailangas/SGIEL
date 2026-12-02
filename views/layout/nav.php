@@ -125,7 +125,7 @@ if ($isAdmin && class_exists('Database')) {
                 <a href="<?= escape(BASE_PATH) ?>/alertas"<?= $dropdownAttrs('/alertas', '', true) ?>><i class="fa-solid fa-triangle-exclamation"></i> Bandeja de Alertas</a>
                 <a href="<?= escape(BASE_PATH) ?>/alertas/aptos-vencidos"<?= $dropdownAttrs('/alertas/aptos-vencidos') ?>><i class="fa-solid fa-file-medical"></i> Aptos Médicos Vencidos</a>
                 <a href="<?= escape(BASE_PATH) ?>/alertas/asistencia-incompleta"<?= $dropdownAttrs('/alertas/asistencia-incompleta') ?>><i class="fa-solid fa-clipboard-question"></i> Asistencia Incompleta</a>
-                <a href="<?= escape(BASE_PATH) ?>/memoria-anual"<?= $dropdownAttrs('/memoria-anual') ?>><i class="fa-solid fa-book-open"></i> Memoria Anual IA</a>
+                <a href="<?= escape(BASE_PATH) ?>/memoria-anual"<?= $dropdownAttrs('/memoria-anual') ?>><i class="fa-solid fa-book-open"></i> Secretario Redactor AI</a>
             </div>
         </div>
     <?php endif; ?>
