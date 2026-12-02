@@ -1,5 +1,5 @@
 # Reconciliación local de cuentas de personal
-Riesgo ítem 2: seguridad y permisos de cuentas. La implementación acotada está terminada y verificada independientemente; la revisión nativa y la aplicación real siguen pendientes.
+Riesgo ítem 2: seguridad y permisos de cuentas. La implementación acotada, la verificación independiente y la revisión nativa están terminadas; la aplicación real sigue pendiente.
 
 ## Specs
 
@@ -17,11 +17,13 @@ Contexto de observación de solo lectura aportado por el padre, sujeto a nueva c
 
 ## Tasks
 
-T1 | S1–S3, S5 | implementación: operador acotado, pruebas sintéticas y documentación | commit pendiente | implementación acotada terminada
-T2 | S1–S5 | verificación independiente y revisión nativa cuando correspondan | commit pendiente | verificación independiente aprobada; revisión nativa pendiente
+T1 | S1–S3, S5 | implementación: operador acotado, pruebas sintéticas y documentación | commit 29665ba | terminada en el alcance acotado
+T2 | S1–S5 | verificación independiente y revisión nativa cuando correspondan | commit 29665ba | terminada en el alcance acotado: verificación independiente y revisión nativa
 T3 | S1–S5 | aplicación controlada a la base real tras T1–T2 y verificación agregada, con controles S5 | commit pendiente | pendiente
 
 ## Log
+
+L10. La implementación se confirmó en `29665ba` (400 líneas, 5 archivos). El padre observó 28 comprobaciones aprobadas; el verificador independiente observó 28 aprobadas y tres lints. La revisión nativa del rango confirmado `review-2889058b93f2a4d8` quedó CLOSED, acknowledge-approved, con autoridad consumida y target `sha256:e4f0cdcfc75a289956d2570ef5ca17cc6dc062d4b6fc2c30fd21095ae9a126ce`; no se vuelve a ejecutar. Un `baseRef` abreviado fue rechazado sin autoridad y luego se resolvió satisfactoriamente con el SHA completo `417fd21308148f99c47364c734381cb672340b6f`. El intento previo con archivos no rastreados falló; no se necesitan nuevos reintentos. Seguimientos informativos no bloqueantes, sin ruta de corrección: el CLI no autentica al operador y confía en el sistema operativo; persiste la carrera de ACL/creación del directorio entre comprobación y uso. Estas observaciones no autorizan aplicación real. T3 sigue pendiente: base real sin cambios; se requieren respaldo privado validado mediante restauración, identificación humana del login administrativo protegido y de la identidad real de Andrea, dry-run real con agregados y verificación posterior a la aplicación.
 
 L9. El padre observó `php tests/local-personnel-account-reconciliation.php`: 28 comprobaciones aprobadas, 0 fallidas, salida 0; el verificador independiente observó el mismo resultado y tres lints, sin reproducir un bloqueo severo. La evaluación nativa y la ejecución de revisión con `intendedUntracked` explícito devolvieron `assessment-unavailable`, indicando que los archivos no rastreados requieren declaración explícita pese al selector; no se creó linaje de revisión. El padre prevé hacer commit de la unidad de trabajo autorizada y revisar el rango confirmado, sin reintentar la vía de archivos no rastreados. La revisión nativa sigue pendiente; no hubo escrituras en la base real. Permanecen todos los controles y puertas de S5 antes de T3.
 
