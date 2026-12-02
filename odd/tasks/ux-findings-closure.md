@@ -1,5 +1,17 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — checkpoint vigente: job 39, lectura de informes (parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 39 terminó exit 0; lectura de informes: SuperAdmin no directivo 12/12, Directora 13/13 y auxiliar 5/5. El PDF de auditoría respondió 200 en modos attachment e inline para SuperAdmin y Directora, y 403 para auxiliar. Se comprobaron MIME, disposición, firma y estructura básica; esto no certifica contenido ni presentación visual.
+
+Sin fixture anual aprobado, el PDF anual respondió 404 con la constante exacta esperada para ambos roles administrativos y 403 para auxiliar. Sin versión histórica existente, Directora recibió 404 con el cuerpo exacto esperado, SuperAdmin no directivo 403 por guardia directiva y auxiliar 403. Son comprobaciones de error, no de éxito anual o histórico. No se generaron informes ni se invocaron LLM o servicios. Se informaron exactamente diez auditorías, snapshots sin cambios y limpieza.
+
+S8 sigue parcial: el éxito anual y el histórico requieren un informe sintético aprobado y un fixture de historial; no se acredita cobertura integral de informes. Este corte prevalece sobre preparaciones y checkpoints históricos donde difieran.
+
+## S8 — lectura de informes preparada, auditoría pendiente
+
+Se prepara lectura GET aislada posterior a los diez eventos: PDF de auditoría en modos adjunto e inline para SuperAdmin y Directora, denegado a auxiliar; se reutiliza el verificador de metadatos, firma y EOF sin registrar cuerpos. Memoria anual sin fixture aprobado espera 404 con mensaje exacto para roles administrativos y 403 para auxiliar; no es un defecto. La tabla `annual_report_reopenings` figura en el esquema del fixture y no se crea fixture histórico: Directora espera 404, SuperAdmin no directivo 403 por guardia y auxiliar 403 por ruta. Una respuesta 503 no se considera éxito: debe investigarse disponibilidad real de tabla. No se generan informes ni se invoca Ollama o SMTP. La ejecución real y preservación de snapshots y diez auditorías corresponden al parent; éxito histórico y anual, contenido e identidad y presentación visual siguen pendientes. S8 continúa parcial.
+
 ## S8 — checkpoint vigente: job 38, PDF de infantes y comedor (parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 38 terminó exit 0 en MySQL con el recorrido completo. Las comprobaciones PDF fueron SuperAdmin no directivo 18/18, Directora 24/24 y auxiliar 18/18. La plantilla en blanco y la ficha de infante respondieron 200 en modos attachment e inline para los tres roles; comedor respondió 200 para Directora y 403 para los otros dos, conforme a la expectativa derivada de fuente. Se preservaron los demás flujos, con exactamente diez auditorías y limpieza informada. Las comprobaciones PDF abarcan metadatos, firma y estructura básica, no contenido visual ni identidad completa.

@@ -1,5 +1,13 @@
 # Corte de consolidación UX
 
+## S8 — checkpoint vigente: job 39, lectura de informes (parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 39 terminó exit 0; lectura de informes: SuperAdmin no directivo 12/12, Directora 13/13 y auxiliar 5/5. El PDF de auditoría respondió 200 en modos attachment e inline para SuperAdmin y Directora, y 403 para auxiliar. Se comprobaron MIME, disposición, firma y estructura básica; esto no certifica contenido ni presentación visual.
+
+Sin fixture anual aprobado, el PDF anual respondió 404 con la constante exacta esperada para ambos roles administrativos y 403 para auxiliar. Sin versión histórica existente, Directora recibió 404 con el cuerpo exacto esperado, SuperAdmin no directivo 403 por guardia directiva y auxiliar 403. Son comprobaciones de error, no de éxito anual o histórico. No se generaron informes ni se invocaron LLM o servicios. Se informaron exactamente diez auditorías, snapshots sin cambios y limpieza.
+
+S8 sigue parcial: el éxito anual y el histórico requieren un informe sintético aprobado y un fixture de historial; no se acredita cobertura integral de informes. Este corte prevalece sobre preparaciones y checkpoints históricos donde difieran.
+
 ## S8 — checkpoint vigente: job 38, PDF de infantes y comedor (parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 38 terminó exit 0 en MySQL con el recorrido completo. Las comprobaciones PDF fueron SuperAdmin no directivo 18/18, Directora 24/24 y auxiliar 18/18. La plantilla en blanco y la ficha de infante respondieron 200 en modos attachment e inline para los tres roles; comedor respondió 200 para Directora y 403 para los otros dos, conforme a la expectativa derivada de fuente. Se preservaron los demás flujos, con exactamente diez auditorías y limpieza informada. Las comprobaciones PDF abarcan metadatos, firma y estructura básica, no contenido visual ni identidad completa.

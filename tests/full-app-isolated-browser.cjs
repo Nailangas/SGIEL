@@ -786,6 +786,32 @@ async function pdfReadJourney(page, role) {
   } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error) }); }
   return { mode: 'pdf-read-journey', role, checks, findings, diagnostics, contentVerification: 'not_verified_signature_only', visualVerification: 'not_verified', identityVerification: 'not_verified_no_pdf_text_extractor' };
 }
+// Read-only report endpoints against the isolated fixture after all ten audit events.
+async function reportReadJourney(page, role) {
+  const checks = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  const date = process.env.SGIEL_AUDIT_SERVER_DATE || '';
+  const year = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.slice(0, 4) : '';
+  for (const inline of [false, true]) {
+    const label = 'audit_' + (inline ? 'inline' : 'attachment');
+    try {
+      const response = await page.context().request.get(origin + '/auditoria/pdf?inline=' + (inline ? '1' : '0'), { maxRedirects: 0 });
+      check(label + '_status', response.status() === (role === 'auxiliar' ? 403 : 200));
+      if (role !== 'auxiliar') checkPdfResponse(check, label, response.headers(), await response.body(), inline ? 'inline' : 'attachment');
+    } catch (error) { checks.push({ name: label + '_error', ok: false, errorClass: errorClass(error) }); }
+  }
+  for (const [name, route, expected, body] of [
+    ['annual', '/memoria-anual/pdf?anio=' + year, role === 'auxiliar' ? 403 : 404, 'Memoria aprobada no encontrada.'],
+    ['historical', '/memoria-anual/version/pdf?id=1', role === 'director' ? 404 : 403, 'Versión histórica no encontrada.'],
+  ]) {
+    try {
+      if (name === 'annual') check('server_year_available', year !== '');
+      const response = await page.context().request.get(origin + route, { maxRedirects: 0 });
+      check(name + '_status', response.status() === expected);
+      if (expected === 404) check(name + '_exact_missing_body', await response.text() === body);
+    } catch (error) { checks.push({ name: name + '_error', ok: false, errorClass: errorClass(error) }); }
+  }
+  return { mode: 'report-read-journey', role, checks, contentVerification: 'not_verified_signature_only', visualVerification: 'not_verified', historicalSuccess: 'pending_no_fixture' };
+}
 // Router role checks precede controller policy; baja without an id is a 400 after policy.
 function expectedStatus(role, route) {
   if (role === 'auxiliar') return !pedagogical.has(route) || ['/infantes/espera', '/infantes/lote', '/infantes/baja'].includes(route) ? 403 : 200;
@@ -952,6 +978,9 @@ function expectedStatus(role, route) {
       const pdfRead = await pdfReadJourney(page, role);
       console.log(JSON.stringify(pdfRead));
       if (pdfRead.checks.some(check => !check.ok)) incomplete = true;
+      const reportRead = await reportReadJourney(page, role);
+      console.log(JSON.stringify(reportRead));
+      if (reportRead.checks.some(check => !check.ok)) incomplete = true;
     }
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
