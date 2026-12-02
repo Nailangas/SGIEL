@@ -89,9 +89,11 @@ if ($isAdmin && class_exists('Database')) {
             <div class="nav-dropdown-content glass-dropdown">
                 <a href="<?= escape(BASE_PATH) ?>/infantes"<?= $dropdownAttrs('/infantes', '', true) ?>><i class="fa-solid fa-child-reaching"></i> Nómina de Infantes</a>
                 <a href="<?= escape(BASE_PATH) ?>/infantes/lote"<?= $dropdownAttrs('/infantes/lote') ?>><i class="fa-solid fa-layer-group"></i> Gestión en Lote</a>
+                <?php if ($canAccessKitchen): ?>
                 <a href="<?= escape(BASE_PATH) ?>/tutores/alta"<?= $dropdownAttrs('/tutores') ?>><i class="fa-solid fa-user-group"></i> Tutores Responsables</a>
                 <a href="<?= escape(BASE_PATH) ?>/salas"<?= $dropdownAttrs('/salas') ?>><i class="fa-solid fa-chalkboard"></i> Salas y Cupos</a>
                 <a href="<?= escape(BASE_PATH) ?>/infantes/espera"<?= $dropdownAttrs('/infantes/espera') ?>><i class="fa-solid fa-list-ol"></i> Lista de Espera FIFO</a>
+                <?php endif; ?>
                 <a href="<?= escape(BASE_PATH) ?>/asistencia"<?= $dropdownAttrs('/asistencia') ?>><i class="fa-solid fa-clipboard-user"></i> Asistencia Diaria</a>
             </div>
         </div>
