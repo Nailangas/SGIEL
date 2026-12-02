@@ -44,7 +44,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
     $beforeTutors = (int)$db->query('SELECT COUNT(*) FROM tutor_responsable')->fetchColumn();
     $beforeAudit = (int)$db->query("SELECT COUNT(*) FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchColumn();
     $snapshot = [];
-    $tables = ['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','personal_voluntario'=>'id_voluntario', 'usuario'=>'id_usuario', 'alergia_infante'=>null, 'apto_fisico'=>null, 'estudio_cardiograma'=>null, 'ficha_medica'=>null, 'vacuna_infante'=>null, 'alerta_sistema'=>null, 'auxiliar_sala'=>null, 'asignacion_sala_turno'=>null];
+    $tables = ['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','personal_voluntario'=>'id_voluntario', 'usuario'=>'id_usuario', 'alergia_infante'=>null, 'apto_fisico'=>null, 'estudio_cardiograma'=>null, 'ficha_medica'=>null, 'vacuna_infante'=>null, 'alerta_sistema'=>null, 'auxiliar_sala'=>null, 'asignacion_sala_turno'=>null, 'asistencia_infante'=>'id_asistencia', 'asistencia_evento'=>'id_evento', 'orden_comedor'=>'id_orden'];
     foreach ($tables as $table => $key) {
         $snapshot[$table] = $db->query("SELECT * FROM $table ORDER BY ".($key ?? '1'))->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -137,14 +137,38 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $expectedVaccine = ['id_vacuna'=>$vaccine['id_vacuna'] ?? null, 'id_ficha'=>$fichaId, 'nombre_vacuna'=>'Vacuna Sintetica', 'dosis'=>'Dosis Sintetica', 'estado_vacunacion'=>'Aplicada', 'fecha_aplicacion'=>$startDate, 'lote'=>'Lote Sintetico', 'centro_salud_efector'=>'Centro Sintetico', 'id_alerta_pendiente'=>null, 'vacuna'=>null, 'efector'=>null, 'estado'=>null];
         $normal = static function(array $row): array { foreach (['id_ficha','id_infante','id_vacuna','derivacion_caps23'] as $key) if (isset($row[$key])) $row[$key] = (int)$row[$key]; return $row; };
         $expectedRecord = $normal($expectedRecord); $expectedVaccine = $normal($expectedVaccine);
-        $identityLines = [];
+        $identityLines = []; $attendanceLines = [];
         foreach (explode("\n", (string)$output) as $line) {
             $decoded = json_decode($line, true);
             if (is_array($decoded) && ($decoded['mode'] ?? null) === 'clinical-form-identity') $identityLines[] = $decoded;
+            if (is_array($decoded) && ($decoded['mode'] ?? null) === 'attendance-ui-journey') $attendanceLines[] = $decoded;
         }
+        $attendanceEnabled = count($attendanceLines) > 0;
+        $attendanceChecks = $attendanceLines[0]['checks'] ?? null;
+        $attendanceOk = !$attendanceEnabled || (count($attendanceLines) === 1 && is_array($attendanceChecks) && count($attendanceChecks) > 0 && count(array_filter($attendanceChecks, static fn($check): bool => !is_array($check) || ($check['ok'] ?? null) !== true)) === 0);
         $clinicalOk = $fichaId > 0 && $vaccineId > 0 && count($identityLines) === 1 && ($identityLines[0]['fichaId'] ?? null) === (string)$fichaId && in_array($record['ultima_actualizacion'] ?? null, [$startDate, $endDate], true) && $normal($record) === $expectedRecord && $normal($vaccine) === $expectedVaccine;
         $expected = $snapshot;
         $expected['ficha_medica'][] = $record; $expected['vacuna_infante'][] = $vaccine;
+        $attendanceDetail = []; $orderDetail = []; $attendanceId = 0; $eventId = 0; $orderId = 0;
+        if ($attendanceEnabled) {
+            $attendanceRows = $db->query('SELECT * FROM asistencia_infante ORDER BY id_asistencia')->fetchAll(PDO::FETCH_ASSOC);
+            $eventRows = $db->query('SELECT * FROM asistencia_evento ORDER BY id_evento')->fetchAll(PDO::FETCH_ASSOC);
+            $orderRows = $db->query('SELECT * FROM orden_comedor ORDER BY id_orden')->fetchAll(PDO::FETCH_ASSOC);
+            $attendance = count($attendanceRows) === count($snapshot['asistencia_infante']) + 1 ? end($attendanceRows) : [];
+            $event = count($eventRows) === count($snapshot['asistencia_evento']) + 1 ? end($eventRows) : [];
+            $order = count($orderRows) === count($snapshot['orden_comedor']) + 1 ? end($orderRows) : [];
+            $attendanceId = (int)($attendance['id_asistencia'] ?? 0); $eventId = (int)($event['id_evento'] ?? 0); $orderId = (int)($order['id_orden'] ?? 0);
+            $time = $attendance['hora_registro'] ?? null;
+            $generated = $order['generado_en'] ?? null;
+            $attendanceExpected = ['id_asistencia'=>$attendanceId, 'id_matricula'=>$fixtureIds['ENROLLMENT'], 'id_asignacion_custodia'=>$fixtureIds['ASSIGNMENT'], 'fecha'=>$startDate, 'estado_presentismo'=>'Presente', 'hora_registro'=>$time];
+            $eventExpected = ['id_evento'=>$eventId, 'id_asistencia'=>$attendanceId, 'id_usuario'=>$directorId, 'fecha'=>$startDate, 'hora_registro'=>$time, 'estado_presentismo'=>'Presente', 'id_asignacion'=>$fixtureIds['ASSIGNMENT'], 'id_auxiliar'=>$fixtureIds['AUXILIARY'], 'id_espacio'=>$fixtureIds['SPACE'], 'fecha_asignacion'=>$startDate, 'turno'=>'Manana', 'estado_cobertura'=>'Activa'];
+            $orderExpected = ['id_orden'=>$orderId, 'fecha'=>$startDate, 'turno'=>'Manana', 'total_presentes'=>1, 'raciones_estandar'=>1, 'raciones_especiales_alergia'=>0, 'detalle_alertas_nominales'=>'[]', 'generado_en'=>$generated];
+            $normalizeIds = static function(array $row): array { foreach ($row as $key => $value) if ($value !== null && (str_starts_with($key, 'id_') || in_array($key, ['total_presentes','raciones_estandar','raciones_especiales_alergia'], true))) $row[$key] = (int)$value; return $row; };
+            $attendanceOk = $attendanceOk && $attendanceId > 0 && $eventId > 0 && $orderId > 0 && $startDate === $endDate && is_string($time) && preg_match('/^\d{2}:\d{2}:\d{2}$/', $time) === 1 && is_string($generated) && substr($generated, 0, 10) === $startDate && $normalizeIds($attendance) === $attendanceExpected && $normalizeIds($event) === $eventExpected && $normalizeIds($order) === $orderExpected;
+            $expected['asistencia_infante'][] = $attendance; $expected['asistencia_evento'][] = $event; $expected['orden_comedor'][] = $order;
+            $orderDetail = ['id_orden'=>$orderId, 'fecha'=>$startDate, 'turno'=>'Manana', 'total_presentes'=>1, 'raciones_estandar'=>1, 'raciones_especiales'=>0];
+            $attendanceDetail = ['salita'=>'Sala Sintetica', 'turno'=>'Manana', 'asistencias_cargadas'=>1, 'eventos'=>[['id_asistencia'=>$attendanceId, 'id_evento'=>$eventId]], 'orden_comedor'=>$orderDetail];
+        }
         $changes = [];
         foreach ([['infante','id_infante',$fixtureIds['ACTIVE_INFANT'],'escuela_contra_turno','Escuela Sintetica'], ['personal_voluntario','id_voluntario',$fixtureIds['PERSONNEL'],'telefono_whatsapp','+5493764123456']] as [$table,$key,$id,$field,$value]) {
             $found = 0;
@@ -165,7 +189,15 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         }
         $allAudit = $db->query('SELECT * FROM log_auditoria ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
         $newAudit = array_slice($allAudit, count($auditSnapshot));
-        $editAuditOk = array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot && count($newAudit) === 8;
+        $editAuditOk = array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot && count($newAudit) === ($attendanceEnabled ? 10 : 8);
+        if ($attendanceEnabled) {
+            foreach ([['orden_comedor','Emitir Orden Comedor',$orderId,$orderDetail], ['asistencia_infante','Tomar Asistencia',$fixtureIds['ASSIGNMENT'],$attendanceDetail]] as [$table,$action,$id,$detail]) {
+                $matching = array_values(array_filter($newAudit, static fn(array $row): bool => ($row['tabla_afectada'] ?? null) === $table));
+                $entry = $matching[0] ?? [];
+                $attendanceOk = $attendanceOk && count($matching) === 1 && ($entry['accion'] ?? null) === $action && (int)($entry['id_usuario'] ?? 0) === $directorId && (int)($entry['id_registro_afectado'] ?? 0) === $id && ($entry['ip_origen'] ?? null) === '127.0.0.1' && json_decode($entry['detalle_cambio'] ?? '', true) === $detail;
+            }
+        }
+        echo json_encode(['mode'=>'attendance-final-db-check', 'enabled'=>$attendanceEnabled, 'exact_rows_and_audits'=>$attendanceOk], JSON_THROW_ON_ERROR)."\n";
         $loginAuditOk = true;
         $loginDiagnostics = [];
         foreach (['fixture_login'=>'LOGIN_ADMIN', 'fixture_director'=>'LOGIN_DIRECTOR', 'fixture_auxiliar'=>'LOGIN_AUX'] as $username => $fixtureKey) {
@@ -190,7 +222,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         // Diagnostics never expose unrelated audit details or a non-loopback address.
         $diagnostics = ['before_count'=>count($auditSnapshot), 'new_count'=>count($newAudit),
             'prefix_preserved'=>array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot,
-            'new_count_is_eight'=>count($newAudit) === 8, 'logins'=>$loginDiagnostics, 'edits'=>[]];
+            'new_count_expected'=>$attendanceEnabled ? 10 : 8, 'new_count_exact'=>count($newAudit) === ($attendanceEnabled ? 10 : 8), 'logins'=>$loginDiagnostics, 'edits'=>[]];
         foreach ([['infante','Modificar Infante',$fixtureIds['ACTIVE_INFANT'],'escuela_contra_turno'], ['personal_voluntario','Modificar Personal',$fixtureIds['PERSONNEL'],'telefono_whatsapp']] as [$table,$action,$id,$field]) {
             $matching = array_values(array_filter($newAudit, static fn(array $row): bool => $row['tabla_afectada'] === $table));
             $entry = $matching[0] ?? [];
@@ -233,7 +265,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         echo json_encode(['mode'=>'edit-audit-diagnostics'] + $diagnostics, JSON_THROW_ON_ERROR)."\n";
         echo json_encode(['mode'=>'edit-final-db-check', 'exact_deltas_and_preservation'=>$preserved, 'exact_edit_audits'=>$editAuditOk, 'exact_login_audits'=>$loginAuditOk], JSON_THROW_ON_ERROR)."\n";
         echo json_encode(['mode'=>'tutor-final-db-check', 'exact_tutor'=>$tutorOk, 'exact_audit'=>$auditOk, 'fixture_preserved'=>$preserved, 'tutor_count'=>count($tutors), 'tutor_audit_count'=>count($audits), 'limitation'=>'final state only; no per-rejection snapshots or counter proof'], JSON_THROW_ON_ERROR)."\n";
-        if (!$tutorOk || !$auditOk || !$preserved || !$editAuditOk || !$loginAuditOk || !$clinicalOk) throw new RuntimeException('audit_final_state');
+        if (!$tutorOk || !$auditOk || !$preserved || !$editAuditOk || !$loginAuditOk || !$clinicalOk || !$attendanceOk) throw new RuntimeException('audit_final_state');
         echo "AUDIT_DRIVER exit=0\n";
     } finally { try { auditStop($driver); } finally { auditStop($server); } }
 }
@@ -290,6 +322,7 @@ try {
         $auxiliaryPersonId = (int)$db->lastInsertId();
         // The registration model creates this operational relation for auxiliary personnel.
         $db->prepare('INSERT INTO auxiliar_sala (id_voluntario) VALUES (?)')->execute([$auxiliaryPersonId]);
+        $auxiliarySalaId = (int)$db->lastInsertId();
 
         // Synthetic rows live only in the owned disposable schema. The UI DNI starts with 8.
         $db->prepare('INSERT INTO tutor_responsable (dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio,email) VALUES (?,?,?,?,?,?,?)')->execute(['70000001','Fixture','Tutor','Tutor','0000000000','Barrio Sintetico','fixture-tutor@example.invalid']);
@@ -303,7 +336,9 @@ try {
         $spaceId = (int)$db->lastInsertId();
         $db->prepare("INSERT INTO matricula (id_infante,id_espacio,ciclo_lectivo,fecha_alta,estado_matricula) VALUES (?,?,YEAR(CURRENT_DATE()),CURRENT_DATE(),'Vigente')")->execute([$activeInfantId,$spaceId]);
         $enrollmentId = (int)$db->lastInsertId();
-        $fixtureIds = ['TUTOR'=>$tutorId,'ACTIVE_INFANT'=>$activeInfantId,'ASPIRANT_INFANT'=>$aspirantInfantId,'SPACE'=>$spaceId,'ENROLLMENT'=>$enrollmentId,'PERSONNEL'=>$directorPersonId,'LOGIN_ADMIN'=>$adminId,'LOGIN_DIRECTOR'=>$directorId,'LOGIN_AUX'=>$auxiliaryId];
+        $db->prepare("INSERT INTO asignacion_sala_turno (id_auxiliar,id_espacio,fecha_asignacion,turno,estado_cobertura,asignado_por_directora) VALUES (?,?,CURRENT_DATE(),'Manana','Activa',?)")->execute([$auxiliarySalaId,$spaceId,$directorId]);
+        $assignmentId = (int)$db->lastInsertId();
+        $fixtureIds = ['TUTOR'=>$tutorId,'ACTIVE_INFANT'=>$activeInfantId,'ASPIRANT_INFANT'=>$aspirantInfantId,'SPACE'=>$spaceId,'ENROLLMENT'=>$enrollmentId,'PERSONNEL'=>$directorPersonId,'LOGIN_ADMIN'=>$adminId,'LOGIN_DIRECTOR'=>$directorId,'LOGIN_AUX'=>$auxiliaryId,'AUXILIARY'=>$auxiliarySalaId,'ASSIGNMENT'=>$assignmentId];
 
         // Match config/Database.php's SGIEL_DB_HOST, PORT, NAME, USER and PASSWORD DSN semantics.
         $app = new PDO('mysql:host=127.0.0.1;port='.$port.';dbname=seed_fixture;charset=utf8mb4', $account, $dbPassword, [

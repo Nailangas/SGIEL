@@ -188,7 +188,7 @@ function consoleSource(location) {
   } catch { return { path: '[path withheld]', lineNumber: location.lineNumber }; }
 }
 // Populated reads use only synthetic fixture IDs and visible controls; no mutation is submitted.
-const fixtureIds = Object.fromEntries(['TUTOR', 'ACTIVE_INFANT', 'ASPIRANT_INFANT', 'SPACE', 'ENROLLMENT', 'PERSONNEL'].map(key => {
+const fixtureIds = Object.fromEntries(['TUTOR', 'ACTIVE_INFANT', 'ASPIRANT_INFANT', 'SPACE', 'ENROLLMENT', 'PERSONNEL', 'ASSIGNMENT'].map(key => {
   const value = process.env[`SGIEL_AUDIT_${key}_ID`] || '';
   assert(/^[1-9][0-9]*$/.test(value), `synthetic ${key} ID required`);
   return [key, value];
@@ -356,6 +356,12 @@ function permittedMethod(role, method, target, body) {
   if (method === 'GET') return true;
   if (method !== 'POST') return false;
   if (target.pathname === '/login' || (role === 'director' && target.pathname === '/tutores/alta')) return true;
+  if (role === 'director' && target.pathname === '/asistencia/guardar') {
+    const data = new URLSearchParams(body || ''), key = `asistencia[${fixtureIds.ENROLLMENT}]`;
+    if ([...target.searchParams.keys()].some(k => /^(id_asignacion|id_espacio|turno|asistencia)(?:\[|$)/.test(k))) return false;
+    if ([...data.keys()].some(k => /^(id_asignacion|id_espacio|turno|asistencia)(?:\[|$)/.test(k) && !['id_asignacion', key].includes(k))) return false;
+    return data.getAll('id_asignacion').length === 1 && data.get('id_asignacion') === fixtureIds.ASSIGNMENT && data.getAll(key).length === 1 && data.get(key) === 'Presente';
+  }
   if (role === 'director' && ['/infantes/medica/basica', '/infantes/medica/componente'].includes(target.pathname)) {
     const data = new URLSearchParams(body || '');
     if ([...data.keys(), ...target.searchParams.keys()].some(key => /^(id_infante|id_ficha|component_type)(?:\[|$)/.test(key) && !['id_infante', 'id_ficha', 'component_type'].includes(key))) return false;
@@ -370,6 +376,11 @@ function permittedMethod(role, method, target, body) {
   return posted.length <= 1 && query.length <= 1 && posted.length + query.length > 0 && [...posted, ...query].every(value => value === id);
 }
 for (const [role, method, route, body, expected] of [
+  ['director','POST','/asistencia/guardar',`id_asignacion=${fixtureIds.ASSIGNMENT}&asistencia%5B${fixtureIds.ENROLLMENT}%5D=Presente`,true],
+  ['auxiliar','POST','/asistencia/guardar',`id_asignacion=${fixtureIds.ASSIGNMENT}&asistencia%5B${fixtureIds.ENROLLMENT}%5D=Presente`,false],
+  ['director','POST','/asistencia/guardar?id_asignacion=0',`id_asignacion=${fixtureIds.ASSIGNMENT}&asistencia%5B${fixtureIds.ENROLLMENT}%5D=Presente`,false],
+  ['director','POST','/asistencia/guardar',`id_asignacion=${fixtureIds.ASSIGNMENT}&asistencia%5B${fixtureIds.ENROLLMENT}%5D=Ausente`,false],
+  ['director','POST','/asistencia/guardar',`id_asignacion=${fixtureIds.ASSIGNMENT}&asistencia%5B${fixtureIds.ENROLLMENT}%5D=Presente&asistencia%5B0%5D=Presente`,false],
   ['director','POST','/infantes/editar',`id=${fixtureIds.ACTIVE_INFANT}`,true],
   ['director','POST',`/personal/editar?id=${fixtureIds.PERSONNEL}`,'',true],
   ['director','POST','/infantes/editar','id=0',false],
@@ -478,6 +489,45 @@ async function clinicalJourney(page) {
   } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) }); }
   return { mode: 'clinical-ui-journey', rejectionInput: 'whitespace passes native required after filling required application date; server trim rejection, not normal valid UI', checks };
 }
+async function attendanceJourney(page, clinicalPassed) {
+  const checks = [], date = process.env.SGIEL_AUDIT_SERVER_DATE;
+  const check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  try {
+    check('clinical_checkpoints_completed', clinicalPassed);
+    const initial = await page.goto(origin + '/asistencia');
+    check('attendance_get', initial?.status() === 200);
+    const shift = page.locator('#attendance-shift');
+    if (await shift.inputValue() !== 'Manana') {
+      await Promise.all([page.waitForURL(u => u.pathname === '/asistencia' && u.searchParams.get('turno') === 'Manana'), shift.selectOption('Manana')]);
+    }
+    const space = page.locator('#attendance-space');
+    check('fixture_room_option', await space.locator(`option[value="${fixtureIds.SPACE}"]`).count() === 1);
+    await Promise.all([page.waitForURL(u => u.pathname === '/asistencia' && u.searchParams.get('id_espacio') === fixtureIds.SPACE), space.selectOption(fixtureIds.SPACE)]);
+    const form = page.locator('form[action="/asistencia/guardar"]');
+    check('fixture_custody_csrf', await form.count() === 1 && await form.locator('[name=id_asignacion]').inputValue() === fixtureIds.ASSIGNMENT && !!await form.locator('[name=csrf]').inputValue());
+    const radio = form.locator(`input[name="asistencia[${fixtureIds.ENROLLMENT}]"][value="Presente"]`);
+    check('fixture_roster_identity', await radio.count() === 1 && (await radio.locator('xpath=ancestor::tr').innerText()).includes('70000002') && (await radio.locator('xpath=ancestor::tr').innerText()).includes('Fixture'));
+    await radio.check();
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/asistencia/guardar'), form.locator('button[type=submit]').click()]);
+    check('attendance_redirect', [302, 303].includes(post.status()) && new URL(post.headers().location, origin).pathname === '/asistencia');
+    await page.waitForURL(u => u.pathname === '/asistencia');
+    const success = page.locator('p.alert.alert-success');
+    check('success_summary', await success.isVisible() && (await success.innerText()).trim() === '¡Asistencia guardada exitosamente! Se notificó a cocina: 1 presentes (1 menús comunes, 0 menús especiales).');
+    const link = page.locator('a.btn[href="/comedor"]').filter({ hasText: 'Tablero de Comedor' });
+    const [kitchen] = await Promise.all([page.waitForResponse(r => r.request().method() === 'GET' && new URL(r.url()).pathname === '/comedor'), link.click()]);
+    check('kitchen_navigation', kitchen.status() === 200);
+    const filter = page.locator('form[method=get][action="/comedor"]');
+    await filter.locator('[name=fecha]').fill(date);
+    await filter.locator('[name=turno]').selectOption('Manana');
+    const [filtered] = await Promise.all([page.waitForResponse(r => r.request().method() === 'GET' && new URL(r.url()).pathname === '/comedor'), filter.locator('button[type=submit]').click()]);
+    check('kitchen_date_shift', filtered.status() === 200 && await filter.locator('[name=fecha]').inputValue() === date && await filter.locator('[name=turno]').inputValue() === 'Manana');
+    const numbers = await page.locator('.k-metrics .k-num').allTextContents();
+    check('kitchen_counts', numbers.map(s => s.trim()).join(',') === '1,1,0');
+    const row = page.locator('table tbody tr').filter({ hasText: 'Mañana' }).filter({ hasText: date.split('-').reverse().join('/') });
+    check('kitchen_order_history', await row.count() === 1 && (await row.locator('td').allTextContents()).slice(2, 5).map(s => s.trim()).join(',') === '1,1,0');
+  } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) }); }
+  return { mode: 'attendance-ui-journey', checks };
+}
 async function auxiliaryClinical(page) {
   const checks = [], id = fixtureIds.ACTIVE_INFANT;
   for (const [name, route, expected] of [['preventive', `/salud-preventiva?id=${id}`, 200], ['clinical_projection', `/infantes/medica?id=${id}`, 200], ['personnel_denied', '/personal', 403]]) {
@@ -493,7 +543,7 @@ async function auxiliaryClinical(page) {
 }
 // Router role checks precede controller policy; baja without an id is a 400 after policy.
 function expectedStatus(role, route) {
-  if (role === 'auxiliar') return !pedagogical.has(route) || ['/infantes/espera', '/infantes/lote', '/infantes/baja', '/asistencia'].includes(route) ? 403 : 200;
+  if (role === 'auxiliar') return !pedagogical.has(route) || ['/infantes/espera', '/infantes/lote', '/infantes/baja'].includes(route) ? 403 : 200;
   if (['/disponibilidad', '/salud-preventiva'].includes(route)) return 403;
   if (role === 'admin' && directorOnly.has(route)) return 403;
   return route === '/infantes/baja' ? 400 : 200;
@@ -606,6 +656,9 @@ function expectedStatus(role, route) {
         const clinical = await clinicalJourney(page);
         console.log(JSON.stringify(clinical));
         if (clinical.checks.some(check => !check.ok)) incomplete = true;
+        const attendance = await attendanceJourney(page, clinical.checks.length > 0 && clinical.checks.every(check => check.ok) && clinical.checks.some(check => check.name === 'rejection_rows_audits_all_counters_unchanged'));
+        console.log(JSON.stringify(attendance));
+        if (attendance.checks.some(check => !check.ok)) incomplete = true;
         for (const infant of [true, false]) {
           const result = await editJourney(page, infant);
           console.log(JSON.stringify(result));
