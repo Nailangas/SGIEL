@@ -68,7 +68,7 @@ final class NoticeOfAbsenceController
 
     public function review(array $user): void
     {
-        if (!$this->model->isActualDirector((int) $user['id_usuario'])) { http_response_code(403); echo 'Solo la Directora activa puede revisar cancelaciones.'; return; }
+        if (!$this->model->isActualDirector((int) $user['id_usuario'])) { AuthMiddleware::renderAccessDenied('Solo la Directora activa puede revisar cancelaciones.'); return; }
         renderView('absences/review', ['notices' => $this->model->pendingReviews()]);
     }
 

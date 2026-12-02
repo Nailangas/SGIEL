@@ -12,8 +12,7 @@ final class ExpiredMedicalAlertController
         try {
             $rows = $this->alerts->pendingForDirector((int)($user['id_usuario'] ?? 0));
         } catch (DomainException $e) {
-            http_response_code(403);
-            echo $e->getMessage();
+            AuthMiddleware::renderAccessDenied($e->getMessage());
             return;
         }
         renderView('alerts/expired-medicals', ['rows' => $rows, 'user' => $user]);

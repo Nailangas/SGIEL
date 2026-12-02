@@ -7,7 +7,7 @@ final class RoomAttendanceOmissionAlertController
     public function show(array $user): void
     {
         try { $rows = $this->alerts->pendingForDirector((int)($user['id_usuario'] ?? 0)); }
-        catch (DomainException $e) { http_response_code(403); echo $e->getMessage(); return; }
+        catch (DomainException $e) { AuthMiddleware::renderAccessDenied($e->getMessage()); return; }
         renderView('alerts/room-attendance-omissions', ['rows'=>$rows, 'user'=>$user]);
     }
 }

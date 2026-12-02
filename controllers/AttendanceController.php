@@ -50,8 +50,7 @@ final class AttendanceController
         }
 
         if (!$custody && $role !== 'SuperAdmin') {
-            http_response_code(403);
-            echo 'Usted no posee una salita asignada por la Dirección en el turno actual.';
+            AuthMiddleware::renderAccessDenied('Usted no posee una salita asignada por la Dirección en el turno actual.');
             return;
         }
 
@@ -191,7 +190,7 @@ final class AttendanceController
 
     public function kitchen(array $user): void
     {
-        if (!$this->canAccessKitchen($user)) { http_response_code(403); echo 'Acceso denegado.'; return; }
+        if (!$this->canAccessKitchen($user)) { AuthMiddleware::renderAccessDenied(); return; }
         $now = $this->clock ? ($this->clock)() : new DateTimeImmutable();
         $date = $_GET['fecha'] ?? $now->format('Y-m-d');
         $shift = $_GET['turno'] ?? null;
