@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-barra-lateral.html",
+  "handoffs": {
+    "02-barra-lateral.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-02T19:34:26.518Z",
+      "startedAt": "2026-12-02T19:34:30.361Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/ux-findings-closure.md",
+      "note": "Elegida la barra lateral; integraré la estructura con navegación y permisos existentes, antes de verificar escritorio/móvil y teclado."
+    }
+  }
+}

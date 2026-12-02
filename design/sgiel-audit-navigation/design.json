@@ -1,0 +1,28 @@
+{
+  "title": "S.G.I.E.L. · Navegación para auditoría UX",
+  "brief": "Tres alternativas estructurales de navegación y acciones diarias para Directora; maqueta, sin cambios de permisos.",
+  "feature": "odd/tasks/ux-findings-closure.md",
+  "artboards": [
+    {
+      "file": "01-barra-tareas.html",
+      "title": "Barra compacta y navegación por tareas",
+      "tradeoff": "Accesos frecuentes inmediatos; el directorio completo requiere desplegarse.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-barra-lateral.html",
+      "title": "Barra lateral y menú móvil",
+      "tradeoff": "Ubicación estable en escritorio; en móvil la navegación requiere abrir el menú.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-inicio-tareas.html",
+      "title": "Inicio centrado en tareas",
+      "tradeoff": "Prioriza la acción y reduce densidad; explorar otras áreas exige divulgación progresiva.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
