@@ -5,6 +5,7 @@ if ($path === false) throw new RuntimeException('temp file');
 try {
     $db = new PDO('sqlite:' . $path, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $db->exec("CREATE TABLE synthetic_fixture_marker (marker TEXT); INSERT INTO synthetic_fixture_marker VALUES ('SGIEL_SYNTHETIC_TEST_ONLY');
+    CREATE TABLE synthetic_demo_audit (provenance TEXT, digest TEXT, updated INTEGER, medical INTEGER, vaccines INTEGER);
     CREATE TABLE infante (id_infante INTEGER PRIMARY KEY, fecha_nacimiento TEXT, escuela_contra_turno TEXT, autorizados_retiro TEXT, observaciones_pedagogicas TEXT);
     CREATE TABLE tutor_responsable (id_tutor INTEGER PRIMARY KEY, domicilio TEXT, observaciones TEXT);
     CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, fecha_nacimiento TEXT);
@@ -14,9 +15,9 @@ try {
     INSERT INTO infante VALUES (1,'2020-01-01','existing',NULL,NULL),(2,'2024-01-01',NULL,NULL,NULL);
     INSERT INTO tutor_responsable VALUES (1,NULL,'existing'); INSERT INTO personal_voluntario VALUES (1,NULL);
     INSERT INTO ficha_medica VALUES (30,1,'O','+',20,110,0,'2024-01-01',NULL,NULL,NULL);
-    INSERT INTO vacuna_infante VALUES (7,30,'Demo','1','Pendiente',NULL,NULL,NULL,NULL,NULL), (9,30,'Otra','1','Aplicada',NULL,NULL,'Centro',NULL,NULL);
+    INSERT INTO vacuna_infante VALUES (7,30,'Demo','1','Pendiente',NULL,NULL,NULL,NULL,NULL), (9,30,'Otra','1','Aplicada',NULL,NULL,'Centro',NULL,NULL), (10,30,'Tercera','1','Aplicada',NULL,NULL,NULL,NULL,NULL);
     INSERT INTO alergia_infante VALUES (8,30,'Leve','Menú',NULL,NULL,NULL);");
-    $snapshot = static function () use ($db): array { $s=[]; foreach (['infante','tutor_responsable','personal_voluntario','ficha_medica','vacuna_infante','alergia_infante','sqlite_sequence'] as $t) $s[$t]=$db->query('SELECT * FROM '.$t)->fetchAll(PDO::FETCH_ASSOC); return $s; };
+    $snapshot = static function () use ($db): array { $s=[]; foreach (['infante','tutor_responsable','personal_voluntario','ficha_medica','vacuna_infante','alergia_infante','synthetic_demo_audit','sqlite_sequence'] as $t) $s[$t]=$db->query('SELECT * FROM '.$t)->fetchAll(PDO::FETCH_ASSOC); return $s; };
     $before=$snapshot();
     $cmd=escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/../bin/complete-synthetic-person-data.php').' --fixture '.escapeshellarg($path);
     $run=static function(string $cmd): array { exec($cmd.' 2>&1',$out,$exit); return [$exit,implode("\n",$out)]; };
@@ -31,10 +32,36 @@ try {
     if ($lookup('vacuna_infante',7,'fecha_aplicacion')!==null || ($d=$lookup('vacuna_infante',9,'fecha_aplicacion'))===null || $d<'2020-01-01' || $d>date('Y-m-d')) throw new RuntimeException('vaccine dates');
     if ($lookup('vacuna_infante',9,'vacuna')!=='Otra' || $lookup('vacuna_infante',9,'efector')!=='Centro' || $lookup('alergia_infante',8,'gravedad')!=='Leve' || $lookup('infante',2,'escuela_contra_turno')!==null || $lookup('infante',1,'escuela_contra_turno')!==null) throw new RuntimeException('preservation or mapping');
     if ($lookup('alergia_infante',8,'protocolo_emergencia')!=='Dato sintético de demostración') throw new RuntimeException('missing demo protocol');
+    if ($lookup('vacuna_infante',10,'centro_salud_efector')!=='Dato sintético de demostración' || $lookup('vacuna_infante',10,'efector')!=='Dato sintético de demostración') throw new RuntimeException('canonical and legacy vaccine center must be planned together');
     if (($plan['proposed_vaccines'][0]['id_ficha_ref']??null)!==($medical['symbol']??null) || ($plan['proposed_vaccines'][0]['fecha_aplicacion']??null)!==null || count($plan['proposed_allergies'])!==0) throw new RuntimeException('invalid symbolic relationships');
     if ($before!==$snapshot()) throw new RuntimeException('fixture modified');
     [$e,$aggregate]=$run($cmd); if ($e!==0 || str_contains($aggregate,'Dato sintético') || array_key_exists('patches',json_decode($aggregate,true,512,JSON_THROW_ON_ERROR))) throw new RuntimeException('aggregate leaked details');
     [$e,$ignored]=$run(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/../bin/complete-synthetic-person-data.php').' --plan-details'); if ($e===0) throw new RuntimeException('details allowed without fixture');
     [$e,$ignored]=$run(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/../bin/complete-synthetic-person-data.php').' --apply'); if ($e===0) throw new RuntimeException('apply accepted');
-    echo "PASS synthetic planner CLI (10 checks)\n";
-} finally { unset($snapshot, $db); unlink($path); }
+    $digest=json_decode($aggregate,true,512,JSON_THROW_ON_ERROR)['digest'];
+    $apply=$cmd.' --apply --expected-digest '.escapeshellarg($digest).' --synthetic-confirmation DEMO';
+    [$e,$ignored]=$run($cmd.' --apply --expected-digest '.str_repeat('0',64).' --synthetic-confirmation DEMO');
+    if ($e===0 || $snapshot()!==$before) throw new RuntimeException('digest rejection changed data');
+    $db->exec("CREATE TRIGGER fail_demo BEFORE INSERT ON synthetic_demo_audit BEGIN SELECT RAISE(ABORT, 'fault'); END");
+    [$e,$ignored]=$run($apply); if ($e===0 || $snapshot()!==$before) throw new RuntimeException('fault did not rollback');
+    $db->exec('DROP TRIGGER fail_demo');
+    [$e,$applied]=$run($apply);
+    if ($e!==0) throw new RuntimeException('fixture apply failed: '.$applied);
+    $result=json_decode($applied,true,512,JSON_THROW_ON_ERROR); $after=$snapshot();
+    if ($result['updated']!==count($plan['patches']) || $result['medical']!==1 || $result['vaccines']!==1 || count($after['synthetic_demo_audit'])!==1 || $after['synthetic_demo_audit'][0]['digest']!==$digest || !str_contains($after['synthetic_demo_audit'][0]['provenance'],'DEMO SYNTHETIC')) throw new RuntimeException('audit or counters');
+    foreach($plan['patches'] as $p) { $pk=['infante'=>'id_infante','tutor_responsable'=>'id_tutor','personal_voluntario'=>'id_voluntario','ficha_medica'=>'id_ficha','vacuna_infante'=>'id_vacuna','alergia_infante'=>'id_alergia'][$p['table']]; $q=$db->prepare('SELECT '.$p['field'].' FROM '.$p['table'].' WHERE '.$pk.'=?'); $q->execute([$p['id']]); if ($q->fetchColumn()!=$p['value']) throw new RuntimeException('patch mismatch'); }
+    if ($db->query('SELECT escuela_contra_turno FROM infante WHERE id_infante=1')->fetchColumn()!=='existing' || $db->query('SELECT fecha_aplicacion FROM vacuna_infante WHERE id_vacuna=7')->fetchColumn()!==null || count($after['alergia_infante'])!==1) throw new RuntimeException('preservation failed');
+    $newFicha=$db->query('SELECT id_ficha FROM ficha_medica WHERE id_infante=2')->fetchColumn();
+    $q=$db->prepare("SELECT COUNT(*) FROM vacuna_infante WHERE id_ficha=? AND estado_vacunacion='Pendiente' AND fecha_aplicacion IS NULL"); $q->execute([$newFicha]); if ((int)$q->fetchColumn()!==1) throw new RuntimeException('relationship'); $q->closeCursor();
+    [$detailExit,$detailOutput]=$run($cmd.' --plan-details');
+    if ($detailExit!==0) throw new RuntimeException('post-apply details failed: '.$detailOutput);
+    $remaining=json_decode($detailOutput,true,512,JSON_THROW_ON_ERROR); $remainingKeys=[];
+    foreach ($remaining['patches'] as $patch) { $key=$patch['table'].'.'.$patch['field']; $remainingKeys[$key]=($remainingKeys[$key]??0)+1; }
+    ksort($remainingKeys); fwrite(STDERR, 'post-apply patch keys: '.json_encode($remainingKeys, JSON_THROW_ON_ERROR)."\n");
+    [$e,$again]=$run($cmd); $next=json_decode($again,true,512,JSON_THROW_ON_ERROR)['digest'];
+    [$e,$repeat]=$run($cmd.' --apply --expected-digest '.$next.' --synthetic-confirmation DEMO');
+    $repeatSnapshot=$snapshot(); $changedTables=[]; foreach ($after as $table=>$rows) if ($rows!==$repeatSnapshot[$table]) $changedTables[]=$table;
+    $repeatResult=$e===0 ? json_decode($repeat,true,512,JSON_THROW_ON_ERROR) : [];
+    if ($e!==0 || $repeatSnapshot!==$after || ($repeatResult['updated']??null)!==0 || ($repeatResult['medical']??null)!==0 || ($repeatResult['vaccines']??null)!==0 || $remainingKeys!==[] || count($remaining['proposed_medical_records'])!==0 || count($remaining['proposed_vaccines'])!==0) throw new RuntimeException('repeat not idempotent: changed tables '.json_encode($changedTables, JSON_THROW_ON_ERROR));
+    echo "PASS synthetic planner and apply CLI\n";
+} finally { unset($q, $snapshot, $db); unlink($path); }

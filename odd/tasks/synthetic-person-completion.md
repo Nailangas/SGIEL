@@ -1,5 +1,5 @@
 # Synthetic person completion
-Status: T1 partial; read-only synthetic planner under validation, apply not implemented.
+Status: T1 partial; fixture-only transactional apply and repeat/idempotence test pass; real apply remains blocked by recovery gate.
 Scope: a separately authorized, auditable synthetic clinical data operation; no live writes are authorized here.
 
 ## Specs
