@@ -25,7 +25,7 @@ final class InfantController
                     t.parentesco AS tutor_parentesco, t.telefono_whatsapp AS tutor_telefono,
                     t.domicilio_barrio AS tutor_domicilio, t.email AS tutor_email,
                     e.nombre_espacio, e.turno,
-                    fm.id_ficha, fm.obra_social, fm.grupo_sanguineo, fm.observaciones_generales AS observaciones_medicas
+                    fm.id_ficha, NULL AS obra_social, fm.grupo_sanguineo, NULL AS observaciones_medicas
              FROM infante i
              JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
              LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
