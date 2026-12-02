@@ -1,5 +1,14 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — checkpoint vigente: job 40, PDF anual e histórico (parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 40 terminó exit 0 en DB aislada propia con fixtures sintéticos, incluido informe anual en estado aprobado y copia histórica. El PDF anual respondió 200 para SuperAdmin no directivo y Directora, y 403 para auxiliar; el histórico respondió 200 para Directora y 403 para SuperAdmin no directivo y auxiliar, conforme a las guardias esperadas de fuente. En los éxitos se comprobaron attachment e inline, nombre con año, MIME, disposición y firma PDF. Se conservaron las comprobaciones 404 esperadas para año ausente e historial ausente.
+
+El parent verificó las comprobaciones reales: la etiqueta estática del driver `historicalSuccess='pending_parent_audit'` está desactualizada y no es autoridad sobre ese resultado. Se preservaron los snapshots de informes e historial, los flujos anteriores y exactamente diez auditorías; se informó limpieza. No se invocaron comandos de aprobación, generación de informes ni LLM; el estado aprobado era solo dato fixture. El contenido y la presentación visual del PDF siguen sin verificarse.
+
+Job 40 supera el pendiente de éxito anual e histórico de job 39 sin borrar su historia. S8 permanece abierto: quedan UI, rutas y POST seguros y otros flujos, rendimiento, SMTP y accesibilidad global; no se acredita cobertura integral.
+
+
 ## S8 — checkpoint vigente: job 38, PDF de infantes y comedor (parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 38 terminó exit 0 en MySQL con el recorrido completo. Las comprobaciones PDF fueron SuperAdmin no directivo 18/18, Directora 24/24 y auxiliar 18/18. La plantilla en blanco y la ficha de infante respondieron 200 en modos attachment e inline para los tres roles; comedor respondió 200 para Directora y 403 para los otros dos, conforme a la expectativa derivada de fuente. Se preservaron los demás flujos, con exactamente diez auditorías y limpieza informada. Las comprobaciones PDF abarcan metadatos, firma y estructura básica, no contenido visual ni identidad completa.
@@ -206,9 +215,9 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/memoria-anual/aprobar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportApprove | —; POST annualReportApprove: solo aislado | NOT RUN |
 | `/memoria-anual/guardar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportSaveDraft | —; POST annualReportSaveDraft: solo aislado | NOT RUN |
 | `/memoria-anual/descartar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportDiscard | —; POST annualReportDiscard: solo aislado | NOT RUN |
-| `/memoria-anual/pdf` | annualReportPdf | GET: SuperAdmin | abrir annualReportPdf | GET: verificar efectos antes de ejecutar | Job 39: sin fixture aprobado, admin y directora 404 con constante exacta; auxiliar 403. Éxito pendiente de informe sintético aprobado. |
+| `/memoria-anual/pdf` | annualReportPdf | GET: SuperAdmin | abrir annualReportPdf | GET: verificar efectos antes de ejecutar | Job 40: fixture aprobado sintético, admin y directora 200 en attachment e inline; auxiliar 403. Año ausente conserva 404 esperado; metadatos y firma comprobados, sin certificar contenido visual. |
 | `/memoria-anual/reabrir` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportReopen | —; POST annualReportReopen: solo aislado | NOT RUN |
-| `/memoria-anual/version/pdf` | annualReportHistoricalPdf | GET: SuperAdmin | abrir annualReportHistoricalPdf | GET: verificar efectos antes de ejecutar | Job 39: sin versión existente, directora 404 con cuerpo exacto; admin no directivo 403 por guardia directiva, auxiliar 403. Éxito pendiente de fixture histórico. |
+| `/memoria-anual/version/pdf` | annualReportHistoricalPdf | GET: SuperAdmin | abrir annualReportHistoricalPdf | GET: verificar efectos antes de ejecutar | Job 40: fixture histórico, directora 200 en attachment e inline; admin no directivo y auxiliar 403. Historial ausente conserva 404 esperado; metadatos y firma comprobados, sin certificar contenido visual. |
 | `/alertas` | alertsInbox | GET: SuperAdmin | abrir alertsInbox | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/alertas/resolver` | acción; sin pantalla propia | POST: SuperAdmin | acción alertResolve | —; POST alertResolve: solo aislado | NOT RUN |
 | `/alertas/ejecutar` | acción; sin pantalla propia | POST: SuperAdmin | acción alertRunControls | —; POST alertRunControls: solo aislado | NOT RUN |

@@ -1,5 +1,14 @@
 # Corte de consolidación UX
 
+## S8 — checkpoint vigente: job 40, PDF anual e histórico (parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 40 terminó exit 0 en DB aislada propia con fixtures sintéticos, incluido informe anual en estado aprobado y copia histórica. El PDF anual respondió 200 para SuperAdmin no directivo y Directora, y 403 para auxiliar; el histórico respondió 200 para Directora y 403 para SuperAdmin no directivo y auxiliar, conforme a las guardias esperadas de fuente. En los éxitos se comprobaron attachment e inline, nombre con año, MIME, disposición y firma PDF. Se conservaron las comprobaciones 404 esperadas para año ausente e historial ausente.
+
+El parent verificó las comprobaciones reales: la etiqueta estática del driver `historicalSuccess='pending_parent_audit'` está desactualizada y no es autoridad sobre ese resultado. Se preservaron los snapshots de informes e historial, los flujos anteriores y exactamente diez auditorías; se informó limpieza. No se invocaron comandos de aprobación, generación de informes ni LLM; el estado aprobado era solo dato fixture. El contenido y la presentación visual del PDF siguen sin verificarse.
+
+Job 40 supera el pendiente de éxito anual e histórico de job 39 sin borrar su historia. S8 permanece abierto: quedan UI, rutas y POST seguros y otros flujos, rendimiento, SMTP y accesibilidad global; no se acredita cobertura integral.
+
+
 ## S8 — checkpoint vigente: job 39, lectura de informes (parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 39 terminó exit 0; lectura de informes: SuperAdmin no directivo 12/12, Directora 13/13 y auxiliar 5/5. El PDF de auditoría respondió 200 en modos attachment e inline para SuperAdmin y Directora, y 403 para auxiliar. Se comprobaron MIME, disposición, firma y estructura básica; esto no certifica contenido ni presentación visual.

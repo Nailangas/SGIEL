@@ -188,7 +188,7 @@ function consoleSource(location) {
   } catch { return { path: '[path withheld]', lineNumber: location.lineNumber }; }
 }
 // Populated reads use only synthetic fixture IDs and visible controls; no mutation is submitted.
-const fixtureIds = Object.fromEntries(['TUTOR', 'ACTIVE_INFANT', 'ASPIRANT_INFANT', 'SPACE', 'ENROLLMENT', 'PERSONNEL', 'ASSIGNMENT'].map(key => {
+const fixtureIds = Object.fromEntries(['TUTOR', 'ACTIVE_INFANT', 'ASPIRANT_INFANT', 'SPACE', 'ENROLLMENT', 'PERSONNEL', 'ASSIGNMENT', 'ANNUAL_REPORT', 'ANNUAL_HISTORY'].map(key => {
   const value = process.env[`SGIEL_AUDIT_${key}_ID`] || '';
   assert(/^[1-9][0-9]*$/.test(value), `synthetic ${key} ID required`);
   return [key, value];
@@ -799,18 +799,36 @@ async function reportReadJourney(page, role) {
       if (role !== 'auxiliar') checkPdfResponse(check, label, response.headers(), await response.body(), inline ? 'inline' : 'attachment');
     } catch (error) { checks.push({ name: label + '_error', ok: false, errorClass: errorClass(error) }); }
   }
+  for (const [name, route, allowed] of [
+    ['annual', `/memoria-anual/pdf?anio=${year}&id=${fixtureIds.ANNUAL_REPORT}`, role !== 'auxiliar'],
+    ['historical', `/memoria-anual/version/pdf?id=${fixtureIds.ANNUAL_HISTORY}`, role === 'director'],
+  ]) {
+    for (const inline of [false, true]) {
+      const label = name + '_' + (inline ? 'inline' : 'attachment');
+      try {
+        check('server_year_available_' + label, year !== '');
+        const response = await page.context().request.get(origin + route + '&inline=' + (inline ? '1' : '0'), { maxRedirects: 0 });
+        check(label + '_status', response.status() === (allowed ? 200 : 403));
+        if (allowed) {
+          const headers = response.headers(), disposition = inline ? 'inline' : 'attachment';
+          checkPdfResponse(check, label, headers, await response.body(), disposition);
+          check(label + '_filename', headers['content-disposition'] === `${disposition}; filename="memoria_anual_${year}.pdf"`);
+        }
+      } catch (error) { checks.push({ name: label + '_error', ok: false, errorClass: errorClass(error) }); }
+    }
+  }
   for (const [name, route, expected, body] of [
-    ['annual', '/memoria-anual/pdf?anio=' + year, role === 'auxiliar' ? 403 : 404, 'Memoria aprobada no encontrada.'],
-    ['historical', '/memoria-anual/version/pdf?id=1', role === 'director' ? 404 : 403, 'Versión histórica no encontrada.'],
+    ['annual_missing', '/memoria-anual/pdf?anio=' + (Number(year) - 1), role === 'auxiliar' ? 403 : 404, 'Memoria aprobada no encontrada.'],
+    ['historical_missing', '/memoria-anual/version/pdf?id=' + (Number(fixtureIds.ANNUAL_HISTORY) + 1000000), role === 'director' ? 404 : 403, 'Versión histórica no encontrada.'],
   ]) {
     try {
-      if (name === 'annual') check('server_year_available', year !== '');
+      if (name === 'annual_missing') check('server_year_available', year !== '');
       const response = await page.context().request.get(origin + route, { maxRedirects: 0 });
       check(name + '_status', response.status() === expected);
       if (expected === 404) check(name + '_exact_missing_body', await response.text() === body);
     } catch (error) { checks.push({ name: name + '_error', ok: false, errorClass: errorClass(error) }); }
   }
-  return { mode: 'report-read-journey', role, checks, contentVerification: 'not_verified_signature_only', visualVerification: 'not_verified', historicalSuccess: 'pending_no_fixture' };
+  return { mode: 'report-read-journey', role, checks, contentVerification: 'not_verified_signature_only', visualVerification: 'not_verified', historicalSuccess: 'pending_parent_audit' };
 }
 // Router role checks precede controller policy; baja without an id is a 400 after policy.
 function expectedStatus(role, route) {

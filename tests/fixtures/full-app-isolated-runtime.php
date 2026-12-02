@@ -64,7 +64,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
     $beforeTutors = (int)$db->query('SELECT COUNT(*) FROM tutor_responsable')->fetchColumn();
     $beforeAudit = (int)$db->query("SELECT COUNT(*) FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchColumn();
     $snapshot = [];
-    $tables = ['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','personal_voluntario'=>'id_voluntario', 'usuario'=>'id_usuario', 'alergia_infante'=>null, 'apto_fisico'=>null, 'estudio_cardiograma'=>null, 'ficha_medica'=>null, 'vacuna_infante'=>null, 'alerta_sistema'=>null, 'auxiliar_sala'=>null, 'asignacion_sala_turno'=>null, 'asistencia_infante'=>'id_asistencia', 'asistencia_evento'=>'id_evento', 'orden_comedor'=>'id_orden'];
+    $tables = ['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','personal_voluntario'=>'id_voluntario', 'usuario'=>'id_usuario', 'alergia_infante'=>null, 'apto_fisico'=>null, 'estudio_cardiograma'=>null, 'ficha_medica'=>null, 'vacuna_infante'=>null, 'alerta_sistema'=>null, 'auxiliar_sala'=>null, 'asignacion_sala_turno'=>null, 'asistencia_infante'=>'id_asistencia', 'asistencia_evento'=>'id_evento', 'orden_comedor'=>'id_orden', 'memoria_anual_ia'=>'id_memoria', 'annual_report_reopenings'=>'id'];
     foreach ($tables as $table => $key) {
         $snapshot[$table] = $db->query("SELECT * FROM $table ORDER BY ".($key ?? '1'))->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -362,7 +362,17 @@ try {
         $enrollmentId = (int)$db->lastInsertId();
         $db->prepare("INSERT INTO asignacion_sala_turno (id_auxiliar,id_espacio,fecha_asignacion,turno,estado_cobertura,asignado_por_directora) VALUES (?,?,CURRENT_DATE(),'Manana','Activa',?)")->execute([$auxiliarySalaId,$spaceId,$directorId]);
         $assignmentId = (int)$db->lastInsertId();
-        $fixtureIds = ['TUTOR'=>$tutorId,'ACTIVE_INFANT'=>$activeInfantId,'ASPIRANT_INFANT'=>$aspirantInfantId,'SPACE'=>$spaceId,'ENROLLMENT'=>$enrollmentId,'PERSONNEL'=>$directorPersonId,'LOGIN_ADMIN'=>$adminId,'LOGIN_DIRECTOR'=>$directorId,'LOGIN_AUX'=>$auxiliaryId,'AUXILIARY'=>$auxiliarySalaId,'ASSIGNMENT'=>$assignmentId];
+        // Synthetic approved state is fixture data only; no approval or reopening operation is run.
+        $serverYear = (int)date('Y');
+        $db->prepare("INSERT INTO memoria_anual_ia (anio_ejercicio,prompt_metricas_anonimas,borrador_generado_ollama,texto_final_editado,estado_documento,declaracion_revision_humana,aprobado_por_directora,fecha_hora_aprobacion) VALUES (?,?,?,?,'Aprobado Oficial',1,?,CURRENT_TIMESTAMP())")->execute([$serverYear,'Contenido sintetico','Borrador sintetico','Informe sintetico de prueba',$directorId]);
+        $annualReportId = (int)$db->lastInsertId();
+        $reportQuery = $db->prepare('SELECT * FROM memoria_anual_ia WHERE id_memoria=?');
+        $reportQuery->execute([$annualReportId]);
+        $report = $reportQuery->fetch(PDO::FETCH_ASSOC);
+        if (!$report) throw new RuntimeException('annual_fixture_missing');
+        $db->prepare('INSERT INTO annual_report_reopenings (report_id,year,version,report_json,reason,actor_id,reopened_at) VALUES (?,?,1,?,?,?,CURRENT_TIMESTAMP())')->execute([$annualReportId,$serverYear,json_encode($report, JSON_THROW_ON_ERROR),'Fixture sintetico',$directorId]);
+        $annualHistoryId = (int)$db->lastInsertId();
+        $fixtureIds = ['ANNUAL_REPORT'=>$annualReportId,'ANNUAL_HISTORY'=>$annualHistoryId,'TUTOR'=>$tutorId,'ACTIVE_INFANT'=>$activeInfantId,'ASPIRANT_INFANT'=>$aspirantInfantId,'SPACE'=>$spaceId,'ENROLLMENT'=>$enrollmentId,'PERSONNEL'=>$directorPersonId,'LOGIN_ADMIN'=>$adminId,'LOGIN_DIRECTOR'=>$directorId,'LOGIN_AUX'=>$auxiliaryId,'AUXILIARY'=>$auxiliarySalaId,'ASSIGNMENT'=>$assignmentId];
 
         // Match config/Database.php's SGIEL_DB_HOST, PORT, NAME, USER and PASSWORD DSN semantics.
         $app = new PDO('mysql:host=127.0.0.1;port='.$port.';dbname=seed_fixture;charset=utf8mb4', $account, $dbPassword, [
