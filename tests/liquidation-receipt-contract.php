@@ -50,14 +50,22 @@ function html(array $r, bool $isPdf = false): string { ob_start(); require __DIR
 if (PHP_SAPI === 'cli-server') {
     require_once __DIR__.'/../controllers/LiquidationController.php';
     function validCsrf(): bool { return ($_POST['csrf'] ?? '') === 'fixture-valid'; }
+    function redirectTo(string $url): never { header('Location: '.BASE_PATH.$url); exit; }
     function renderView(string $view, array $data): void {
         if ($view !== 'liquidation/receipt') throw new LogicException('Unexpected fixture view');
         echo html($data['r']);
     }
-    $db = fixture(false);
-    $db->exec("INSERT INTO liquidacion (id_voluntario,fecha_desde,fecha_hasta,total_horas_liquidadas,tarifa_hora_congelada,monto_total) VALUES (1,'2026-01-05','2026-01-07',7,10,70)");
-    $before = state($db); $_SESSION = [];
+    $emitFixture = str_contains($_SERVER['REQUEST_URI'], 'fixture=emit');
+    $db = fixture($emitFixture);
+    if (!$emitFixture) $db->exec("INSERT INTO liquidacion (id_voluntario,fecha_desde,fecha_hasta,total_horas_liquidadas,tarifa_hora_congelada,monto_total) VALUES (1,'2026-01-05','2026-01-07',7,10,70)");
+    if (str_contains($_SERVER['REQUEST_URI'], 'domain=1')) $db->exec("UPDATE jornada SET estado_jornada='Inconclusa' WHERE id_jornada=4");
+    $before = state($db); session_start(); $_SESSION = [];
     ob_start();
+    register_shutdown_function(static function () use ($db, $before): void {
+        header('X-Fixture-State: '.(state($db) === $before && !$db->inTransaction() ? 'unchanged' : 'CHANGED'));
+        header('X-Fixture-Data: '.base64_encode(json_encode(['state'=>state($db), 'session'=>$_SESSION, 'transaction'=>$db->inTransaction()])));
+        if (ob_get_level()) ob_end_flush();
+    });
     try {
         // Execute the production catch verbatim, not a permissive fixture substitute.
         $catch = file_get_contents(__DIR__.'/global-catch.txt');
@@ -68,8 +76,7 @@ if (PHP_SAPI === 'cli-server') {
             .'case "/receipt": $controller->receipt(["id_usuario"=>9]); break; '
             .'default: throw new LogicException("Unknown fixture route"); }' . $catch);
     } finally {
-        header('X-Fixture-State: '.(state($db) === $before && !$db->inTransaction() ? 'unchanged' : 'CHANGED'));
-        ob_end_flush();
+        // Shutdown also runs for the real redirect helper's exit.
     }
     return;
 }
@@ -78,10 +85,10 @@ function publicHttp(): void {
     $proc = null; $created = [];
     try {
         if (!mkdir($root)) throw new RuntimeException('Cannot create owned temp');
-        foreach (['tests','models','controllers','views','views/liquidation'] as $dir) {
+        foreach (['tests','models','controllers','views','views/liquidation','views/layout'] as $dir) {
             if (!mkdir($root.'/'.$dir)) throw new RuntimeException('Cannot create fixture directory');
         }
-        foreach (['tests/liquidation-receipt-contract.php','models/WeeklyLiquidation.php','controllers/LiquidationController.php','views/liquidation/receipt.php'] as $file) {
+        foreach (['tests/liquidation-receipt-contract.php','models/WeeklyLiquidation.php','controllers/LiquidationController.php','views/liquidation/receipt.php','views/layout/particles.php','views/layout/modal.php'] as $file) {
             $dest = $root.'/'.$file; $created[] = $dest;
             if (!copy(__DIR__.'/../'.$file,$dest)) throw new RuntimeException('Cannot copy public manifest');
         }
@@ -107,17 +114,54 @@ function publicHttp(): void {
         }
         if (!$ready) throw new RuntimeException('Owned server not ready');
         $query = 'id_voluntario=1&desde=2026-01-05&hasta=2026-01-07';
+        $legacyDb = fixture(false);
+        $legacyDb->exec("INSERT INTO liquidacion (id_voluntario,fecha_desde,fecha_hasta,total_horas_liquidadas,tarifa_hora_congelada,monto_total) VALUES (1,'2026-01-05','2026-01-07',7,10,70)");
+        $expectedHtml = html((new WeeklyLiquidation($legacyDb))->receipt(1));
         foreach ([['GET','/preview?'.$query,'',503],['POST','/emit',$query.'&csrf=fixture-valid',503],['POST','/emit',$query,403],['GET','/receipt?id=1','',200]] as [$method,$path,$body,$code]) {
             $context = stream_context_create(['http'=>['method'=>$method,'header'=>"Content-Type: application/x-www-form-urlencoded\r\nConnection: close\r\n",'content'=>$body,'ignore_errors'=>true,'timeout'=>2]]);
             $response = file_get_contents('http://'.$address.$path,false,$context);
             $headers = http_get_last_response_headers();
             $expected = $code === 503 ? 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.' : 'Solicitud inválida.';
             check(str_contains($headers[0],' '.$code.' ') && in_array('X-Fixture-State: unchanged',$headers,true) &&
-                ($code === 200 ? str_contains($response,'Detalle histórico no disponible.') && str_contains($response,'70.00') : $response === $expected),
+                ($code === 200 ? $response === $expectedHtml : $response === $expected),
                 $method.' '.strtok($path,'?').' HTTP'.$code.' exact public body/no rows/audit/counter effects');
         }
+        $domain = 'No es posible liquidar el período porque existen fichajes inconclusos sin resolver. Diríjase primero a la sección de Regularización de Jornadas (CU-15).';
+        $cases = [
+            ['?fixture=emit', $query.'&csrf=fixture-valid', 'fetch', 200, '{"ok":true,"id_liquidacion":1,"pdf_url":"/sgiel/liquidacion/recibo?id=1&pdf=1","redirect_url":"/sgiel/liquidacion?desde=2026-01-05&hasta=2026-01-07"}', 'CHANGED'],
+            ['?fixture=emit&domain=1', $query.'&csrf=fixture-valid', 'fetch', 409, json_encode(['ok'=>false,'error'=>$domain,'redirect_url'=>'/sgiel/liquidacion?desde=2026-01-05&hasta=2026-01-07'], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES), 'unchanged'],
+            ['?fixture=emit', 'id_voluntario=1&desde=bad&hasta=2026-01-07&csrf=fixture-valid', 'fetch', 422, '{"ok":false,"error":"Fechas con formato inválido. Use YYYY-MM-DD."}', 'unchanged'],
+            ['?fixture=emit&domain=1', $query.'&csrf=fixture-valid', 'plain', 409, escape($domain), 'unchanged'],
+        ];
+        $cases[] = ['?fixture=emit', $query.'&csrf=fixture-valid', 'html', 302, '', 'CHANGED'];
+        $cases[] = ['?fixture=emit&domain=1', $query.'&csrf=fixture-valid', 'html', 302, '', 'unchanged'];
+        $initial = state(fixture());
+        $success = $initial;
+        $success['liquidacion'] = [['id_liquidacion'=>1,'id_voluntario'=>1,'fecha_desde'=>'2026-01-05','fecha_hasta'=>'2026-01-07','total_horas_liquidadas'=>3.5,'tarifa_hora_congelada'=>12.5,'monto_total'=>43.75,'fecha_emision'=>'2026-01-08 12:00:00']];
+        $success['log_auditoria'] = [['id_log'=>1,'id_usuario'=>9,'accion'=>'Emitir Liquidacion','tabla_afectada'=>'liquidacion','id_registro_afectado'=>1,'detalle_cambio'=>'{"id_voluntario":1,"periodo":"2026-01-05 al 2026-01-07","total_horas":3.5,"tarifa_congelada":12.5,"monto_total":43.75}','ip_origen'=>'127.0.0.1']];
+        $success['sqlite_sequence'][] = ['name'=>'liquidacion','seq'=>1];
+        $success['sqlite_sequence'][] = ['name'=>'log_auditoria','seq'=>1];
+        foreach (array_slice($initial['jornada'],0,2) as $j) { unset($j['id_voluntario']); $success['liquidacion_jornada'][] = ['id_liquidacion'=>1] + $j; }
+        foreach ($cases as [$suffix,$body,$kind,$code,$expected,$state]) {
+            $header = "Content-Type: application/x-www-form-urlencoded\r\nConnection: close\r\n".($kind === 'fetch' ? "X-Requested-With: fetch\r\n" : ($kind === 'html' ? "Accept: text/html\r\n" : ''));
+            $context = stream_context_create(['http'=>['method'=>'POST','header'=>$header,'content'=>$body,'ignore_errors'=>true,'follow_location'=>0,'timeout'=>2]]);
+            $response = file_get_contents('http://'.$address.'/emit'.$suffix,false,$context);
+            $headers = http_get_last_response_headers();
+            $data = null;
+            foreach ($headers as $line) if (str_starts_with($line, 'X-Fixture-Data: ')) $data = json_decode(base64_decode(substr($line,16)),true);
+            $expectedState = $state === 'CHANGED' ? $success : $initial;
+            if (str_contains($suffix,'domain=1')) $expectedState['jornada'][3]['estado_jornada'] = 'Inconclusa';
+            $session = $kind === 'fetch' && $code === 200 ? ['liq_success'=>'Liquidación #000001 emitida correctamente. Se inició la descarga del recibo PDF.'] : ((str_contains($suffix,'domain=1') && $kind !== 'plain') ? ['liq_error'=>$domain] : []);
+            $location = $code !== 302 || in_array('Location: /sgiel/liquidacion'.(str_contains($suffix,'domain=1') ? '?desde=2026-01-05&hasta=2026-01-07' : '/recibo?id=1&pdf=1'),$headers,true);
+            check(str_contains($headers[0], ' '.$code.' ') && $response === $expected && in_array('X-Fixture-State: '.$state,$headers,true) && ($kind !== 'fetch' || in_array('Content-Type: application/json; charset=utf-8',$headers,true)) && $location && $data !== null && $data['state'] == $expectedState && $data['session'] === $session && $data['transaction'] === false, 'emit '.$kind.' HTTP'.$code.' exact body/headers/session/complete state');
+        }
         $logs = file_get_contents($root.'/errors.log');
-        check(substr_count($logs,'SGIEL: request failed (RuntimeException): La emisión requiere la migración 022 de jornadas de liquidación.') === 2 && !str_contains($logs,'Fatal error') && file_get_contents($root.'/stdout.log') === '', 'two expected private global diagnostics; server stdout empty/no fatal');
+        $errorLines = array_filter(explode("\n",trim($logs)));
+        $stderr = file_get_contents($root.'/stderr.log');
+        $transportLines = array_filter(explode("\n",trim($stderr)));
+        $knownErrors = count($errorLines) === 2 && count(array_filter($errorLines, static fn($line) => (bool)preg_match('/^\[.+\] SGIEL: request failed \(RuntimeException\): La emisión requiere la migración 022 de jornadas de liquidación\.$/u', $line))) === 2;
+        $knownTransport = count(array_filter($transportLines, static fn($line) => !preg_match('/^\[.+\] (PHP .+ Development Server \(http:\/\/127\.0\.0\.1:\d+\) started|127\.0\.0\.1:\d+ \[(?:Accepted|Closing)\])$/', $line))) === 0;
+        check($knownErrors && $knownTransport && file_get_contents($root.'/stdout.log') === '', 'only two expected private diagnostics and known server transport; stdout empty');
     } finally {
         if (is_resource($proc)) {
             proc_terminate($proc); proc_close($proc);
@@ -127,7 +171,7 @@ function publicHttp(): void {
             check($closed, 'owned loopback socket closed after server termination');
         }
         foreach (array_reverse($created) as $file) if (is_file($file) && !unlink($file)) throw new RuntimeException('Owned file cleanup failed');
-        foreach (['views/liquidation','views','controllers','models','tests',''] as $dir) if (is_dir($root.($dir ? '/'.$dir : '')) && !rmdir($root.($dir ? '/'.$dir : ''))) throw new RuntimeException('Owned directory cleanup failed');
+        foreach (['views/layout','views/liquidation','views','controllers','models','tests',''] as $dir) if (is_dir($root.($dir ? '/'.$dir : '')) && !rmdir($root.($dir ? '/'.$dir : ''))) throw new RuntimeException('Owned directory cleanup failed');
         check(!is_dir($root), 'owned server stopped and temporary fixture removed');
     }
 }

@@ -113,20 +113,6 @@ final class LiquidationController
 
         try {
             $idLiq = $this->model->emit($volunteerId, $dateFrom, $dateTo, (int)$user['id_usuario'], $ajusteMonto, $ajusteConcepto);
-            if ($isFetch) {
-                if (session_status() === PHP_SESSION_ACTIVE) {
-                    $_SESSION['liq_success'] = 'Liquidación #' . str_pad((string)$idLiq, 6, '0', STR_PAD_LEFT) . ' emitida correctamente. Se inició la descarga del recibo PDF.';
-                }
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode([
-                    'ok' => true,
-                    'id_liquidacion' => $idLiq,
-                    'pdf_url' => (defined('BASE_PATH') ? BASE_PATH : '') . '/liquidacion/recibo?id=' . $idLiq . '&pdf=1',
-                    'redirect_url' => (defined('BASE_PATH') ? BASE_PATH : '') . $backUrl,
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                return;
-            }
-            redirectTo('/liquidacion/recibo?id=' . $idLiq . '&pdf=1');
         } catch (DomainException $e) {
             if ($isFetch) {
                 if (session_status() === PHP_SESSION_ACTIVE) {
@@ -159,6 +145,21 @@ final class LiquidationController
             echo escape($e->getMessage());
             return;
         }
+
+        if ($isFetch) {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                $_SESSION['liq_success'] = 'Liquidación #' . str_pad((string)$idLiq, 6, '0', STR_PAD_LEFT) . ' emitida correctamente. Se inició la descarga del recibo PDF.';
+            }
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'ok' => true,
+                'id_liquidacion' => $idLiq,
+                'pdf_url' => (defined('BASE_PATH') ? BASE_PATH : '') . '/liquidacion/recibo?id=' . $idLiq . '&pdf=1',
+                'redirect_url' => (defined('BASE_PATH') ? BASE_PATH : '') . $backUrl,
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            return;
+        }
+        redirectTo('/liquidacion/recibo?id=' . $idLiq . '&pdf=1');
     }
 
     public function receipt(array $user): void

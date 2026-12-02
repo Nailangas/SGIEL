@@ -1,5 +1,14 @@
 # Backlog maestro de SGIEL
 
+## Resultado vigente comunicado S71 / T39c
+
+S71/T39c, resultado comunicado de la unidad actual: **2/2 correcciones agrupadas consumidas**, sin más ejecución funcional ni corrección de fuentes. El escritor ubicó la respuesta exitosa del controlador después de los catches, manteniendo restringida la llamada al modelo; su único PHPStan final `php vendor/bin/phpstan analyse --no-progress --memory-limit=256M` terminó exit 0, `[OK] No errors`. El modo predeterminado del recibo pasó 27/27 tanto para el escritor como para el verificador independiente aislado.
+
+HTTP sigue **FAIL / parcial**: primera ejecución del escritor 7 checks/1 fallo, HTTP 503 real con HTML parcial por falta de `views/layout/particles.php`; tras incluir dependencias en fixture, 11/0; tras preservaciones de la segunda corrección, 13 checks, 12 PASS/1 FAIL, únicamente diagnóstico esperado en stderr del servidor. Los logs fueron limpiados, sin delta real disponible: se desconoce qué conjunción exacta falló. JSON 200/409/422, texto 409 y comprobaciones de cuerpo, estado y sesión HTML pasaron en fixture; revisión estática independiente detectó que `redirectTo` de fixture usa 302 mientras producto usa 303 con `Content-Length: 0`, por lo que **no se acredita transporte HTML de producción**. El regex diagnóstico exige fin de línea inmediatamente después del mensaje, pero `index.php:241` agrega `in file:line`: mismatch del oráculo demostrado por fuente, no causa exacta observada del fallo. Timestamp HTML exacto es otra posible fuente de no determinismo, pendiente de timing aislado futuro.
+
+El independiente encontró equivalencia semántica del controlador MET, sin hallazgos productivos; confirmó 27 PASS, lint de ambos archivos y diff 0, pero no repitió HTTP ni PHPStan. Su no ejecución no invalida el PHPStan observado por el escritor. Riesgo item 3 de contrato compartido: comprobación independiente realizada; assessment nativo pendiente después del commit del padre. Posible trabajo técnico futuro, exclusivamente fixture y sujeto a nueva delimitación: reflejar redirect 303/Content-Length exactos y ajustar patrón diagnóstico al sufijo real, capturando detalle de fallo antes de limpiar. No se implementa ahora ni se reinicia presupuesto; no hay aceptación integral.
+
+
 **S71 / T39c:** revisión nativa cerrada y aprobación del alcance acotado, no aceptación global; T39c sigue parcial por PHPStan y recibo HTTP. Correcciones y ejecuciones autorizadas consumidas. [Trazabilidad y resultados independientes](evidencias/reproduccion.md#cierre-de-revisión-s71--t39c).
 
 ## S71 / T39c — resultado posterior acotado
