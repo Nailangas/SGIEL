@@ -1,6 +1,16 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-## S8 — checkpoint vigente: job 26 (alcance parcial)
+## S8 — checkpoint vigente: job 27 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 27 terminó con exit 0 y asistencia UI 11/11 PASS. El recorrido real utilizó GET nativo, sala y custodia sintéticas, CSRF y planilla; seleccionó Presente, envió el POST y comprobó redirección y éxito. El enlace a comedor conservó fecha y filtro Mañana; se observaron 1 presente, 1 ración estándar y 0 especiales, además de la identidad en historial.
+
+El estado final comprobado contiene exactamente una asistencia, un evento y una orden; hay exactamente dos auditorías nuevas, `Emitir Orden Comedor` y `Tomar Asistencia`, y diez auditorías totales exactas. Se preservaron los inicios de sesión, tutor y ediciones clínicas anteriores. Clínica sigue 13/13 PASS: para el rechazo comprobado, filas clínicas, auditorías y TODOS los contadores permanecieron sin cambios, con el alcance específico del job 26 conservado abajo.
+
+El fixture sintético asigna explícitamente custodia a la auxiliar: por ello `aux/asistencia` espera ahora 200, frente al 403 de la línea base anterior sin esa custodia. Es una corrección del contexto del fixture, no un cambio de autorización. El timeout del writer se recuperó como trabajo parcial validado estáticamente antes del job 27 del parent; no se atribuye RED ni ejecución funcional inventados. Esta unidad documental no cambia código productivo.
+
+S8, T9 y T12 siguen abiertos: no se declara completa la auditoría de las 94 rutas ni de las 61 plantillas, ni certificación de accesibilidad; restan otros flujos, componentes clínicos, rendimiento y SMTP. En móvil, las tres acciones de disponibilidad aún requieren verificación real: podrían usar desplazamiento horizontal contenido; no se declara defecto. Los checkpoints inferiores son históricos y el presente prevalece donde difieran.
+
+## S8 — checkpoint histórico: job 26 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición; este corte prevalece sobre los estados pendientes de cortes anteriores. Job 26 terminó exit 0: clínica 13/13, incluida la restricción nativa inicial por fecha de aplicación obligatoria ausente. Tras completar la fecha, el nombre de vacuna en espacios pasó la validación nativa y el servidor respondió 409 con el mensaje exacto `Nombre de vacuna y dosis son obligatorios.`. Los snapshots IPC antes y después del rechazo comprobaron sin cambios las filas clínicas especificadas, auditorías y TODOS los contadores `AUTO_INCREMENT`; no se extiende esa garantía a otros rechazos. La identidad final exacta de ficha y vacuna y sus auditorías se comprobó, con ocho eventos completos.
 
@@ -8,7 +18,7 @@ Job 25 permanece registrado como fallido: no hubo POST por faltar la fecha de ap
 
 S8 y T12 siguen abiertos: faltan escrituras de asistencia, otros componentes clínicos, accesibilidad global, rendimiento y SMTP, además de otras superficies; no se afirma cobertura de las 94 rutas. En móvil, tres acciones de disponibilidad quedaron fuera de las métricas: no se confirma aún un defecto. El commit de las nuevas pruebas unitarias clínicas corresponde al parent.
 
-## S8 — checkpoint vigente: jobs 19–23 (alcance parcial)
+## S8 — checkpoint histórico: jobs 19–23 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición; este corte prevalece sobre las afirmaciones de estado de los cortes históricos inferiores. Job 23 terminó exit 0: edición de infante 7/7 y personal 7/7; la ficha completa de personal se comprobó mediante POST, redirección, respuesta 200 y valor tras recarga. El enlace desde la tarjeta rápida sigue ausente: es un límite de descubribilidad, no ausencia global de cobertura de la ficha. El driver permite POST solo a los dos IDs de fixture en las rutas correspondientes.
 
