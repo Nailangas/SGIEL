@@ -1,6 +1,17 @@
 # Corte de consolidación UX
 
-## S8 — checkpoint vigente: job 27 (alcance parcial)
+## S8 — checkpoint vigente: job 30 (alcance parcial)
+
+Evidencia de la ejecución real comunicada por el parent, no reejecutada en esta edición: job 30 terminó exit 0; disponibilidad móvil obtuvo 4/4 comprobaciones y clasificación `all_controls_reachable`. Las diez casillas semanales recibieron foco visible de 3 px sólido púrpura y, tras desplazamiento explícito centrado, quedaron estrictamente dentro del viewport, sin recorte por ancestros (`ancestorClipping: false`). La medición inicial tras esperar fuentes informó cero fuera; la matriz aún informó tres fuera en una medición anterior a la estabilización de fuentes y layout. Esa discrepancia no confirma un defecto de producto y esta evidencia no justifica cambiar CSS productivo.
+
+Job 28 terminó exit 0 pero su lista vacía y cero controles fuera produjeron un PASS vacuo, no prueba de alcanzabilidad. Job 29 sí enfocó las diez casillas, pero el desplazamiento mínimo nativo dejó Viernes 2 con bottom 844.390625 frente a viewport 844: el fallo estricto por 0.390625 px fue una suposición de la prueba, no inaccesibilidad confirmada. El desplazamiento explícito real de job 30 aporta la comprobación posterior; se conservan ambos antecedentes y sus límites.
+
+Las capturas existentes de la matriz se restauraron exactamente antes de job 30; la ejecución real incluyó 22 capturas. Se preservaron las demás comprobaciones: clínica 13/13, asistencia 11/11, ediciones de infante y personal 7/7 cada una, y exactamente diez auditorías; se informó limpieza. No se atribuye un hash al próximo commit, a cargo del parent.
+
+S8 sigue abierto en su conjunto: restan rutas, mutaciones y otros flujos, rendimiento, SMTP y accesibilidad global; no se certifica cobertura integral ni accesibilidad general. Los cortes inferiores son históricos y este checkpoint prevalece donde difieran.
+
+
+## S8 — checkpoint histórico: job 27 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 27 terminó con exit 0 y asistencia UI 11/11 PASS. El recorrido real utilizó GET nativo, sala y custodia sintéticas, CSRF y planilla; seleccionó Presente, envió el POST y comprobó redirección y éxito. El enlace a comedor conservó fecha y filtro Mañana; se observaron 1 presente, 1 ración estándar y 0 especiales, además de la identidad en historial.
 

@@ -1,6 +1,27 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
-## S8 — checkpoint vigente: job 27 (alcance parcial)
+## S8 — checkpoint vigente: job 30 (alcance parcial)
+
+Evidencia de la ejecución real comunicada por el parent, no reejecutada en esta edición: job 30 terminó exit 0; disponibilidad móvil obtuvo 4/4 comprobaciones y clasificación `all_controls_reachable`. Las diez casillas semanales recibieron foco visible de 3 px sólido púrpura y, tras desplazamiento explícito centrado, quedaron estrictamente dentro del viewport, sin recorte por ancestros (`ancestorClipping: false`). La medición inicial tras esperar fuentes informó cero fuera; la matriz aún informó tres fuera en una medición anterior a la estabilización de fuentes y layout. Esa discrepancia no confirma un defecto de producto y esta evidencia no justifica cambiar CSS productivo.
+
+Job 28 terminó exit 0 pero su lista vacía y cero controles fuera produjeron un PASS vacuo, no prueba de alcanzabilidad. Job 29 sí enfocó las diez casillas, pero el desplazamiento mínimo nativo dejó Viernes 2 con bottom 844.390625 frente a viewport 844: el fallo estricto por 0.390625 px fue una suposición de la prueba, no inaccesibilidad confirmada. El desplazamiento explícito real de job 30 aporta la comprobación posterior; se conservan ambos antecedentes y sus límites.
+
+Las capturas existentes de la matriz se restauraron exactamente antes de job 30; la ejecución real incluyó 22 capturas. Se preservaron las demás comprobaciones: clínica 13/13, asistencia 11/11, ediciones de infante y personal 7/7 cada una, y exactamente diez auditorías; se informó limpieza. No se atribuye un hash al próximo commit, a cargo del parent.
+
+S8 sigue abierto en su conjunto: restan rutas, mutaciones y otros flujos, rendimiento, SMTP y accesibilidad global; no se certifica cobertura integral ni accesibilidad general. Los cortes inferiores son históricos y este checkpoint prevalece donde difieran.
+
+
+## S8 — disponibilidad móvil: job 29 y prueba explícita pendiente
+
+Job 29, evidencia JSON comunicada por el parent: las diez casillas recibieron foco y todas quedaron horizontalmente dentro de 390 px; ocho comprobaciones restantes pasaron. Viernes 2 quedó con bottom 844.390625 frente a viewport 844 tras el desplazamiento mínimo nativo de foco. El criterio estricto anterior falló por 0.39 px: no demuestra inaccesibilidad ni defecto de producto, pues la persona puede desplazar la página explícitamente y la solicitud original era alcanzabilidad horizontal. Se conserva como historia, sin corregir CSS para esa suposición.
+
+El recorrido preparado ahora conserva rectángulos antes y después del foco, realiza desplazamiento explícito centrado y mide tras dos frames, sin tolerancia; informa necesidad de desplazamiento, límites de ancestros recortadores y estilo de foco. Solo clasifica alcanzables los diez controles comprobados. La ejecución real queda pendiente de la auditoría única del parent; un fallo explícito requeriría análisis, no se anticipa defecto. No se agregan capturas. S8 sigue abierto.
+
+## S8 — disponibilidad móvil: prueba preparada, ejecución pendiente
+
+Job 28, comunicado por el parent, terminó exit 0 pero el recorrido informó cero controles fuera y una lista vacía; su PASS vacuo no demuestra alcanzabilidad ni desplazamiento contenido, mientras la matriz registró tres fuera. Se corrigió el recorrido de solo lectura a 390 px para esperar fuentes y layout, registrar el conteo observado y probar todas las casillas semanales mediante foco, sin activarlas ni enviar el formulario. Exige una lista no vacía y completa y comprueba desplazamiento cuando corresponde. La clasificación depende de la próxima auditoría real del parent; todavía no se afirma accesibilidad ni defecto. El nuevo recorrido no genera capturas; el driver conserva las capturas existentes de otros recorridos. S8 permanece abierto.
+
+## S8 — checkpoint histórico: job 27 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 27 terminó con exit 0 y asistencia UI 11/11 PASS. El recorrido real utilizó GET nativo, sala y custodia sintéticas, CSRF y planilla; seleccionó Presente, envió el POST y comprobó redirección y éxito. El enlace a comedor conservó fecha y filtro Mañana; se observaron 1 presente, 1 ración estándar y 0 especiales, además de la identidad en historial.
 

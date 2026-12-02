@@ -541,6 +541,73 @@ async function auxiliaryClinical(page) {
   }
   return { mode: 'populated-auxiliary-guards', checks };
 }
+async function availabilityMobileJourney(page) {
+  const checks = [], controls = [];
+  let initial = null;
+  const check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const response = await page.goto(origin + '/disponibilidad');
+    check('availability_get', response?.status() === 200);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    const selector = 'main form[action$="/disponibilidad"] table input[type=checkbox][name="slots[]"]';
+    initial = await page.evaluate(selector => {
+      const rect = el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
+      const all = [...document.querySelectorAll('main a, main button, main input:not([type=hidden]), main select, main textarea')];
+      const visible = all.filter(el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; });
+      const outside = visible.filter(el => { const r = el.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; });
+      const weekly = [...document.querySelectorAll(selector)];
+      return { viewportWidth: innerWidth, documentWidth: document.documentElement.scrollWidth, visibleCount: visible.length, outsideCount: outside.length, outsideRects: outside.map(rect), weeklyCount: weekly.length, weeklyOutsideCount: weekly.filter(el => { const r = el.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).length };
+    }, selector);
+    check('document_no_horizontal_overflow', initial.documentWidth <= initial.viewportWidth);
+    const targets = page.locator(selector);
+    check('weekly_controls_present', initial.weeklyCount > 0);
+    for (let index = 0; index < initial.weeklyCount; index++) {
+      const target = targets.nth(index);
+      // Restore horizontal position before each focus; no click or checkbox mutation.
+      const before = await target.evaluate(el => {
+        for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollWidth > p.clientWidth) p.scrollLeft = 0;
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, outsideHorizontal: r.left < 0 || r.right > innerWidth };
+      });
+      await target.focus();
+      const afterFocus = await target.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+      });
+      await target.evaluate(async el => {
+        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      const detail = await target.evaluate(el => {
+        const rect = node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
+        const r = rect(el), ancestors = [];
+        for (let p = el.parentElement; p; p = p.parentElement) {
+          const s = getComputedStyle(p), bounds = p.getBoundingClientRect();
+          const clip = { left: bounds.left + p.clientLeft, top: bounds.top + p.clientTop, right: bounds.left + p.clientLeft + p.clientWidth, bottom: bounds.top + p.clientTop + p.clientHeight };
+          const clipsX = ['auto', 'scroll', 'hidden', 'clip'].includes(s.overflowX), clipsY = ['auto', 'scroll', 'hidden', 'clip'].includes(s.overflowY);
+          if (clipsX || clipsY) ancestors.push({ tag: p.tagName.toLowerCase(), overflowX: s.overflowX, overflowY: s.overflowY, scrollLeft: p.scrollLeft, scrollTop: p.scrollTop, bounds: clip, clipped: (clipsX && (r.left < clip.left || r.right > clip.right)) || (clipsY && (r.top < clip.top || r.bottom > clip.bottom)) });
+        }
+        const style = getComputedStyle(el);
+        const focusStyle = { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth, outlineColor: style.outlineColor, boxShadow: style.boxShadow };
+        const visibleFocusStyle = (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0 && style.outlineColor !== 'transparent' && style.outlineColor !== 'rgba(0, 0, 0, 0)') || style.boxShadow !== 'none';
+        return { label: el.labels ? [...el.labels].map(label => label.innerText.trim()).join(' ') : (el.getAttribute('aria-label') || el.innerText.trim()), role: el.getAttribute('role') || (el.matches('input[type=checkbox]') ? 'checkbox' : el.tagName.toLowerCase()), focused: document.activeElement === el, focusStyle, visibleFocusStyle, afterExplicitScroll: r, viewport: { width: innerWidth, height: innerHeight }, ancestors };
+      });
+      detail.beforeFocus = before;
+      detail.afterFocus = afterFocus;
+      detail.scrollNeeded = afterFocus.left < 0 || afterFocus.right > detail.viewport.width || afterFocus.top < 0 || afterFocus.bottom > detail.viewport.height;
+      const r = detail.afterExplicitScroll;
+      detail.reachable = detail.focused && detail.visibleFocusStyle && r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= detail.viewport.width && r.top >= 0 && r.bottom <= detail.viewport.height && detail.ancestors.every(a => !a.clipped);
+      controls.push(detail);
+    }
+    checks.push({ name: 'all_weekly_controls_reachable', ok: controls.length === 10 && initial.weeklyCount === 10 && controls.length === await targets.count() && controls.every(control => control.reachable) });
+  } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) }); }
+  finally { await page.setViewportSize({ width: 1440, height: 900 }); }
+  return { mode: 'availability-mobile-journey', initial, controls, classification: checks.every(check => check.ok) && controls.length === 10 && initial && initial.weeklyCount === 10 ? 'all_controls_reachable' : 'finding', checks };
+}
 // Router role checks precede controller policy; baja without an id is a 400 after policy.
 function expectedStatus(role, route) {
   if (role === 'auxiliar') return !pedagogical.has(route) || ['/infantes/espera', '/infantes/lote', '/infantes/baja'].includes(route) ? 403 : 200;
@@ -669,6 +736,9 @@ function expectedStatus(role, route) {
         const clinical = await auxiliaryClinical(page);
         console.log(JSON.stringify(clinical));
         if (clinical.checks.some(check => !check.ok)) incomplete = true;
+        const availability = await availabilityMobileJourney(page);
+        console.log(JSON.stringify(availability));
+        if (availability.checks.some(check => !check.ok)) incomplete = true;
       }
       const advertisedDenied = role === 'admin' ? ['/salas', '/tutores/alta', '/infantes/espera'].filter(p => navLinks.includes(p)) : [];
       for (const route of advertisedDenied) findings.push({ route, severity: 'medium', kind: 'navigation_advertises_director_only' });
