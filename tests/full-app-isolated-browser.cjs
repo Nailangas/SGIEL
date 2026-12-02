@@ -24,9 +24,52 @@ function assetPath(raw) {
   } catch { return '[path withheld]'; }
 }
 function consoleMessage(message) {
-  // Browser-generated resource failures are useful and contain no user-supplied data after URL removal.
-  if (/^Failed to load resource:/.test(message)) return message.replace(/https?:\/\/\S+/g, '[url withheld]').slice(0, 300);
+  // Emit only fixed browser messages or identifier-shaped JavaScript errors, never arbitrary text or URLs.
+  const reference = /^(?:Uncaught )?ReferenceError: ([A-Za-z_$][\w$]{0,79}) is not defined$/.exec(message);
+  if (reference) return `ReferenceError: ${reference[1]} is not defined`;
+  const notFunction = /^(?:Uncaught )?TypeError: ([A-Za-z_$][\w$]{0,79}) is not a function$/.exec(message);
+  if (notFunction) return `TypeError: ${notFunction[1]} is not a function`;
+  const resource = /^Failed to load resource: (?:the server responded with a status of (\d{3}) \([A-Za-z ]+\)|(net::ERR_[A-Z_]+))$/.exec(message);
+  if (resource) return `Failed to load resource: ${resource[1] || resource[2]}`;
   return '[console message withheld for privacy]';
+}
+function errorClass(error) {
+  return ['TimeoutError', 'Error', 'TypeError', 'ReferenceError', 'AssertionError'].includes(error?.name) ? error.name : 'OtherError';
+}
+// S8 shared navigation probe, independent of the exhausted T3 modal suite.
+async function navigationJourney(page) {
+  const checks = [], findings = [];
+  const check = (name, ok) => { checks.push({ name, ok }); if (!ok) findings.push(name); };
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const menu = page.locator('details.site-navigation'), summary = menu.locator('summary').first();
+    const item = menu.locator('.nav-item').filter({ has: page.locator('.nav-dropdown-content') }).first();
+    const trigger = item.locator('button.nav-item-btn'), link = item.locator('.nav-dropdown-content a').first();
+    check('mobile_initially_closed', !(await menu.evaluate(el => el.open)));
+    await summary.click();
+    check('mobile_click_open', await menu.evaluate(el => el.open));
+    await trigger.click();
+    check('dropdown_click_open', await item.evaluate(el => el.classList.contains('is-open')) && await link.isVisible());
+    await link.focus();
+    await page.keyboard.press('Escape');
+    check('first_escape_dropdown_closed', !(await item.evaluate(el => el.classList.contains('is-open'))) && await trigger.getAttribute('aria-expanded') === 'false' && !(await link.isVisible()));
+    check('first_escape_navigation_open', await menu.evaluate(el => el.open));
+    check('first_escape_trigger_focus', await trigger.evaluate(el => document.activeElement === el));
+    await page.keyboard.press('Escape');
+    check('second_escape_navigation_closed', !(await menu.evaluate(el => el.open)));
+    check('second_escape_summary_focus', await summary.evaluate(el => document.activeElement === el));
+    await summary.focus(); await page.keyboard.press('Enter');
+    check('keyboard_reopen_navigation', await menu.evaluate(el => el.open));
+    await trigger.focus(); await page.keyboard.press('Enter');
+    check('keyboard_reopen_dropdown_link_visible', await item.evaluate(el => el.classList.contains('is-open')) && await link.isVisible());
+    await page.setViewportSize({ width: 1440, height: 900 });
+    check('desktop_navigation_open_summary_hidden', await menu.evaluate(el => el.open) && !(await summary.isVisible()));
+    check('desktop_title_visible', await page.locator('title').evaluate(el => Boolean(el.textContent.trim())));
+    check('desktop_single_main_visible', await page.locator('main').count() === 1 && await page.locator('main').isVisible());
+    check('desktop_theme_visible', await page.locator('#theme-toggle-btn').isVisible());
+    check('desktop_logout_visible', await page.locator('form[action="/logout"] button[type="submit"]').isVisible());
+  } catch { findings.push('navigation_probe_error'); }
+  return { mode: 'navigation-journey', checks, findings };
 }
 // S8 full-index journey, not T3 retry. All submissions use the rendered modal and CSRF.
 async function tutorJourney(page) {
@@ -84,6 +127,200 @@ async function tutorJourney(page) {
   }
   return { scope: 'S8 full-index journey, not T3 retry', stage, checks, findings };
 }
+// Diagnostics are limited to the owned synthetic runtime; never emit query values other than fixture DNI.
+function diagnosticUrl(raw) {
+  try {
+    const u = new URL(raw, origin);
+    if (u.origin !== origin) return '[external URL withheld]';
+    const query = new URLSearchParams();
+    for (const [key, value] of u.searchParams) query.append(key, key === 'dni' && /^(?:70000002|90000001)$/.test(value) ? value : '[withheld]');
+    return u.pathname + (query.size ? `?${query}` : '');
+  } catch { return '[URL withheld]'; }
+}
+function diagnosticError(error) {
+  let message = String(error?.message || '');
+  for (const value of Object.values(process.env)) {
+    if (value && value.length >= 4) message = message.split(value).join('[environment value withheld]');
+  }
+  return message
+    .replace(/https?:\/\/[^\s'"<>]+/gi, value => diagnosticUrl(value))
+    .replace(/\b(?:token|csrf|password|secret|credential|authorization)[\w-]*\b\s*[:=]\s*['"]?[^\s,;<>]+/gi, '[credential withheld]')
+    .replace(/(?:[A-Za-z]:[\\/]|\/(?:Users|home|home2)\/)[^\s'"<>]*/gi, '[user path withheld]');
+}
+// Populated reads use only synthetic fixture IDs and visible controls; no mutation is submitted.
+const fixtureIds = Object.fromEntries(['TUTOR', 'ACTIVE_INFANT', 'ASPIRANT_INFANT', 'SPACE', 'ENROLLMENT', 'PERSONNEL'].map(key => {
+  const value = process.env[`SGIEL_AUDIT_${key}_ID`] || '';
+  assert(/^[1-9][0-9]*$/.test(value), `synthetic ${key} ID required`);
+  return [key, value];
+}));
+async function populatedJourney(page, kind) {
+  const checks = [], findings = [], coverageGaps = [], deadline = Date.now() + 20000;
+  const check = (name, ok, detail) => { checks.push({ name, ok, ...(detail === undefined ? {} : { detail }) }); if (!ok) findings.push(name); };
+  let stage = 'start', lastStatus = null, clickState = null;
+  const requests = [];
+  page.on('request', req => {
+    if (['GET', 'POST'].includes(req.method())) {
+      requests.push({ method: req.method(), path: diagnosticUrl(req.url()) });
+      if (requests.length > 5) requests.shift();
+    }
+  });
+  page.on('response', res => { if (res.request().isNavigationRequest()) lastStatus = res.status(); });
+  async function diagnostics() {
+    const formSelector = kind === 'infants' ? '#infant-filters' : 'form[action$="/personal"][method="get"]';
+    const form = page.locator(formSelector), button = form.getByRole('button', { name: 'Buscar', exact: true });
+    const state = { current: diagnosticUrl(page.url()), status: lastStatus, requests: [...requests], clickState };
+    try {
+      state.formCount = await form.count();
+      state.buttonCount = await button.count();
+      if (state.formCount === 1) state.form = await form.evaluate(el => ({
+        valid: el.checkValidity(),
+        patternInputs: [...el.querySelectorAll('input[pattern]')].map(input => ({ name: input.name, valid: input.validity.valid, patternMismatch: input.validity.patternMismatch })),
+        invalidFields: [...el.elements].filter(input => input.willValidate && !input.validity.valid).map(input => input.name),
+        submitControls: [...el.querySelectorAll('button, input[type="submit"], input[type="image"]')].map(control => {
+          // Keep structure and type, but never emit arbitrary attributes or fixture values.
+          const clone = control.cloneNode(true);
+          for (const node of [clone, ...clone.querySelectorAll('*')]) {
+            for (const attr of [...node.attributes]) if (attr.name !== 'type') node.removeAttribute(attr.name);
+            for (const child of [...node.childNodes]) if (child.nodeType === Node.TEXT_NODE) child.textContent = child.textContent.trim() === 'Buscar' ? 'Buscar' : (child.textContent.trim() ? '[withheld]' : ' ');
+          }
+          return { tag: control.tagName.toLowerCase(), type: control.type, text: control.textContent.trim() === 'Buscar' ? 'Buscar' : '[withheld]', outerHTML: clone.outerHTML, iconPseudoContent: [...control.querySelectorAll('i')].some(icon => !['none', 'normal', ''].includes(getComputedStyle(icon, '::before').content)) };
+        }),
+      }));
+    } catch (error) { state.inspectionError = diagnosticError(error); }
+    return state;
+  }
+  async function step(name, fn) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) { check(name, false, { stage: name, errorClass: 'flow_timeout' }); return; }
+    stage = name;
+    page.setDefaultTimeout(Math.min(3000, remaining)); page.setDefaultNavigationTimeout(Math.min(3000, remaining));
+    try { await fn(); } catch (error) { check(name, false, { stage, errorClass: errorClass(error), message: diagnosticError(error), diagnostics: await diagnostics() }); }
+  }
+  const infant = kind === 'infants', id = fixtureIds[infant ? 'ACTIVE_INFANT' : 'PERSONNEL'];
+  const base = infant ? '/infantes' : '/personal';
+  const dni = infant ? '70000002' : '90000001';
+  let row;
+  await step('search', async () => {
+    const response = await page.goto(origin + base, { waitUntil: 'load' });
+    check('list_status', response?.status() === 200, response?.status() || 0);
+    const form = page.locator(infant ? '#infant-filters' : 'form[action$="/personal"][method="get"]');
+    stage = 'search.dni_input';
+    await form.locator('[name="dni"]').fill(dni);
+    stage = 'search.submit_or_url';
+    const searchButton = form.locator('button[type="submit"]').filter({ hasText: 'Buscar' });
+    const searchButtonCount = await searchButton.count();
+    clickState = { selector: 'submit button containing Buscar', count: searchButtonCount, visible: searchButtonCount === 1 ? await searchButton.isVisible() : null, enabled: searchButtonCount === 1 ? await searchButton.isEnabled() : null };
+    assert.strictEqual(searchButtonCount, 1, 'expected one search submit button');
+    await Promise.all([page.waitForURL(u => u.pathname === base && u.searchParams.get('dni') === dni), searchButton.click()]);
+    stage = 'search.result_row';
+    row = page.locator('tbody tr').filter({ hasText: dni }).filter({ hasText: infant ? 'Activo' : 'Director' });
+    check('search_identity', await row.count() === 1 && (await row.innerText()).includes('Fixture'));
+  });
+  await step('selection', async () => {
+    stage = 'selection.search_row';
+    if (!row || await row.count() !== 1) throw Error();
+    stage = 'selection.checkbox';
+    const checkbox = row.locator(infant ? '.infant-batch-check' : '.personnel-select-check');
+    check('selection_identity', await checkbox.count() === 1 && await checkbox.getAttribute('value') === (infant ? `${id}:${fixtureIds.ENROLLMENT}` : id));
+    await checkbox.check();
+    check('selection_visible', await page.locator(infant ? '#infant-batch-bar' : '#personnel-batch-bar').isVisible() && (await page.locator(infant ? '#infant-batch-count' : '#selected-personnel-count').innerText()).trim() === '1');
+    if (infant) {
+      await page.locator('#btn-open-infant-batch').click();
+      const select = page.locator('#batch-accion');
+      check('batch_action_visible', await select.isVisible());
+      await select.selectOption('trasladar');
+      check('batch_space_reference', await page.locator(`#batch-espacio option[value="${fixtureIds.SPACE}"]`).count() === 1);
+      await page.keyboard.press('Escape');
+    }
+  });
+  await step('screenshots', async () => {
+    for (const viewport of [{ width: 1440, height: 900, name: 'desktop' }, { width: 390, height: 844, name: 'mobile' }]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      const relative = `docs/evidencias/operational-overview-screenshots/audit-populated-${kind}-${viewport.name}.png`;
+      await page.screenshot({ path: path.join(__dirname, '..', relative), timeout: Math.min(3000, Math.max(1, deadline - Date.now())) });
+      check(`screenshot_${viewport.name}`, true, relative);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+  await step('quick_detail', async () => {
+    stage = 'quick_detail.search_row';
+    if (!row || await row.count() !== 1) throw Error();
+    stage = 'quick_detail.button';
+    const button = row.locator(infant ? '.btn-infant-quick' : '.btn-personnel-ficha');
+    check('detail_button_present', await button.count() === 1 && await button.isVisible());
+    await button.click();
+    stage = 'quick_detail.dialog';
+    const dialog = page.getByRole('dialog');
+    check('detail_identity', await dialog.isVisible() && (await dialog.innerText()).includes('Fixture') && (await dialog.innerText()).includes(dni));
+    if (!infant) {
+      coverageGaps.push('personnel_full_detail_not_covered_quick_card_has_no_detail_link');
+      await page.keyboard.press('Escape');
+      return;
+    }
+    stage = 'quick_detail.detail_link';
+    const detailPath = '/infantes/legajo';
+    const link = dialog.locator(`a[href="${detailPath}?id=${id}"]`);
+    check('detail_link_present', await link.count() === 1 && await link.isVisible());
+    if (await link.count() === 1 && await link.isVisible()) {
+      const [response] = await Promise.all([page.waitForResponse(r => new URL(r.url()).pathname === detailPath), link.click()]);
+      check('detail_status_identity', response.status() === 200 && new URL(page.url()).searchParams.get('id') === id && (await page.locator('main').innerText()).includes('Fixture'), response.status());
+    } else {
+      check('detail_manual_url_only', false, 'link_absent_no_fallback_navigation');
+    }
+  });
+  await step(infant ? 'edit_get' : 'edit_modal', async () => {
+    if (!infant) {
+      stage = 'edit_modal.row_link';
+      if (!row || await row.count() !== 1) throw Error('search row unavailable');
+      const edit = row.locator(`a.btn-personnel-edit[href="/personal/editar?id=${id}"]`);
+      check('edit_link_present', await edit.count() === 1 && await edit.isVisible());
+      await edit.click();
+      stage = 'edit_modal.identity';
+      const dialog = page.getByRole('dialog');
+      const form = dialog.locator('#modal-personnel-edit-form');
+      check('edit_modal_identity', await dialog.isVisible() && await form.isVisible() && await form.locator('[name="id"]').inputValue() === id && await form.locator('[name="dni"]').inputValue() === dni);
+      return;
+    }
+    const editPath = '/infantes/editar';
+    stage = 'edit_get.visible_link';
+    let link = page.locator(`a[href="${editPath}?id=${id}"]:visible`).first();
+    if (!await link.count()) {
+      check('edit_link_present', false);
+      return;
+    }
+    check('edit_link_present', true);
+    stage = 'edit_get.click_or_response';
+    clickState = { selector: 'edit_link', count: await link.count(), visible: await link.isVisible(), enabled: await link.isEnabled() };
+    const [response] = await Promise.all([page.waitForResponse(r => new URL(r.url()).pathname === editPath), link.click()]);
+    stage = 'edit_get.dni_input';
+    check('edit_get_status_identity', response.status() === 200 && new URL(page.url()).searchParams.get('id') === id && await page.locator('form[method="post"] [name="dni"]').inputValue() === dni, response.status());
+  });
+  page.setDefaultTimeout(5000); page.setDefaultNavigationTimeout(5000);
+  return { mode: 'populated-journey', kind, checks, findings, coverageGaps };
+}
+async function boundedPopulatedJourney(context, kind) {
+  const page = await context.newPage();
+  let timer;
+  const journey = populatedJourney(page, kind);
+  try {
+    return await Promise.race([journey, new Promise(resolve => { timer = setTimeout(() => resolve({ mode: 'populated-journey', kind, checks: [], findings: ['flow_timeout'] }), 20000); })]);
+  } finally {
+    clearTimeout(timer);
+    await page.close();
+    await journey.catch(() => {});
+  }
+}
+async function auxiliaryClinical(page) {
+  const checks = [], id = fixtureIds.ACTIVE_INFANT;
+  for (const [name, route, expected] of [['preventive', `/salud-preventiva?id=${id}`, 200], ['clinical_projection', `/infantes/medica?id=${id}`, 200], ['personnel_denied', '/personal', 403]]) {
+    try {
+      const response = await page.goto(origin + route, { timeout: 3000 });
+      const status = response?.status() || 0;
+      checks.push({ name, status, expectedStatus: expected, ok: status === expected && (name === 'personnel_denied' || (await page.locator('main').innerText()).includes('Fixture')) });
+    } catch { checks.push({ name, ok: false, error: 'navigation_failed' }); }
+  }
+  return { mode: 'populated-auxiliary-guards', checks };
+}
 // Router role checks precede controller policy; baja without an id is a 400 after policy.
 function expectedStatus(role, route) {
   if (role === 'auxiliar') return !pedagogical.has(route) || ['/infantes/espera', '/infantes/lote', '/infantes/baja', '/asistencia'].includes(route) ? 403 : 200;
@@ -108,7 +345,7 @@ function expectedStatus(role, route) {
       page.setDefaultTimeout(5000); page.setDefaultNavigationTimeout(5000);
       const events = [];
       page.on('console', msg => { if (msg.type() === 'error') events.push({ type: 'console', message: consoleMessage(msg.text()) }); });
-      page.on('pageerror', () => events.push({ type: 'pageerror', message: '[message withheld for privacy]' }));
+      page.on('pageerror', error => events.push({ type: 'pageerror', errorClass: errorClass(error), message: consoleMessage(`${error.name}: ${error.message}`) }));
       page.on('requestfailed', req => { if (new URL(req.url()).origin === origin && assets.has(req.resourceType())) events.push({ type: 'failed_asset', path: assetPath(req.url()), status: null, errorText: req.failure()?.errorText || 'unknown' }); });
       page.on('response', res => { if (res.status() >= 400 && new URL(res.url()).origin === origin && assets.has(res.request().resourceType())) events.push({ type: 'failed_asset', path: assetPath(res.url()), status: res.status() }); });
       const login = await page.goto(origin + '/login');
@@ -117,6 +354,7 @@ function expectedStatus(role, route) {
       await page.locator('#password').fill(password);
       await Promise.all([page.waitForURL(origin + '/', { timeout: 5000 }), page.locator('form button[type="submit"]').click()]);
       assert(!await page.locator('form input[name="password"]').count(), 'login not established');
+      if (role === 'director') console.log(JSON.stringify(await navigationJourney(page)));
       const navLinks = await page.locator('nav a[href]').evaluateAll(els => [...new Set(els.map(e => new URL(e.href).pathname))].filter(p => p.startsWith('/')));
       const results = [], findings = [];
       for (const route of routes) {
@@ -171,12 +409,17 @@ function expectedStatus(role, route) {
             }
           }
           result.events = events.slice(start);
-          const actionableEvents = result.events.filter(event => !(status === 403 && expected === 403 && event.type === 'console' && /^Failed to load resource: the server responded with a status of 403(?:\s|\b)/i.test(event.message)));
+          const actionableEvents = result.events.filter(event => !(status === 403 && expected === 403 && event.type === 'console' && event.message === 'Failed to load resource: 403'));
           if (actionableEvents.length) add('medium', 'browser_errors');
           results.push(result);
         } catch { incomplete = true; results.push({ route, error: 'navigation_or_inspection_failed', events: events.slice(start) }); findings.push({ route, severity: 'high', kind: 'inspection_failed' }); }
       }
-      if (role === 'director') console.log(JSON.stringify({ mode: 'tutor-ui-journey', ...await tutorJourney(page) }));
+      if (role === 'director') {
+        console.log(JSON.stringify({ mode: 'tutor-ui-journey', ...await tutorJourney(page) }));
+        console.log(JSON.stringify(await boundedPopulatedJourney(context, 'infants')));
+        console.log(JSON.stringify(await boundedPopulatedJourney(context, 'personnel')));
+      }
+      if (role === 'auxiliar') console.log(JSON.stringify(await auxiliaryClinical(page)));
       const advertisedDenied = role === 'admin' ? ['/salas', '/tutores/alta', '/infantes/espera'].filter(p => navLinks.includes(p)) : [];
       for (const route of advertisedDenied) findings.push({ route, severity: 'medium', kind: 'navigation_advertises_director_only' });
       console.log(JSON.stringify({ mode: 'real-index-browser', role, routeCount: routes.length, navLinks, advertisedDenied, results, blocked, findings, findingsCount: findings.length, severityCounts: { high: findings.filter(f => f.severity === 'high').length, medium: findings.filter(f => f.severity === 'medium').length } }));

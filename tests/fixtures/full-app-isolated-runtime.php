@@ -39,11 +39,14 @@ function auditStop(mixed $process): void {
     }
     proc_close($process);
 }
-function runAudit(string $repo, string $root, int $port, string $dbPassword, string $loginPassword, PDO $db, int $directorId): void {
+function runAudit(string $repo, string $root, int $port, string $dbPassword, string $loginPassword, PDO $db, int $directorId, array $fixtureIds): void {
     $dni = '8'.str_pad((string)random_int(0, 9999999), 7, '0', STR_PAD_LEFT);
     $beforeTutors = (int)$db->query('SELECT COUNT(*) FROM tutor_responsable')->fetchColumn();
     $beforeAudit = (int)$db->query("SELECT COUNT(*) FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchColumn();
-    if ($beforeTutors !== 0 || $beforeAudit !== 0) throw new RuntimeException('fixture_tutor_not_empty');
+    $snapshot = [];
+    foreach (['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','personal_voluntario'=>'id_voluntario'] as $table => $key) {
+        $snapshot[$table] = $db->query("SELECT * FROM $table ORDER BY $key")->fetchAll(PDO::FETCH_ASSOC);
+    }
     $app = $root.'/app';
     if (!mkdir($app, 0700)) throw new RuntimeException('audit_mirror');
     $server = null; $driver = null;
@@ -81,6 +84,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $env['SGIEL_AUDIT_BASE_URL'] = 'http://127.0.0.1:'.$httpPort.'/';
         $env['SGIEL_AUDIT_USERNAME'] = 'fixture_login'; $env['SGIEL_AUDIT_PASSWORD'] = $loginPassword;
         $env['SGIEL_AUDIT_TUTOR_DNI'] = $dni;
+        foreach ($fixtureIds as $key => $id) $env['SGIEL_AUDIT_'.$key.'_ID'] = (string)$id;
         $driver = proc_open(['node',$repo.'/tests/full-app-isolated-browser.cjs'], [['pipe','r'],['file',$root.'/driver.stdout','w'],['file',$root.'/driver.stderr','w']], $pipes, $repo, $env, ['bypass_shell'=>true]);
         if (!is_resource($driver)) throw new RuntimeException('audit_driver');
         fclose($pipes[0]); $deadline = microtime(true)+120;
@@ -97,11 +101,20 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         if ($exit !== 0) throw new RuntimeException('audit_driver_failed');
         $tutors = $db->query('SELECT id_tutor,dni,nombre,apellido,parentesco,telefono_whatsapp,email,domicilio_barrio FROM tutor_responsable')->fetchAll(PDO::FETCH_ASSOC);
         $audits = $db->query("SELECT id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchAll(PDO::FETCH_ASSOC);
-        $tutor = $tutors[0] ?? [];
-        $tutorOk = count($tutors) === 1 && ($tutor['dni'] ?? null) === $dni && ($tutor['nombre'] ?? null) === 'Zorplin' && ($tutor['apellido'] ?? null) === 'Ficticio' && ($tutor['parentesco'] ?? null) === 'Tutor' && ($tutor['telefono_whatsapp'] ?? null) === '+5493764123456' && ($tutor['email'] ?? null) === 'tutor@example.invalid' && ($tutor['domicilio_barrio'] ?? null) === 'Barrio Sintetico';
-        $audit = $audits[0] ?? [];
-        $auditOk = count($audits) === 1 && (int)($audit['id_usuario'] ?? 0) === $directorId && ($audit['accion'] ?? null) === 'Registrar Tutor' && ($audit['tabla_afectada'] ?? null) === 'tutor_responsable' && (int)($audit['id_registro_afectado'] ?? 0) === (int)($tutor['id_tutor'] ?? -1) && ($audit['detalle_cambio'] ?? null) === 'Alta de tutor responsable.' && ($audit['ip_origen'] ?? null) === '127.0.0.1';
-        echo json_encode(['mode'=>'tutor-final-db-check', 'exact_tutor'=>$tutorOk, 'exact_audit'=>$auditOk, 'tutor_count'=>count($tutors), 'tutor_audit_count'=>count($audits), 'limitation'=>'final state only; no per-rejection snapshots or counter proof'], JSON_THROW_ON_ERROR)."\n";
+        $matchingTutors = array_values(array_filter($tutors, static fn(array $row): bool => $row['dni'] === $dni));
+        $tutor = $matchingTutors[0] ?? [];
+        $tutorOk = count($tutors) === $beforeTutors + 1 && count($matchingTutors) === 1 && ($tutor['dni'] ?? null) === $dni && ($tutor['nombre'] ?? null) === 'Zorplin' && ($tutor['apellido'] ?? null) === 'Ficticio' && ($tutor['parentesco'] ?? null) === 'Tutor' && ($tutor['telefono_whatsapp'] ?? null) === '+5493764123456' && ($tutor['email'] ?? null) === 'tutor@example.invalid' && ($tutor['domicilio_barrio'] ?? null) === 'Barrio Sintetico';
+        $matchingAudits = array_values(array_filter($audits, static fn(array $row): bool => (int)$row['id_registro_afectado'] === (int)($tutor['id_tutor'] ?? -1)));
+        $audit = $matchingAudits[0] ?? [];
+        $auditOk = count($audits) === $beforeAudit + 1 && count($matchingAudits) === 1 && (int)($audit['id_usuario'] ?? 0) === $directorId && ($audit['accion'] ?? null) === 'Registrar Tutor' && ($audit['tabla_afectada'] ?? null) === 'tutor_responsable' && (int)($audit['id_registro_afectado'] ?? 0) === (int)($tutor['id_tutor'] ?? -1) && ($audit['detalle_cambio'] ?? null) === 'Alta de tutor responsable.' && ($audit['ip_origen'] ?? null) === '127.0.0.1';
+        $preserved = true;
+        foreach (['tutor_responsable'=>'id_tutor','infante'=>'id_infante','espacio_formativo'=>'id_espacio','matricula'=>'id_matricula','personal_voluntario'=>'id_voluntario'] as $table => $key) {
+            $rows = $db->query("SELECT * FROM $table ORDER BY $key")->fetchAll(PDO::FETCH_ASSOC);
+            if ($table === 'tutor_responsable') $rows = array_values(array_filter($rows, static fn(array $row): bool => $row['dni'] !== $dni));
+            if ($rows !== $snapshot[$table]) $preserved = false;
+        }
+        echo json_encode(['mode'=>'tutor-final-db-check', 'exact_tutor'=>$tutorOk, 'exact_audit'=>$auditOk, 'fixture_preserved'=>$preserved, 'tutor_count'=>count($tutors), 'tutor_audit_count'=>count($audits), 'limitation'=>'final state only; no per-rejection snapshots or counter proof'], JSON_THROW_ON_ERROR)."\n";
+        if (!$tutorOk || !$auditOk || !$preserved) throw new RuntimeException('audit_final_state');
         echo "AUDIT_DRIVER exit=0\n";
     } finally { try { auditStop($driver); } finally { auditStop($server); } }
 }
@@ -149,12 +162,27 @@ try {
         $directorId = (int)$db->lastInsertId();
         $insertPerson = $db->prepare('INSERT INTO personal_voluntario (id_usuario, dni, nombre, apellido, telefono_whatsapp, funcion_operativa, pin_fichaje, activo) VALUES (?, ?, ?, ?, ?, ?, ?, 1)');
         $insertPerson->execute([$directorId, '90000001', 'Fixture', 'Director', '0000000000', 'Directora', $hash]);
+        $directorPersonId = (int)$db->lastInsertId();
         $db->prepare('INSERT INTO rol (nombre_rol, descripcion) VALUES (?, ?)')->execute(['Personal Pedagogico', 'Synthetic fixture role']);
         $insertUser->execute([(int)$db->lastInsertId(), 'fixture_auxiliar', 'auxiliar@example.invalid', $hash]);
         $insertPerson->execute([(int)$db->lastInsertId(), '90000002', 'Fixture', 'Auxiliar', '0000000000', 'Auxiliar de Sala', $hash]);
         $auxiliaryPersonId = (int)$db->lastInsertId();
         // The registration model creates this operational relation for auxiliary personnel.
         $db->prepare('INSERT INTO auxiliar_sala (id_voluntario) VALUES (?)')->execute([$auxiliaryPersonId]);
+
+        // Synthetic rows live only in the owned disposable schema. The UI DNI starts with 8.
+        $db->prepare('INSERT INTO tutor_responsable (dni,nombre,apellido,parentesco,telefono_whatsapp,domicilio_barrio,email) VALUES (?,?,?,?,?,?,?)')->execute(['70000001','Fixture','Tutor','Tutor','0000000000','Barrio Sintetico','fixture-tutor@example.invalid']);
+        $tutorId = (int)$db->lastInsertId();
+        $infant = $db->prepare('INSERT INTO infante (id_tutor,dni,nombre,apellido,fecha_nacimiento,estado_expediente,estado,fecha_alta) VALUES (?,?,?,?,?,?,?,CURRENT_DATE())');
+        $infant->execute([$tutorId,'70000002','Fixture','Activo','2020-01-01','Activo','Matriculado']);
+        $activeInfantId = (int)$db->lastInsertId();
+        $infant->execute([$tutorId,'70000003','Fixture','Aspirante','2020-01-01','Aspirante','Aspirante']);
+        $aspirantInfantId = (int)$db->lastInsertId();
+        $db->prepare('INSERT INTO espacio_formativo (nombre_espacio,tipo_espacio,turno,cupo_maximo,cupo_disponible) VALUES (?,?,?,?,?)')->execute(['Sala Sintetica','Salita Maternal','Manana',10,9]);
+        $spaceId = (int)$db->lastInsertId();
+        $db->prepare("INSERT INTO matricula (id_infante,id_espacio,ciclo_lectivo,fecha_alta,estado_matricula) VALUES (?,?,YEAR(CURRENT_DATE()),CURRENT_DATE(),'Vigente')")->execute([$activeInfantId,$spaceId]);
+        $enrollmentId = (int)$db->lastInsertId();
+        $fixtureIds = ['TUTOR'=>$tutorId,'ACTIVE_INFANT'=>$activeInfantId,'ASPIRANT_INFANT'=>$aspirantInfantId,'SPACE'=>$spaceId,'ENROLLMENT'=>$enrollmentId,'PERSONNEL'=>$directorPersonId];
 
         // Match config/Database.php's SGIEL_DB_HOST, PORT, NAME, USER and PASSWORD DSN semantics.
         $app = new PDO('mysql:host=127.0.0.1;port='.$port.';dbname=seed_fixture;charset=utf8mb4', $account, $dbPassword, [
@@ -179,7 +207,7 @@ try {
         if ((int)$director->fetchColumn() !== 1) throw new RuntimeException('fixture_director');
         echo "APP_ACCOUNT nonroot ok\nLOGIN password_verify ok\nROLE_COUNT $count\n";
         $app = null;
-        if ($mode === '--audit') runAudit($repo, $mirror, $port, $dbPassword, $loginPassword, $db, $directorId);
+        if ($mode === '--audit') runAudit($repo, $mirror, $port, $dbPassword, $loginPassword, $db, $directorId, $fixtureIds);
     });
 } catch (Throwable $e) {
     // Do not emit exception messages: database drivers can include SQL or credentials.
