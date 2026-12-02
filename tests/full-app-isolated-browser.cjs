@@ -678,6 +678,60 @@ async function accountReadJourney(page, role, anonymous = false) {
   } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error) }); }
   return { mode: 'account-read-journey', role, checks, findings };
 }
+// Parse RFC-style semicolon CSV locally; never emit cells or response bodies.
+function parsePersonnelCsv(input) {
+  const rows = [], row = []; let field = '', quoted = false, closed = false;
+  for (let i = 0; i < input.length; i++) {
+    const c = input[i];
+    if (quoted) {
+      if (c === '"' && input[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') { quoted = false; closed = true; }
+      else field += c;
+    } else if (c === '"' && !field && !closed) quoted = true;
+    else if (c === ';') { row.push(field); field = ''; closed = false; }
+    else if (c === '\r' && input[i + 1] === '\n') { row.push(field); rows.push(row.splice(0)); field = ''; closed = false; i++; }
+    else { if (closed || c === '"' || c === '\n' || c === '\r') throw new Error('invalid CSV'); field += c; }
+  }
+  if (quoted || field || row.length || closed) throw new Error('incomplete CSV');
+  return rows;
+}
+// APIRequestContext shares the authenticated browser cookies; only fixed loopback GETs.
+async function personnelExportJourney(page, role) {
+  const checks = [], findings = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  try {
+    if (role !== 'auxiliar') {
+      check('filtered_list_200', (await page.goto(origin + '/personal?dni=90000001'))?.status() === 200);
+      for (const route of ['/personal/plantilla-pdf', '/personal/exportar-pdf', '/personal/exportar']) {
+        const link = page.locator(`a[href^="${route}"]`).first();
+        const visible = await link.count() > 0 && await link.isVisible();
+        findings.push({ route, visible });
+        if (visible) { await link.focus(); check(route + '_keyboard_focus', await link.evaluate(el => document.activeElement === el)); }
+      }
+    }
+    for (const [name, route] of [['template', '/personal/plantilla-pdf'], ['csv', '/personal/exportar?dni=90000001'], ['pdf', '/personal/exportar-pdf?dni=90000001']]) {
+      const response = await page.context().request.get(origin + route, { maxRedirects: 0 });
+      check(name + '_status', response.status() === (role === 'auxiliar' ? 403 : 200));
+      if (role === 'auxiliar') continue;
+      const headers = response.headers(), disposition = headers['content-disposition'] || '', body = await response.body();
+      if (name === 'csv') {
+        check('csv_mime', /^text\/csv(?:;|$)/i.test(headers['content-type'] || ''));
+        check('csv_disposition', /^attachment;\s*filename="personal\.csv"$/i.test(disposition));
+        check('csv_bom', body.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])));
+        const rows = parsePersonnelCsv(body.subarray(3).toString('utf8'));
+        const expected = ['ID','DNI','Apellido','Nombre','Función','Teléfono','Sala/turno hoy','Disponibilidad semanal','Estado'];
+        const credentialColumnPresent = rows[0].some(value => /password|contrase|credential|credencial|\bpin\b|secret|token/i.test(value));
+        findings.push({ route: '/personal/exportar', credentialColumnPresent });
+        check('csv_exact_header_no_credentials', JSON.stringify(rows[0]) === JSON.stringify(expected) && !credentialColumnPresent);
+        check('csv_fixture_only', rows.length === 2 && rows[1].length === expected.length && rows[1][0] === fixtureIds.PERSONNEL && rows[1][1] === '90000001' && (rows[1][2] + ' ' + rows[1][3]).includes('Fixture'));
+      } else {
+        check(name + '_mime', /^application\/pdf(?:;|$)/i.test(headers['content-type'] || ''));
+        check(name + '_safe_disposition', /^attachment;\s*filename="[A-Za-z0-9_-]+\.pdf"$/i.test(disposition));
+        check(name + '_signature_eof_size', body.length > 1000 && body.subarray(0, 5).toString('ascii') === '%PDF-' && /%%EOF\s*$/.test(body.subarray(-64).toString('ascii')));
+      }
+    }
+  } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error) }); }
+  return { mode: 'personnel-export-read-journey', role, checks, findings };
+}
 // Router role checks precede controller policy; baja without an id is a 400 after policy.
 function expectedStatus(role, route) {
   if (role === 'auxiliar') return !pedagogical.has(route) || ['/infantes/espera', '/infantes/lote', '/infantes/baja'].includes(route) ? 403 : 200;
@@ -807,6 +861,9 @@ function expectedStatus(role, route) {
       const personnelRead = await personnelReadJourney(page, role);
       console.log(JSON.stringify(personnelRead));
       if (personnelRead.checks.some(check => !check.ok)) incomplete = true;
+      const exportsRead = await personnelExportJourney(page, role);
+      console.log(JSON.stringify(exportsRead));
+      if (exportsRead.checks.some(check => !check.ok)) incomplete = true;
       if (role === 'director') {
         console.log(JSON.stringify({ mode: 'tutor-ui-journey', ...await tutorJourney(page) }));
         console.log(JSON.stringify(await boundedPopulatedJourney(context, 'infants')));

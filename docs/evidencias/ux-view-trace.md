@@ -1,5 +1,15 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — checkpoint vigente: job 34, exportaciones de personal (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 34 terminó exit 0. La lectura de exportaciones obtuvo SuperAdmin no directivo 18/18, Directora 18/18 y auxiliar 3/3, incluidas las comprobaciones de denegación. Las rutas reales comprobadas fueron GET `/personal/plantilla-pdf`, `/personal/exportar-pdf` y `/personal/exportar`.
+
+El CSV se comprobó con filtro acotado al DNI sintético `90000001`, encabezado, fila e identidad; no hubo columnas de credenciales y `credentialColumnPresent` fue `false`. En los PDF se comprobaron MIME, cabecera de disposición y estructura básica `%PDF` y EOF: esto no certifica renderizado visual. Se comprobó foco visible en los tres enlaces, sin activarlos ni demostrar navegación. No se registraron contenidos ni credenciales.
+
+El array `findings` del driver contiene `INFORMATION`, `visible: true` y `credentialColumnPresent: false`: son observaciones, no defectos ni bugs nuevos. Se preservaron todos los recorridos anteriores y snapshots exactos; hubo exactamente diez auditorías y se informó limpieza.
+
+S8 sigue parcial: restan otros PDF, su comprobación visual, casos límite de exportación y otros recorridos, además de rendimiento, SMTP y accesibilidad global. No se afirma cobertura integral de las 94 rutas. Este corte prevalece sobre pendientes de cortes anteriores sin borrar su historia.
+
 ## S8 — checkpoint vigente: job 33, lectura de cuentas (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 32 comprobó los formularios de lectura de cuentas por rol, pero confirmó `bare_denial` en restablecimiento para SuperAdmin no directivo y auxiliar. Tras la corrección `8c7b2f1`, job 33 terminó exit 0, sin hallazgos de cuentas y con todas sus comprobaciones aprobadas. La lectura cubrió cambio de contraseña por las tres identidades y restablecimiento con fixture: Directora accede al formulario y SuperAdmin no directivo y auxiliar reciben la denegación correspondiente. Recuperación anónima se examinó solo por metadatos; no se enviaron POST de cuentas ni se registraron valores de credenciales.
@@ -145,9 +155,9 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/personal/reactivar-lote` | acción; sin pantalla propia | POST: SuperAdmin | acción personnelReactivateBatch | —; POST personnelReactivateBatch: solo aislado | NOT RUN |
 | `/personal/pin` | personnelPin | GET: SuperAdmin; POST: SuperAdmin | abrir personnelPin | GET: verificar efectos antes de ejecutar; POST personnelPinSave: solo aislado | NOT RUN |
 | `/personal/editar` | personnelEdit | GET: SuperAdmin; POST: SuperAdmin | abrir personnelEdit | GET: verificar efectos antes de ejecutar; POST personnelUpdate: solo aislado | NOT RUN |
-| `/personal/exportar` | personnelExport | GET: SuperAdmin | abrir personnelExport | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/personal/exportar-pdf` | personnelExportPdf | GET: SuperAdmin | abrir personnelExportPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
-| `/personal/plantilla-pdf` | personnelRegistrationPdf | GET: SuperAdmin | abrir personnelRegistrationPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
+| `/personal/exportar` | personnelExport | GET: SuperAdmin | abrir personnelExport | GET: verificar efectos antes de ejecutar | GET job 34: CSV filtrado, lectura por admin y directora; denegación auxiliar comprobada. Evidencia y límites en checkpoint S8 |
+| `/personal/exportar-pdf` | personnelExportPdf | GET: SuperAdmin | abrir personnelExportPdf | GET: verificar efectos antes de ejecutar | GET job 34: PDF de nómina filtrado, lectura por admin y directora; denegación auxiliar comprobada. Evidencia y límites en checkpoint S8 |
+| `/personal/plantilla-pdf` | personnelRegistrationPdf | GET: SuperAdmin | abrir personnelRegistrationPdf | GET: verificar efectos antes de ejecutar | GET job 34: plantilla PDF, lectura por admin y directora; denegación auxiliar comprobada. Evidencia y límites en checkpoint S8 |
 | `/personal/ficha-pdf` | personnelFichaPdf | GET: SuperAdmin | abrir personnelFichaPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/personal/ficha` | personnelDetail | GET: SuperAdmin | abrir personnelDetail | GET: lectura de ficha | GET directora con ID fixture tras edición: 200 y valor recargado, [job 23](../../odd/tasks/ux-findings-closure.md); descubribilidad separada |
 | `/liquidacion` | liquidationForm | GET: SuperAdmin | abrir liquidationForm | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
