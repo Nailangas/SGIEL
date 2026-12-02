@@ -6,7 +6,7 @@ final class InfantBatchController
     public function handle(array $user, bool $save = false): void
     {
         $actor=(int)$user['id_usuario'];
-        if (!$this->policy->isDirector($actor)) { http_response_code(403); echo 'Acceso denegado.'; return; }
+        if (!$this->policy->isDirector($actor)) { require_once __DIR__ . '/../middleware/AuthMiddleware.php'; AuthMiddleware::renderAccessDenied(); return; }
         if ($save && !validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         try {
             if ($save) {

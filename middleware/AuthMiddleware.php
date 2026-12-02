@@ -34,13 +34,34 @@ final class AuthMiddleware
 
     private function denyRole(): never
     {
+        self::renderAccessDenied();
+        exit;
+    }
+
+    public static function renderAccessDenied(string $message = 'Acceso denegado.'): void
+    {
         http_response_code(403);
         $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
-        if (preg_match('~(?:^|,)\s*text/html\s*(?:;[^,]*)?(?:,|$)~i', $accept)) {
-            header('Content-Type: text/html; charset=UTF-8');
-            require __DIR__ . '/../views/errors/403.php';
-            exit;
+        foreach (explode(',', $accept) as $range) {
+            $parts = array_map('trim', explode(';', $range));
+            if (strcasecmp(array_shift($parts), 'text/html') !== 0) continue;
+            $quality = 1.0;
+            $seenQuality = false;
+            foreach ($parts as $parameter) {
+                if (!preg_match('/^q(?:\s*=|\s*$)/i', $parameter)) continue;
+                if ($seenQuality || !preg_match('/^q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/i', $parameter, $match)) {
+                    $quality = 0.0;
+                    break;
+                }
+                $seenQuality = true;
+                $quality = (float)$match[1];
+            }
+            if ($quality > 0) {
+                header('Content-Type: text/html; charset=UTF-8');
+                require __DIR__ . '/../views/errors/403.php';
+                return;
+            }
         }
-        exit('Acceso denegado.');
+        echo $message;
     }
 }

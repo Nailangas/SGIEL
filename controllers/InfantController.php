@@ -115,7 +115,7 @@ final class InfantController
     public function waitlist(array $user): void
     {
         if (!(new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario'])) {
-            http_response_code(403); echo 'Acceso denegado.'; return;
+            require_once __DIR__ . '/../middleware/AuthMiddleware.php'; AuthMiddleware::renderAccessDenied(); return;
         }
         $aspirant = null;
         if (array_key_exists('aspirant_dni', $_GET)) {

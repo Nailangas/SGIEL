@@ -8,8 +8,7 @@ final class SpaceController
     public function handle(array $user, bool $save = false): void
     {
         if (!$this->directors->isDirector((int) $user['id_usuario'])) {
-            http_response_code(403);
-            echo 'Solo la Directora activa puede registrar salas.';
+            require_once __DIR__ . '/../middleware/AuthMiddleware.php'; AuthMiddleware::renderAccessDenied('Solo la Directora activa puede registrar salas.');
             return;
         }
         if ($save) {
