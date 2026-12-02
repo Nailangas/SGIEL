@@ -22,14 +22,25 @@ final class AuthMiddleware
             if (defined('BASE_PATH') && BASE_PATH !== '' && str_starts_with($path, BASE_PATH . '/')) $path = substr($path, strlen(BASE_PATH));
             if ($path === '/index.php') $path = '/';
             if (!$this->preview->permits($path, $_SERVER['REQUEST_METHOD'] ?? 'GET')) {
-                http_response_code(403); exit('Acceso denegado.');
+                $this->denyRole();
             }
             $user = $this->preview->effectiveUser($user);
         }
         if (!in_array($user['role'], $roles, true)) {
-            http_response_code(403);
-            exit('Acceso denegado.');
+            $this->denyRole();
         }
         return $user;
+    }
+
+    private function denyRole(): never
+    {
+        http_response_code(403);
+        $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+        if (preg_match('~(?:^|,)\s*text/html\s*(?:;[^,]*)?(?:,|$)~i', $accept)) {
+            header('Content-Type: text/html; charset=UTF-8');
+            require __DIR__ . '/../views/errors/403.php';
+            exit;
+        }
+        exit('Acceso denegado.');
     }
 }
