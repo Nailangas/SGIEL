@@ -53,14 +53,31 @@ final class InfantRegistry
 
         $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
+        $matJoinCond = "m.id_matricula = (
+                    SELECT m2.id_matricula
+                    FROM matricula m2
+                    LEFT JOIN espacio_formativo e2 ON e2.id_espacio = m2.id_espacio
+                    WHERE m2.id_infante = i.id_infante AND m2.estado_matricula = 'Vigente'"
+            . (!empty($filters['id_espacio']) && $filters['id_espacio'] !== 'sin_sala' ? ' AND m2.id_espacio = :sub_id_espacio' : '')
+            . (!empty($filters['turno']) ? ' AND e2.turno = :sub_turno' : '')
+            . " ORDER BY m2.ciclo_lectivo DESC, m2.id_matricula DESC LIMIT 1)";
+
+        $subParams = $params;
+        if (!empty($filters['id_espacio']) && $filters['id_espacio'] !== 'sin_sala') {
+            $subParams['sub_id_espacio'] = (int)$filters['id_espacio'];
+        }
+        if (!empty($filters['turno'])) {
+            $subParams['sub_turno'] = trim($filters['turno']);
+        }
+
         $sqlCount = "SELECT COUNT(DISTINCT i.id_infante)
                      FROM infante i
                      LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
-                     LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
+                     LEFT JOIN matricula m ON $matJoinCond
                      LEFT JOIN espacio_formativo e ON e.id_espacio = m.id_espacio
                      $whereSql";
         $stmtCount = $this->db->prepare($sqlCount);
-        $stmtCount->execute($params);
+        $stmtCount->execute($subParams);
         $total = (int)$stmtCount->fetchColumn();
 
         $offset = ($page - 1) * $limit;
@@ -69,7 +86,7 @@ final class InfantRegistry
                        m.id_matricula, e.id_espacio, e.nombre_espacio, e.turno
                 FROM infante i
                 LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
-                LEFT JOIN matricula m ON m.id_infante = i.id_infante AND m.estado_matricula = 'Vigente'
+                LEFT JOIN matricula m ON $matJoinCond
                 LEFT JOIN espacio_formativo e ON e.id_espacio = m.id_espacio
                 $whereSql
                 ORDER BY " . (($filters['orden'] ?? 'nombre') === 'dni'
@@ -77,7 +94,7 @@ final class InfantRegistry
                     : ('i.apellido ' . (strtolower((string)($filters['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC') . ', i.nombre ' . (strtolower((string)($filters['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC') . ', i.id_infante ' . (strtolower((string)($filters['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC'))) . "
                 LIMIT $limit OFFSET $offset";
         $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute($subParams);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         // Calculate age
