@@ -1,5 +1,9 @@
 # Inventario de Suites de Prueba y Métricas de Cobertura — S.G.I.E.L.
 
+## Referencia del corte S71
+
+El padre versionó seis rutas en `22f66f1`, sobre base `c8714028b6de5a11237a8d2263bf3e3024baef62`. Assess nativo solo del rango committed: medium, changedPaths 6, changedLines 101, reviewDue false (`under_budget`); no se inició ni aprobó revisión nativa. T39c sigue parcial: PDF-01 falló y PHPStan quedó bloqueado sin análisis. Sin certificación integral. El artefacto propio `docs/CONTINUAR-AQUI.md` se creó accidentalmente contra la instrucción de reutilizar documentación existente; permanece untracked, excluido de commits y entrega, no es continuidad canónica. Continuidad en maestro y tracker.
+
 ## Cierre documental S71 — alcance limitado
 
 El inventario y las verificaciones se entregan en alcance acotado, no como certificación integral. La evidencia completa, correcciones de fixture/test y resultados posteriores se reconcilian en [reproducción](../evidencias/reproduccion.md#consolidación-final-s71--alcance-acotado). DNI terminó 273/0 tras corregir fixture y rerun paterno; AnnualReport enfocado 1 test/20 assertions PASS tras corregir únicamente el test y rerun paterno. Unit completa no se repitió; PHPStan quedó bloqueado sin análisis. PDF-01 falló 1 de 10 checks y se ejecutó indebidamente con límite histórico 1/1 agotado, descubierto después: requiere autorización humana acotada, sin nuevo rerun o fix. Los recuentos y métricas históricas inferiores no son estado global actual.

@@ -1,12 +1,18 @@
 # Reproducción y límites
 
+## Referencia posterior S71
+
+Padre: commit `22f66f1` de seis rutas, base `c8714028b6de5a11237a8d2263bf3e3024baef62`. Assess nativo committed-only exitoso: medium, changedPaths 6, changedLines 101, reviewDue false, reviewDueReason `under_budget`; no se inició ni aprobó revisión nativa. El assess fallido del workspace descrito abajo es antecedente distinto. Este pie documental requiere commit separado del padre.
+
+`docs/CONTINUAR-AQUI.md` no existía: lo creamos accidentalmente pese a la instrucción de reutilizar documentación existente. Queda untracked, excluido de commits y entrega, no es continuidad canónica; maestro y tracker proveen continuidad. No se modifica ni elimina aquí.
+
 ## Consolidación final S71 — alcance acotado
 
 Este resultado posterior actualiza, sin borrar, los registros de ejecución inferiores. El padre confirmó independientemente `phone.php` 8 PASS; DNI, tras agregar solo `m2.ciclo_lectivo` al fixture, 273 checks/0 fallos y rerun paterno exit 0 (antes 235 PASS y fatal). En `AnnualReportAnonymizationTest` se corrigió solo el test: esquema completo de métricas y canarios sintéticos; enfoque 1 test/20 assertions PASS y rerun paterno exit 0. No hubo cambios productivos ni rerun de toda la suite Unit: su resultado inicial sigue siendo 14 tests/80 assertions/1 fallo. Integración: 8 tests/45 assertions PASS; lint PHP: 433 PASS. PHPStan: `--tmp-dir` no soportado, luego configuración corregida falló al crear tempfile de stdout; preparación agotada, BLOCKED, sin análisis.
 
 **Desviación de proceso PDF-01:** el trabajador de cobertura ejecutó `php tests/pdf01-receipt.php` pese a que `docs/evidencias/pdf01-recibo.md` y tracker 296 ya registraban presupuesto agotado 1/1, advertido después. Resultado exit 1, 10 checks/1 fallo: igualdad textual tras mutación de fuente, aunque contenido congelado individual y A4 pasaron. Defecto sin diagnóstico; no hubo rerun ni fix tras descubrir el límite. Para investigar o corregir se requiere autorización humana explícita y acotada; esto no reinicia otros presupuestos.
 
-MySQL nativo bloqueado por binario no hallado en PATH, sin permiso para buscar en filesystem externo. No se ejecutaron health Mailpit, correo real ni scheduler; sin flujos vivos completos, aceptación global de accesibilidad/contraste/responsive/rendimiento ni cobertura integral. Assess nativo del workspace falló por declaración explícita de untracked (`nul` preexistente): sin linaje ni aprobación. HEAD `741da07` pertenece a otro agente activo, que hizo el primer commit de inventario/seguimiento; no se atribuye a esta unidad. Commit selectivo de estos cambios pendiente del padre y enlace pendiente.
+MySQL nativo bloqueado por binario no hallado en PATH, sin permiso para buscar en filesystem externo. No se ejecutaron health Mailpit, correo real ni scheduler; sin flujos vivos completos, aceptación global de accesibilidad/contraste/responsive/rendimiento ni cobertura integral. Assess nativo del workspace falló por declaración explícita de untracked (`nul` preexistente): sin linaje ni aprobación. HEAD `741da07` pertenece a otro agente activo, que hizo el primer commit de inventario/seguimiento; no se atribuye a esta unidad. El commit selectivo posterior es `22f66f1`; ver referencia posterior arriba.
 
 ## Corte S71 — 2026-12-02
 
