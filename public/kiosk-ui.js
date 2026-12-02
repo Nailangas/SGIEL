@@ -107,68 +107,6 @@
         });
     }
 
-    // Escáner QR con cámara de la terminal (Variante 2) usando BarcodeDetector nativo
-    let qrStream = null;
-    let qrScanTimer = null;
-    const qrCameraBtn = document.getElementById('kioskQrCameraBtn');
-    const qrCameraWrap = document.getElementById('kioskQrCameraWrap');
-    const qrVideo = document.getElementById('kioskQrVideo');
-    const qrCameraStatus = document.getElementById('kioskQrCameraStatus');
-    const qrInput = document.getElementById('kioskQrInput');
-    const qrForm = document.getElementById('kioskQrForm');
-
-    const stopQrCamera = () => {
-        if (qrScanTimer) { clearInterval(qrScanTimer); qrScanTimer = null; }
-        if (qrStream) {
-            qrStream.getTracks().forEach(t => t.stop());
-            qrStream = null;
-        }
-        if (qrVideo) qrVideo.srcObject = null;
-        if (qrCameraWrap) qrCameraWrap.hidden = true;
-        if (qrCameraBtn) qrCameraBtn.innerHTML = '<i class="fa-solid fa-camera" aria-hidden="true"></i> Cámara';
-    };
-
-    if (qrCameraBtn && qrCameraWrap && qrVideo && qrInput && qrForm) {
-        qrCameraBtn.addEventListener('click', async () => {
-            if (qrStream) {
-                stopQrCamera();
-                return;
-            }
-            if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                qrCameraWrap.hidden = false;
-                if (qrCameraStatus) qrCameraStatus.textContent = 'Este navegador no soporta cámara QR; usá el lector USB o ingresá el PIN temporal.';
-                return;
-            }
-            try {
-                qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-                qrVideo.srcObject = qrStream;
-                await qrVideo.play();
-                qrCameraWrap.hidden = false;
-                qrCameraBtn.innerHTML = '<i class="fa-solid fa-stop" aria-hidden="true"></i> Detener';
-                if (qrCameraStatus) qrCameraStatus.textContent = 'Apuntá el QR temporal frente a la cámara…';
-                const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-                qrScanTimer = setInterval(async () => {
-                    if (!qrStream || qrVideo.readyState < 2) return;
-                    try {
-                        const codes = await detector.detect(qrVideo);
-                        if (codes && codes.length > 0 && codes[0].rawValue) {
-                            qrInput.value = codes[0].rawValue.trim();
-                            stopQrCamera();
-                            if (typeof qrForm.requestSubmit === 'function') qrForm.requestSubmit();
-                            else qrForm.submit();
-                        }
-                    } catch (_) {
-                        // Ignorar cuadro sin detección
-                    }
-                }, 350);
-            } catch (_) {
-                stopQrCamera();
-                qrCameraWrap.hidden = false;
-                if (qrCameraStatus) qrCameraStatus.textContent = 'No se pudo acceder a la cámara. Usá el lector USB o ingresá el PIN temporal.';
-            }
-        });
-    }
-
     if (showValidateBtn && requestView && validateView) {
         showValidateBtn.addEventListener('click', () => {
             if (dni && codeDni && dni.value.trim() !== '' && codeDni.value.trim() === '') {
@@ -183,7 +121,6 @@
 
     if (showRequestBtn && requestView && validateView) {
         showRequestBtn.addEventListener('click', () => {
-            stopQrCamera();
             if (codeDni && dni && codeDni.value.trim() !== '') {
                 dni.value = codeDni.value.trim();
             }
@@ -194,7 +131,7 @@
         });
     }
 
-    ['kioskRequestForm', 'kioskCodeForm', 'kioskQrForm'].forEach(formId => {
+    ['kioskRequestForm', 'kioskCodeForm'].forEach(formId => {
         const f = document.getElementById(formId);
         if (!f) return;
         f.addEventListener('submit', event => {
@@ -272,7 +209,6 @@
 
     window.addEventListener('pagehide', () => {
         clearTimeout(resetTimer); clearInterval(clockTimer); clearInterval(countdownTimer);
-        stopQrCamera();
         if (dni) dni.value = '';
         if (codeDni) codeDni.value = '';
         if (codeOtp) codeOtp.value = '';

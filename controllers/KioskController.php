@@ -160,10 +160,8 @@ final class KioskController
             $magicToken = bin2hex(random_bytes(12));
             $this->model->createVerificationToken((int)$vol['id_voluntario'], $code, $magicToken, $expiresAt, 'kiosk_otp');
             $confirmUrl = self::buildMobileConfirmUrl($magicToken);
-            $qrPayload = 'SGIEL-QR:' . $magicToken;
-
             $transport = $this->mailFactory !== null ? ($this->mailFactory)() : mailTransport();
-            $transport->sendKioskVerificationCode($email, $code, (int)(self::VERIFICATION_WINDOW_SECONDS / 60), $confirmUrl, $qrPayload);
+            $transport->sendKioskVerificationCode($email, $code, (int)(self::VERIFICATION_WINDOW_SECONDS / 60), $confirmUrl);
 
             $roleName = (string)($vol['nombre_rol'] ?? '');
             $canOpenAux = (int)($vol['usuario_activo'] ?? 0) === 1
@@ -356,7 +354,7 @@ final class KioskController
     {
         if (!$this->authorized()) return;
         unset($_SESSION['kiosk_pending_verification']);
-        $_SESSION['kiosk_notice'] = 'Terminal liberada para el próximo fichaje. Si ya pediste el correo, ingresá tu PIN o escaneá el QR en la terminal.';
+        $_SESSION['kiosk_notice'] = 'Terminal liberada para el próximo fichaje. Si ya pediste el correo, ingresá tu PIN en la terminal.';
         redirectTo('/fichaje');
     }
 
@@ -379,10 +377,9 @@ final class KioskController
             $magicToken = bin2hex(random_bytes(12));
 
             $tokenId = $this->model->createVerificationToken((int)$vol['id_voluntario'], $code, $magicToken, $expiresAt, 'email_code');
-            $qrPayload = 'SGIEL-QR:' . $magicToken;
             try {
                 $transport = $this->mailFactory !== null ? ($this->mailFactory)() : mailTransport();
-                $transport->sendKioskVerificationCode($email, $code, $minutes, '', $qrPayload);
+                $transport->sendKioskVerificationCode($email, $code, $minutes);
             } catch (Throwable $e) {
                 $this->model->revokeVerificationToken($tokenId, $now);
                 throw $e;
@@ -396,7 +393,7 @@ final class KioskController
                 ['ventana_segundos' => $windowSeconds]
             );
             $_SESSION['kiosk_code_dni'] = $dni;
-            $_SESSION['kiosk_notice'] = 'Enviamos tu QR temporal y PIN temporal (válidos por ' . $minutes . ' min) a ' . self::maskEmail($email) . '. Escaneá el QR o ingresá el PIN abajo.';
+            $_SESSION['kiosk_notice'] = 'Enviamos tu PIN temporal (válido por ' . $minutes . ' min) a ' . self::maskEmail($email) . '. Ingresá el PIN abajo.';
         } catch (InvalidArgumentException|DomainException $e) {
             $_SESSION['kiosk_error'] = $e->getMessage();
             $_SESSION['kiosk_code_dni'] = $dni;

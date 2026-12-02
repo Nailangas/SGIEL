@@ -107,6 +107,13 @@ foreach (['factory', 'throw', 'false'] as $mode) {
     rejected(fn() => (new MailTransport($config, $badFactory))->send('to@example.test', 'Subject', 'body OTP-123456'),
         RuntimeException::class, 'Mail delivery failed.', "sanitized $mode error without exception chain");
 }
+// The classic verification caller still receives its mobile confirmation link.
+$classicSpy = new MailSpy();
+(new MailTransport($config, static fn() => $classicSpy))->sendKioskVerificationCode('to@example.test', '012345', 4, 'https://example.test/confirm?token=fixture');
+check(in_array(['to','to@example.test'], $classicSpy->calls, true) && in_array(['html',true], $classicSpy->calls, true)
+    && in_array(['send'], $classicSpy->calls, true) && str_contains($classicSpy->Body, 'https://example.test/confirm?token=fixture')
+    && str_contains($classicSpy->AltBody, 'https://example.test/confirm?token=fixture') && str_contains($classicSpy->Body, '012345')
+    && $classicSpy->Host === 'smtp.gmail.com' && $classicSpy->Port === 587 && $classicSpy->SMTPSecure === 'tls', 'classic verification confirmation link and SMTP preserved');
 // Recovery template uses the same guarded transport, with no identity or active content.
 $recoverySpy = new MailSpy();
 $recovery = new MailTransport($config, static fn() => $recoverySpy);

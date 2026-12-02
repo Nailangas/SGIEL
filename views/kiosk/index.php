@@ -40,7 +40,7 @@
         </div>
         <div class="kiosk-information">
             <p><strong>Cierre diario:</strong> Entradas sin salida a las 23:59 hs pasan a <strong>Inconclusa</strong>.</p>
-            <small>Vigencia QR / PIN temporal: <?= (int)($temporalMinutes ?? 10) ?> min. Ante inconvenientes, consultá con la Directora.</small>
+            <small>Vigencia PIN temporal: <?= (int)($temporalMinutes ?? 10) ?> min. Ante inconvenientes, consultá con la Directora.</small>
         </div>
     </section>
     <section class="kiosk-controls" aria-label="Identificación para fichar">
@@ -91,7 +91,7 @@
             $isValidateView = (($activeTab ?? 'pin') === 'codigo');
             $prefillCodeDni = (string)($codeDni ?? '');
         ?>
-            <!-- Paso 1: Solicitar QR + PIN temporal con DNI + teclado táctil -->
+            <!-- Paso 1: Solicitar PIN temporal con DNI + teclado táctil -->
             <div id="kioskRequestView"<?= $isValidateView ? ' hidden' : '' ?>>
                 <form id="kioskRequestForm" method="post" action="<?= escape(BASE_PATH) ?>/fichaje/solicitar-codigo" autocomplete="off">
                     <div class="kiosk-selector kiosk-selector--single" data-input="kioskDni">
@@ -100,36 +100,24 @@
                     </div>
                     <div class="kiosk-actions kiosk-actions--single" style="margin-top:0.75rem;">
                         <button type="submit" class="kiosk-submit">
-                            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> ENVIAR QR Y PIN TEMPORAL
+                            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> ENVIAR PIN TEMPORAL
                         </button>
                     </div>
                 </form>
                 <div class="kiosk-mode-switch">
                     <button type="button" id="kioskShowValidateBtn" class="kiosk-btn-ghost">
-                        <i class="fa-solid fa-qrcode" aria-hidden="true"></i> Ya tengo QR o PIN temporal
+                        <i class="fa-solid fa-key" aria-hidden="true"></i> Ya tengo PIN temporal
                     </button>
                 </div>
             </div>
 
-            <!-- Paso 2: Validar QR temporal (cámara/lector) o ingresar PIN temporal -->
+            <!-- Paso 2: Ingresar PIN temporal -->
             <div id="kioskValidateView"<?= $isValidateView ? '' : ' hidden' ?>>
                 <div class="kiosk-validate-topbar">
-                    <span class="kiosk-validate-title"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> Validar QR o PIN temporal</span>
+                    <span class="kiosk-validate-title"><i class="fa-solid fa-key" aria-hidden="true"></i> Validar PIN temporal</span>
                     <button type="button" id="kioskShowRequestBtn" class="kiosk-btn-ghost">
                         <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Solicitar nuevo
                     </button>
-                </div>
-
-                <form id="kioskQrForm" method="post" action="<?= escape(BASE_PATH) ?>/fichaje/fichar-qr" autocomplete="off" class="kiosk-inline-row" style="margin-bottom:0.75rem;">
-                    <input id="kioskQrInput" type="text" name="qr_payload" placeholder="Escanear QR (lector USB o cámara)" aria-label="Código QR temporal" required>
-                    <button type="submit" class="kiosk-secondary-btn">Validar QR</button>
-                    <button type="button" id="kioskQrCameraBtn" class="kiosk-btn-ghost" title="Escanear con cámara">
-                        <i class="fa-solid fa-camera" aria-hidden="true"></i> Cámara
-                    </button>
-                </form>
-                <div id="kioskQrCameraWrap" class="kiosk-qr-camera-wrap" hidden>
-                    <video id="kioskQrVideo" class="kiosk-qr-video" playsinline muted></video>
-                    <p id="kioskQrCameraStatus" class="kiosk-qr-status">Apuntá el QR temporal frente a la cámara…</p>
                 </div>
 
                 <form id="kioskCodeForm" method="post" action="<?= escape(BASE_PATH) ?>/fichaje/fichar-con-codigo" autocomplete="off">
@@ -160,7 +148,7 @@
             </fieldset>
 
             <p id="kioskStatus" role="status" aria-live="polite"></p>
-            <noscript><style>#kioskRequestView[hidden], #kioskValidateView[hidden] { display: block; }</style><p>Completá tu DNI para solicitar o validar tu QR / PIN temporal.</p></noscript>
+            <noscript><style>#kioskRequestView[hidden], #kioskValidateView[hidden] { display: block; }</style><p>Completá tu DNI para solicitar o validar tu PIN temporal.</p></noscript>
         <?php endif; ?>
     </section>
 </main>

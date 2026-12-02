@@ -120,17 +120,16 @@ $latest = static fn(): array => $db->query('SELECT * FROM fichaje_verificacion_t
 $request = static function () use ($invoke, &$messages, $check): array {
     $before = count($messages);
     $redirect = $invoke('requestEmailCode', ['dni' => '12345678']);
-    $check($redirect === 'REDIRECT:/fichaje?modo=codigo' && ($_SESSION['kiosk_code_dni'] ?? '') === '12345678' && ($_SESSION['kiosk_notice'] ?? '') === 'Enviamos tu QR temporal y PIN temporal (válidos por 10 min) a an***@example.org. Escaneá el QR o ingresá el PIN abajo.', 'request redirect and notice');
+    $check($redirect === 'REDIRECT:/fichaje?modo=codigo' && ($_SESSION['kiosk_code_dni'] ?? '') === '12345678' && ($_SESSION['kiosk_notice'] ?? '') === 'Enviamos tu PIN temporal (válido por 10 min) a an***@example.org. Ingresá el PIN abajo.', 'request redirect and notice');
     $text = $messages[$before][1] ?? ''; $html = $messages[$before][0] ?? '';
     preg_match('/PIN temporal: ([0-9]{6})/', $text, $pin);
-    preg_match('/Código QR: (SGIEL-QR:[a-f0-9]+)/', $text, $qr);
-    $check(count($messages) === $before + 1 && isset($pin[1], $qr[1]) && str_contains($html, 'ESCANEAR QR TEMPORAL'), 'mail contains PIN and QR');
+    $check(count($messages) === $before + 1 && isset($pin[1]) && !preg_match('/QR|camera|cámara/i', $text . $html), 'mail contains PIN only');
     $check(!str_contains($text . $html, 'confirmar-celular') && !str_contains($text . $html, 'Sí, soy yo') && !str_contains($html, '<a '), 'mail has no mobile confirmation link');
-    return [$pin[1] ?? '', $qr[1] ?? ''];
+    return [$pin[1] ?? ''];
 };
-[$pin, $qr] = $request();
+[$pin] = $request();
 $before = $rows(); $tokenBefore = $latest();
-$invoke('mobileConfirmPost', ['token' => substr($qr, strlen('SGIEL-QR:'))]);
+$invoke('mobileConfirmPost', ['token' => str_repeat('a', 24)]);
 $check(($GLOBALS['rendered'][0] ?? '') === 'kiosk/confirm_mobile' && ($GLOBALS['rendered'][1]['error'] ?? '') === 'El enlace de confirmación expiró, ya fue utilizado o es inválido.' && ($GLOBALS['rendered'][1]['result'] ?? null) === null && $rows() === $before && $latest() === $tokenBefore, 'mobile POST denies email token without changes');
 $redirect = $invoke('punchWithCode', ['dni' => '87654321', 'otp_code' => $pin]);
 $check($redirect === 'REDIRECT:/fichaje?modo=codigo' && ($_SESSION['kiosk_error'] ?? '') === 'No hay un código activo para ese DNI. Solicitá uno nuevo o consultá con Dirección.' && $rows() === $before && $latest() === $tokenBefore, 'wrong DNI denied without changes');
@@ -143,13 +142,13 @@ $before = $rows(); $tokenBefore = $latest();
 $redirect = $invoke('punchWithCode', ['dni' => '12345678', 'otp_code' => $pin]);
 $check($redirect === 'REDIRECT:/fichaje?modo=codigo' && ($_SESSION['kiosk_error'] ?? '') === 'No hay un código activo para ese DNI. Solicitá uno nuevo o consultá con Dirección.' && $rows() === $before && $latest() === $tokenBefore, 'PIN replay denied without changes');
 $time = $time->modify('+1 hour');
-[$pin2, $qr2] = $request();
-$redirect = $invoke('punchWithQr', ['qr_payload' => $qr2]);
-$check($redirect === 'REDIRECT:/fichaje' && ($_SESSION['kiosk_message']['tipo'] ?? '') === 'SALIDA' && count($rows()) === 1 && $rows()[0]['estado_jornada'] === 'Cerrada' && $latest()['used_at'] !== null, 'captured QR records exit');
+[$pin2] = $request();
+$routes = require dirname(__DIR__) . '/config/routes.php';
 $before = $rows(); $tokenBefore = $latest();
-$redirect = $invoke('punchWithQr', ['qr_payload' => $qr2]);
-$check($redirect === 'REDIRECT:/fichaje?modo=codigo' && isset($_SESSION['kiosk_error']) && $rows() === $before && $latest() === $tokenBefore, 'QR replay denied without changes');
-[$pin3, $qr3] = $request(); $now += 3601; $before = $rows();
+$check(!isset($routes['/fichaje/fichar-qr']) && $rows() === $before && $latest() === $tokenBefore, 'QR route unavailable without punching');
+$redirect = $invoke('punchWithCode', ['dni' => '12345678', 'otp_code' => $pin2]);
+$check($redirect === 'REDIRECT:/fichaje' && ($_SESSION['kiosk_message']['tipo'] ?? '') === 'SALIDA' && count($rows()) === 1 && $rows()[0]['estado_jornada'] === 'Cerrada' && $latest()['used_at'] !== null, 'fresh PIN records exit');
+[$pin3] = $request(); $now += 3601; $before = $rows();
 $redirect = $invoke('punchWithCode', ['dni' => '12345678', 'otp_code' => $pin3]);
 $check($redirect === 'REDIRECT:/fichaje?modo=codigo' && ($_SESSION['kiosk_error'] ?? '') === 'El código venció. Solicitá un nuevo código para fichar.' && $rows() === $before && $latest()['used_at'] !== null && (int)$latest()['attempts'] === 0, 'expired PIN denied and revoked without punching');
 $beforeCount = (int)$db->query('SELECT COUNT(*) FROM fichaje_verificacion_token')->fetchColumn();
@@ -159,6 +158,46 @@ $check($redirect === 'RETURN:Terminal no habilitada.' && http_response_code() ==
 $_COOKIE['SGIEL_KIOSK'] = $rawTerminal; $throwMail = true;
 $redirect = $invoke('requestEmailCode', ['dni' => '12345678']);
 $check($redirect === 'REDIRECT:/fichaje?modo=codigo' && ($_SESSION['kiosk_error'] ?? '') === 'No se pudo enviar el correo en este momento. Podés pedir un respaldo temporal a Dirección.' && (int)$db->query('SELECT COUNT(*) FROM fichaje_verificacion_token')->fetchColumn() === $beforeCount + 1 && $latest()['used_at'] !== null && (int)$latest()['attempts'] === 0 && $rows() === $before, 'SMTP exception revokes new token without punching');
+
+// Exercise the real front controller and route table in an isolated server. A fail-closed
+// bootstrap stub prevents any accidental connection to production if the route returns.
+$httpDir = sys_get_temp_dir() . '/sgiel-pin-http-' . bin2hex(random_bytes(6));
+$server = null; $pipes = [];
+try {
+    mkdir($httpDir, 0700); mkdir($httpDir . '/config', 0700);
+    copy(dirname(__DIR__) . '/index.php', $httpDir . '/index.php');
+    copy(dirname(__DIR__) . '/config/routes.php', $httpDir . '/config/routes.php');
+    file_put_contents($httpDir . '/config/bootstrap.php', "<?php throw new RuntimeException('isolated bootstrap');");
+    $fixture = new PDO('sqlite:' . $httpDir . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $fixture->exec("CREATE TABLE jornada (id INTEGER PRIMARY KEY); CREATE TABLE fichaje_verificacion_token (id INTEGER PRIMARY KEY, attempts INTEGER, used_at INTEGER); CREATE TABLE log_auditoria (id INTEGER PRIMARY KEY); INSERT INTO fichaje_verificacion_token VALUES (1, 0, NULL)");
+    $snapshot = static function () use ($fixture): array {
+        $result = [];
+        foreach (['jornada', 'fichaje_verificacion_token', 'log_auditoria'] as $table) $result[$table] = $fixture->query('SELECT * FROM ' . $table . ' ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+        return $result;
+    };
+    $beforeHttp = $snapshot();
+    $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+    if (!$socket) throw new RuntimeException($error);
+    $address = stream_socket_get_name($socket, false); fclose($socket);
+    $port = (int)substr(strrchr($address, ':'), 1);
+    $server = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, $httpDir . '/index.php'], [0 => ['pipe','r'], 1 => ['file',$httpDir . '/server.out','a'], 2 => ['file',$httpDir . '/server.err','a']], $pipes, $httpDir);
+    if (!is_resource($server)) throw new RuntimeException('server failed');
+    $ready = false;
+    for ($i = 0; $i < 50; $i++) { $s = @fsockopen('127.0.0.1', $port, $e, $m, 0.05); if ($s) { fclose($s); $ready = true; break; } usleep(20000); }
+    if (!$ready) throw new RuntimeException('server not ready');
+    $ch = curl_init('http://127.0.0.1:' . $port . '/fichaje/fichar-qr');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query(['qr_payload' => 'SGIEL-QR:' . str_repeat('a', 64)]), CURLOPT_HTTPHEADER => ['Cookie: SGIEL_KIOSK=' . str_repeat('c', 64)], CURLOPT_TIMEOUT => 3]);
+    $body = curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $error = curl_error($ch);
+    $check($body === 'Página no encontrada.' && $status === 404 && $error === '' && $snapshot() === $beforeHttp, 'real front controller rejects QR POST HTTP404 with attendance, token and audit unchanged');
+} catch (Throwable $e) {
+    $check(false, 'isolated QR HTTP fixture: ' . $e->getMessage());
+} finally {
+    if (is_resource($server)) { proc_terminate($server); foreach ($pipes as $pipe) if (is_resource($pipe)) fclose($pipe); proc_close($server); }
+    unset($snapshot); $fixture = null;
+    foreach (['config/routes.php', 'config/bootstrap.php', 'index.php', 'fixture.sqlite', 'server.out', 'server.err'] as $file) if (is_file($httpDir . '/' . $file)) unlink($httpDir . '/' . $file);
+    if (is_dir($httpDir . '/config')) rmdir($httpDir . '/config');
+    if (is_dir($httpDir)) rmdir($httpDir);
+}
 
 // Separate processes, separate connections and a common start barrier exercise actual contention.
 $raceDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sgiel-race-' . bin2hex(random_bytes(8));

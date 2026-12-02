@@ -55,8 +55,7 @@ function render(state) {
     await page.locator('#kioskDni').fill('12345678');
     await page.locator('#kioskShowValidateBtn').click();
     check(await page.locator('#kioskCodeDni').inputValue() === '12345678' && await page.locator('#kioskCodeOtp').evaluate(el => el === document.activeElement), 'switch carries DNI and focuses PIN');
-    await page.locator('#kioskQrCameraBtn').click();
-    check((await page.locator('#kioskQrCameraStatus').textContent()).includes('PIN temporal') && await page.locator('#kioskCodeOtp').isVisible(), 'unavailable camera offers PIN fallback');
+    check(await page.locator('#kioskCodeOtp').isVisible() && await page.locator('#kioskQrForm, #kioskQrCameraBtn').count() === 0, 'PIN available without QR or camera');
     await page.locator('#kioskCodeOtp').focus();
     for (const digit of ['1', '2', '3', '4', '5', '6', '7']) await page.locator(`[data-key="${digit}"]`).click();
     check(await page.locator('#kioskCodeOtp').inputValue() === '123456' && posts === 0, 'touch keypad enforces PIN limit without submitting');

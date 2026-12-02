@@ -9,7 +9,6 @@ return [
     '/fichaje/cancelar-verificacion' => ['POST' => ['kioskVerifyCancel', []]],
     '/fichaje/solicitar-codigo' => ['POST' => ['kioskRequestCode', []]],
     '/fichaje/fichar-con-codigo' => ['POST' => ['kioskPunchWithCode', []]],
-    '/fichaje/fichar-qr' => ['POST' => ['kioskPunchWithQr', []]],
     '/fichaje/confirmar-celular' => ['GET' => ['kioskMobileConfirmShow', []], 'POST' => ['kioskMobileConfirmPost', []]],
     '/jornadas/inconclusas' => ['GET' => ['jornadasInconclusas', ['SuperAdmin']]],
     '/jornadas/regularizar' => ['POST' => ['jornadasRegularize', ['SuperAdmin']]],
