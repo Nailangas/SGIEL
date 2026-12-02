@@ -1,5 +1,13 @@
 # Backlog maestro de SGIEL
 
+## S71 / T39c — cuenta resuelta en alcance aislado
+
+Tras comprobar que no constaba agotamiento general de aceptación de personal, el escritor acotado corrigió únicamente el regex de `tests/personnel-account-lifecycle-acceptance.php:86`: exige `strong` con `id="temp-web-password"` y exactamente ocho dígitos ASCII. RED 17 PASS, exit 255; GREEN 24 checks, 0 fallos, exit 0; padre repitió `php tests/personnel-account-lifecycle-acceptance.php --isolated-only`: exit 0, 24 checks, 0 fallos. Sin cambios productivos ni salida de credenciales. [Detalle e historia](evidencias/reproduccion.md#cuenta-aislada-s71--t39c--resultado-posterior). T39c sigue parcial: sin nuevas ejecuciones PHPStan, PDF-01 o preparación browser; límites previos intactos.
+
+## S71 / T39c — diagnóstico estático posterior
+
+Última instrucción humana: «procede. es probable q la documentacion no se actualizo.». T39c sigue parcial, sin nueva ejecución funcional ni corrección: cuenta tiene oráculo de prueba desactualizado y custodia dependencia de fixture faltante, no defectos productivos probados. PHPStan disponible y configurado, sin nuevo análisis; PDF-01 tiene candidato de no determinismo temporal, no causa confirmada. Once lints PHP acotados PASS comunicados por verificador. [Detalle, rutas, salidas originales y límites](evidencias/reproduccion.md#diagnóstico-estático-posterior-s71--t39c). PDF-01 1/1 y preparación PHPStan siguen agotados; no se acredita agotamiento general de aceptación de personal. Sin retries en esta unidad ni aceptación integral; timeout externo previo es antecedente, no bloqueo de lectura interna.
+
 > **Actualización de fichaje y correo:** PIN de seis dígitos en terminal autorizada; SMTP real configurado externamente y confirmación funcional humana posterior a la corrección Apache. La autoprueba recibida y la confirmación no acreditan una entrada/salida específica ni sustituyen la verificación independiente; la revisión nativa actual no tiene veredicto. [Evidencia y límites](evidencias/kiosk-temporary-pin.md). Las menciones anteriores de SMTP pendiente refieren a sus cortes.
 
 ## Actualización S71 — diagnóstico parcial

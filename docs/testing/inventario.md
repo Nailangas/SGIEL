@@ -1,5 +1,13 @@
 # Inventario de Suites de Prueba y Métricas de Cobertura — S.G.I.E.L.
 
+## S71 / T39c — cuenta aislada resuelta
+
+El escritor corrigió solo el oráculo en `tests/personnel-account-lifecycle-acceptance.php:86`, manteniendo exactamente ocho dígitos ASCII y reconociendo el `id` actual. RED 17 PASS exit 255; GREEN 24 checks/0 fallos exit 0; padre repitió `php tests/personnel-account-lifecycle-acceptance.php --isolated-only` con exit 0 y 24 checks/0 fallos. Sin cambios productivos ni salida de credenciales; resultado limitado a esa aceptación aislada. [Historia y límites](../evidencias/reproduccion.md#cuenta-aislada-s71--t39c--resultado-posterior). Sin nuevas ejecuciones PHPStan, PDF-01 ni preparación browser; límites intactos y T39c parcial.
+
+## Actualización documental S71 / T39c
+
+«procede. es probable q la documentacion no se actualizo.» Diagnóstico estático posterior, sin ejecución funcional: el oráculo de `tests/personnel-account-lifecycle-acceptance.php:86` no admite el atributo de `views/personnel/reset_web.php:58`; la fixture `tests/room-custody-ui-contract.php:9` omite `SpaceRegistry` requerido por `views/spaces/create.php:140`. No son fallos productivos probados ni aceptación. Browser actual: `tests/room-custody-ui-browser.cjs`. PHPStan 2.3.5 disponible, nivel 5 y `storage/phpstan`; comando `php vendor/bin/phpstan analyse --no-progress --memory-limit=256M`, sin nuevo análisis. PDF: fecha de emisión variable es solo candidato de no determinismo, no causa confirmada. Once lints PHP acotados PASS comunicados por verificador, no repetidos. Límites y salidas originales en [reproducción](../evidencias/reproduccion.md#diagnóstico-estático-posterior-s71--t39c); no se acredita agotamiento general de aceptación de personal. Sin retries en esta unidad ni certificación integral.
+
 ## Estado posterior S71
 
 [Contraste y diagnóstico](../evidencias/reproduccion.md#actualización-de-diagnóstico-s71): navegación 6/6, selección 29/29 y lote 1/1; custodia UI falló en preparación con hijo 255, sin checks responsive; ciclo de cuenta aislado exit 255 tras 17 PASS, sin total. HTTP 404 en `/healthz` no confirma Mailpit ni SMTP. Diagnóstico parcial bloqueado: trabajador agotó 30 minutos esperando acceso fuera del worktree, destino exacto no disponible; sin causa productiva probada ni corrección. T39c permanece bloqueada y no hay aceptación integral. Assess pasivo `ca62e09` no debido; `22f66f1` medium `under_budget`, tampoco debido: ninguno es aprobación.

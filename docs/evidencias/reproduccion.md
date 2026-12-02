@@ -1,5 +1,22 @@
 # Reproducción y límites
 
+## Cuenta aislada S71 / T39c — resultado posterior
+
+Sin evidencia de agotamiento general de aceptación de personal, el escritor acotado modificó solo `tests/personnel-account-lifecycle-acceptance.php:86`: el regex reconoce `strong` con `id="temp-web-password"` y conserva exactamente ocho dígitos ASCII. RED observado: 17 PASS, exit 255; GREEN: 24 checks, 0 fallos, exit 0. El padre repitió `php tests/personnel-account-lifecycle-acceptance.php --isolated-only`: exit 0, 24 checks, 0 fallos. Resolución acotada de esta aceptación aislada, sin cambios productivos ni salida de credenciales. El fallo original abajo permanece como historia.
+
+Sin nuevas ejecuciones de PHPStan, PDF-01 ni preparación browser de custodia; sus límites explícitos permanecen intactos. PDF-01 1/1 y preparación PHPStan no se reinician. La aceptación integral sigue pendiente.
+
+## Diagnóstico estático posterior S71 / T39c
+
+Última instrucción humana literal: «procede. es probable q la documentacion no se actualizo.». Esta actualización es documental: sin ejecución funcional, corrección ni nuevo veredicto; conserva las salidas originales inferiores. El verificador comunicó once lint PHP acotados aprobados, sin repetirlos aquí.
+
+- Cuenta: el fallo original fue `tests/personnel-account-lifecycle-acceptance.php:86`, exit 255 tras 17 PASS, sin total. Su regex `<strong>([0-9]{8})</strong>` no admite el atributo presente en `views/personnel/reset_web.php:58` (`<strong id="temp-web-password">`). El oráculo del test está desactualizado, no se demuestra fallo productivo: `controllers/PersonnelWebAccountResetController.php:32` sigue generando ocho dígitos aleatorios y usando hash; la auditoría conserva su contrato, no verificado nuevamente. No se acreditan las etapas posteriores.
+- Custodia: `tests/room-custody-ui-contract.php:9` incluye la vista sin cargar `SpaceRegistry`, requerido por `views/spaces/create.php:140` para `defaultProfile`. Es dependencia faltante de preparación de fixture, no defecto UI productivo probado. El archivo browser actual es `tests/room-custody-ui-browser.cjs`, sin `-contract`; persiste el hijo 255 original, sin checks responsive.
+- PHPStan 2.3.5 disponible; `phpstan.neon` configura nivel 5 y `tmpDir: storage/phpstan`. Comando real: `php vendor/bin/phpstan analyse --no-progress --memory-limit=256M`. Los fallos previos de preparación no prueban errores de análisis; no hay resultado nuevo de análisis y la preparación previamente agotada no se reinicia.
+- PDF-01: la comparación textual usa procesos separados; `views/liquidation/receipt.php:2` genera fecha de emisión `d/m/Y H:i:s`. Es candidato de no determinismo demostrado por fuente, no delta observado ni causa única confirmada del fallo 1/10. El presupuesto PDF-01 1/1 estaba agotado antes de la ejecución indebida; no retry ni fix en esta unidad.
+
+Los límites específicos de modal, responsive histórico, seguros, PDF-01, CU44, borrador CU08, preparación PHPStan/kiosco, UI01, teardown settings y recuperación constan en el corte inferior; no convertirlos en agotamiento general de aceptación de personal. El registro disponible no acredita tal agotamiento para `tests/personnel-account-lifecycle-acceptance.php`. No se reintenta ninguno en esta unidad, independientemente de su presupuesto. El timeout anterior esperando acceso externo queda como antecedente, no impide esta lectura interna; destino externo desconocido y sin acceso.
+
 ## Actualización de diagnóstico S71
 
 El trabajador diagnóstico `mx5q8n7o-d-q7mf` terminó por timeout tras 30 minutos esperando acceso fuera del worktree; el resultado de herramienta no identifica el destino exacto. Diagnóstico parcial y bloqueado por ese acceso faltante: no se probó causa productiva ni se aplicó corrección. No repetir el diagnóstico ni inferir acceso autorizado. T39c sigue bloqueada; PDF-01 y PHPStan conservan los límites indicados abajo.

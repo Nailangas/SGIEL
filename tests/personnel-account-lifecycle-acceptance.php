@@ -83,7 +83,7 @@ try {
     [, $code,$headers]=$login('FixtureChanged42!');
     $assert($code===303 && preg_match('/Location: \/\r?\n/i',$headers)===1,'rejected reset preserves login');
     [$code,,$html]=$request($clients[0],'/personal/restablecer-cuenta',['csrf'=>$csrf,'id'=>$id,'confirmar'=>'1']);
-    $assert($code===200 && preg_match('/<strong>([0-9]{8})<\/strong>/',$html,$match)===1,'reset issues temporary credential');
+    $assert($code===200 && preg_match('/<strong id="temp-web-password">([0-9]{8})<\/strong>/',$html,$match)===1,'reset issues temporary credential');
     $temporary=$match[1];
     $audit=json_encode($db->query("SELECT * FROM log_auditoria WHERE accion='Restablecer cuenta web'")->fetchAll(PDO::FETCH_ASSOC),JSON_THROW_ON_ERROR);
     $assert($audit!=='[]' && !str_contains($audit,$temporary) && !str_contains($audit,'FixtureChanged42!'),'reset audit excludes plaintext credentials');
