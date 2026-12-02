@@ -1,5 +1,7 @@
 # Contingencia manual del kiosco de fichaje
 
+> En operación normal, el PIN recibido por correo se ingresa con DNI en la terminal autorizada; consulte el [manual](manual-usuario.md).
+
 Guía operativa para interrupciones del servidor o de la red local (LAN).
 No habilita fichaje offline ni cambia las autorizaciones del sistema.
 El registro manual queda bajo control humano y conforme al procedimiento institucional.

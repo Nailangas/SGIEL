@@ -1,5 +1,7 @@
 # Continuar SGIEL con otra IA
 
+> **Actualización:** los estados y flujos de este registro corresponden a su corte histórico. Para el PIN de terminal y correo actuales, consulte [evidencia vigente](kiosk-temporary-pin.md) y [configuración](../email-integration.md).
+
 **Empezar por [backlog-maestro.md](../backlog-maestro.md)**: única agenda vigente, con 6 subsistemas, 56 CU, resultados acotados y aceptación integrada pendiente. El plan de cierre anterior y las fotografías de abajo son historia, no estado actual; no usar sus antiguos conteos de 43 CU ni sus pendientes superados para rehacer trabajo.
 
 ## Checkpoints históricos de reanudación

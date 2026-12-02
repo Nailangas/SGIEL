@@ -1,5 +1,7 @@
 # Reused components
 
+> Correo para recuperación y PIN de terminal: consulte [configuración actual](email-integration.md); el archivo privado externo es la opción recomendada.
+
 SGIEL now uses Composer-managed phone metadata and PHPStan instead of writing a telephone parser or relying only on runtime error discovery. No cloud account, token, paid service or stored-record migration is required.
 
 ## Installed and used
@@ -11,7 +13,7 @@ SGIEL now uses Composer-managed phone metadata and PHPStan instead of writing a 
 | PHPStan 2.3.5 | Detect invalid calls/types before execution | Development only. `phpstan.neon` initially checks `models/WhatsAppContact.php` at maximum level; not a whole-project analysis claim. | MIT |
 | symfony/polyfill-mbstring 1.43.3 | Compatibility dependency required by phone library | Transitive, not a new product feature | MIT |
 | dompdf/dompdf ^3.0 (v3.1.6) | Offline generation of institutional A4 PDFs (`services/PdfService.php`): weekly liquidation receipts, audit logs and approved annual reports | Runtime. Local execution with HTML escaping and remote resource restrictions (`isRemoteEnabled = false`). | LGPL-2.1 |
-| phpmailer/phpmailer ^7.2 (v7.2.0) | Institutional SMTP/STARTTLS email transport for CU-03 OTP recovery (`services/MailTransport.php`) | Runtime. Requires local/institutional `config/mail.local.php`; never exposes credentials in version control. | LGPL-2.1 |
+| phpmailer/phpmailer ^7.2 (v7.2.0) | Institutional SMTP/STARTTLS email transport for CU-03 OTP recovery (`services/MailTransport.php`) | Runtime. Private external production configuration is recommended; local Mailpit is restricted to trusted local use. Never commit credentials. | LGPL-2.1 |
 | Composer (existing Laragon executable) | Reproducible installation/autoload, dependency audit and platform checks | `composer.lock` freezes actual versions; `vendor/` ignored and HTTP blocked | MIT |
 
 Playwright was already installed before this unit; it remains a development browser-testing tool, not a new runtime dependency.

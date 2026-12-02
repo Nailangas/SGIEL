@@ -1,5 +1,7 @@
 # Documentación canónica de SGIEL
 
+> Para el flujo actual de PIN temporal y sus límites, consulte el [manual](manual-usuario.md), la [configuración de correo](email-integration.md) y la [evidencia](evidencias/kiosk-temporary-pin.md).
+
 SGIEL se organiza en **6 subsistemas, 12 módulos operativos y 56 casos de uso (CU)**, con arquitectura MVC PHP y diseño relacional MySQL en **tercera forma normal (3FN / 3NF)**. Este mapa distingue requisitos, diseño, operación y evidencia: documentar o implementar una función no demuestra su despliegue ni su aceptación integral.
 
 ## Mapa de fuentes y precedencia

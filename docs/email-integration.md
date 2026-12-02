@@ -1,6 +1,22 @@
-# Preparar y comprobar manualmente el correo local
+# Correo para fichaje y recuperación
 
-## Contrato vigente de producción y recuperación (T38 / S70)
+## Procedimiento vigente
+
+1. El responsable prepara fuera del proyecto y del acceso público un archivo privado, por ejemplo `C:/laragon/etc/sgiel/mail.php`, con las claves de `config/mail.example.php`. No sobrescriba secretos existentes ni comparta credenciales; use valores propios autorizados, nunca ejemplos reales en Git o comandos.
+2. Configure SMTP de producción habilitado, `local => false`, autenticación y STARTTLS en 587 o SMTPS en 465, según el proveedor. La plantilla pública no se carga automáticamente. Apache debe poder leer el archivo privado sin ampliar permisos indiscriminadamente.
+3. Para localizarlo independientemente del perfil, el responsable prepara `config/mail-path.php` (ignorado por Git), que devuelve únicamente la ruta absoluta al archivo externo, por ejemplo `<?php return 'C:/laragon/etc/sgiel/mail.php';`. El puntero no contiene credenciales; no lo fuerce a Git. También puede establecer `SGIEL_MAIL_CONFIG_FILE` absoluto.
+4. En la terminal autorizada se solicita por DNI un PIN temporal enviado al correo registrado y se ingresan DNI y PIN en esa misma terminal. El flujo nuevo no utiliza QR ni fichaje desde el móvil. Recuperación de contraseña comparte el resolvedor pero mantiene sus mensajes y transporte propios.
+5. Los destinatarios cuyo dominio termina en `.local`, sin distinguir mayúsculas, usan exclusivamente el transporte local configurado en `config/mail.local.php`: `local => true`, `127.0.0.1:1025`, sin TLS ni credenciales. En HTTP exige cliente y servidor loopback y Host local; no confía en headers forwarded. Un túnel ngrok no cumple por sí mismo esta restricción y no debe suponerse que funcione para `.local`. No publicar este entorno tras un proxy que aparente loopback. Otros dominios requieren SMTP de producción y no recurren a Mailpit ni a fallback local.
+
+La prioridad de producción es: variables SMTP si `SGIEL_MAIL_HOST` no está vacío o `SGIEL_MAIL_ENABLED` está definido; `SGIEL_MAIL_CONFIG_FILE`; puntero; `.sgiel/mail.php` bajo `USERPROFILE` o `HOME`; `config/mail.php` heredado. Solo recuperación añade `config/mail.local.php` como último recurso. Una ruta explícita o puntero inválido falla cerrado. Las ubicaciones heredadas no son la recomendación de despliegue. En recuperación, el fallback `.eml` privado corresponde únicamente al transporte local permitido, no a fallos de producción.
+
+La persona usuaria confirmó que funciona tras corregir la visibilidad de Apache; una autoprueba anterior fue aceptada y recibida. No identificó una entrada o salida concreta y esto no sustituye la verificación independiente ni una revisión nativa con veredicto. Véase [evidencia](evidencias/kiosk-temporary-pin.md).
+
+## Registro histórico de preparación y pruebas
+
+Lo siguiente conserva procedimientos y resultados de cortes anteriores, **no instrucciones operativas vigentes**. Los ejemplos antiguos de rutas dentro del proyecto, bootstrap desconectado, OTP pendiente o ausencia de entrega describen exclusivamente sus etapas.
+
+## Contrato histórico de producción y recuperación (T38 / S70)
 
 El runtime carga exclusivamente el array privado `config/mail.local.php`; la plantilla pública `config/mail.example.php` no se carga automáticamente y permanece deshabilitada. El operador configura sus valores localmente, sin compartirlos ni incluirlos en comandos, logs, capturas o Git. No sobrescribir un archivo privado existente.
 
@@ -19,9 +35,9 @@ Comprobaciones offline: `php tests/mail-transport-contract.php`, `php tests/pass
 
 Las secciones de preparación posteriores conservan evidencia histórica; sus afirmaciones de bootstrap desconectado u OTP pendiente no describen el runtime vigente.
 
-## CU-03 local en Laragon (T35)
+## CU-03 local en Laragon (T35, registro histórico)
 
-Estado vigente: el bootstrap integra `PasswordRecovery` con `MailTransport`. Las secciones posteriores son evidencia histórica de preparación, no instrucciones que deshabiliten esta integración.
+El bootstrap ahora integra `PasswordRecovery` con `MailTransport`. Los pasos de este corte se conservan como historia; use el procedimiento vigente arriba.
 
 - En `config/mail.local.php`, solo para desarrollo, usar un array con `enabled => true`, `local => true`, `host => '127.0.0.1'`, `port => 1025`, `encryption => 'none'`, `username => ''`, `password => ''`, `from_address => 'sgiel@localhost.test'`, `from_name => 'SGIEL local'`. No sobrescribir una configuración privada existente. La plantilla pública permanece inactiva y en modo producción.
 - Abrir `http://localhost/SGIEL/recuperar-contrasena`, ingresar solo DNI de una cuenta de prueba activa autorizada y solicitar código. Mailpit/MailCatcher, cuando está activo, recibe el correo por SMTP local sin TLS ni autenticación. No se ha verificado aquí un servicio SMTP real.
@@ -36,99 +52,11 @@ Pruebas sintéticas enfocadas: `php tests/mail-transport-contract.php`, `php tes
 
 El responsable puede preparar los datos locales y, cuando decida autorizarlo, ejecutar **un diagnóstico CLI manual** con `scripts/test-mail.php`. PHPMailer 7.2.0 y el adaptador real están disponibles; **el agente no ha leído la configuración privada ni intentado SMTP**. El bootstrap sigue sin integrar correo y OTP no está implementado. Esta preparación no completa M1/T1 ni CU03.
 
-## Envío manual opcional: solo lo ejecuta el responsable
+## Diagnóstico manual y preparación anterior
 
-1. Completar primero la preparación local indicada abajo. No compartir credenciales ni pedir al agente que lea `config/mail.local.php`.
-2. Solo al decidir hacer un envío real, editar localmente `config/mail.local.php` y cambiar `enabled` a `true`. El comando no modifica ese archivo ni activa la opción por sí mismo.
-3. Desde la raíz del proyecto, reemplazar `DESTINATARIO` por una dirección propia autorizada y ejecutar personalmente:
+La preparación anterior usaba el archivo privado heredado dentro del proyecto; queda sustituida por el procedimiento externo vigente. El diagnóstico CLI `scripts/test-mail.php` requiere `--send` y destinatario autorizado; `SUCCESS: Mail test submitted.` acredita aceptación del transporte, no recepción. El destinatario puede quedar en historial o argumentos del proceso; nunca introducir secretos en comandos. `php tests/mail-smoke-command.php` comprobó argumentos offline, no entrega real.
 
-   ```powershell
-   php scripts/test-mail.php --send --recipient="DESTINATARIO"
-   ```
-
-4. Verificar la bandeja de entrada y spam personalmente. `SUCCESS: Mail test submitted.` significa que el transporte aceptó el envío, **no prueba recepción ni ubicación en bandeja**. Al terminar, volver a `enabled => false` si no se desea permitir más diagnósticos manuales.
-
-Para consultar ayuda sin leer configuración ni enviar:
-
-```powershell
-php scripts/test-mail.php --help
-```
-
-| Resultado | Salida / código |
-| --- | --- |
-| Ayuda explícita | Uso y opciones; código `0`. |
-| Sin `--send`, destinatario ausente, opción desconocida o duplicada | Uso y opciones; código `2`. No lee configuración. |
-| Destinatario inválido, incluso sin `--send` | `ERROR: Invalid recipient.`; código `2`, antes de cargar configuración. |
-| Configuración ausente, inválida, deshabilitada, dependencia ausente o fallo de transporte | `ERROR: Mail test failed.`; código `1`. No expone la causa privada. |
-| Transporte completado | `SUCCESS: Mail test submitted.`; código `0`. |
-| Ejecución fuera de PHP CLI | Rechazo HTTP `403`, `ERROR: CLI only.` y terminación con código `1`; no carga configuración. |
-
-La herramienta acepta únicamente `--send`, `--recipient=ADDRESS` y `--help` (este último solo). Exige tanto consentimiento explícito como `enabled === true`; no hay carga automática de entorno, fallback, bootstrap, registro de destinatario o credenciales ni activación de flujos de aplicación. Las salidas propias van solo a stdout y no imprimen excepciones ni trazas. El destinatario necesariamente figura en los argumentos del proceso y puede quedar en el historial local: usar solo una dirección autorizada; nunca poner contraseñas en comandos.
-
-El mensaje es fijo, de texto plano: asunto `SGIEL mail delivery test` y cuerpo `This is a manual SGIEL mail delivery test. No action is required.` No contiene OTP, secretos ni datos personales en asunto/cuerpo; las direcciones necesarias siguen formando parte de la entrega SMTP. No hay opciones para introducir contenido sensible. Usa Composer y `MailTransport` reales, sin factory de prueba. Se mantienen los límites del transporte descritos abajo; no garantizan un plazo global.
-
-`php tests/mail-smoke-command.php` es una comprobación **offline de argumentos**, no de entrega: subprocessos PHP CLI con acceso restringido a `scripts/`, sin acceso a configuración privada o dependencias. Ninguno recibe `--send`; comprueba salidas exactas, códigos y stderr vacío. No ejecuta un servidor web ni acredita el rechazo web por ejecución. Tampoco acredita configuración habilitada/deshabilitada en runtime, TLS, credenciales o recepción real.
-
-## Pasos en Windows: solo los ejecuta el responsable
-
-1. **Revocar primero cualquier credencial expuesta anteriormente** desde la seguridad de la cuenta de Google. No reutilizarla ni volver a compartir sus valores.
-2. En la cuenta institucional de Gmail que se usará para enviar, activar la verificación en dos pasos (2FA) y generar una **contraseña de aplicación**. Si Google o el administrador institucional no permite esta opción, detenerse y consultar al administrador; no sustituirla por la contraseña habitual.
-3. Desde la raíz del proyecto, copiar la plantilla pública a la ruta privada **solo si esta última aún no existe**. En PowerShell, el responsable puede ejecutar:
-
-   ```powershell
-   if (Test-Path -LiteralPath .\config\mail.local.php) {
-       Write-Host 'El archivo privado ya existe; no se sobrescribió.'
-   } else {
-       Copy-Item -LiteralPath .\config\mail.example.php -Destination .\config\mail.local.php
-   }
-   ```
-
-   Este comando es una instrucción manual para el responsable: el agente no lo ejecuta. La plantilla pública es `config/mail.example.php`; el archivo privado exacto es **`config/mail.local.php`**.
-
-4. Abrir `config/mail.local.php` en un editor local de confianza y completar los campos indicados abajo. **INTRODUCIR LAS CREDENCIALES SOLO LOCALMENTE, NUNCA EN EL CHAT.** No incluirlas en comandos, capturas, tickets, registros ni salidas de terminal. No pedir al agente que lea ese archivo. Mantener la sintaxis PHP válida al editar las cadenas.
-5. Guardar el archivo privado conservando **`enabled => false`**. Preparar datos no habilita correo; cambiarlo solo si el responsable decide realizar el diagnóstico manual opcional descrito arriba.
-
-## Campos y contrato futuro
-
-La plantilla devuelve un array PHP. El diagnóstico manual consume estas claves; el bootstrap y los flujos de aplicación no las cargan.
-
-| Campo | Valor o acción local |
-| --- | --- |
-| `enabled` | Mantener `false` salvo autorización manual local para el diagnóstico; solo el booleano `true` permite enviar. |
-| `host` | `smtp.gmail.com`. |
-| `port` | `587`. |
-| `encryption` | `starttls`: SMTP con actualización explícita a TLS. El adaptador lo traduce a la opción STARTTLS de PHPMailer; no es TLS implícito. |
-| `username` | La dirección institucional completa, verificada en Gmail, de la cuenta que enviará los mensajes. |
-| `password` | La contraseña de aplicación generada para **esa misma cuenta institucional**; no la contraseña habitual ni la dirección de correo. |
-| `from_address` | La misma dirección institucional verificada que se indicó en `username`. |
-| `from_name` | `SGIEL`. |
-
-Los campos `username`, `password` y `from_address` están vacíos en la plantilla pública deliberadamente. No copiar datos reales a ella.
-
-## Protección del archivo privado
-
-La raíz del repositorio contiene esta línea exacta en `.gitignore`:
-
-```gitignore
-/config/mail.local.php
-```
-
-La regla excluye ese archivo local de Git, pero no cifra su contenido ni revoca credenciales. No forzar su incorporación con Git ni compartirlo. Si una credencial se expone, revocarla en Google y reemplazarla únicamente en el editor local, sin repetir el valor expuesto.
-
-## Comprobación manual sin revelar secretos
-
-- [ ] La cuenta institucional tiene 2FA y una contraseña de aplicación permitida por su política.
-- [ ] Solo el responsable completó `config/mail.local.php` en su equipo; no compartió su contenido.
-- [ ] La plantilla pública sigue sin credenciales y el archivo privado no se incorpora a Git.
-- [ ] `enabled` continúa en `false`; no se ha intentado enviar correo.
-
-Esta lista es para el responsable; no acredita que el entorno, las credenciales o SMTP hayan sido verificados por el agente.
-
-## Límites y siguiente paso
-
-La carga privada queda limitada al diagnóstico manual explícito del responsable. La conexión del transporte al flujo de aplicación y cualquier prueba SMTP por el agente requieren otra autorización; no se ejecutan aquí. No se considera que `mail()` de PHP resuelva por sí solo esta integración. El flujo OTP también queda pendiente: esta herramienta no genera, envía ni valida códigos.
-
-## Estado preparatorio: adaptador aislado, solo prueba offline
+## Estado preparatorio histórico: adaptador aislado, solo prueba offline
 
 Se añadió `services/MailTransport.php`, sin conexión al bootstrap ni lectura de archivos de configuración. Recibe un array por constructor: `new MailTransport($config)`; la API `send($recipient, $subject, $body): void` prepara un mensaje de texto plano. Sin `enabled === true` rechaza el envío (también con configuración omitida). **La plantilla sigue deshabilitada; únicamente el responsable puede habilitar localmente el diagnóstico opcional.**
 
@@ -168,9 +96,13 @@ El padre comunica verificador **`mwjyure4-4p-jiex`**, preparación válida vincu
 
 Esta actualización recibe el resultado independiente; no ejecuta runtime ni modifica fuentes o dependencias. No se leyeron credenciales ni configuración privada, no se ejecutó bootstrap ni se intentó entrega SMTP. La prueba solo usa valores sintéticos. Siguen pendientes conexión privada autorizada, SMTP/TLS real, certificados, entrega, OTP y revisión/disposición paterna del candidato, incluida seguridad/dependencia fuera de este comando. **Esto no completa M1/T1 ni CU03.**
 
-## Configuración institucional por SMTP/TLS (separada de Mailpit local)
+## Resumen posterior de configuración institucional
 
-`mailTransport()` en `config/bootstrap.php` y `services/MailTransport.php` admiten envío real con correo institucional como remitente (`From`) separado de `config/mail.local.php` (Mailpit), siguiendo este orden de prioridad:
+Consulte el [procedimiento vigente](#procedimiento-vigente) y la [evidencia de terminal](evidencias/kiosk-temporary-pin.md).
+
+## Antecedente histórico: configuración institucional por SMTP/TLS
+
+La lista siguiente conserva ejemplos de una etapa anterior; para el orden completo y recomendado rige el [procedimiento vigente](#procedimiento-vigente):
 
 1. **Variables de entorno (`SGIEL_MAIL_*`)** (tienen prioridad si `SGIEL_MAIL_HOST` o `SGIEL_MAIL_ENABLED` están definidas):
    - `SGIEL_MAIL_ENABLED=true`
@@ -178,11 +110,11 @@ Esta actualización recibe el resultado independiente; no ejecuta runtime ni mod
    - `SGIEL_MAIL_HOST=smtp.institucion.org.ar`
    - `SGIEL_MAIL_PORT=587` (para `starttls`) o `465` (para `smtps`/`tls`)
    - `SGIEL_MAIL_ENCRYPTION=starttls` (o `smtps`)
-   - `SGIEL_MAIL_USERNAME=sistema@institucion.org.ar`
+   - `SGIEL_MAIL_USERNAME=<usuario_smtp>`
    - `SGIEL_MAIL_PASSWORD=<contraseña_de_aplicación>`
-   - `SGIEL_MAIL_FROM_ADDRESS=sistema@institucion.org.ar`
+   - `SGIEL_MAIL_FROM_ADDRESS=<remitente_verificado>`
    - `SGIEL_MAIL_FROM_NAME="SGIEL — Fundación Esperanza de Luz"`
-2. **Archivo privado institucional (`config/mail.php`):** copiado desde `config/mail.example.php` e ignorado en `.gitignore` (`/config/mail.php`). Nunca subir credenciales al repositorio.
+2. **Archivo privado institucional heredado (`config/mail.php`):** compatibilidad solamente; no es la ubicación recomendada.
 3. **Fallback local de desarrollo (`config/mail.local.php`):** reservado exclusivamente a Mailpit (`127.0.0.1:1025`, `local => true`).
 
 Volver a la [documentación del proyecto](documentacion-proyecto.md).

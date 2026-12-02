@@ -16,7 +16,26 @@ La verificación independiente no produjo un veredicto funcional: el primer inte
 
 La revisión nativa solo de commits, contra la base `e4d66b154e3bbf3d0df773bd26c445167be4a13b`, cerró aprobada; se reconoció y consumió la autoridad del linaje `review-f94208e3ea525831`. Las advertencias no bloqueantes no tienen ruta de corrección: `R2-001` es una observación del revisor sobre el propósito y la legibilidad del UPDATE ficticio de bloqueo SQLite en `models/KioskAttendance.php:286`; `R3-qr-race-test-input` afirma que el hexadecimal del worker QR en `tests/kiosk-temporary-pin.php:17` carece del prefijo requerido, por lo que la afirmación de concurrencia es cuestionable. Son afirmaciones del revisor, no hechos establecidos; no se afirma con certeza la corrección de la carrera QR hasta trabajo posterior.
 
-## Límites
+## Preparación de correo para PIN (histórica)
+
+Los párrafos de preparación siguientes conservan el estado anterior; la comprobación Apache y la confirmación humana posteriores figuran más abajo.
+
+El PIN de la terminal selecciona el transporte por dominio del destinatario: los dominios terminados en `.local` utilizan `config/mail.local.php` bajo la restricción loopback existente; los demás utilizan SMTP de producción mediante el resolvedor compartido, sin recurrir a Mailpit ni al buzón local. Si falta SMTP de salida se informa el problema antes de emitir el PIN. La recuperación de contraseña conserva su selección anterior.
+
+La configuración de producción puede ubicarse fuera del proyecto. Las variables SMTP tienen prioridad, seguidas de la ruta absoluta `SGIEL_MAIL_CONFIG_FILE`, el puntero ignorado `config/mail-path.php` (solo una ruta absoluta), `.sgiel/mail.php` bajo el perfil y finalmente la configuración anterior. Una ruta explícita o puntero inválido falla cerrado. La selección mediante puntero se probó con ambos perfiles desactivados y un archivo anterior sintético distinto; no depende de `HOME` ni `USERPROFILE`. Los permisos efectivos de lectura de Apache siguen sin verificarse. Se conserva compatibilidad con `config/mail.php` y, para recuperación, `config/mail.local.php`.
+
+El coordinador verificó que el archivo externo era legible y coincidía con la copia anterior, retiró la copia privada del proyecto y confirmó que la configuración cargada seguía siendo idéntica. Una comparación offline adicional de HEAD y la versión actual, cada una en un proceso aislado con adaptador SMTP simulado y datos sintéticos, produjo bytes idénticos para configuración, llamadas, destinatario, asunto y cuerpos HTML y texto. No se envió correo. El intento previo de selección explícita de archivos no rastreados no produjo un veredicto de revisión nativa; no se relanzó el verificador independiente cuya preparación se agotó. T2 tiene implementada la selección y su prueba de carga; T3 continúa bloqueada hasta acreditar entrega real.
+
+Para la configuración privada usar las claves de `config/mail.example.php`: `enabled`, `local`, `host`, `port`, `encryption`, `username`, `password`, `from_address` y `from_name`. Mantener credenciales fuera de Git y del acceso HTTP; usar STARTTLS en 587 o SMTPS en 465. Esta preparación por sí sola no acredita entrega real; la autoprueba y confirmación posteriores se distinguen abajo.
+
+## Verificación Apache de configuración externa
+
+El archivo externo anterior cargaba en CLI, pero Apache CGI no veía ni el archivo ni su directorio padre; no se observó una advertencia de `open_basedir` ni de permiso denegado, por lo que no se atribuye una causa más específica. Se copió a la nueva ubicación externa autorizada y se confirmó igualdad de contenido sin mostrarlo. Con el puntero ignorado actualizado, una petición local protegida a Apache confirmó lectura de la nueva ubicación, configuración de producción habilitada y no local, y selección idéntica por recuperación y por la fábrica del terminal. No se envió correo ni se accedió a datos reales durante esta comprobación. El usuario confirmó la recepción de una autoprueba anterior; eso no demuestra una nueva entrega completa desde la terminal. La eliminación del archivo privado anterior corresponde al coordinador.
+
+## Límites y evidencia histórica
+
+La ausencia de confirmación Apache y SMTP mencionada en los párrafos históricos siguientes fue superada parcialmente por la comprobación Apache descrita arriba y por una autoprueba SMTP autorizada anterior aceptada y recibida según la persona usuaria. Tras la corrección, la persona usuaria confirmó «que alegria, si funciona», sin identificar una entrada o salida concreta. No hubo nuevo envío en la comprobación Apache. T3 cuenta con esa confirmación funcional, pero no equivale a prueba independiente de extremo a extremo; la revisión nativa actual tampoco tiene veredicto. Los conteos anteriores no se reejecutaron en esta actualización documental.
+
 
 La configuración local seleccionada en CLI era válida; su validación rechaza clientes o hosts no loopback con `Invalid mail configuration.`. No se cambió esa validación y el contexto Apache y la entrega SMTP real no están confirmados. T1 permanece incompleta hasta acreditar la entrega real.
 

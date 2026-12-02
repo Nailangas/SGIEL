@@ -1,4 +1,6 @@
 # Documento de Arquitectura y Diseño de Software (SAD) — S.G.I.E.L.
+
+> **Fichaje actual:** solicitud por DNI y validación de DNI + PIN temporal en terminal autorizada; sin QR ni fichaje móvil en el flujo nuevo. Consumo, jornada y auditoría son atómicos. Véanse [manual](manual-usuario.md) y [correo](email-integration.md).
 **Sistema de Gestión Integral "Esperanza de Luz"**  
 **Cátedra:** Proyecto de Software / Trabajo Final de Grado (FCEQyN - UNaM)  
 **Metodología:** Proceso Unificado (Unified Process - UP)  
@@ -23,7 +25,7 @@ S.G.I.E.L. adopta una arquitectura desacoplada monolítica modular bajo el patr�
 flowchart TD
     subgraph Cliente["Capa de Presentación (Frontend)"]
         Nav["Navegador Web (Directora / Auxiliares)"]
-        Kiosk["Terminal Kiosco Táctil UI-01 (DNI + PIN 4 dígitos)"]
+        Kiosk["Terminal Kiosco Táctil UI-01 (DNI + PIN temporal por correo)"]
     end
 
     subgraph Servidor["Capa de Aplicación y Dominio (PHP 8.2 MVC)"]
@@ -117,7 +119,7 @@ flowchart LR
 - **M2: Padrón de Personal Voluntario (CU06–CU09, CU45):**
   - *Rutas:* `/personal`, `/personal/alta`, `/personal/editar`, `/personal/baja`, `/personal/pin`, `/personal/restablecer-cuenta`, `/personal/ficha`, `/personal/exportar`, `/personal/exportar-pdf`.
   - *Controladores y Modelos:* `PersonnelController`, `PersonnelRegistrationController`, `PersonnelEditingController`, `PersonnelDeactivationController`, `PersonnelPinResetController`, `PersonnelWebAccountResetController`, `PersonalVoluntario`, `PersonnelPinReset`.
-  - *Seguridad:* Autenticación en terminal desacoplada de cuenta web. PIN de 4 dígitos persistido exclusivamente como hash `bcrypt` (`password_hash`, 60 caracteres) en la columna `personal_voluntario.pin_fichaje`.
+  - *Seguridad:* El flujo nuevo de terminal usa PIN temporal por correo, desacoplado de cuenta web. El PIN clásico de 4 dígitos se conserva como compatibilidad y se persiste como hash `bcrypt` (`password_hash`, 60 caracteres) en la columna `personal_voluntario.pin_fichaje`.
 
 #### S2: Talento Humano y Asistencia
 - **M3: Disponibilidad, Inasistencias y Custodia Ex-Ante (CU10–CU12):**
@@ -127,7 +129,7 @@ flowchart LR
 - **M4: Terminal de Fichaje y Jornadas (CU13–CU15, CU40):**
   - *Rutas:* `/terminal`, `/fichaje`, `/jornadas/inconclusas`, `/jornadas/regularizar`.
   - *Controladores y Modelos:* `KioskController`, `JornadaController`, `KioskAttendance`, `KioskTerminal`.
-  - *Mecanismo:* Cookie de sesión de terminal exclusiva `SGIEL_KIOSK` validada criptográficamente en `dispositivo_fichaje` (vigencia parametrizable `kiosco_token_dias`, 30 días por defecto). Pantalla táctil con reseteo de seguridad a los 3 segundos. Cierre de jornadas abiertas por `bin/cron.php` a las 23:59 hs (`estado_jornada = 'Inconclusa'`) y regularización directiva auditada.
+  - *Mecanismo:* El DNI solicita un PIN temporal de seis dígitos por correo, que se valida en la terminal autorizada sin QR ni fichaje móvil. Cookie de sesión de terminal exclusiva `SGIEL_KIOSK` validada criptográficamente en `dispositivo_fichaje` (vigencia parametrizable `kiosco_token_dias`, 30 días por defecto). Pantalla táctil con reseteo de seguridad a los 3 segundos. Cierre de jornadas abiertas por `bin/cron.php` a las 23:59 hs (`estado_jornada = 'Inconclusa'`) y regularización directiva auditada.
 
 #### S3: Liquidación y Familias
 - **M5: Liquidación Semanal y Recibo PDF (CU16–CU17):**
@@ -231,7 +233,7 @@ certificado_apto_fisico [VISTA] (id_infante, nombre_completo, fecha_vencimiento,
 | Req. | Descripción | Módulo | Rutas / Vistas | Modelos / Triggers MySQL |
 | :--- | :--- | :---: | :--- | :--- |
 | **RF-01** | Control FIFO y caducidad de vacantes | M7 | `/infantes/espera` | `VacancyReservations`, `parametro_sistema.vacante_horas` (120 hs def.) |
-| **RF-02** | Fichaje DNI+PIN en pantalla táctil | M4 | `/fichaje`, `/terminal` | `KioskAttendance`, `KioskTerminal` (PIN bcrypt `pin_fichaje`) |
+| **RF-02** | Fichaje DNI+PIN en pantalla táctil | M4 | `/fichaje`, `/terminal` | `KioskAttendance`, `KioskTerminal` (PIN temporal; PIN clásico bcrypt en compatibilidad) |
 | **RF-03** | Regularización y cierre de jornadas | M4 | `/jornadas/inconclusas` | `bin/cron.php`, `JornadaController` |
 | **RF-04** | Liquidación con tarifa congelada | M5 | `/liquidacion` | `trg_validar_y_congelar_liquidacion`, `WeeklyLiquidation` |
 | **RF-05** | Control de pólizas seguro Convenio EBY | M10 | `/seguros` | `poliza_seguro_version`, `InsurancePolicy` (`alerta_seguro_dias` 15d def.) |

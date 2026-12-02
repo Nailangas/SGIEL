@@ -1,5 +1,7 @@
 # Transporte de correo: evidencia del contrato offline
 
+> **Actualización:** los estados y flujos de este registro corresponden a su corte histórico. Para el PIN de terminal y correo actuales, consulte [evidencia vigente](kiosk-temporary-pin.md) y [configuración](../email-integration.md).
+
 ## Dictamen y procedencia
 
 **Contrato offline MET; no integración de correo ni cierre M1/T1.** Resultado independiente comunicado por el padre, no ejecutado por este escritor documental. No se atribuyen fechas ni versiones de runtime ausentes.

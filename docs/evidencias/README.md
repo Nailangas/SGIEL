@@ -1,5 +1,7 @@
 # Evidencias académicas de SGIEL
 
+> [PIN temporal de terminal](kiosk-temporary-pin.md): flujo actual, confirmación humana y límites de verificación.
+
 Esta carpeta orienta la lectura de evidencias disponibles y preserva su procedencia; no certifica que los **56 CU canónicos** estén completos ni reemplaza una auditoría integral. Las matrices, planes y resultados que hablan de **43 CU** son snapshots históricos: no deben reinterpretarse como catálogo vigente ni reescribirse para simular cobertura actual.
 
 ## Continuidad del proyecto

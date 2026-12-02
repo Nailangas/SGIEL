@@ -1,5 +1,7 @@
 # PHPMailer real: integración MIME offline acotada
 
+> **Actualización:** los estados y flujos de este registro corresponden a su corte histórico. Para el PIN de terminal y correo actuales, consulte [evidencia vigente](kiosk-temporary-pin.md) y [configuración](../email-integration.md).
+
 ## Procedencia y resultado
 
 Evidencia independiente comunicada por el padre: verificador **`mwjyure4-4p-jiex`**, preparación válida vinculada a Git, baseline **`f634307`**. Ejecutó exactamente una vez:

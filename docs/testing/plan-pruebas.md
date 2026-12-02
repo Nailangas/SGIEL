@@ -49,7 +49,7 @@ La tabla siguiente y su nomenclatura de módulos son históricas, no certificaci
 | **M3: Disponibilidad y Avisos** | `tests/absence-notice.php` | Dominio / Negocio | Preaviso con ventana de 12 hs y anulación por el auxiliar. | **PASS** |
 | **M3: Revisión de Ausencias** | `tests/absence-notice-review.php` | Integración / RBAC | Revisión directiva de justificaciones con registro en auditoría. | **PASS** |
 | **M3: Disponibilidad Horaria** | `tests/availability.php` | Unitario / Formato | Declaración semanal por turnos del auxiliar. | **PASS** |
-| **M4: Terminal de Fichaje** | `tests/kiosk-terminal.php` | Seguridad / Kiosco | Autenticación táctil por DNI + PIN 4 dígitos (bcrypt) y token `SGIEL_KIOSK`. | **PASS** |
+| **M4: Terminal de Fichaje** | `tests/kiosk-terminal.php` | Seguridad / Kiosco | Contrato histórico del PIN clásico y token `SGIEL_KIOSK`; no describe el flujo temporal vigente. | **PASS histórico** |
 | **M4: Regularización Jornadas** | `tests/jornada-regularization-contract.php` | Negocio / Auditoría | Regularización de jornadas cerradas como inconclusas. | **PASS** |
 | **M5: Liquidación y Recibos** | `tests/liquidation-module-acceptance.php` | Integración / PDF | Bloqueo por inconclusas, congelamiento de tarifa y recibo PDF. | **PASS** |
 | **M6: Espacios y Cupos** | `tests/space-capacity.php` | Integración MySQL | Control de cupos máximos y disponibles en salitas y talleres. | **PASS** |

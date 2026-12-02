@@ -1,5 +1,7 @@
 # T22 · UI-01 productiva — evidencia del escritor
 
+> **Actualización:** los estados y flujos de este registro corresponden a su corte histórico. Para el PIN de terminal y correo actuales, consulte [evidencia vigente](kiosk-temporary-pin.md) y [configuración](../email-integration.md).
+
 ## Alcance y decisión visual
 
 S22/S40–S42/S46: terminal existente, sin menú administrativo ni rediseño del prototipo.

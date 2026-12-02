@@ -1,4 +1,6 @@
 # Relevamiento y Especificación de Requisitos de Software (SRS) — S.G.I.E.L.
+
+> **Evolución de implementación:** el flujo actual usa DNI y PIN temporal en terminal autorizada, sin QR ni fichaje móvil; consulte el [manual](manual-usuario.md). Las declaraciones originales de requisitos se preservan como historia.
 **Sistema de Gestión Integral "Esperanza de Luz"**  
 **Cátedra:** Proyecto de Software / Trabajo Final de Grado (FCEQyN - UNaM)  
 **Metodología:** Proceso Unificado (Unified Process - UP)  

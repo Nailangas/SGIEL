@@ -1,5 +1,7 @@
 # M1 — handoff técnico y bloqueo operativo
 
+> **Actualización:** los estados y flujos de este registro corresponden a su corte histórico. Para el PIN de terminal y correo actuales, consulte [evidencia vigente](kiosk-temporary-pin.md) y [configuración](../email-integration.md).
+
 Corte documental: **2026-11-17**. Estado: **OPEN/parcial, bloqueado operativamente**. No significa «todo terminado» ni autoriza despliegue. El [maestro](../backlog-maestro.md#bm-003) conserva los estados canónicos; este informe separa lo implementado de lo que necesita responsable y entorno real.
 
 ## Implementado y verificado en aislamiento

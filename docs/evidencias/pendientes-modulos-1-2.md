@@ -1,5 +1,7 @@
 # Módulos 1 y 2: checkpoint y pendientes verificables
 
+> **Actualización:** los estados y flujos de este registro corresponden a su corte histórico. Para el PIN de terminal y correo actuales, consulte [evidencia vigente](kiosk-temporary-pin.md) y [configuración](../email-integration.md).
+
 > **Checkpoint histórico, no agenda vigente.** El OTP/CU03 y los consumidores nativos tienen avances posteriores en el [maestro](../backlog-maestro.md); «OTP no implementado» describe únicamente este corte. Conservar evidencia válida, no repetir programación ni usar las próximas unidades inferiores como prioridades actuales.
 
 ## Alcance y prioridad de aquel corte

@@ -1,5 +1,7 @@
 # Backlog maestro de SGIEL
 
+> **Actualización de fichaje y correo:** PIN de seis dígitos en terminal autorizada; SMTP real configurado externamente y confirmación funcional humana posterior a la corrección Apache. La autoprueba recibida y la confirmación no acreditan una entrada/salida específica ni sustituyen la verificación independiente; la revisión nativa actual no tiene veredicto. [Evidencia y límites](evidencias/kiosk-temporary-pin.md). Las menciones anteriores de SMTP pendiente refieren a sus cortes.
+
 ## Contrato de continuidad y alcance
 
 Inventario canónico de resultados y trazabilidad: **6 subsistemas, 12 módulos operativos, 56 Casos de Uso (CU) únicos**.

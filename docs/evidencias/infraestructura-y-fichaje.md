@@ -1,5 +1,7 @@
 # Infraestructura y fichaje: evidencia y propuesta para el MVP
 
+> **Actualización:** los estados y flujos de este registro corresponden a su corte histórico. Para el PIN de terminal y correo actuales, consulte [evidencia vigente](kiosk-temporary-pin.md) y [configuración](../email-integration.md).
+
 ## ¿Dónde están las tablas y por qué se habló de bloqueo?
 
 En una ejecución anterior se confirmó el esquema `sgiel` en MySQL 8.4.3. El archivo [`database/schema.sql`](../../database/schema.sql) es una definición estática del esquema: no prueba quién creó inicialmente las tablas ni que todas existan actualmente en el servidor. Las migraciones SQL 001, 002 y 003 tienen estado de aplicación desconocido; la 004 no se aplicó según [L54](../../odd/tasks/post-skeleton-completion.md). No se realizó una conexión nueva para este documento.

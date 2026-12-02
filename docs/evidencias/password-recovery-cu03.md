@@ -1,5 +1,7 @@
 # CU-03 — evidencia acotada de modelo/persistencia SQLite y MySQL
 
+> **Actualización:** los estados y flujos de este registro corresponden a su corte histórico. Para el PIN de terminal y correo actuales, consulte [evidencia vigente](kiosk-temporary-pin.md) y [configuración](../email-integration.md).
+
 ## T2 — autoverificación HTTP offline (no aceptación de navegador)
 
 - Integración pública S1-S5 con rutas por método, CSRF y helpers existentes; páginas y redirecciones no-store. Transporte MailTransport con adaptador falso, SQLite sintético y servidor PHP local mediante dispatcher real `index.php`. Sin bootstrap de base viva, lectura de configuración privada, SMTP ni migración.

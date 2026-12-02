@@ -2,6 +2,8 @@
 
 **S.I.G.E.L.**
 
+> **Nota de evolución:** este documento conserva la línea base histórica; el fichaje actual por PIN temporal se realiza únicamente en terminal autorizada. Véanse [manual](manual-usuario.md) y [evidencia](evidencias/kiosk-temporary-pin.md).
+
 **SISTEMA INTEGRAL DE GESTIÓN ESPERANZA DE LUZ**
 
 Trabajo final \| Proyecto de Software   
