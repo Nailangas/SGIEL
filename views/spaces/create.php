@@ -150,6 +150,11 @@ $inactiveSpacesCount = $totalSpaces - $activeSpacesCount;
                 'tipo' => (string)$space['tipo_espacio'],
                 'turno_raw' => (string)$space['turno'],
                 'turno' => $space['turno'] === 'Manana' ? 'Mañana' : (string)$space['turno'],
+                'dias_semana' => (string)($space['dias_semana'] ?? ''),
+                'horario_inicio' => (string)($space['horario_inicio'] ?? ''),
+                'horario_fin' => (string)($space['horario_fin'] ?? ''),
+                'duracion_horas' => $space['duracion_horas'] !== null ? (string)$space['duracion_horas'] : '',
+                'horario_resumen' => (string)($space['horario_resumen'] ?? ''),
                 'cupo' => $cupoMax,
                 'ocupados' => $ocupados,
                 'ratio' => (int)$space['ratio_recomendado_auxiliar'],
@@ -180,7 +185,12 @@ $inactiveSpacesCount = $totalSpaces - $activeSpacesCount;
                     <div class="spaces-profile"><?= escape($perfil) ?></div>
                 </td>
                 <td><span class="badge" style="background: var(--surface-alt); border: 1px solid var(--border); font-weight: 600;"><?= escape($space['tipo_espacio']) ?></span></td>
-                <td><span class="badge <?= $space['turno'] === 'Manana' ? 'badge-manana' : 'badge-tarde' ?>"><i class="fa-solid <?= $space['turno'] === 'Manana' ? 'fa-sun' : 'fa-cloud-sun' ?> mr-1"></i><?= escape($space['turno'] === 'Manana' ? 'Mañana' : $space['turno']) ?></span></td>
+                <td>
+                    <span class="badge <?= $space['turno'] === 'Manana' ? 'badge-manana' : 'badge-tarde' ?>"><i class="fa-solid <?= $space['turno'] === 'Manana' ? 'fa-sun' : 'fa-cloud-sun' ?> mr-1"></i><?= escape($space['turno'] === 'Manana' ? 'Mañana' : $space['turno']) ?></span>
+                    <?php if (!empty($space['horario_resumen'])): ?>
+                        <div class="text-muted" style="font-size: 0.74rem; margin-top: 0.25rem; line-height: 1.3;"><?= escape((string)$space['horario_resumen']) ?></div>
+                    <?php endif; ?>
+                </td>
                 <td class="spaces-occupancy">
                     <div class="spaces-occupancy-top">
                         <strong><?= $ocupados ?> / <?= $cupoMax ?></strong>
@@ -553,6 +563,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         '<label style="margin:0;font-weight:600;">Cupo máximo <input name="cupo" type="number" min="' + Math.max(1, ocupados) + '" max="2147483647" step="1" value="' + esc(s.cupo) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">Niños por persona (dotación) <input name="ratio" type="number" min="1" max="2147483647" step="1" value="' + esc(s.ratio) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">Estado <select id="space-edit-activo" name="activo" class="form-control"><option value="1"' + (s.activo === '1' ? ' selected' : '') + '>Activa</option><option value="0"' + (s.activo === '0' ? ' selected' : '') + '>Inactiva</option></select></label>' +
+                        '<label style="margin:0;font-weight:600;">Días de cursado <input name="dias_semana" maxlength="80" value="' + esc(s.dias_semana || '') + '" placeholder="Ej: Martes y Jueves"></label>' +
+                        '<label style="margin:0;font-weight:600;">Hora inicio <input name="horario_inicio" type="time" value="' + esc(s.horario_inicio || '') + '"></label>' +
+                        '<label style="margin:0;font-weight:600;">Hora fin <input name="horario_fin" type="time" value="' + esc(s.horario_fin || '') + '"></label>' +
+                        '<label style="margin:0;font-weight:600;">Duración (horas) <input name="duracion_horas" type="number" step="0.5" min="0.5" max="12" value="' + esc(s.duracion_horas || '') + '" placeholder="Ej: 2"></label>' +
                         '<label style="margin:0;font-weight:600;grid-column:1 / -1;">Descripción / perfil del espacio (útil para reportes e IA)' +
                             '<textarea name="descripcion" rows="3" maxlength="255" class="form-control" placeholder="Contexto pedagógico o perfil de la sala...">' + esc(initialDesc) + '</textarea>' +
                         '</label>' +

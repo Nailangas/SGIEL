@@ -276,6 +276,22 @@ final class SpaceRegistry
             $desc = trim((string) ($row['descripcion'] ?? ''));
             $row['descripcion'] = $desc;
             $row['perfil_espacio'] = $desc !== '' ? $desc : self::defaultProfile((string) $row['tipo_espacio'], (string) $row['nombre_espacio']);
+            $dias = trim((string) ($row['dias_semana'] ?? ''));
+            $ini = !empty($row['horario_inicio']) ? substr((string) $row['horario_inicio'], 0, 5) : '';
+            $fin = !empty($row['horario_fin']) ? substr((string) $row['horario_fin'], 0, 5) : '';
+            $dur = isset($row['duracion_horas']) && $row['duracion_horas'] !== null ? (float) $row['duracion_horas'] : null;
+            $row['dias_semana'] = $dias;
+            $row['horario_inicio'] = $ini;
+            $row['horario_fin'] = $fin;
+            $row['duracion_horas'] = $dur;
+            $parts = [];
+            if ($dias !== '') $parts[] = $dias;
+            if ($ini !== '' && $fin !== '') $parts[] = "{$ini}–{$fin} hs";
+            if ($dur !== null && $dur > 0) {
+                $durTxt = rtrim(rtrim(number_format($dur, 2, '.', ''), '0'), '.');
+                $parts[] = "({$durTxt} hs)";
+            }
+            $row['horario_resumen'] = implode(' · ', $parts);
         }
         return $rows;
     }
@@ -426,14 +442,39 @@ final class SpaceRegistry
             }
 
             $supportsDesc = array_key_exists('descripcion', $room);
+            $supportsSchedule = array_key_exists('dias_semana', $room);
             $currentDesc = $supportsDesc ? ($room['descripcion'] ?? null) : null;
             $nextDesc = $hasDescInput ? $description : $currentDesc;
 
+            $nextDias = $supportsSchedule && array_key_exists('dias_semana', $input)
+                ? (trim((string)$input['dias_semana']) === '' ? null : mb_substr(trim((string)$input['dias_semana']), 0, 80))
+                : ($room['dias_semana'] ?? null);
+            $nextIni = $supportsSchedule && array_key_exists('horario_inicio', $input)
+                ? (preg_match('/^\d{2}:\d{2}(:\d{2})?$/', trim((string)$input['horario_inicio'])) ? trim((string)$input['horario_inicio']) : null)
+                : ($room['horario_inicio'] ?? null);
+            $nextFin = $supportsSchedule && array_key_exists('horario_fin', $input)
+                ? (preg_match('/^\d{2}:\d{2}(:\d{2})?$/', trim((string)$input['horario_fin'])) ? trim((string)$input['horario_fin']) : null)
+                : ($room['horario_fin'] ?? null);
+            $nextDur = $supportsSchedule && array_key_exists('duracion_horas', $input)
+                ? (is_numeric($input['duracion_horas']) && (float)$input['duracion_horas'] > 0 ? round((float)$input['duracion_horas'], 2) : null)
+                : ($room['duracion_horas'] ?? null);
+
+            $scheduleChanged = $supportsSchedule && (
+                ($room['dias_semana'] ?? null) !== $nextDias
+                || ($room['horario_inicio'] ?? null) !== $nextIni
+                || ($room['horario_fin'] ?? null) !== $nextFin
+                || (string)($room['duracion_horas'] ?? '') !== (string)($nextDur ?? '')
+            );
+
             $changed = [(int) $room['cupo_maximo'], (int) $room['cupo_disponible'], (int) $room['ratio_recomendado_auxiliar'], (int) $room['activo']] !== [$capacity, $available, $ratio, $active]
-                || ($supportsDesc && $hasDescInput && $currentDesc !== $nextDesc);
+                || ($supportsDesc && $hasDescInput && $currentDesc !== $nextDesc)
+                || $scheduleChanged;
 
             if ($changed) {
-                if ($supportsDesc && $hasDescInput) {
+                if ($supportsSchedule) {
+                    $this->db->prepare('UPDATE espacio_formativo SET cupo_maximo=?,cupo_disponible=?,ratio_recomendado_auxiliar=?,activo=?,descripcion=?,dias_semana=?,horario_inicio=?,horario_fin=?,duracion_horas=? WHERE id_espacio=?')
+                        ->execute([$capacity, $available, $ratio, $active, $nextDesc, $nextDias, $nextIni, $nextFin, $nextDur, $id]);
+                } elseif ($supportsDesc && $hasDescInput) {
                     $this->db->prepare('UPDATE espacio_formativo SET cupo_maximo=?,cupo_disponible=?,ratio_recomendado_auxiliar=?,activo=?,descripcion=? WHERE id_espacio=?')
                         ->execute([$capacity, $available, $ratio, $active, $nextDesc, $id]);
                 } else {

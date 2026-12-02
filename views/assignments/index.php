@@ -132,6 +132,15 @@ $temporalesHoy = count(array_filter($salitas, static fn($sala) => ($sala['estado
                         <h3 id="room-<?= (int)$sala['id_espacio'] ?>"><?= escape($sala['nombre_espacio']) ?></h3>
                         <span class="assignment-cupo-badge">Cupo: <?= (int)$sala['cupo_maximo'] ?></span>
                     </div>
+                    <?php
+                    $diasSala = trim((string)($sala['dias_semana'] ?? ''));
+                    $iniSala = !empty($sala['horario_inicio']) ? substr((string)$sala['horario_inicio'], 0, 5) : '';
+                    $finSala = !empty($sala['horario_fin']) ? substr((string)$sala['horario_fin'], 0, 5) : '';
+                    $durSala = isset($sala['duracion_horas']) && $sala['duracion_horas'] !== null ? rtrim(rtrim(number_format((float)$sala['duracion_horas'], 2, '.', ''), '0'), '.') : '';
+                    ?>
+                    <?php if ($diasSala !== '' || ($iniSala !== '' && $finSala !== '')): ?>
+                        <p class="assignment-subnote" style="margin-top: 0.15rem;"><i class="fa-regular fa-clock" aria-hidden="true"></i> <?= escape($diasSala) ?><?= ($iniSala !== '' && $finSala !== '') ? ' · ' . escape($iniSala . '–' . $finSala . ' hs') : '' ?><?= $durSala !== '' ? ' (' . escape($durSala) . ' hs)' : '' ?></p>
+                    <?php endif; ?>
 
                     <p class="assignment-state <?= $stateClass ?>">
                         <span class="status-dot <?= $statusKind === 'uncovered' ? 'alert' : 'online' ?>"></span>

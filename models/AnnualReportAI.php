@@ -262,10 +262,26 @@ final class AnnualReportAI
         $montoLiquidado = (float)$this->safeScalar('SELECT COALESCE(SUM(monto_total), 0) FROM liquidacion WHERE fecha_desde >= ? AND fecha_hasta <= ?', [$startDate, $endDate]);
 
         $espaciosPerfiles = [];
+        $espaciosDetalle = [];
         try {
             $qEsp = $this->db->query("SELECT tipo_espacio, COUNT(*) AS cant, COALESCE(SUM(cupo_maximo), 0) AS cupo FROM espacio_formativo WHERE activo = 1 GROUP BY tipo_espacio ORDER BY tipo_espacio");
             foreach ($qEsp->fetchAll(PDO::FETCH_ASSOC) as $er) {
                 $espaciosPerfiles[] = "{$er['tipo_espacio']}: {$er['cant']} espacio(s), {$er['cupo']} cupos";
+            }
+            $qEspDet = $this->db->query(
+                "SELECT e.nombre_espacio, e.tipo_espacio, e.turno, e.cupo_maximo,
+                        (SELECT COUNT(*) FROM matricula m WHERE m.id_espacio = e.id_espacio AND m.estado_matricula = 'Vigente') AS ocupados,
+                        e.dias_semana, e.horario_inicio, e.horario_fin, e.duracion_horas
+                 FROM espacio_formativo e WHERE e.activo = 1 ORDER BY e.tipo_espacio, e.nombre_espacio"
+            );
+            foreach ($qEspDet->fetchAll(PDO::FETCH_ASSOC) as $ed) {
+                $tLbl = ($ed['turno'] ?? '') === 'Manana' ? 'Mañana' : (string)($ed['turno'] ?? '');
+                $dias = trim((string)($ed['dias_semana'] ?? ''));
+                $ini = !empty($ed['horario_inicio']) ? substr((string)$ed['horario_inicio'], 0, 5) : '';
+                $fin = !empty($ed['horario_fin']) ? substr((string)$ed['horario_fin'], 0, 5) : '';
+                $dur = isset($ed['duracion_horas']) && $ed['duracion_horas'] !== null ? rtrim(rtrim(number_format((float)$ed['duracion_horas'], 2, '.', ''), '0'), '.') : '';
+                $sch = trim(($dias !== '' ? $dias : '') . ($ini !== '' && $fin !== '' ? " {$ini}-{$fin} hs" : '') . ($dur !== '' ? " ({$dur} hs)" : ''));
+                $espaciosDetalle[] = "{$ed['nombre_espacio']} [{$ed['tipo_espacio']} · Turno {$tLbl}" . ($sch !== '' ? " · {$sch}" : '') . " · {$ed['ocupados']}/{$ed['cupo_maximo']} cupos]";
             }
         } catch (Throwable) {}
 
@@ -279,6 +295,7 @@ final class AnnualReportAI
             'espacios_activos' => $espaciosActivos,
             'cupo_total_activo' => $cupoTotal,
             'espacios_resumen' => implode('; ', $espaciosPerfiles),
+            'espacios_detalle' => $espaciosDetalle,
             'infantes_sin_sala' => $infantesSinSala,
             'lista_espera_pendiente' => $listaEsperaPendiente,
             'asistencias_totales' => $asistTotales,
@@ -876,6 +893,7 @@ final class AnnualReportAI
             $extLines = [
                 "- Infantes matriculados en el ciclo: {$metrics['infantes_matriculados']} (pendientes de sala: " . (int)($metrics['infantes_sin_sala'] ?? 0) . ", en lista de espera FIFO: " . (int)($metrics['lista_espera_pendiente'] ?? 0) . ")",
                 "- Espacios formativos activos: " . (int)($metrics['espacios_activos'] ?? 0) . " (cupo total: " . (int)($metrics['cupo_total_activo'] ?? 0) . ")" . (!empty($metrics['espacios_resumen']) ? " [{$metrics['espacios_resumen']}]" : ''),
+                (!empty($metrics['espacios_detalle']) ? "- Detalle de salas, talleres y horarios vigentes: " . implode(' | ', $metrics['espacios_detalle']) : ''),
                 "- Asistencia en período: " . (int)($metrics['asistencias_presentes'] ?? 0) . " presentes sobre " . (int)($metrics['asistencias_totales'] ?? 0) . " registros (" . ($metrics['presentismo_pct'] ?? 0) . "% presentismo; retiros anticipados: " . (int)($metrics['retiros_anticipados'] ?? 0) . ")",
                 "- Horas netas de servicio voluntario y cuidado: {$metrics['horas_voluntarias']} horas (personal activo: " . (int)($metrics['voluntarios_activos'] ?? 0) . "; coberturas de sala: " . (int)($metrics['coberturas_turno'] ?? 0) . "; liquidaciones emitidas: " . (int)($metrics['liquidaciones_emitidas'] ?? 0) . ")",
                 "- Raciones de comedor escolar servidas: {$metrics['raciones_comedor']} (incluyendo {$metrics['raciones_especiales']} menús especiales por alergias; alergias activas registradas: " . (int)($metrics['alergias_activas'] ?? 0) . ")",
