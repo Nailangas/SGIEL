@@ -41,7 +41,9 @@ final class KioskAttendance
                 throw new DomainException('Credenciales de fichaje incorrectas.');
             }
 
-            return $this->executePunchForVolunteer($vol, $mysql);
+            $result = $this->executePunchForVolunteer($vol, $mysql);
+            $this->db->commit();
+            return $result;
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;
@@ -81,7 +83,8 @@ final class KioskAttendance
         if ($idVoluntario <= 0) {
             throw new InvalidArgumentException('Identificador de colaborador inválido.');
         }
-        $this->db->beginTransaction();
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) $this->db->beginTransaction();
         try {
             $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
             $q = $this->db->prepare(
@@ -94,9 +97,11 @@ final class KioskAttendance
             if (!$vol || !(int)$vol['activo']) {
                 throw new DomainException('Colaborador no encontrado o inactivo.');
             }
-            return $this->executePunchForVolunteer($vol, $mysql);
+            $result = $this->executePunchForVolunteer($vol, $mysql);
+            if ($ownsTransaction) $this->db->commit();
+            return $result;
         } catch (Throwable $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
+            if ($ownsTransaction && $this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }
     }
@@ -195,6 +200,12 @@ final class KioskAttendance
         return (int)$this->db->lastInsertId();
     }
 
+    public function revokeVerificationToken(int $idToken, int $nowTs): void
+    {
+        $this->db->prepare('UPDATE fichaje_verificacion_token SET used_at = ? WHERE id_token = ? AND used_at IS NULL')
+            ->execute([$nowTs, $idToken]);
+    }
+
     public function markLatestTokenUsed(int $idVoluntario, int $nowTs): void
     {
         $this->ensureVerificationTable();
@@ -220,7 +231,7 @@ final class KioskAttendance
         );
         $q->execute([hash('sha256', $rawMagicToken)]);
         $row = $q->fetch(PDO::FETCH_ASSOC);
-        if (!$row || !(int)$row['activo'] || $row['used_at'] !== null || (int)$row['expires_at'] < $nowTs) {
+        if (!$row || $row['source_mode'] === 'email_code' || !(int)$row['activo'] || $row['used_at'] !== null || (int)$row['expires_at'] < $nowTs) {
             return null;
         }
         return $row;
@@ -268,39 +279,47 @@ final class KioskAttendance
             throw new InvalidArgumentException('El código QR escaneado no tiene un formato válido.');
         }
         $this->ensureVerificationTable();
-        $q = $this->db->prepare(
-            'SELECT t.id_token, t.id_voluntario, t.expires_at, t.used_at, t.source_mode,
-                    p.activo, p.id_usuario
-             FROM fichaje_verificacion_token t
-             INNER JOIN personal_voluntario p ON p.id_voluntario = t.id_voluntario
-             WHERE t.magic_token_hash = ?
-             ORDER BY t.id_token DESC
-             LIMIT 1'
-        );
-        $q->execute([hash('sha256', $raw)]);
-        $row = $q->fetch(PDO::FETCH_ASSOC);
-        if (!$row || !(int)$row['activo'] || $row['used_at'] !== null) {
-            throw new DomainException('Este QR temporal ya fue utilizado o no es válido.');
+        $this->db->beginTransaction();
+        try {
+            $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+            if (!$mysql) $this->db->exec('UPDATE fichaje_verificacion_token SET attempts = attempts WHERE 0');
+            $q = $this->db->prepare(
+                'SELECT t.id_token, t.id_voluntario, t.expires_at, t.used_at, t.source_mode,
+                        p.activo, p.id_usuario
+                 FROM fichaje_verificacion_token t
+                 INNER JOIN personal_voluntario p ON p.id_voluntario = t.id_voluntario
+                 WHERE t.magic_token_hash = ?
+                 ORDER BY t.id_token DESC
+                 LIMIT 1' . ($mysql ? ' FOR UPDATE' : '')
+            );
+            $q->execute([hash('sha256', $raw)]);
+            $row = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$row || !(int)$row['activo'] || $row['used_at'] !== null) {
+                throw new DomainException('Este QR temporal ya fue utilizado o no es válido.');
+            }
+            if ((int)$row['expires_at'] <= $nowTs) {
+                $this->db->prepare('UPDATE fichaje_verificacion_token SET used_at = ? WHERE id_token = ?')
+                    ->execute([$nowTs, (int)$row['id_token']]);
+                $this->db->commit();
+                throw new DomainException('El QR temporal venció. Solicitá uno nuevo o pedí respaldo a Dirección.');
+            }
+            $upd = $this->db->prepare('UPDATE fichaje_verificacion_token SET used_at = ? WHERE id_token = ? AND used_at IS NULL');
+            $upd->execute([$nowTs, (int)$row['id_token']]);
+            if ($upd->rowCount() !== 1) throw new DomainException('Este QR temporal ya fue utilizado.');
+            $punch = $this->recordVerifiedPunch((int)$row['id_voluntario']);
+            $this->recordAuditEvent(
+                $row['id_usuario'] !== null ? (int)$row['id_usuario'] : null,
+                'Fichaje con QR Temporal',
+                'personal_voluntario',
+                (int)$row['id_voluntario'],
+                ['tipo' => $punch['tipo'], 'modo' => (string)$row['source_mode']]
+            );
+            $this->db->commit();
+            return $punch;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
         }
-        if ((int)$row['expires_at'] < $nowTs) {
-            $this->db->prepare('UPDATE fichaje_verificacion_token SET used_at = ? WHERE id_token = ?')
-                ->execute([$nowTs, (int)$row['id_token']]);
-            throw new DomainException('El QR temporal venció. Solicitá uno nuevo o pedí respaldo a Dirección.');
-        }
-        $upd = $this->db->prepare('UPDATE fichaje_verificacion_token SET used_at = ? WHERE id_token = ? AND used_at IS NULL');
-        $upd->execute([$nowTs, (int)$row['id_token']]);
-        if ($upd->rowCount() !== 1) {
-            throw new DomainException('Este QR temporal ya fue utilizado.');
-        }
-        $punch = $this->recordVerifiedPunch((int)$row['id_voluntario']);
-        $this->recordAuditEvent(
-            $row['id_usuario'] !== null ? (int)$row['id_usuario'] : null,
-            'Fichaje con QR Temporal',
-            'personal_voluntario',
-            (int)$row['id_voluntario'],
-            ['tipo' => $punch['tipo'], 'modo' => (string)$row['source_mode']]
-        );
-        return $punch;
     }
 
     /** Valida DNI + código aleatorio (Flujo B o respaldo de Dirección) y registra el fichaje. */
@@ -310,48 +329,61 @@ final class KioskAttendance
         if (!Dni::valid($dni) || preg_match('/\A[0-9]{6}\z/', $code) !== 1) {
             throw new InvalidArgumentException('Ingresá un DNI de 8 dígitos y un código de 6 dígitos.');
         }
-        $vol = $this->findActiveVolunteerByDni($dni);
         $this->ensureVerificationTable();
-        $q = $this->db->prepare(
-            'SELECT id_token, otp_hash, expires_at, attempts, source_mode
-             FROM fichaje_verificacion_token
-             WHERE id_voluntario = ? AND used_at IS NULL
-             ORDER BY id_token DESC
-             LIMIT 1'
-        );
-        $q->execute([(int)$vol['id_voluntario']]);
-        $tokenRow = $q->fetch(PDO::FETCH_ASSOC);
-        if (!$tokenRow) {
-            throw new DomainException('No hay un código activo para ese DNI. Solicitá uno nuevo o consultá con Dirección.');
-        }
-        if ((int)$tokenRow['expires_at'] < $nowTs) {
-            $this->db->prepare('UPDATE fichaje_verificacion_token SET used_at = ? WHERE id_token = ?')
-                ->execute([$nowTs, (int)$tokenRow['id_token']]);
-            throw new DomainException('El código venció. Solicitá un nuevo código para fichar.');
-        }
-        if (!hash_equals((string)$tokenRow['otp_hash'], hash('sha256', $code))) {
-            $attempts = (int)$tokenRow['attempts'] + 1;
-            if ($attempts >= $maxAttempts) {
-                $this->db->prepare('UPDATE fichaje_verificacion_token SET attempts = ?, used_at = ? WHERE id_token = ?')
-                    ->execute([$attempts, $nowTs, (int)$tokenRow['id_token']]);
-                throw new DomainException('Superaste el límite de intentos. Solicitá un nuevo código.');
+        $this->db->beginTransaction();
+        try {
+            $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+            if (!$mysql) $this->db->exec('UPDATE fichaje_verificacion_token SET attempts = attempts WHERE 0');
+            $vol = $this->findActiveVolunteerByDni($dni);
+            $q = $this->db->prepare(
+                'SELECT id_token, otp_hash, expires_at, attempts, source_mode
+                 FROM fichaje_verificacion_token
+                 WHERE id_voluntario = ? AND used_at IS NULL
+                 ORDER BY id_token DESC
+                 LIMIT 1' . ($mysql ? ' FOR UPDATE' : '')
+            );
+            $q->execute([(int)$vol['id_voluntario']]);
+            $tokenRow = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$tokenRow) {
+                throw new DomainException('No hay un código activo para ese DNI. Solicitá uno nuevo o consultá con Dirección.');
             }
-            $this->db->prepare('UPDATE fichaje_verificacion_token SET attempts = ? WHERE id_token = ?')
-                ->execute([$attempts, (int)$tokenRow['id_token']]);
-            $left = $maxAttempts - $attempts;
-            throw new DomainException("Código incorrecto. Intentos restantes: {$left}.");
+            if ((int)$tokenRow['expires_at'] <= $nowTs) {
+                $this->db->prepare('UPDATE fichaje_verificacion_token SET used_at = ? WHERE id_token = ?')
+                    ->execute([$nowTs, (int)$tokenRow['id_token']]);
+                $this->db->commit();
+                throw new DomainException('El código venció. Solicitá un nuevo código para fichar.');
+            }
+            if (!hash_equals((string)$tokenRow['otp_hash'], hash('sha256', $code))) {
+                $attempts = (int)$tokenRow['attempts'] + 1;
+                if ($attempts >= $maxAttempts) {
+                    $this->db->prepare('UPDATE fichaje_verificacion_token SET attempts = ?, used_at = ? WHERE id_token = ?')
+                        ->execute([$attempts, $nowTs, (int)$tokenRow['id_token']]);
+                    $this->db->commit();
+                    throw new DomainException('Superaste el límite de intentos. Solicitá un nuevo código.');
+                }
+                $this->db->prepare('UPDATE fichaje_verificacion_token SET attempts = ? WHERE id_token = ?')
+                    ->execute([$attempts, (int)$tokenRow['id_token']]);
+                $left = $maxAttempts - $attempts;
+                $this->db->commit();
+                throw new DomainException("Código incorrecto. Intentos restantes: {$left}.");
+            }
+            $upd = $this->db->prepare('UPDATE fichaje_verificacion_token SET used_at = ? WHERE id_token = ? AND used_at IS NULL');
+            $upd->execute([$nowTs, (int)$tokenRow['id_token']]);
+            if ($upd->rowCount() !== 1) throw new DomainException('No hay un código activo para ese DNI. Solicitá uno nuevo o consultá con Dirección.');
+            $punch = $this->recordVerifiedPunch((int)$vol['id_voluntario']);
+            $this->recordAuditEvent(
+                $vol['id_usuario'] !== null ? (int)$vol['id_usuario'] : null,
+                'Fichaje con Codigo Temporal',
+                'personal_voluntario',
+                (int)$vol['id_voluntario'],
+                ['tipo' => $punch['tipo'], 'modo' => (string)$tokenRow['source_mode']]
+            );
+            $this->db->commit();
+            return $punch;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
         }
-        $this->db->prepare('UPDATE fichaje_verificacion_token SET used_at = ? WHERE id_token = ?')
-            ->execute([$nowTs, (int)$tokenRow['id_token']]);
-        $punch = $this->recordVerifiedPunch((int)$vol['id_voluntario']);
-        $this->recordAuditEvent(
-            $vol['id_usuario'] !== null ? (int)$vol['id_usuario'] : null,
-            'Fichaje con Codigo Temporal',
-            'personal_voluntario',
-            (int)$vol['id_voluntario'],
-            ['tipo' => $punch['tipo'], 'modo' => (string)$tokenRow['source_mode']]
-        );
-        return $punch;
     }
 
     private function executePunchForVolunteer(array $vol, bool $mysql): array
@@ -401,8 +433,6 @@ final class KioskAttendance
                     ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
                 ]);
-                $this->db->commit();
-
                 return [
                     'tipo' => 'ENTRADA',
                     'nombre' => "{$vol['apellido']}, {$vol['nombre']}",
@@ -448,8 +478,6 @@ final class KioskAttendance
                     ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
                 ]);
-                $this->db->commit();
-
                 return [
                     'tipo' => 'SALIDA',
                     'nombre' => "{$vol['apellido']}, {$vol['nombre']}",

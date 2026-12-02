@@ -58,6 +58,7 @@ $suites = [
         ['label' => 'phpmailer-integration', 'cmd' => [PHP_BINARY, 'tests/phpmailer-integration.php']],
         ['label' => 'cron-mvp-acceptance', 'cmd' => [PHP_BINARY, 'tests/cron-mvp-acceptance.php']],
         ['label' => 'kiosk-email-verification', 'cmd' => [PHP_BINARY, 'tests/kiosk-email-verification.php']],
+        ['label' => 'kiosk-temporary-pin', 'cmd' => [PHP_BINARY, 'tests/kiosk-temporary-pin.php']],
         ['label' => 'ui01-markup', 'cmd' => [PHP_BINARY, 'tests/ui01-markup.php']],
         ['label' => 'ui02-markup', 'cmd' => [PHP_BINARY, 'tests/ui02-markup.php']],
         ['label' => 'frontend-buttons', 'cmd' => [PHP_BINARY, 'tests/frontend-buttons-and-hidden-features.php']],

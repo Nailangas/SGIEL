@@ -20,14 +20,12 @@ foreach (['idle', 'ENTRADA', 'SALIDA', 'error'] as $state) {
     $html = ui01Render($state);
     $dom = new DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
     $q = new DOMXPath($dom);
-    check($q->query('//form[@method="post" and @action="/sgiel/fichaje"]')->length === 1, "$state real POST retained");
-    check($q->query('//input[@name="dni" and @pattern="[0-9]{8}" and @minlength="8" and @maxlength="8" and @required]')->length === 1, "$state DNI contract");
-    check($q->query('//input[@name="pin" and @type="password" and @maxlength="4" and @pattern="[0-9]{4}" and @required]')->length === 1, "$state PIN contract");
-    check($q->query('//button[@type="submit"]')->length === 2
-        && $q->query('//form[@method="post" and @action="/sgiel/fichaje"]//button[@type="submit" and normalize-space(.)="FICHAR ENTRADA (CU-13)"]')->length === 1
-        && $q->query('//form[@method="post" and @action="/sgiel/fichaje"]//button[@type="submit" and normalize-space(.)="FICHAR SALIDA (CU-14)"]')->length === 1, "$state two labeled toggle submits");
-    check($q->query('//form//p[@id="kioskToggleHelp" and not(@hidden) and normalize-space(.)="Ambos botones envían el mismo fichaje automático: el sistema determina si corresponde entrada o salida según tu jornada actual. El botón elegido no fuerza la acción."]')->length === 1
-        && $q->query('//button[@type="submit" and @aria-describedby="kioskToggleHelp"]')->length === 2, "$state visible automatic toggle explanation");
+    check($q->query('//form[@id="kioskRequestForm" and @method="post" and @action="/sgiel/fichaje/solicitar-codigo"]')->length === 1, "$state request POST");
+    check($q->query('//form[@id="kioskCodeForm" and @method="post" and @action="/sgiel/fichaje/fichar-con-codigo"]')->length === 1, "$state code POST");
+    check($q->query('//form[@id="kioskRequestForm" or @id="kioskCodeForm"]//input[@name="dni" and @pattern="[0-9]{8}" and @minlength="8" and @maxlength="8" and @required]')->length === 2, "$state DNI contract");
+    check($q->query('//form[@id="kioskCodeForm"]//input[@name="otp_code" and @pattern="[0-9]{6}" and @minlength="6" and @maxlength="6" and @required]')->length === 1, "$state temporary PIN contract");
+    check($q->query('//form[@id="kioskQrForm" and @method="post" and @action="/sgiel/fichaje/fichar-qr"]//input[@name="qr_payload" and @required]')->length === 1 && $q->query('//*[@id="kioskQrCameraBtn"]')->length === 1, "$state QR alternative");
+    check(!str_contains($html, 'Sí, soy yo') && !str_contains($html, 'desde tu celular'), "$state no mobile confirmation copy");
     check($q->query('//nav')->length === 0 && !str_contains($html, 'https://'), "$state no menu or CDN");
     check($q->query('//script[@src="/sgiel/public/kiosk-ui.js" and @defer]')->length === 1, "$state production script");
     check($q->query('//input[@value and @value!=""]')->length === 0, "$state no credentials rendered");

@@ -7,6 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23eaf2eb' stroke='%231E4D2B' stroke-width='3'/%3E%3Cpath d='M32 50V26' stroke='%231E4D2B' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 33C20 33 14 24 14 15c10 0 18 7 18 18z' fill='%231E4D2B'/%3E%3Cpath d='M32 27c12 0 18-9 18-18-10 0-18 7-18 18z' fill='%232E7D32'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/kiosk-ui.css">
+    <style>.kiosk-controls .kiosk-btn-ghost, .kiosk-controls .kiosk-secondary-btn, #theme-toggle-btn { min-height: 44px; }</style>
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
     <script src="<?= escape(BASE_PATH) ?>/public/kiosk-ui.js" defer></script>
 </head>
@@ -159,7 +160,7 @@
             </fieldset>
 
             <p id="kioskStatus" role="status" aria-live="polite"></p>
-            <noscript><p>Completá tu DNI para solicitar o validar tu QR / PIN temporal.</p></noscript>
+            <noscript><style>#kioskRequestView[hidden], #kioskValidateView[hidden] { display: block; }</style><p>Completá tu DNI para solicitar o validar tu QR / PIN temporal.</p></noscript>
         <?php endif; ?>
     </section>
 </main>

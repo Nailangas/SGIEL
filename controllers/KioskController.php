@@ -356,7 +356,7 @@ final class KioskController
     {
         if (!$this->authorized()) return;
         unset($_SESSION['kiosk_pending_verification']);
-        $_SESSION['kiosk_notice'] = 'Terminal liberada para el próximo fichaje. Si ya pediste el correo, podés confirmar con "Sí, soy yo" desde tu celular.';
+        $_SESSION['kiosk_notice'] = 'Terminal liberada para el próximo fichaje. Si ya pediste el correo, ingresá tu PIN o escaneá el QR en la terminal.';
         redirectTo('/fichaje');
     }
 
@@ -378,11 +378,15 @@ final class KioskController
             $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $magicToken = bin2hex(random_bytes(12));
 
-            $this->model->createVerificationToken((int)$vol['id_voluntario'], $code, $magicToken, $expiresAt, 'email_code');
-            $confirmUrl = self::buildMobileConfirmUrl($magicToken);
+            $tokenId = $this->model->createVerificationToken((int)$vol['id_voluntario'], $code, $magicToken, $expiresAt, 'email_code');
             $qrPayload = 'SGIEL-QR:' . $magicToken;
-            $transport = $this->mailFactory !== null ? ($this->mailFactory)() : mailTransport();
-            $transport->sendKioskVerificationCode($email, $code, $minutes, $confirmUrl, $qrPayload);
+            try {
+                $transport = $this->mailFactory !== null ? ($this->mailFactory)() : mailTransport();
+                $transport->sendKioskVerificationCode($email, $code, $minutes, '', $qrPayload);
+            } catch (Throwable $e) {
+                $this->model->revokeVerificationToken($tokenId, $now);
+                throw $e;
+            }
 
             $this->model->recordAuditEvent(
                 $vol['id_usuario'] !== null ? (int)$vol['id_usuario'] : null,
