@@ -1,5 +1,13 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — recuperación de lote aislada
+
+`php tests/personnel-reactivation-batch-contract.php`: writer RED 4/7 → GREEN 7/7; spot-check del parent exit 0, 7/7. Vista real y PDO sin consultas en procesos aislados: 422 conserva selección o todos dinámico y motivo escapado; confirmación nueva. Verifier independiente: estática OK, ejecución PARTIAL: primer intento timeout exit 124 a 30 s; autocorrección exit 1 por vista nueva ausente en copia parcial de scratch, 4 rechazos PASS y 3 casos de render exit 255. Presupuesto de corrección de setup agotado, sin reintento automático; los GREEN de writer y parent no sustituyen la ejecución independiente. No prueba HTTP, navegador, DB real ni autorización. S8 y T12 abiertos; job 82 sigue FAILED por contraste, último GREEN global job 79. Revisión del candidato no ejecutada, sin aprobación ni cierre verificado.
+
+## S8 — diagnóstico aislado de reactivación por lote
+
+`php tests/personnel-reactivation-batch-contract.php` exit 0, 4/4; `php -l tests/personnel-reactivation-batch-contract.php` exit 0. Controlador y modelo reales, PDO simulado que rechaza consultas y transacciones, helpers stub y un proceso por caso: selección sintética válida con motivo válido sin confirmación o motivo inválido con confirmación devuelve estado 422 y texto plano `Ingresá un motivo válido y confirmá la reactivación.`, sin motivo en cuerpo ni sesión; selección vacía devuelve 400 `Seleccioná al menos un colaborador inactivo.` y CSRF stub falso devuelve 403 `Solicitud inválida.`. El controlador valida primero la selección; el modelo valida confirmación y motivo antes de transacción y consultas. Es diagnóstico del comportamiento actual, no aceptación ni expectativa permanente: al implementar recuperación deben cambiarse las expectativas. No prueba HTTP, navegador, conservación en UI, enforcement CSRF ni DB real; no hubo reactivación. No cubre GET de lote. No hay GREEN de la auditoría integral: job 82 sigue FAILED por contraste; S8 y T12 siguen abiertos.
+
 ## S8 — recuperación de motivo de reactivación
 
 Contrato aislado con controlador, modelo y vista reales y PDO simulado: RED 1/3 por pérdida del motivo; GREEN 3/3. En 422 se escapa el motivo string, confirmación queda sin marcar y snapshot procede de la vista previa; motivo no string queda vacío. GET ignora POST global. Solo una consulta preview simulada y ninguna transacción en los rechazos. Vista 24/24 y controlador 7/7; sin HTTP, DB real, autorización ni enforcement CSRF. S8 y T12 siguen abiertos; job 82 sigue FAILED por contraste.

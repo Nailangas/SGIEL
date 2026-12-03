@@ -86,7 +86,12 @@ final class PersonnelReactivationController
             redirectTo('/personal?estado=1');
         } catch (InvalidArgumentException) {
             http_response_code(422);
-            echo 'Ingresá un motivo válido y confirmá la reactivación.';
+            renderView('personnel/reactivate-batch', [
+                'error' => 'Ingresá un motivo válido y confirmá la reactivación.',
+                'formReason' => is_string($_POST['motivo'] ?? null) ? $_POST['motivo'] : '',
+                'allInactive' => $allInactive,
+                'ids' => $ids,
+            ]);
         } catch (UnexpectedValueException) {
             http_response_code(409);
             echo $allInactive
