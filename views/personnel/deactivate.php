@@ -55,7 +55,7 @@ if ($hasLayout) {
         <input type="hidden" name="snapshot" value="<?= escape(PersonnelDeactivation::snapshot($row)) ?>">
 
         <label style="font-weight: 600; font-size: 0.9rem; margin-bottom: 1rem;">Motivo de la desvinculación
-            <input name="motivo" maxlength="500" placeholder="Motivo explícito del cese de actividades..." required>
+            <input name="motivo" value="<?= escape(is_string($formReason ?? null) ? $formReason : '') ?>" maxlength="500" placeholder="Motivo explícito del cese de actividades..." required>
         </label>
 
         <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; margin: 1.25rem 0; font-weight: 500;">

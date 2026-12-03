@@ -11,11 +11,11 @@ final class PersonnelDeactivationController
         $id=(int)$raw;$row=$this->model->preview($id);
         if(!$row){http_response_code(404);echo 'Personal no encontrado.';return;}
         if(!(int)$row['activo']){http_response_code(409);echo 'El colaborador ya está inactivo.';return;}
-        $error='';
+        $error='';$formReason='';
         if($save){try{$this->model->deactivate($id,$_POST,(int)$user['id_usuario']);$_SESSION['personnel_deactivated']=$id;redirectTo('/personal/ficha?id='.$id);}
-            catch(InvalidArgumentException){http_response_code(422);$error='Ingresá un motivo válido y confirmá la baja.';}
+            catch(InvalidArgumentException){http_response_code(422);$error='Ingresá un motivo válido y confirmá la baja.';$formReason=is_string($_POST['motivo']??null)?$_POST['motivo']:'';}
             catch(UnexpectedValueException){http_response_code(409);$error='La baja no es posible: cambió el resumen o afectaría tu cuenta o al último administrador. Recargá la ficha.';}
             catch(OutOfBoundsException){http_response_code(404);echo 'Personal no encontrado.';return;}}
-        renderView('personnel/deactivate',['row'=>$row,'error'=>$error]);
+        renderView('personnel/deactivate',['row'=>$row,'error'=>$error,'formReason'=>$formReason]);
     }
 }

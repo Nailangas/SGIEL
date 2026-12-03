@@ -1,5 +1,9 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — recuperación de baja (alcance limitado)
+
+Contrato aislado: RED 1/3, GREEN 3/3; 422 conserva motivo escapado, confirmación nueva, snapshot de preview y CSRF nuevo. PDO simulado solo permite lecturas preview, sin prueba de preservación en DB ni HTTP, navegador, autorización o MySQL. Regresión de modelo comunicada por parent: SQLite sintético 124/124, no HTTP. S8 y T12 siguen abiertos; contraste job 82 sigue FAILED.
+
 ## S8 — navegador de vista de lote
 
 `node tests/personnel-reactivation-batch-browser.cjs` exit 0: PASS en ambas ramas (IDs y todos), motivo exacto, selección, confirmación requerida, validez nativa, alerta y Tab. Render de vista real en navegador; no HTTP, autorización ni DB. La ejecución independiente 7/7 sigue sin verificar; job 82 sigue FAILED. S8 y T12 abiertos.
