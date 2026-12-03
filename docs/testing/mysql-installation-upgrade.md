@@ -2,6 +2,11 @@
 
 Una instalación nueva usa `database/schema.sql`, el esquema consolidado. No aplique
 las migraciones históricas encima de ese esquema como si fueran una instalación nueva.
+El esquema consolidado incluye la columna opcional `espacio_formativo.descripcion`
+de la migración 038 (`varchar(255) NULL DEFAULT NULL`, después de `nombre_espacio`).
+En instalaciones existentes que aún carezcan de ella, corresponde la migración 038
+mediante el procedimiento ordinario de actualización y sus precondiciones; esta
+sincronización no aplica migraciones ni modifica configuración automáticamente.
 Para bases existentes nacidas desde la línea base histórica (`22a1043`), la cadena
 completa `001–035`, el registro operativo `schema_migrations`, el respaldo lógico completo
 y la recuperación ante fallo parcial de DDL quedaron validados en servidor MySQL 8.4.3

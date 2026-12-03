@@ -199,6 +199,7 @@ CREATE TABLE `dispositivo_fichaje` (
 CREATE TABLE `espacio_formativo` (
   `id_espacio` int NOT NULL AUTO_INCREMENT,
   `nombre_espacio` varchar(80) NOT NULL,
+  `descripcion` varchar(255) DEFAULT NULL,
   `tipo_espacio` enum('Salita Maternal','Taller Apoyo Escolar','Taller Comunitario') NOT NULL,
   `turno` enum('Manana','Tarde') NOT NULL,
   `cupo_maximo` int NOT NULL,
