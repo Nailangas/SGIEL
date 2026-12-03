@@ -1,6 +1,6 @@
 # Corte de consolidación UX
 
-> Publicación **PARTIAL**: local completo en `e7507dd`; push pendiente de revisión en candidatos menores. Ver [registro](../../odd/tasks/ux-findings-closure.md#log).
+> Publicado en `origin/feat/functional-completion` hasta `040ce66`; ver [registro](../../odd/tasks/ux-findings-closure.md#log). S8/T12 siguen abiertos, sin certificación integral.
 
 ## S8 — checkpoint actual: job 48 (alcance parcial)
 

@@ -1,6 +1,6 @@
 # Backlog maestro de SGIEL
 
-**Publicación PARTIAL:** trabajo local completo en `e7507dd`; push pendiente de revisión en candidatos encadenados menores. Ver [registro](../odd/tasks/ux-findings-closure.md#log).
+> Publicado en `origin/feat/functional-completion` hasta `040ce66`; ver [registro](../odd/tasks/ux-findings-closure.md#log). S8/T12 siguen abiertos, sin certificación integral.
 
 **S8/T12 — prioridad vigente:** job 48 exit 0 en 57 s: disponibilidad 8/8, matrícula 10/10, asistencia y edición clínica en verde; 12 auditorías exactas y texto seleccionado de cuatro PDF. Jobs 45–47 son históricos. Siguen pendientes revisión visual PDF sin rasterizador, rutas y mutaciones restantes, contraste, rendimiento, SMTP y scheduler; el esquema médico histórico del PDF es desconocido. No hay aceptación integral. Ver [checkpoint](evidencias/ux-current-checkpoint.md).
 

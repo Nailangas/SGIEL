@@ -4,7 +4,7 @@
 
 Esta carpeta orienta la lectura de evidencias disponibles y preserva su procedencia; no certifica que los **56 CU canónicos** estén completos ni reemplaza una auditoría integral. Las matrices, planes y resultados que hablan de **43 CU** son snapshots históricos: no deben reinterpretarse como catálogo vigente ni reescribirse para simular cobertura actual.
 
-> Publicación **PARTIAL**: local completo en `e7507dd`; push pendiente de revisión en candidatos menores. Ver [registro](../../odd/tasks/ux-findings-closure.md#log).
+> Publicado en `origin/feat/functional-completion` hasta `040ce66`; ver [registro](../../odd/tasks/ux-findings-closure.md#log). S8/T12 siguen abiertos, sin certificación integral.
 
 ## Auditoría UX actual
 
