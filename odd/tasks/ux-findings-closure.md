@@ -1,5 +1,13 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — contrato público del inventario
+
+`php tests/audit-route-inventory-contract.php` terminó exit 0: coteja las 124 combinaciones con el mapa puro de rutas y valida los streams y códigos normal, `--help` y opción inválida. Ambos archivos PHP pasaron `php -l`. Las referencias son solo por path, no prueban método ni ejecución; el análisis estático no resuelve paths dinámicos. Sin navegador ni base de datos; el contraste de job 81 sigue FAILED/INCOMPLETE y S8 y T12 siguen abiertos.
+
+## S8 — inventario estático independiente
+
+`php tests/audit-route-inventory.php` enumera el mapa declarado y referencias literales del driver, sin ejecutar navegador. Son 94 paths y 124 combinaciones método/path: 63 GET y 61 POST, no 94 pantallas. La referencia literal no demuestra método ni ejecución; NOT ESTABLISHED no significa ausencia de cobertura. Paths dinámicos, queries, BASE_PATH y recorridos requieren evidencia separada. Este inventario no sustituye el contraste fallido de job 81; S8 y T12 siguen abiertos.
+
 ## S8 — último intento: job 81 FAILED; contraste INCOMPLETE
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 81 terminó exit 1 en 73 s; las cuatro páginas quedaron con `coverage: not-met`, principalmente por UNKNOWN `ancestor-effect:backdrop-filter`, `background-alpha` y `text/ancestorclipped`. Job 80 también falló por cobertura. No hay prueba concluyente de bajo contraste ni PASS: el sampler DOM acotado es conservador y no puede medir el desenfoque; `public/style.css:105-109` aplica fondo translúcido y `backdrop-filter: blur(8px)` a `main, .sgiel-container`. Hace falta un método raster/píxel o manual, no certificación AA automática.

@@ -1,5 +1,9 @@
 # Corte de consolidación UX
 
+## S8 — inventario estático independiente
+
+`php tests/audit-route-inventory.php` informa 94 paths declarados y 124 combinaciones método/path (63 GET, 61 POST), no pantallas. Solo busca literales del driver: no prueba ejecución ni método; NOT ESTABLISHED no equivale a no cubierto. Paths dinámicos, queries, BASE_PATH y recorridos requieren comprobación independiente. No reemplaza el contraste fallido de job 81; S8 y T12 siguen abiertos.
+
 ## S8 — último intento: job 81 FAILED; contraste INCOMPLETE
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 81 terminó exit 1 en 73 s; las cuatro páginas quedaron con `coverage: not-met`, principalmente por UNKNOWN `ancestor-effect:backdrop-filter`, `background-alpha` y `text/ancestorclipped`. Job 80 también falló por cobertura. No hay prueba concluyente de bajo contraste ni PASS: el sampler DOM acotado es conservador y no puede medir el desenfoque; `public/style.css:105-109` aplica fondo translúcido y `backdrop-filter: blur(8px)` a `main, .sgiel-container`. Hace falta un método raster/píxel o manual, no certificación AA automática.
