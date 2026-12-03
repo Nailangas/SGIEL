@@ -1,5 +1,7 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+S8/T12 basal: unidad PARTIAL, independiente UNVERIFIED y revisión nativa pendiente; evidencia y límites en `docs/evidencias/ux-current-checkpoint.md`. S8 y T12 abiertos; job 82 FAILED por contraste.
+
 S8/T12: frontera SQLite de vacuna 110/110 y contrato CLI 3/3; MySQL local NOT RUN / SKIPPED. Jobs 84 y 85 comunicados, límites en `docs/evidencias/ux-current-checkpoint.md`; contraste job 82 FAILED, S8 y T12 abiertos.
 
 ## S8 — vacuna, fixture local

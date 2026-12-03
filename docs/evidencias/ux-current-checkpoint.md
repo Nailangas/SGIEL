@@ -1,5 +1,9 @@
 # Corte de consolidación UX
 
+## S8 — recuperación basal en navegador, parcial
+
+`tests/medical-basic-recovery-browser.cjs` con vista `views/medical/index.php` y loopback sintético: RED en 400, timeout esperando alerta tras navegación; GREEN 9/9 (400, marcado, 403, 500, red, 200 inesperado, 303, pendiente y checkbox desmarcado). Conserva seis campos y contexto, validez, foco y reintento; un POST, sin reintento automático. Fixture no prueba backend, autorización ni DB. `node tests/medical-vaccine-recovery-browser.cjs` 10/10 y `node tests/medical-rejection-recovery-browser.cjs` 9/9; lint PHP y node --check exit 0. Parent comunicó job 86: `tests/medical-basic.php` 28/28 y `tests/medical-basic-http.php` 10/10, SQLite/CGI sintético, no reejecutados aquí. Parent reejecutó `node tests/medical-basic-recovery-browser.cjs`: exit 0, 9/9; informó diff exit 0. Independiente `mx869w1g`: UNVERIFIED tras timeout de 30 min esperando acceso de lectura fuera del worktree; acceso no concedido y cero prueba de ejecución, sin reintento automático. Unidad PARTIAL: writer y parent 9/9 no sustituyen la verificación independiente requerida; no está plenamente verificada. Revisión nativa pendiente; S8 y T12 abiertos, job 82 FAILED por contraste.
+
 ## S8 — vacuna: frontera aislada SQLite
 
 `php tests/vaccine-pending-alerts.php --isolated-only`: exit 0, 110/110; `php tests/vaccine-isolation-cli-contract.php`: exit 0, 3/3. La opción omite exclusivamente el probe MySQL local: **NOT RUN / SKIPPED**, no cobertura MySQL completa. La ayuda advierte que el modo predeterminado lo ejecuta; ese modo no se ejecutó. La guardia abarca toda la sección MySQL; la salida sola no demuestra ausencia de conexión. El modelo real usa SQLite sintético sin bootstrap de DB. RED no ejecutado por riesgo de conexión previo al cambio.

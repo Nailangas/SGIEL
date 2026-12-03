@@ -75,7 +75,8 @@ if ($hasLayout) {
     <!-- CU-31: Cabecera Ficha Médica Básica -->
     <div class="med-section">
         <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700;">1. Datos Clínicos Basales</h3>
-        <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/basica" style="display: flex; flex-direction: column; gap: 0.85rem;">
+        <form id="med-basic-form" method="post" action="<?= escape(BASE_PATH) ?>/infantes/medica/basica" style="display: flex; flex-direction: column; gap: 0.85rem;">
+            <div role="alert" hidden tabindex="-1" style="padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger);"></div>
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
             <input type="hidden" name="id_infante" value="<?= (int)$r['infante']['id_infante'] ?>">
             <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
@@ -350,6 +351,34 @@ if ($hasLayout) {
 
         <script>
         document.addEventListener('DOMContentLoaded', function() {
+            var basicForm = document.getElementById('med-basic-form');
+            if (basicForm) {
+                var basicPending = false, basicAlert = basicForm.querySelector('[role="alert"]');
+                basicForm.addEventListener('submit', async function(ev) {
+                    ev.preventDefault();
+                    if (basicPending) return;
+                    basicPending = true;
+                    var button = basicForm.querySelector('button[type="submit"]');
+                    if (button) button.disabled = true;
+                    basicAlert.hidden = true;
+                    var message = 'No se pudieron guardar los datos basales. Intentá nuevamente.';
+                    try {
+                        var response = await fetch(basicForm.action, { method: 'POST', body: new FormData(basicForm), credentials: 'same-origin' });
+                        if (response.ok && response.redirected && new URL(response.url).origin === location.origin) {
+                            location.href = response.url;
+                            return;
+                        }
+                        if (response.status === 400) message = await response.text() || message;
+                    } catch (error) {
+                        // The server outcome is unknown; never retry automatically.
+                    }
+                    basicAlert.textContent = message;
+                    basicAlert.hidden = false;
+                    basicAlert.focus();
+                    if (button) button.disabled = false;
+                    basicPending = false;
+                });
+            }
             var meta = {
                 vacuna: { title: 'Registrar Vacuna', subtitle: 'Carnet Nacional Digital', badge: 'Vacunación', formId: 'med-modal-form-vacuna', submitLabel: 'Guardar Vacuna' },
                 alergia: { title: 'Registrar Alergia Alimentaria', subtitle: 'Sincronización automática con Comedor', badge: 'Comedor', formId: 'med-modal-form-alergia', submitLabel: 'Guardar Alergia' },
