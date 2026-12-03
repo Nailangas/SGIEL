@@ -1,6 +1,26 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
-## S8 — checkpoint actual: job 67 (alcance parcial)
+## S8 — checkpoint actual: job 70 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 70 terminó con exit 0 real en 67 s. Tras la alergia, GET de comedor mostró preview 1/0/1 y alerta visible con identidad exacta `Activo, Fixture` (apellido, nombre), sala, alérgeno, dieta y severidad. La orden histórica almacenada conservó 1/1/0; no hubo POST de reemisión.
+
+Los checkpoints IPC 13/14 preservaron todas las tablas, auditorías y contadores; se verificaron exactamente 16 auditorías y pasaron todos los recorridos previos. El parent informó limpieza del entorno aislado y espejo propio. Jobs 68/69 fallaron por expectativa incorrecta del nombre, no por defecto productivo demostrado; la fuente confirma el orden mostrado. Se conservan como historia.
+
+Cobertura nueva solo de prueba, local y no publicada, sin cambios productivos. El GET posterior a alergia no acredita un PDF nuevo ni reemisión de orden. S8 y T12 siguen parciales: faltan roles y mutaciones restantes, revisión visual PDF, accesibilidad AA, rendimiento, SMTP y scheduler. Este corte prevalece sobre los históricos.
+
+## S8 — job 69 fallido: oráculo de nombre corregido
+
+Según el parent, job 69 falló solo la coincidencia del infante: presente y visible, con sala, alérgeno, dieta y severidad coincidentes y preview 1/0/1. El fixture asigna nombre `Fixture` y apellido `Activo` al infante activo; `computeReport` vincula asistencia y alergia por el mismo ID y construye `Activo, Fixture`, que la vista coloca en `strong` sin enlace. La prueba esperaba el orden inverso. Se corrige únicamente el oráculo para exigir el nombre completo exacto en ese elemento, preservando los demás controles y el historial emitido 1/1/0. No se acredita GREEN funcional ni defecto productivo; falta ejecución aislada del parent y S8 sigue abierto.
+
+## S8 — job 68 fallido: diagnóstico de alerta pendiente
+
+Según el parent, job 68 falló `visible_diet_alert` tras GET y fecha correctos y preview 1/0/1; alergia 10/10, recorridos anteriores y NULL de sala preservado pasaron. No es GREEN ni prueba de defecto productivo. `views/kitchen/index.php:114-124` renderiza `.k-diet-alert` con persona/sala, alérgeno, dieta y severidad; `models/InfantAttendance.php:503-527` proyecta esos campos. No hay base para retirar la exigencia de severidad. Se conserva la aserción y se preparan booleanos de presencia, visibilidad y coincidencia por campo, sin textos clínicos; falta ejecución aislada del parent. El historial y los checkpoints siguen exigidos; S8 continúa abierto.
+
+## S8 — preview de comedor posterior a alergia preparada
+
+Se prepara GET de Directora tras registrar la alergia sintética: preview 1 presente, 0 comunes y 1 especial con alerta visible; el historial conserva la orden emitida 1/1/0, sin reemitirla. Checkpoints comprueban todas las tablas, auditorías y contadores antes y después del GET. No se agregó prueba PDF posterior. Falta la auditoría aislada del parent: sin GREEN funcional, S8 sigue abierto.
+
+## S8 — checkpoint histórico: job 67 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 67 terminó con exit 0 real en 61 s. Alergia 10/10: identidad inicial y CSRF, validación nativa, redirección, mensaje visible y recarga; gravedad inválida rechazada con 409 y cuerpo exacto, con checkpoints IPC que preservan filas, auditorías y todos los contadores. La proyección en ficha pasó.
 

@@ -1,6 +1,14 @@
 # Corte de consolidación UX
 
-## S8 — checkpoint actual: job 67 (alcance parcial)
+## S8 — checkpoint actual: job 70 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 70 terminó con exit 0 real en 67 s. Tras la alergia, GET de comedor mostró preview 1/0/1 y alerta visible con identidad exacta `Activo, Fixture` (apellido, nombre), sala, alérgeno, dieta y severidad. La orden histórica almacenada conservó 1/1/0; no hubo POST de reemisión.
+
+Los checkpoints IPC 13/14 preservaron todas las tablas, auditorías y contadores; se verificaron exactamente 16 auditorías y pasaron todos los recorridos previos. El parent informó limpieza del entorno aislado y espejo propio. Jobs 68/69 fallaron por expectativa incorrecta del nombre, no por defecto productivo demostrado; la fuente confirma el orden mostrado. Se conservan como historia.
+
+Cobertura nueva solo de prueba, local y no publicada, sin cambios productivos. El GET posterior a alergia no acredita un PDF nuevo ni reemisión de orden. S8 y T12 siguen parciales: faltan roles y mutaciones restantes, revisión visual PDF, accesibilidad AA, rendimiento, SMTP y scheduler. Este corte prevalece sobre los históricos.
+
+## S8 — checkpoint histórico: job 67 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 67 terminó con exit 0 real en 61 s. Alergia 10/10: identidad inicial y CSRF, validación nativa, redirección, mensaje visible y recarga; gravedad inválida rechazada con 409 y cuerpo exacto, con checkpoints IPC que preservan filas, auditorías y todos los contadores. La proyección en ficha pasó.
 

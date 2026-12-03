@@ -1,6 +1,14 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-## S8 — checkpoint actual: job 67 (alcance parcial)
+## S8 — checkpoint actual: job 70 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 70 terminó con exit 0 real en 67 s. Tras la alergia, GET de comedor mostró preview 1/0/1 y alerta visible con identidad exacta `Activo, Fixture` (apellido, nombre), sala, alérgeno, dieta y severidad. La orden histórica almacenada conservó 1/1/0; no hubo POST de reemisión.
+
+Los checkpoints IPC 13/14 preservaron todas las tablas, auditorías y contadores; se verificaron exactamente 16 auditorías y pasaron todos los recorridos previos. El parent informó limpieza del entorno aislado y espejo propio. Jobs 68/69 fallaron por expectativa incorrecta del nombre, no por defecto productivo demostrado; la fuente confirma el orden mostrado. Se conservan como historia.
+
+Cobertura nueva solo de prueba, local y no publicada, sin cambios productivos. El GET posterior a alergia no acredita un PDF nuevo ni reemisión de orden. S8 y T12 siguen parciales: faltan roles y mutaciones restantes, revisión visual PDF, accesibilidad AA, rendimiento, SMTP y scheduler. Este corte prevalece sobre los históricos.
+
+## S8 — checkpoint histórico: job 67 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 67 terminó con exit 0 real en 61 s. Alergia 10/10: identidad inicial y CSRF, validación nativa, redirección, mensaje visible y recarga; gravedad inválida rechazada con 409 y cuerpo exacto, con checkpoints IPC que preservan filas, auditorías y todos los contadores. La proyección en ficha pasó.
 
@@ -272,12 +280,12 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/asistencia/guardar` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción attendanceSubmit | —; POST attendanceSubmit: solo aislado | NOT RUN |
 | `/asistencia/retiro` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción attendanceDeparture | —; POST attendanceDeparture: solo aislado | NOT RUN |
 | `/asistencia/retiro/anular` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción attendanceDepartureAnnul | —; POST attendanceDepartureAnnul: solo aislado | NOT RUN |
-| `/comedor` | kitchenOrder | GET: SuperAdmin | abrir kitchenOrder | GET: verificar efectos antes de ejecutar | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/comedor` | kitchenOrder | GET: SuperAdmin | abrir kitchenOrder | GET: verificar efectos antes de ejecutar | GET Directora job 70 tras alergia: preview 1/0/1 y alerta visible exacta; historial 1/1/0 sin reemisión. Cobertura parcial, sin PDF nuevo ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); roles y mutaciones restantes pendientes |
 | `/comedor/emitir` | acción; sin pantalla propia | POST: SuperAdmin | acción kitchenEmit | —; POST kitchenEmit: solo aislado | NOT RUN |
 | `/comedor/pdf` | kitchenPdf | GET: SuperAdmin | abrir kitchenPdf | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/infantes/medica` | medicalShow | GET: SuperAdmin+Personal Pedagogico | abrir medicalShow | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/infantes/medica/basica` | acción; sin pantalla propia | POST: SuperAdmin | acción medicalSaveBasic | —; POST medicalSaveBasic: solo aislado | NOT RUN |
-| `/infantes/medica/componente` | acción; sin pantalla propia | POST: SuperAdmin | acción medicalAddComponent | —; POST medicalAddComponent: solo aislado | Job 67: POST de alergia con Directora, 10/10 y rechazo 409; cobertura parcial solo de ese subtipo, no otros componentes ni proyección posterior de comedor ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)). |
+| `/infantes/medica/componente` | acción; sin pantalla propia | POST: SuperAdmin | acción medicalAddComponent | —; POST medicalAddComponent: solo aislado | Job 67: POST de alergia con Directora, 10/10 y rechazo 409; job 70 verifica GET posterior de comedor. Cobertura parcial, no otros componentes ni reemisión ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)). |
 | `/memoria-anual` | annualReport | GET: SuperAdmin | abrir annualReport | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/memoria-anual/generar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportGenerate | —; POST annualReportGenerate: solo aislado | NOT RUN |
 | `/memoria-anual/aprobar` | acción; sin pantalla propia | POST: SuperAdmin | acción annualReportApprove | —; POST annualReportApprove: solo aislado | NOT RUN |

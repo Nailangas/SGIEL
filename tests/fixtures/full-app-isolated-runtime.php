@@ -123,10 +123,11 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $checkpoints = [];
         do {
             // A failed earlier journey may omit its pair; still service later pairs.
-            foreach (range(1, 12) as $next) {
+            foreach (range(1, 14) as $next) {
                 if (isset($checkpoints[$next]) || !is_file($root.'/checkpoint-'.$next.'.request')) continue;
                 $state = [];
                 $checkpointTables = $next <= 2 ? ['ficha_medica','vacuna_infante','alerta_sistema','log_auditoria','infante'] : ($next <= 4 ? ['matricula','espacio_formativo','lista_espera','log_auditoria','infante'] : array_merge(array_keys($tables), ['log_auditoria']));
+                if ($next >= 13) $checkpointTables = $db->query('SHOW FULL TABLES WHERE Table_type = \'BASE TABLE\'')->fetchAll(PDO::FETCH_COLUMN);
                 foreach ($checkpointTables as $table) {
                     $rows = $db->query("SELECT * FROM $table")->fetchAll(PDO::FETCH_ASSOC);
                     $rows = array_map(static fn(array $row): string => json_encode($row, JSON_THROW_ON_ERROR), $rows);
@@ -147,7 +148,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $exit = $status['exitcode']; proc_close($driver); $driver = null;
         $output = file_get_contents($root.'/driver.stdout');
         if ($output !== false && $output !== '') echo $output;
-        if ($exit !== 0 || count($checkpoints) !== 12) throw new RuntimeException('audit_driver_failed');
+        if ($exit !== 0 || count($checkpoints) !== 14) throw new RuntimeException('audit_driver_failed');
         $tutors = $db->query('SELECT id_tutor,dni,nombre,apellido,parentesco,telefono_whatsapp,email,domicilio_barrio FROM tutor_responsable')->fetchAll(PDO::FETCH_ASSOC);
         $audits = $db->query("SELECT id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchAll(PDO::FETCH_ASSOC);
         $matchingTutors = array_values(array_filter($tutors, static fn(array $row): bool => $row['dni'] === $dni));
@@ -519,7 +520,7 @@ try {
         // Remove only owned audit artifacts; the factory owns storage contents.
         try {
             if (is_dir($mirror.'/app')) auditRemove($mirror.'/app');
-            foreach (['http.stdout','http.stderr','driver.stdout','driver.stderr','checkpoint-1.request','checkpoint-1.ack','checkpoint-2.request','checkpoint-2.ack','checkpoint-3.request','checkpoint-3.ack','checkpoint-4.request','checkpoint-4.ack','checkpoint-5.request','checkpoint-5.ack','checkpoint-6.request','checkpoint-6.ack','checkpoint-7.request','checkpoint-7.ack','checkpoint-8.request','checkpoint-8.ack','checkpoint-9.request','checkpoint-9.ack','checkpoint-10.request','checkpoint-10.ack','checkpoint-11.request','checkpoint-11.ack','checkpoint-12.request','checkpoint-12.ack'] as $log) {
+            foreach (['http.stdout','http.stderr','driver.stdout','driver.stderr','checkpoint-1.request','checkpoint-1.ack','checkpoint-2.request','checkpoint-2.ack','checkpoint-3.request','checkpoint-3.ack','checkpoint-4.request','checkpoint-4.ack','checkpoint-5.request','checkpoint-5.ack','checkpoint-6.request','checkpoint-6.ack','checkpoint-7.request','checkpoint-7.ack','checkpoint-8.request','checkpoint-8.ack','checkpoint-9.request','checkpoint-9.ack','checkpoint-10.request','checkpoint-10.ack','checkpoint-11.request','checkpoint-11.ack','checkpoint-12.request','checkpoint-12.ack','checkpoint-13.request','checkpoint-13.ack','checkpoint-14.request','checkpoint-14.ack'] as $log) {
                 $path = $mirror.'/'.$log;
                 if (is_link($path) || (is_file($path) && !unlink($path))) throw new RuntimeException('audit_cleanup');
             }

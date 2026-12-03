@@ -568,6 +568,42 @@ async function allergyJourney(page) {
   } catch (error) { checks.push({ name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error) }); }
   return {mode:'allergy-ui-journey', checks};
 }
+async function kitchenAfterAllergyJourney(page) {
+  const checks = [], date = process.env.SGIEL_AUDIT_SERVER_DATE;
+  let alertDiagnostic;
+  const check = (name, ok) => { checks.push({name, ok:!!ok}); assert(ok, name); };
+  try {
+    const before = await checkpoint(13);
+    const response = await page.goto(origin + `/comedor?fecha=${encodeURIComponent(date)}&turno=Manana`);
+    const after = await checkpoint(14);
+    check('get_read_only', response?.status() === 200 && before === after);
+    const filter = page.locator('form[method=get][action="/comedor"]');
+    check('date_shift', await filter.locator('[name=fecha]').inputValue() === date && await filter.locator('[name=turno]').inputValue() === 'Manana');
+    const metrics = page.locator('.k-metrics .k-num');
+    check('preview_counts', await metrics.count() === 3 && await metrics.nth(0).isVisible() && await metrics.nth(1).isVisible() && await metrics.nth(2).isVisible() && (await metrics.allTextContents()).map(s => s.trim()).join(',') === '1,0,1');
+    const alert = page.locator('.k-diet-alert');
+    const oneAlert = await alert.count() === 1;
+    const fieldDiagnostic = async (selector, expected, exact = false) => {
+      const field = alert.locator(selector);
+      const present = oneAlert && await field.count() === 1;
+      const visible = present && await field.isVisible();
+      const text = visible ? (await field.innerText()).trim() : '';
+      return {present, visible, matches: visible && (exact ? text === expected : text.includes(expected))};
+    };
+    alertDiagnostic = {
+      present: oneAlert, visible: oneAlert && await alert.isVisible(),
+      infant: await fieldDiagnostic('.k-diet-person strong', 'Activo, Fixture', true),
+      room: await fieldDiagnostic('.k-diet-person', 'Sala Sintetica'),
+      allergen: await fieldDiagnostic('.k-diet-restriction', 'Alergeno sintetico S8'),
+      diet: await fieldDiagnostic('.k-diet-substitute', 'Dieta sintetica S8'),
+      severity: await fieldDiagnostic('.k-diet-severity', 'Leve'),
+    };
+    check('visible_diet_alert', await alert.count() === 1 && await alert.isVisible() && (await alert.locator('.k-diet-person strong').innerText()).trim() === 'Activo, Fixture' && (await alert.locator('.k-diet-person').innerText()).includes('Sala Sintetica') && (await alert.locator('.k-diet-restriction').innerText()).trim() === 'Alergeno sintetico S8' && (await alert.locator('.k-diet-substitute').innerText()).includes('Dieta sintetica S8') && (await alert.locator('.k-diet-severity').innerText()).includes('Leve'));
+    const row = page.locator('table tbody tr').filter({hasText:'Mañana'}).filter({hasText:date.split('-').reverse().join('/')});
+    check('stored_order_history_unchanged', await row.count() === 1 && await row.isVisible() && (await row.locator('td').allTextContents()).slice(2, 5).map(s => s.trim()).join(',') === '1,1,0');
+  } catch (error) { checks.push({name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error)}); }
+  return {mode:'kitchen-after-allergy-read-only', checks, alertDiagnostic};
+}
 async function availabilitySaveJourney(page) {
   const checks = [], check = (name, ok) => { checks.push({ name, ok: !!ok }); assert(ok, name); };
   try {
@@ -1357,6 +1393,9 @@ function expectedStatus(role, route) {
     const allergy = await allergyJourney(pdfPages.find(entry => entry.role === 'director').page);
     console.log(JSON.stringify(allergy));
     if (allergy.checks.some(check => !check.ok)) incomplete = true;
+    const kitchenAfterAllergy = await kitchenAfterAllergyJourney(pdfPages.find(entry => entry.role === 'director').page);
+    console.log(JSON.stringify(kitchenAfterAllergy));
+    if (kitchenAfterAllergy.checks.some(check => !check.ok)) incomplete = true;
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });
