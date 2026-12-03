@@ -352,6 +352,7 @@ async function boundedPopulatedJourney(context, kind) {
   }
 }
 let clinicalFichaId = null;
+let ownNoticeId = null;
 let roomEditFields = null;
 let descriptionEditFields = null;
 // Keep today's assigned morning covered, including when the audit runs on a weekday.
@@ -384,6 +385,11 @@ function permittedMethod(role, method, target, body) {
       && !!data.get('csrf') && data.get('tipo_novedad') === 'Inasistencia Total' && data.get('turno') === 'Tarde'
       && data.get('motivo') === 'Salud' && data.get('observacion') === 'Aviso sintetico S8'
       && [process.env.SGIEL_AUDIT_SERVER_DATE, yesterday.toISOString().slice(0, 10)].includes(data.get('fecha'));
+  }
+  if (role === 'auxiliar' && target.pathname === '/ausencias/anular') {
+    const data = new URLSearchParams(body || ''), fields = ['csrf','id_aviso'];
+    return ownNoticeId !== null && !target.search && [...data.keys()].every(k => fields.includes(k))
+      && fields.every(k => data.getAll(k).length === 1) && !!data.get('csrf') && data.get('id_aviso') === ownNoticeId;
   }
   if (role === 'auxiliar' && target.pathname === '/disponibilidad') {
     const data = new URLSearchParams(body || '');
@@ -485,6 +491,27 @@ async function absenceJourney(page) {
     }, invalid.html);
     check('past_rejected_retained', invalid.status === 422 && retained.error === 'Completá los campos obligatorios con una fecha actual o futura.' && JSON.stringify(retained.values) === JSON.stringify({fecha:yesterday, turno:'Tarde', tipo_novedad:'Inasistencia Total', motivo:'Salud', observacion:'Aviso sintetico S8'}));
     check('rejection_rows_audits_counters_unchanged', before === after);
+    const cancelForm = row.locator('form[action="/ausencias/anular"]');
+    const id = await cancelForm.locator('[name=id_aviso]').inputValue();
+    const cancelCsrf = await cancelForm.locator('[name=csrf]').inputValue();
+    check('own_cancel_form', await cancelForm.count() === 1 && /^[1-9]\d*$/.test(id) && !!cancelCsrf && await cancelForm.getByRole('button', {name:'Anular y solicitar revisión'}).isVisible());
+    ownNoticeId = id;
+    const [cancelPost] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/ausencias/anular'), cancelForm.getByRole('button', {name:'Anular y solicitar revisión'}).click()]);
+    check('cancel_redirect', cancelPost.status() === 303 && new URL(cancelPost.headers().location, origin).pathname === '/ausencias');
+    await page.waitForURL(u => u.pathname === '/ausencias');
+    check('cancel_success', (await page.locator('.alert-success').innerText()).trim() === 'La cancelación quedó pendiente de revisión por Dirección.');
+    const cancelReload = await page.reload();
+    const cancelledRow = page.locator('[data-absence-notice]');
+    const cancelledText = await cancelledRow.innerText();
+    check('cancel_persisted', cancelReload?.status() === 200 && await cancelledRow.count() === 1 && await cancelledRow.locator(`[data-iso="${date}"]`).count() === 1 && ['Tarde','Inasistencia Total','Salud','Cancelación Pendiente de Revisión','Sin asignación','Sin alerta'].every(v => cancelledText.includes(v)) && await cancelledRow.locator('form[action="/ausencias/anular"]').count() === 0);
+    const cancelBefore = await checkpoint(17);
+    const repeated = await page.evaluate(async ({csrf, id}) => {
+      const response = await fetch('/ausencias/anular', {method:'POST', redirect:'manual', body:new URLSearchParams({csrf, id_aviso:id})});
+      return {status:response.status, text:await response.text()};
+    }, {csrf:cancelCsrf, id});
+    const cancelAfter = await checkpoint(18);
+    check('repeat_rejected', repeated.status === 409 && repeated.text === 'El aviso ya no puede anularse.');
+    check('repeat_rows_audits_counters_unchanged', cancelBefore === cancelAfter);
   } catch (error) { checks.push({name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error)}); }
   return {mode:'absence-ui-journey', checks};
 }

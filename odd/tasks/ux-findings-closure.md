@@ -1,6 +1,16 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
-## S8 — checkpoint actual: job 71 (alcance parcial)
+## S8 — solicitud de cancelación preparada, auditoría pendiente
+
+Se prepara la solicitud desde el botón real del aviso propio sintético de hoy por la tarde, sin asignación. La fuente conserva la fila y cambia su estado a `Cancelación Pendiente de Revisión`, sin restaurar cobertura; no presenta diálogo de confirmación. El modelo exige auxiliar activo propietario y estado vigente, sin validar fecha en esta operación; el texto de ayuda menciona antes de su fecha. La repetición del mismo ID devuelve 409 `El aviso ya no puede anularse.`; checkpoints 17/18 deben preservar todas las filas, auditorías y contadores. Se conservan las 17 auditorías previas y se exige una adicional exacta. No se acredita RED ni GREEN funcional: falta la auditoría aislada del parent. S8 y T12 permanecen abiertos. No se ejecuta la confirmación directiva ni se prueban otros IDs o roles.
+
+## S8 — checkpoint actual: job 72 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 72 terminó con exit 0 real en 66 s. Auxiliar solicitó la cancelación de su aviso propio; la UI confirmó y la recarga mostró `Cancelación Pendiente de Revisión`, no cancelación final. La repetición devolvió 409 `El aviso ya no puede anularse.`; IPC comprobó filas, auditorías y contadores sin cambios.
+
+Se verificaron la fila final exacta y las auditorías de creación y cancelación: 18 en total, 17 previas más una. Pasaron todos los recorridos previos; cobertura, alertas e historial preservados. El parent informó limpieza del entorno aislado y espejo propio. Sin borrado físico ni aprobación de Directora; S8 y T12 siguen abiertos. Unidad local no publicada; este corte prevalece sobre los históricos.
+
+## S8 — checkpoint histórico: job 71 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 71 terminó con exit 0 real en 72 s. Auxiliar real sin asignación para hoy por la tarde registró un aviso mediante formulario, con confirmación visible y recarga; fecha pasada se rechazó con 422 y valores retenidos. Los checkpoints IPC adyacentes 15/16 verificaron filas, auditorías y todos los contadores sin cambios por el rechazo.
 

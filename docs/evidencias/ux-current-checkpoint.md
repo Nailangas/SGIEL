@@ -1,6 +1,12 @@
 # Corte de consolidación UX
 
-## S8 — checkpoint actual: job 71 (alcance parcial)
+## S8 — checkpoint actual: job 72 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 72 terminó con exit 0 real en 66 s. Auxiliar solicitó la cancelación de su aviso propio; la UI confirmó y la recarga mostró `Cancelación Pendiente de Revisión`, no cancelación final. La repetición devolvió 409 `El aviso ya no puede anularse.`; IPC comprobó filas, auditorías y contadores sin cambios.
+
+Se verificaron la fila final exacta y las auditorías de creación y cancelación: 18 en total, 17 previas más una. Pasaron todos los recorridos previos; cobertura, alertas e historial preservados. El parent informó limpieza del entorno aislado y espejo propio. Sin borrado físico ni aprobación de Directora; S8 y T12 siguen abiertos. Unidad local no publicada; este corte prevalece sobre los históricos.
+
+## S8 — checkpoint histórico: job 71 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 71 terminó con exit 0 real en 72 s. Auxiliar real sin asignación para hoy por la tarde registró un aviso mediante formulario, con confirmación visible y recarga; fecha pasada se rechazó con 422 y valores retenidos. Los checkpoints IPC adyacentes 15/16 verificaron filas, auditorías y todos los contadores sin cambios por el rechazo.
 

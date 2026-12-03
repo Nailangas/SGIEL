@@ -1,6 +1,12 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-## S8 — checkpoint actual: job 71 (alcance parcial)
+## S8 — checkpoint actual: job 72 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 72 terminó con exit 0 real en 66 s. Auxiliar solicitó la cancelación de su aviso propio; la UI confirmó y la recarga mostró `Cancelación Pendiente de Revisión`, no cancelación final. La repetición devolvió 409 `El aviso ya no puede anularse.`; IPC comprobó filas, auditorías y contadores sin cambios.
+
+Se verificaron la fila final exacta y las auditorías de creación y cancelación: 18 en total, 17 previas más una. Pasaron todos los recorridos previos; cobertura, alertas e historial preservados. El parent informó limpieza del entorno aislado y espejo propio. Sin borrado físico ni aprobación de Directora; S8 y T12 siguen abiertos. Unidad local no publicada; este corte prevalece sobre los históricos.
+
+## S8 — checkpoint histórico: job 71 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 71 terminó con exit 0 real en 72 s. Auxiliar real sin asignación para hoy por la tarde registró un aviso mediante formulario, con confirmación visible y recarga; fecha pasada se rechazó con 422 y valores retenidos. Los checkpoints IPC adyacentes 15/16 verificaron filas, auditorías y todos los contadores sin cambios por el rechazo.
 
@@ -254,8 +260,8 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/logout` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción logout | —; POST logout: solo aislado | NOT RUN |
 | `/` | dashboard | GET: SuperAdmin+Personal Pedagogico | abrir dashboard | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 200 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/disponibilidad` | availability | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir availability | GET: verificar efectos antes de ejecutar; POST availabilitySave: solo aislado | GET job 30: admin 403, directora 403, auxiliar 200 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
-| `/ausencias` | absenceNotice | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir absenceNotice | GET: verificar efectos antes de ejecutar; POST absenceNoticeSave: solo aislado | Job 71: POST parcial de auxiliar real sin asignación para hoy por la tarde; confirmación y recarga visibles, rechazo de fecha pasada 422 con valores retenidos y preservación IPC. Sin custodia; cobertura, alertas, anulación y revisión directiva no probadas ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)). |
-| `/ausencias/anular` | acción; sin pantalla propia | POST: Personal Pedagogico | acción absenceNoticeCancel | —; POST absenceNoticeCancel: solo aislado | NOT RUN |
+| `/ausencias` | absenceNotice | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir absenceNotice | GET: verificar efectos antes de ejecutar; POST absenceNoticeSave: solo aislado | Job 71: POST parcial de auxiliar real sin asignación para hoy por la tarde; confirmación y recarga visibles, rechazo de fecha pasada 422 con valores retenidos y preservación IPC. Sin custodia; solicitud de cancelación parcial en job 72, cobertura y revisión directiva no probadas ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)). |
+| `/ausencias/anular` | acción; sin pantalla propia | POST: Personal Pedagogico | acción absenceNoticeCancel | —; POST absenceNoticeCancel: solo aislado | Job 72: POST parcial de auxiliar propietaria, confirmación y recarga con `Cancelación Pendiente de Revisión`; repetición 409 exacta e IPC sin cambios. Sin borrado físico ni aprobación directiva ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)). |
 | `/ausencias/revision` | absenceNoticeReview | GET: SuperAdmin | abrir absenceNoticeReview | GET: verificar efectos antes de ejecutar | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/ausencias/revision/confirmar` | acción; sin pantalla propia | POST: SuperAdmin | acción absenceNoticeReviewConfirm | —; POST absenceNoticeReviewConfirm: solo aislado | NOT RUN |
 | `/personal` | personnel | GET: SuperAdmin | abrir personnel | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
