@@ -513,6 +513,74 @@ async function clinicalModalKeyboardAudit(context, clinical) {
   return {mode: 'clinical-modal-keyboard-audit', clinical, checks};
 }
 
+// Bounded rendered-text sampling, not an accessibility conformance audit.
+async function contrastSample(context, route, openRoom) {
+  const page = await context.newPage();
+  const result = {mode: 'contrast-sample', route, samples: [], coverage: 'not-met'};
+  try {
+    await page.route('**/*', r => r.request().method() === 'GET' ? r.continue() : r.abort());
+    const response = await page.goto(origin + route);
+    if (response?.status() !== 200 || new URL(page.url()).pathname !== route) throw Error();
+    if (openRoom) await page.locator('#btn-open-space-create').click();
+    result.samples = await page.evaluate(() => {
+      const rgba = value => {
+        const m = /^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)$/.exec(value);
+        return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null;
+      };
+      const luminance = color => color.slice(0, 3).reduce((sum, v, i) => {
+        v /= 255;
+        return sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      }, 0);
+      const contained = (r, b) => r.left >= b.left && r.top >= b.top && r.right <= b.right && r.bottom <= b.bottom;
+      return [...document.querySelectorAll('h1, button, .btn')].flatMap((el, index) => {
+        const nodes = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+        const rect = el.getBoundingClientRect(), style = getComputedStyle(el);
+        if (el.closest('label') || !nodes.length || !rect.width || !rect.height || style.visibility !== 'visible' || style.display === 'none') return [];
+        const sample = {element: el.tagName.toLowerCase(), index, foreground: style.color, background: null,
+          fontSize: style.fontSize, fontWeight: style.fontWeight, ratio: null, threshold: null, verdict: 'UNKNOWN', reason: ''};
+        const unknown = reason => [{...sample, reason}];
+        if ([...el.children].some(child => child.textContent.trim())) return unknown('child-text');
+        if (style.textShadow !== 'none' || style.backgroundClip === 'text' || style.webkitTextFillColor !== style.color) return unknown('text-effect');
+        const foreground = rgba(style.color);
+        if (!foreground || foreground[3] !== 1) return unknown('foreground');
+        const size = parseFloat(style.fontSize), weight = Number(style.fontWeight);
+        if (!Number.isFinite(size) || !Number.isFinite(weight)) return unknown('font');
+        sample.threshold = size >= 24 || (size >= 18.6667 && weight >= 700) ? 3 : 4.5;
+        for (const node of nodes) {
+          const range = document.createRange(); range.selectNodeContents(node);
+          const r = range.getBoundingClientRect();
+          if (!r.width || !r.height || !contained(r, rect) || !contained(r, {left: 0, top: 0, right: innerWidth, bottom: innerHeight})) return unknown('text-clipped');
+          for (let a = el.parentElement; a; a = a.parentElement) {
+            const s = getComputedStyle(a);
+            if ((s.overflowX !== 'visible' || s.overflowY !== 'visible') && !contained(r, a.getBoundingClientRect())) return unknown('ancestor-clipped');
+          }
+        }
+        let background = null;
+        for (let a = el; a; a = a.parentElement) {
+          const s = getComputedStyle(a), color = rgba(s.backgroundColor);
+          for (const [property, active] of [['opacity', Number(s.opacity) !== 1], ['filter', s.filter !== 'none'], ['backdrop-filter', s.backdropFilter !== 'none'], ['mix-blend-mode', s.mixBlendMode !== 'normal'], ['clip-path', s.clipPath !== 'none'], ['mask-image', s.maskImage !== 'none']]) {
+            if (active) return unknown(`ancestor-effect:${property}`);
+          }
+          if (!background) {
+            if (s.backgroundImage !== 'none') return unknown('ancestor-effect:background-image');
+            if (!color || (color[3] > 0 && color[3] < 1)) return unknown('background-alpha');
+            if (color[3] === 1) background = color;
+          }
+        }
+        if (!background) return unknown('background-unresolved');
+        sample.background = `rgb(${background.slice(0, 3).join(', ')})`;
+        const a = luminance(foreground), b = luminance(background);
+        sample.ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        sample.verdict = sample.ratio >= sample.threshold ? 'PASS' : 'FAIL';
+        return [sample];
+      });
+    });
+    result.coverage = result.samples.some(s => s.verdict !== 'UNKNOWN') ? 'met' : 'not-met';
+  } catch { result.error = 'navigation-or-inspection-failed'; }
+  finally { await page.close(); }
+  return result;
+}
+
 // Inspect only source forms; this page-level guard forbids every non-GET request.
 async function formLabelAudit(context, route, selector, openRoom = false, clinical = '') {
   const page = await context.newPage();
@@ -1665,6 +1733,14 @@ function expectedStatus(role, route) {
       const audit = await clinicalModalKeyboardAudit(pdfPages.find(entry => entry.role === 'director').page.context(), clinical);
       console.log(JSON.stringify(audit));
       if (audit.checks.some(check => !check.ok)) incomplete = true;
+    }
+    for (const [role, route, openRoom] of [
+      ['director', '/', false], ['director', '/infantes', false],
+      ['director', '/salas/alta', true], ['auxiliar', '/ausencias', false],
+    ]) {
+      const sample = await contrastSample(pdfPages.find(entry => entry.role === role).page.context(), route, openRoom);
+      console.log(JSON.stringify(sample));
+      if (sample.coverage !== 'met' || sample.samples.some(s => s.verdict === 'FAIL')) incomplete = true;
     }
     for (const [role, route, selector, openRoom, clinical] of [
       ['admin', '/infantes/alta', 'form[action="/infantes/alta"]', false],

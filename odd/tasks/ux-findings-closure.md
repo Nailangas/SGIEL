@@ -1,6 +1,26 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
-## S8 — checkpoint vigente: job 79, teclado clínico (parcial)
+## S8 — último intento: job 81 FAILED; contraste INCOMPLETE
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 81 terminó exit 1 en 73 s; las cuatro páginas quedaron con `coverage: not-met`, principalmente por UNKNOWN `ancestor-effect:backdrop-filter`, `background-alpha` y `text/ancestorclipped`. Job 80 también falló por cobertura. No hay prueba concluyente de bajo contraste ni PASS: el sampler DOM acotado es conservador y no puede medir el desenfoque; `public/style.css:105-109` aplica fondo translúcido y `backdrop-filter: blur(8px)` a `main, .sgiel-container`. Hace falta un método raster/píxel o manual, no certificación AA automática.
+
+La exclusión falsa por imagen ocluida por fondo opaco se corrigió; seis fixtures Node pasaron, sin demostrar cobertura en navegador. En job 81 pasaron los recorridos previos y las etiquetas, pero el fallo del driver de contraste impidió las comprobaciones finales de DB: no hay prueba actual de 20 eventos. El último GREEN completo sigue siendo job 79, con ambos modales 13/13 y 20 auditorías exactas; no convierte job 81 en GREEN.
+
+S8 y T12 siguen abiertos. La unidad nueva es local, sin publicación remota; el driver diagnóstico queda sin commit hasta decisión explícita del parent para commit WIP. No se eliminaron fallos ni se relajaron pruebas; este estado prevalece sobre encabezados históricos.
+
+## S8 — validación local del sampler, navegador pendiente
+
+Un fixture Node con VM ejecutó el callback exacto de `page.evaluate` con DOM y estilos simulados: negro/blanco 21:1, mismo color 1:1, gradiente detrás de fondo opaco ignorado, gradiente antes del fondo opaco UNKNOWN y opacidad ancestral 0,5 UNKNOWN. También `backdropFilter` indefinido produce `ancestor-effect:backdrop-filter` UNKNOWN: esto no identifica el valor computado real del navegador ni prueba la causa de job 80, por lo que no se relaja la exclusión. Job 80 informa clasificaciones UNKNOWN, no fallos de contraste. Falta la auditoría aislada del parent y cobertura real; S8 y T12 siguen parciales, sin certificación AA.
+
+## S8 — job 80: cobertura de contraste no alcanzada
+
+Según el parent, job 80 terminó exit 1: las cuatro páginas quedaron con `coverage: not-met`, con muestras UNKNOWN principalmente por efectos de ancestros, alfa de fondo o recorte. Esto no demuestra un defecto de bajo contraste ni que todos los efectos sean reales. El sampler rechazaba `background-image` incluso detrás del primer fondo opaco; ese fondo oculta imágenes posteriores, pero no elimina efectos de grupo de ancestros. Se limita la comprobación de imagen a la acumulación aún no resuelta y se siguen revisando opacity, filter, backdrop-filter, mezcla, clip y máscara en todos los ancestros; el diagnóstico de efecto nombra la propiedad sin imprimir su valor. Alfa parcial y recorte siguen UNKNOWN. El límite estricto de Range frente a la caja puede descartar texto no recortado, pero no se ha probado aquí y no se debilita. No hay prueba matemática ni ejecución de navegador observada para este ajuste: queda pendiente validación y una auditoría aislada del parent; no se garantiza una muestra medible por página. Si no hay cobertura, contraste no disponible y auditoría fallida, nunca PASS. S8 y T12 siguen parciales.
+
+## S8 — muestreo de contraste preparado, ejecución pendiente
+
+Se prepara muestreo GET acotado en inicio e infantes de Directora, alta de sala abierta y ausencias de Auxiliar. Solo h1 y botones con texto directo sin texto hijo: colores opacos y fondos resolubles, efectos o recortes dudosos UNKNOWN, umbral de texto normal/grande y cobertura mínima de una medición por página. Un FAIL o cobertura ausente falla la auditoría; UNKNOWN no es PASS. No se registran textos. Sin ejecución real ni cambios productivos; falta la auditoría aislada del parent. No cubre etiquetas complejas, hover, foco ni alertas y no certifica AA; S8 y T12 siguen parciales.
+
+## S8 — último GREEN completo: job 79, teclado clínico (parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 79 terminó con exit 0 real en 73 s. Vacuna y alergia pasaron 13/13 cada una: Enter desde el disparador real, diálogo visible con rol y nombre accesible, foco inicial interno, controles visibles habilitados, contención circular con Tab y Shift+Tab, y Escape con diálogo oculto dentro de 2 s y retorno al disparador exacto.
 

@@ -1,6 +1,14 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-## S8 — checkpoint vigente: job 79, teclado clínico (parcial)
+## S8 — último intento: job 81 FAILED; contraste INCOMPLETE
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 81 terminó exit 1 en 73 s; las cuatro páginas quedaron con `coverage: not-met`, principalmente por UNKNOWN `ancestor-effect:backdrop-filter`, `background-alpha` y `text/ancestorclipped`. Job 80 también falló por cobertura. No hay prueba concluyente de bajo contraste ni PASS: el sampler DOM acotado es conservador y no puede medir el desenfoque; `public/style.css:105-109` aplica fondo translúcido y `backdrop-filter: blur(8px)` a `main, .sgiel-container`. Hace falta un método raster/píxel o manual, no certificación AA automática.
+
+La exclusión falsa por imagen ocluida por fondo opaco se corrigió; seis fixtures Node pasaron, sin demostrar cobertura en navegador. En job 81 pasaron los recorridos previos y las etiquetas, pero el fallo del driver de contraste impidió las comprobaciones finales de DB: no hay prueba actual de 20 eventos. El último GREEN completo sigue siendo job 79, con ambos modales 13/13 y 20 auditorías exactas; no convierte job 81 en GREEN.
+
+S8 y T12 siguen abiertos. La unidad nueva es local, sin publicación remota; el driver diagnóstico queda sin commit hasta decisión explícita del parent para commit WIP. No se eliminaron fallos ni se relajaron pruebas; este estado prevalece sobre encabezados históricos.
+
+## S8 — último GREEN completo: job 79, teclado clínico (parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 79 terminó con exit 0 real en 73 s. Vacuna y alergia pasaron 13/13 cada una: Enter desde el disparador real, diálogo visible con rol y nombre accesible, foco inicial interno, controles visibles habilitados, contención circular con Tab y Shift+Tab, y Escape con diálogo oculto dentro de 2 s y retorno al disparador exacto.
 
