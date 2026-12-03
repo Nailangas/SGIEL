@@ -1,6 +1,42 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
-## S8 — checkpoint actual: job 59 (alcance parcial)
+## S8 — checkpoint actual: jobs 65 y 66 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 65 terminó exit 0 en 66 s; pasaron todos los recorridos previos y exactamente 15 auditorías. Se preservó NULL en el fixture, persistió el marcador de descripción de la sala nueva y el diagnóstico final informó diff keys `[]`; se informó limpieza del entorno aislado y espejo. Job 66 pasó dos casos enfocados en la vista real: fila con perfil y limpieza explícita. Su preparación tuvo inicialmente Chromium ausente y timeout del modal, además de interrupciones del writer: no se afirma RED enfocado.
+
+El RED de UI real fue job 60 (descripción perdida) y job 64 (perfil no solicitado); GREEN integral en job 65. La paridad de esquema tuvo RED→GREEN contractual, ejecutado por parent e independiente; la preparación independiente agotó una copia a 30 s, pero el contrato finito pasó realmente. La revisión estática independiente del modal pasó NULL, vacío, '0' y escape; no certifica funcionalidad, que corresponde al PASS real del parent en job 66.
+
+Correcciones locales: `bbec044` sincroniza el nullable canónico con migración existente 038, sin migración nueva ni aplicación a DB privada; `9a9a70c` usa descripción real, no perfil, y aserciones de navegador NULL exactas. Alta `75fb657` y ratio `60e72c7` son cortes locales previos. Sin nueva publicación solicitada; no se acredita push.
+
+S8 y T12 siguen abiertos: revisión visual PDF, accesibilidad AA, rutas y roles completos, demás ciclo de sala, rendimiento, SMTP y scheduler pendientes. Jobs 61–64 fallidos son evidencia histórica, no fallos actuales. Este corte prevalece sobre encabezados históricos.
+
+TaskRisk: item 5 (esquema) e item 3 (modal compartido). Revisiones nativas aprobadas, cerradas y consumidas: esquema `review-bdcf130898391903` y modal `review-9bafe559393ec548`, sin reapertura ni reintentos. Forecast de ambos: transporte `pi_host_relay`, `model_runs=3`, lentes review-risk/readability/reliability. Modal sin advisories.
+
+Advisory no bloqueante del esquema: WARNING, info, readability, `tests/space-description-schema-contract.php:8-9`, id `R2-brittle-schema-contract-regex`: "The schema contract test encodes the expected DDL as formatting-sensitive regular expressions, including a hard-coded table terminator and whitespace pattern. Legitimate schema reformatting can therefore produce a false failure, making the test's intent and maintenance cost less clear." La aprobación se mantiene; no se ofreció corrección.
+
+## S8 — diagnóstico histórico del POST preparado, auditoría entonces pendiente
+
+El recorrido de ratio registra únicamente booleanos y tipo sanitizados para comparar la descripción inicial del modal y el POST con el perfil del payload DOM, sin imprimir valores ni credenciales. No modifica la descripción ni la expectativa NULL; el flujo continúa hasta la comparación final. Falta la única auditoría aislada del parent para confirmar o descartar la atribución causal; no se acredita RED ni GREEN funcional y S8 permanece abierto. No hay corrección productiva en esta unidad.
+
+## S8 — job 63 fallido: origen de descripción no solicitada
+
+Según la evidencia comunicada por el parent, la sala fixture ID 4 tenía descripción NULL en baseline y esperado, pero una cadena no vacía en el estado real; la nueva sala ID 5 conservó el marcador esperado. Pasaron 15 auditorías y los controles exactos de sala, pero falló preservación: no es GREEN integral. La fuente actual del driver solo rellena el ratio en `roomEditJourney`; el único `fill` de descripción pertenece al recorrido posterior de la sala nueva. No hay marcador sobrante que eliminar del recorrido de ratio.
+
+El origen identificado en fuente es distinto: `models/SpaceRegistry.php` genera `perfil_espacio` por defecto cuando la descripción está vacía; `views/spaces/create.php` incluye descripción y perfil en el payload y, en `initialDesc`, sustituye la descripción vacía por ese perfil. El textarea envía ese valor sin intervención del driver y el modelo lo acepta al actualizar. La auditoría `ActualizarSala` contiene texto genérico, no un desglose de campos, por lo que su coincidencia exacta no demuestra que solo cambiara ratio. La evidencia de job 63 no incluye el valor concreto ni una reproducción aislada del payload: la atribución causal requiere confirmación funcional. No se cambió el esperado NULL ni se limpió el formulario para ocultar el comportamiento. Una corrección productiva y su reproducción quedan fuera de esta unidad; S8 sigue abierto.
+
+## S8 — job 61 fallido: diagnóstico de preservación pendiente
+
+El parent informa que la persistencia real de descripción, fila y auditoría exactas de sala, 15 auditorías y todos los recorridos pasaron, pero el proceso terminó exit 1: `edit-final` y `tutor-final` compartieron `preserved=false`. No es certificación de éxito integral. La fuente agrega al esperado la nueva sala tal como se leyó y comprueba su descripción por separado; por eso no se demuestra que esa descripción cause el fallo. La sala original conserva descripción NULL en el esperado y el modelo normaliza una descripción vacía a NULL. Sin evidencia de las columnas efectivamente distintas no se modifica ninguna expectativa. Se prepara diagnóstico limitado a nombres de tablas y columnas discrepantes, sin valores ni SQL, preservando todas las comparaciones; corresponde al parent una sola repetición aislada para identificar la causa. Risk item 5 sigue pendiente de revisión y S8 permanece abierto. La corrección productiva de esquema de una columna permanece sin cambios en esta unidad; no se acredita GREEN funcional final.
+
+## S8 — job 60: defecto confirmado, corrección preparada
+
+El parent informó RED público: el modal permitió editar y el POST respondió 303 con confirmación, pero la descripción no sobrevivió la recarga. El esquema canónico de instalación nueva omitía `espacio_formativo.descripcion`, aunque la migración 038 existente la incorpora. Se sincroniza el CREATE canónico con `varchar(255) NULL DEFAULT NULL` después de `nombre_espacio`, sin nueva migración ni cambio de compatibilidad para esquemas antiguos. El fixture final exige el marcador y 15 auditorías exactas. Falta la auditoría integral aislada del parent: no se afirma GREEN funcional. S8 sigue abierto.
+
+## S8 — diagnóstico de descripción preparado, reproducción pendiente
+
+Se prepara una prueba pública del modal de edición sobre la sala sintética recién creada, conservando sus demás campos. Si el control está ausente o deshabilitado se registra la capacidad como falsa, no un defecto; si permite editar, se exige la persistencia del marcador tras POST, confirmación y recarga. La falta de columna en el esquema canónico no confirma por sí sola pérdida ni bug. El modelo solo audita cambios detectados: sin columna de descripción y sin otros cambios, la expectativa final existente sigue siendo 14 auditorías; si la ejecución revela persistencia o una auditoría adicional, se revisará el contrato con esa evidencia, sin flexibilizarlo por anticipado. Un fallo deliberado de persistencia puede impedir las comprobaciones finales de DB. La ejecución aislada única corresponde al parent; aún no hay RED ni GREEN funcional de esta prueba y S8 sigue abierto.
+
+## S8 — checkpoint histórico: job 59 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 59 terminó con exit 0 real en 68 s. Edición de sala ocupada 16/16 mediante modal real: ratio 10→9, con persistencia tras recarga y en el formulario. El cupo positivo 1, inferior a los 2 ocupantes, fue rechazado con HTTP 422 y cuerpo exacto; snapshots IPC inmediatamente adyacentes confirmaron filas, auditorías y todos los contadores sin cambios.
 
@@ -12,7 +48,7 @@ S8 y T12 siguen abiertos: otros roles y límites, desactivación y demás ciclo 
 
 Se prepara al final la edición por modal real de la sala ocupada: ratio 10 a 9, sin alterar cupo, estado ni horarios, con rechazo de cupo 1 y snapshots IPC adyacentes. Se esperan 14 auditorías y preservación del resto del fixture; falta la auditoría integral del parent, sin GREEN funcional ni RED de defecto. El esquema canónico aislado no tiene columna de descripción: no se acredita su persistencia y queda como observación de UI sin verificar, no como defecto ni corrección. S8 sigue abierto.
 
-## S8 — checkpoint actual: job 58 (alcance parcial)
+## S8 — checkpoint histórico: job 58 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 58 terminó exit 0 en 63 s. Alta de sala 10/10 con formulario real de Directora: HTTP 303, mensaje visible y recarga. El rechazo de cupo cero devolvió HTTP 422 con cuerpo exacto; los checkpoints IPC inmediatamente anterior y posterior confirmaron filas, auditorías y todos los contadores sin cambios. Se confirmó exactamente la nueva sala y la auditoría de texto `RegistrarSala`; total final: 13 eventos, los 12 anteriores más uno.
 

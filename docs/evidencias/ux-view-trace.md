@@ -1,6 +1,16 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-## S8 — checkpoint actual: job 59 (alcance parcial)
+## S8 — checkpoint actual: jobs 65 y 66 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 65 terminó exit 0 en 66 s; pasaron todos los recorridos previos y exactamente 15 auditorías. Se preservó NULL en el fixture, persistió el marcador de descripción de la sala nueva y el diagnóstico final informó diff keys `[]`; se informó limpieza del entorno aislado y espejo. Job 66 pasó dos casos enfocados en la vista real: fila con perfil y limpieza explícita. Su preparación tuvo inicialmente Chromium ausente y timeout del modal, además de interrupciones del writer: no se afirma RED enfocado.
+
+El RED de UI real fue job 60 (descripción perdida) y job 64 (perfil no solicitado); GREEN integral en job 65. La paridad de esquema tuvo RED→GREEN contractual, ejecutado por parent e independiente; la preparación independiente agotó una copia a 30 s, pero el contrato finito pasó realmente. La revisión estática independiente del modal pasó NULL, vacío, '0' y escape; no certifica funcionalidad, que corresponde al PASS real del parent en job 66.
+
+Correcciones locales: `bbec044` sincroniza el nullable canónico con migración existente 038, sin migración nueva ni aplicación a DB privada; `9a9a70c` usa descripción real, no perfil, y aserciones de navegador NULL exactas. Alta `75fb657` y ratio `60e72c7` son cortes locales previos. Sin nueva publicación solicitada; no se acredita push.
+
+S8 y T12 siguen abiertos: revisión visual PDF, accesibilidad AA, rutas y roles completos, demás ciclo de sala, rendimiento, SMTP y scheduler pendientes. Jobs 61–64 fallidos son evidencia histórica, no fallos actuales. Este corte prevalece sobre encabezados históricos.
+
+## S8 — checkpoint histórico: job 59 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 59 terminó con exit 0 real en 68 s. Edición de sala ocupada 16/16 mediante modal real: ratio 10→9, con persistencia tras recarga y en el formulario. El cupo positivo 1, inferior a los 2 ocupantes, fue rechazado con HTTP 422 y cuerpo exacto; snapshots IPC inmediatamente adyacentes confirmaron filas, auditorías y todos los contadores sin cambios.
 
@@ -8,7 +18,7 @@ El único delta final de sala fue el ratio; se verificó la auditoría exacta `A
 
 S8 y T12 siguen abiertos: otros roles y límites, desactivación y demás ciclo de sala, revisión visual PDF, accesibilidad AA, rendimiento, SMTP y scheduler siguen pendientes. Este corte prevalece sobre los históricos. Publicación histórica `809043e`; `75fb657` es el corte local previo de alta, y la nueva edición no está publicada.
 
-## S8 — checkpoint actual: job 58 (alcance parcial)
+## S8 — checkpoint histórico: job 58 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 58 terminó exit 0 en 63 s. Alta de sala 10/10 con formulario real de Directora: HTTP 303, mensaje visible y recarga. El rechazo de cupo cero devolvió HTTP 422 con cuerpo exacto; los checkpoints IPC inmediatamente anterior y posterior confirmaron filas, auditorías y todos los contadores sin cambios. Se confirmó exactamente la nueva sala y la auditoría de texto `RegistrarSala`; total final: 13 eventos, los 12 anteriores más uno.
 
