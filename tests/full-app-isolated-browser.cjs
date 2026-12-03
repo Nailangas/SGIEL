@@ -467,6 +467,47 @@ for (const [role, method, route, body, expected] of [
   ['director','POST','/personal/editar','',false],
 ]) assert.strictEqual(permittedMethod(role, method, new URL(route, origin), body), expected, 'write allowlist self-probe');
 
+// Inspect only source forms; this page-level guard forbids every non-GET request.
+async function formLabelAudit(context, route, selector, openRoom = false, clinical = '') {
+  const page = await context.newPage();
+  const result = { mode: 'form-label-audit', route, ...(clinical ? { clinical } : {}), fields: [], missing: false };
+  try {
+    await page.route('**/*', r => r.request().method() === 'GET' ? r.continue() : r.abort());
+    const target = route === '/infantes/medica' ? `${route}?id=${fixtureIds.ACTIVE_INFANT}` : route;
+    const response = await page.goto(origin + target);
+    if (response?.status() !== 200 || new URL(page.url()).pathname !== route) throw Error();
+    if (openRoom) await page.locator('#btn-open-space-create').click();
+    if (clinical && clinical !== 'basic') await page.locator(`[data-med-modal="${clinical}"]`).click();
+    const form = page.locator(selector);
+    if (await form.count() !== 1 || !await form.isVisible()) throw Error();
+    result.fields = await form.evaluate(el => {
+      const visible = node => {
+        const r = node.getBoundingClientRect(), s = getComputedStyle(node);
+        return r.width > 0 && r.height > 0 && s.visibility === 'visible';
+      };
+      const identifier = value => /^[a-zA-Z0-9_\[\]-]{1,80}$/.test(value || '') ? value : '';
+      return [...el.querySelectorAll('input,select,textarea')].filter(c =>
+        !c.matches('input[type=hidden],input[type=button],input[type=submit],input[type=reset],input[type=image]') &&
+        !c.matches(':disabled') && visible(c)).map(c => {
+        const label = [...(c.labels || [])].some(l => {
+          const copy = l.cloneNode(true);
+          copy.querySelectorAll('input,select,textarea,button').forEach(n => n.remove());
+          return Boolean(copy.textContent.trim());
+        });
+        const aria = Boolean(c.getAttribute('aria-label')?.trim());
+        const refs = (c.getAttribute('aria-labelledby') || '').trim().split(/\s+/).filter(Boolean);
+        const labelledby = refs.some(id => document.getElementById(id)?.textContent.trim());
+        const title = Boolean(c.getAttribute('title')?.trim());
+        const duplicateId = Boolean(c.id && [...document.querySelectorAll('[id]')].filter(n => n.id === c.id).length > 1);
+        const invalidFor = [...document.querySelectorAll('label[for]')].some(l => l.htmlFor === c.id && c.id && l.control !== c);
+        return { name: identifier(c.name), id: identifier(c.id), type: c.tagName === 'INPUT' ? c.type : c.tagName.toLowerCase(), label, aria, labelledby, title, duplicateId, invalidFor, missing: !(label || aria || labelledby || title) };
+      });
+    });
+    result.missing = !result.fields.length || result.fields.some(f => f.missing || f.duplicateId || f.invalidFor);
+  } catch { result.missing = true; }
+  finally { await page.close(); }
+  return result;
+}
 async function infantRegistrationJourney(page) {
   const checks = [], check = (name, ok) => { checks.push({name, ok}); assert(ok, name); };
   try {
@@ -1574,6 +1615,19 @@ function expectedStatus(role, route) {
     const infantRegistration = await infantRegistrationJourney(adminPage);
     console.log(JSON.stringify(infantRegistration));
     if (infantRegistration.checks.some(check => !check.ok)) incomplete = true;
+    for (const [role, route, selector, openRoom, clinical] of [
+      ['admin', '/infantes/alta', 'form[action="/infantes/alta"]', false],
+      ['director', '/salas/alta', '#modal-space-create-form', true],
+      ['auxiliar', '/disponibilidad', 'form[action="/disponibilidad"]', false],
+      ['auxiliar', '/ausencias', 'form[action="/ausencias"]', false],
+      ['director', '/infantes/medica', 'form[action="/infantes/medica/basica"]', false, 'basic'],
+      ['director', '/infantes/medica', '#med-modal-form-vacuna', false, 'vacuna'],
+      ['director', '/infantes/medica', '#med-modal-form-alergia', false, 'alergia'],
+    ]) {
+      const audit = await formLabelAudit(pdfPages.find(entry => entry.role === role).page.context(), route, selector, openRoom, clinical);
+      console.log(JSON.stringify(audit));
+      if (audit.missing) incomplete = true;
+    }
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });

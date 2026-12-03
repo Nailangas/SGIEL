@@ -1,5 +1,13 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — checkpoint vigente: job 77, etiquetas (parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 77 terminó con exit 0 real en 70 s. El escáner DOM acotado realizó siete inspecciones en cinco rutas: alta de infantes 15 controles, alta de salas 6, disponibilidad 10, ausencias 6, clínica basal 6, vacuna 6 y alergia 3: 52 observaciones, no necesariamente controles únicos porque clínica basal puede repetirse. En todas `missing=false`, IDs duplicados 0 y asociaciones `for` inválidas 0.
+
+Job 76 informó `fields: []` en clínica con contexto incorrecto de rol, ID y visibilidad de formulario; job 77 usó Directora elegible con ID y abrió los modales. No se confirmó ni corrigió un defecto productivo de etiquetas. La inspección nueva fue GET de solo lectura; no hubo cambios productivos. Los recorridos previos pasaron, las 20 auditorías exactas y filas finales se preservaron y el parent informó limpieza del entorno y espejo propios.
+
+Esto no implementa el algoritmo completo de nombre accesible ni certifica AA, contraste o teclado. S8 y T12 siguen parciales, sin conformidad WCAG global; unidad local no publicada. Este checkpoint prevalece sobre los cortes históricos.
+
 ## S8 — checkpoint vigente: job 75 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 75 terminó con exit 0 real en 69 s. El alta real de infante usó tutor existente, sin sala ni matrícula; éxito con flash y redirección exactos, búsqueda y ficha conservadas. El DNI duplicado redirigió con campos retenidos; IPC 21/22 confirmó todas las filas, auditorías y contadores sin cambios. Infante nuevo, ficha médica inicial y auditoría `Alta Integral Infante` exactos: TRUE; 20 eventos en total, 19 previos más uno. Todos los recorridos anteriores y su preservación pasaron; el parent informó limpieza del entorno y espejo propios. No se inventa un conteo de comprobaciones del recorrido. S8 y T12 siguen abiertos: este corte no certifica tutor nuevo, matrícula ni el flujo de alta de credenciales de auditoría; permanecen los demás pendientes. Corte previo local `7f77d4c`; unidad local no publicada. Este checkpoint prevalece sobre los históricos.
@@ -237,6 +245,7 @@ Los cortes históricos inferiores y sus `NOT RUN` describen el momento en que se
 | Aislamiento | Job 4 smoke MySQL 8.4.3 propio, identidad no root y cleanup PASS | No prueba todas las operaciones |
 | Navegador y autenticación | Job 5: una identidad, 13 GET: 10×200 y 3×403; job 6: dos identidades, 26 GET; jobs 7, 8 y 9: tres identidades, 27 GET cada una, 81 requests por job; aplicación real por `index.php` | 27 rutas y tres identidades, no cobertura de las 94; cuentas sintéticas válidas con autenticación completa, sin inyección de sesión |
 | Responsive y visual | Jobs 7–9: métricas desktop 1440 y móvil 390; 18 capturas en `docs/evidencias/operational-overview-screenshots/` | Dos observaciones visuales del parent, no revisión completa de capturas ni accesibilidad |
+| Accesibilidad: etiquetas | PARCIAL, no NOT RUN: job 77 examinó siete estados con escáner DOM acotado, sin etiquetas faltantes según su criterio | No certifica algoritmo completo de nombre accesible, WCAG AA, contraste ni teclado; detalle y conteos en checkpoint vigente |
 | Contenido PDF | Parcial, texto seleccionado: job 43 PASS para ficha de infante de Directora, fecha y fila de comedor, y marcadores anual e histórico; detalle en checkpoint vigente | No es NOT RUN para esos marcadores; contenido completo y revisión visual pendientes, sin certificación AA |
 | Escritura tutor | Jobs 8/9: creación válida 303 y estado final DB exacto: un tutor y una auditoría; rechazo 422 con campos retenidos en job 9 | Estado final no prueba contadores nativos por cada rechazo; dos mensajes job 9 fallaron por oráculo anterior, job 10 pendiente |
 | Pendiente | Flujos poblados de infantes y personal, contraste y teclado de formularios, demás roles/variantes, zoom y rutas no recorridas | Sin aceptación integral |

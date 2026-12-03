@@ -1,5 +1,13 @@
 # Corte de consolidación UX
 
+## S8 — checkpoint vigente: job 77, etiquetas (parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 77 terminó con exit 0 real en 70 s. El escáner DOM acotado realizó siete inspecciones en cinco rutas: alta de infantes 15 controles, alta de salas 6, disponibilidad 10, ausencias 6, clínica basal 6, vacuna 6 y alergia 3: 52 observaciones, no necesariamente controles únicos porque clínica basal puede repetirse. En todas `missing=false`, IDs duplicados 0 y asociaciones `for` inválidas 0.
+
+Job 76 informó `fields: []` en clínica con contexto incorrecto de rol, ID y visibilidad de formulario; job 77 usó Directora elegible con ID y abrió los modales. No se confirmó ni corrigió un defecto productivo de etiquetas. La inspección nueva fue GET de solo lectura; no hubo cambios productivos. Los recorridos previos pasaron, las 20 auditorías exactas y filas finales se preservaron y el parent informó limpieza del entorno y espejo propios.
+
+Esto no implementa el algoritmo completo de nombre accesible ni certifica AA, contraste o teclado. S8 y T12 siguen parciales, sin conformidad WCAG global; unidad local no publicada. Este checkpoint prevalece sobre los cortes históricos.
+
 ## S8 — checkpoint vigente: job 75 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 75 terminó con exit 0 real en 69 s. El alta real de infante usó tutor existente, sin sala ni matrícula; éxito con flash y redirección exactos, búsqueda y ficha conservadas. El DNI duplicado redirigió con campos retenidos; IPC 21/22 confirmó todas las filas, auditorías y contadores sin cambios. Infante nuevo, ficha médica inicial y auditoría `Alta Integral Infante` exactos: TRUE; 20 eventos en total, 19 previos más uno. Todos los recorridos anteriores y su preservación pasaron; el parent informó limpieza del entorno y espejo propios. No se inventa un conteo de comprobaciones del recorrido. S8 y T12 siguen abiertos: este corte no certifica tutor nuevo, matrícula ni el flujo de alta de credenciales de auditoría; permanecen los demás pendientes. Corte previo local `7f77d4c`; unidad local no publicada. Este checkpoint prevalece sobre los históricos.
