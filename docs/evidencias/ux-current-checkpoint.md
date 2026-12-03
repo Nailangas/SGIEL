@@ -1,5 +1,9 @@
 # Corte de consolidación UX
 
+## S8 — navegador de vista de lote
+
+`node tests/personnel-reactivation-batch-browser.cjs` exit 0: PASS en ambas ramas (IDs y todos), motivo exacto, selección, confirmación requerida, validez nativa, alerta y Tab. Render de vista real en navegador; no HTTP, autorización ni DB. La ejecución independiente 7/7 sigue sin verificar; job 82 sigue FAILED. S8 y T12 abiertos.
+
 ## S8 — recuperación de lote aislada
 
 `php tests/personnel-reactivation-batch-contract.php`: writer RED 4/7 → GREEN 7/7; spot-check del parent exit 0, 7/7. Vista real y PDO sin consultas en procesos aislados: 422 conserva selección o todos dinámico y motivo escapado; confirmación nueva. Verifier independiente: estática OK, ejecución PARTIAL: primer intento timeout exit 124 a 30 s; autocorrección exit 1 por vista nueva ausente en copia parcial de scratch, 4 rechazos PASS y 3 casos de render exit 255. Presupuesto de corrección de setup agotado, sin reintento automático; los GREEN de writer y parent no sustituyen la ejecución independiente. No prueba HTTP, navegador, DB real ni autorización. S8 y T12 abiertos; job 82 sigue FAILED por contraste, último GREEN global job 79. Revisión del candidato no ejecutada, sin aprobación ni cierre verificado.
