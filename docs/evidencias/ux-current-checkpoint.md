@@ -1,5 +1,9 @@
 # Corte de consolidación UX
 
+## S8 — reactivación: contrato de vista limitado
+
+Render sintético de la vista real: 24/24 PASS; formulario, etiquetas, destinos y escape en estado inicial y error. La vista no retiene motivo ni confirmación. Sin HTTP, autorización, enforcement CSRF, teclado ni DB; job 82 sigue FAILED por contraste y S8/T12 abiertos.
+
 ## S8 — último intento: job 82 FAILED; lectura de edición de tutor parcial
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 82 terminó exit 1 en 74 s. El modo JSON `tutor-edit-read` pasó 19/19 comprobaciones: admin únicamente `fixture_status=true`; directora las 17 verdaderas: `fixture_status`, `fixture_url`, `form_unique`, `identity_csrf`, `fixture_dni`, `fixture_nombre`, `fixture_apellido`, `fixture_telefono_whatsapp`, `label_required_dni`, `label_required_nombre`, `label_required_apellido`, `label_required_parentesco`, `label_required_telefono_whatsapp`, `label_required_domicilio_barrio`, `native_valid`, `invalid_id` y `missing_id`; auxiliar únicamente `fixture_status=true`. El driver espera 200 para directora y 403 para los otros dos: su fuente confirma 1 + 3 + 4 + 6 + 1 + 2 = 17 para directora, más una por cada otro rol.

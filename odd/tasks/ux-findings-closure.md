@@ -633,6 +633,8 @@ No instalar navegadores ni dependencias como sustituto de evidencia; declarar cu
 
 ## Log
 
+S8: `php tests/personnel-reactivation-view-contract.php` PASS 24/24; render sintético de vista real, sin HTTP ni DB. Job 82 sigue FAILED por contraste; S8/T12 abiertos.
+
 Job 82: exit 1 en 74 s; lectura tutor 19/19 por roles, contraste UNKNOWN sin cobertura y sin comprobaciones finales DB. Limpieza de entorno y espejo confirmada por parent; detalle y límites en checkpoint vigente superior. Último GREEN completo job 79; S8 y T12 abiertos. Commits locales `86011ce` y `76fed5f` no publicados.
 
 **PUBLICADO hasta `040ce66`** en `origin/feat/functional-completion`: job 55 exit 0, push desde `567055c`. Los 42 commits locales previos se entregaron mediante secuencia fast-forward escalonada, sin force, reset, rebase, merge ni PR. Las revisiones nativas aprobadas de los slices `704df150eca0ce6c`, `3f4909f809a8f0a5`, `ec11c00e93ef26e2`, `8908160ac473ffbc` y `b23c28a97f34a350` consumieron su autoridad; el assessment final `567055c..040ce66` fue medium, `reviewDue false`. El rechazo histórico `lens_context_budget_exceeded` del rango completo no creó autoridad y se resolvió mediante slices aprobados, no reintentando ese rango. Job 48 PASS: disponibilidad 8/8, matrícula 10/10 y 12 auditorías estrictas sin cambios. S8/T12 siguen abiertos, sin certificación integral.
