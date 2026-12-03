@@ -1,5 +1,9 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — navegador de recuperación de edición de tutor
+
+`node --check tests/tutor-edit-recovery-browser.cjs` y `node tests/tutor-edit-recovery-browser.cjs`: exit 0; 1 PASS. Vista PHP real renderizada con datos sintéticos en Chromium: siete campos, escape, ID de fila, CSRF presente, alerta, validez y Tab en orden DOM. Sin CGI, HTTP, autorización ni DB; no sustituye la ejecución independiente, que sigue UNVERIFIED tras timeout de 30 min sin acceso ni ejecución. Revisión nativa `a188edcf13409a97` aprobada y consumida; advisory R2-form-data-field-list comunicado, informativo. S8 y T12 abiertos; contraste job 82 FAILED, último GREEN completo job 79.
+
 ## S8 — recuperación de edición de tutor (alcance limitado)
 
 Unidad local sin commit: controlador y vista reales, contrato PDO simulado RED 1/3 → GREEN 3/3, sin transacciones. El 422 pasa de texto plano a formulario con alerta; el modal envía formulario HTML normal.
