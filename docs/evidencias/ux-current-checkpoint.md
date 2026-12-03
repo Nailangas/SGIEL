@@ -1,5 +1,10 @@
 # Corte de consolidación UX
 
+## S8 — recuperación de vacuna, fixture local
+
+`node tests/medical-vaccine-recovery-browser.cjs`: RED 0/10 (primer 409 sin alerta), GREEN 10/10; alergia PRESERVE 9/9. Aplicada válida usa fecha 2020-01-02; conserva seis campos y contexto oculto, alerta segura, un POST y sin navegación en rechazo. Pendiente limpia y deshabilita fecha y la omite del cuerpo real.
+El fixture loopback simula respuestas; no prueba backend, autorización ni DB reales. No se repitieron T3 ni job 82; S8 y T12 abiertos. Revisión independiente y revisión nativa Risk 3 pendientes del parent.
+
 ## S8 — estado vigente de recuperación de alergia
 
 Evidencia comunicada: worker y parent ejecutaron `node tests/medical-rejection-recovery-browser.cjs` exit 0, 9/9; parent informó `php -l` de la vista y diff exit 0. El verificador independiente quedó UNVERIFIED: preparación exit 1 por payload superior a 20000 archivos/256 MiB; única corrección exit 1 por ausencia de `node_modules/playwright-core/lib/server/registry/index.js`, cero probes y sin más reintentos. La inspección de fuente fue solo estática, no PASS funcional; los 9/9 no sustituyen prueba independiente, cuya ausencia impide completar la unidad. Los estados HTTP son del fixture, sin backend, autenticación ni DB reales; vacuna no corregida ni cubierta. Revisión nativa pendiente; S8 y T12 abiertos, job 82 FAILED por contraste.

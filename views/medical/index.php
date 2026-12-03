@@ -421,6 +421,33 @@ if ($hasLayout) {
                         };
                         if (est) est.addEventListener('change', syncVac);
                         syncVac();
+                        var vaccinePending = false;
+                        form.addEventListener('submit', async function(ev) {
+                            ev.preventDefault();
+                            if (vaccinePending) return;
+                            vaccinePending = true;
+                            var submit = document.querySelector('button[form="' + cfg.formId + '"]');
+                            if (submit) submit.disabled = true;
+                            var message = 'No se pudo guardar la vacuna. Intentá nuevamente.';
+                            try {
+                                var response = await fetch(form.action, {
+                                    method: 'POST', body: new FormData(form), credentials: 'same-origin'
+                                });
+                                if (response.ok && response.redirected && new URL(response.url).origin === location.origin) {
+                                    location.assign(response.url);
+                                    return;
+                                }
+                                if (response.status === 409) message = await response.text();
+                            } catch (error) {
+                                // The server outcome is unknown; never retry automatically.
+                            }
+                            if (form.isConnected) {
+                                showErr(message);
+                                if (errEl) { errEl.tabIndex = -1; errEl.focus(); }
+                                if (submit) submit.disabled = false;
+                            }
+                            vaccinePending = false;
+                        });
                     }
 
                     if (key === 'apto') {

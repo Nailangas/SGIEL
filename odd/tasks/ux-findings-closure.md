@@ -1,5 +1,9 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — vacuna, fixture local
+
+Detalle y límites en `docs/evidencias/ux-current-checkpoint.md`; S8 y T12 abiertos, revisión independiente y Risk 3 pendientes.
+
 ## S8 — estado vigente de recuperación de alergia
 
 Evidencia comunicada: worker y parent ejecutaron `node tests/medical-rejection-recovery-browser.cjs` exit 0, 9/9; parent informó `php -l` de la vista y diff exit 0. El verificador independiente quedó UNVERIFIED: preparación exit 1 por payload superior a 20000 archivos/256 MiB; única corrección exit 1 por ausencia de `node_modules/playwright-core/lib/server/registry/index.js`, cero probes y sin más reintentos. La inspección de fuente fue solo estática, no PASS funcional; los 9/9 no sustituyen prueba independiente, cuya ausencia impide completar la unidad. Los estados HTTP son del fixture, sin backend, autenticación ni DB reales; vacuna no corregida ni cubierta. Revisión nativa pendiente; S8 y T12 abiertos, job 82 FAILED por contraste.
