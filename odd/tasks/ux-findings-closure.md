@@ -1,6 +1,22 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
-## S8 — checkpoint vigente: job 77, etiquetas (parcial)
+## S8 — checkpoint vigente: job 79, teclado clínico (parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 79 terminó con exit 0 real en 73 s. Vacuna y alergia pasaron 13/13 cada una: Enter desde el disparador real, diálogo visible con rol y nombre accesible, foco inicial interno, controles visibles habilitados, contención circular con Tab y Shift+Tab, y Escape con diálogo oculto dentro de 2 s y retorno al disparador exacto.
+
+Job 78 falló la consulta inmediata de visibilidad durante la transición CSS de 0,22 s; la prueba se corrigió con espera acotada, sin pausa arbitraria ni cambio productivo. Se preservaron las siete inspecciones previas de etiquetas, los recorridos anteriores, las 20 auditorías exactas y las filas finales; el parent confirmó limpieza del entorno y espejo propios.
+
+Solo se cubren esos dos modales: no certifica AA ni teclado integral. S8 y T12 siguen parciales; unidad local no publicada, sin cambios productivos. Este corte prevalece sobre los históricos.
+
+## S8 — job 78 fallido: espera de cierre preparada
+
+Según el parent, vacuna y alergia pasaron 12/13 comprobaciones: `escape_closed=false` y `escape_exact_trigger=true`. El driver consultaba inmediatamente `isVisible()` del diálogo persistente (`views/layout/modal.php:2-3`), no una clase. `public/sgiel-ui.js:612-621` retira `is-open`, marca el backdrop oculto para accesibilidad y devuelve foco sin retirar el diálogo; `public/style.css:3288-3291` demora `visibility: hidden` 0,22 s. Esa transición explica una lectura inmediata visible compatible con foco restaurado, pero el resultado comunicado no demuestra por sí solo la causa temporal ni un defecto productivo. La prueba espera como máximo 2 s a que el diálogo quede oculto y conserva comprobaciones exactas de foco y Tab; sin Escape adicional ni espera arbitraria. Falta ejecución aislada del parent: no se afirma GREEN ni defecto de aplicación; S8 y T12 siguen parciales.
+
+## S8 — teclado clínico preparado; auditoría pendiente
+
+Para Directora y ficha fixture existente se prepara GET sin POST de vacuna y alergia: Enter desde cada disparador real, diálogo visible con rol y nombre accesible, foco inicial interno, controles visibles habilitados no vacíos, retorno circular Tab y Shift+Tab, y Escape con foco en el disparador exacto. Se registran identificadores y booleanos, sin texto clínico ni valores. Los fallos de ambas variantes se acumulan; la auditoría real única del parent queda pendiente, sin afirmar RED ni GREEN ni corregir producción. No se certifica AA ni se cubren todos los modales; S8 y T12 siguen parciales.
+
+## S8 — checkpoint histórico: job 77, etiquetas (parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 77 terminó con exit 0 real en 70 s. El escáner DOM acotado realizó siete inspecciones en cinco rutas: alta de infantes 15 controles, alta de salas 6, disponibilidad 10, ausencias 6, clínica basal 6, vacuna 6 y alergia 3: 52 observaciones, no necesariamente controles únicos porque clínica basal puede repetirse. En todas `missing=false`, IDs duplicados 0 y asociaciones `for` inválidas 0.
 

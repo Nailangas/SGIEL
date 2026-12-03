@@ -1,6 +1,14 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-## S8 — checkpoint vigente: job 77, etiquetas (parcial)
+## S8 — checkpoint vigente: job 79, teclado clínico (parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 79 terminó con exit 0 real en 73 s. Vacuna y alergia pasaron 13/13 cada una: Enter desde el disparador real, diálogo visible con rol y nombre accesible, foco inicial interno, controles visibles habilitados, contención circular con Tab y Shift+Tab, y Escape con diálogo oculto dentro de 2 s y retorno al disparador exacto.
+
+Job 78 falló la consulta inmediata de visibilidad durante la transición CSS de 0,22 s; la prueba se corrigió con espera acotada, sin pausa arbitraria ni cambio productivo. Se preservaron las siete inspecciones previas de etiquetas, los recorridos anteriores, las 20 auditorías exactas y las filas finales; el parent confirmó limpieza del entorno y espejo propios.
+
+Solo se cubren esos dos modales: no certifica AA ni teclado integral. S8 y T12 siguen parciales; unidad local no publicada, sin cambios productivos. Este corte prevalece sobre los históricos.
+
+## S8 — checkpoint histórico: job 77, etiquetas (parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 77 terminó con exit 0 real en 70 s. El escáner DOM acotado realizó siete inspecciones en cinco rutas: alta de infantes 15 controles, alta de salas 6, disponibilidad 10, ausencias 6, clínica basal 6, vacuna 6 y alergia 3: 52 observaciones, no necesariamente controles únicos porque clínica basal puede repetirse. En todas `missing=false`, IDs duplicados 0 y asociaciones `for` inválidas 0.
 
@@ -245,7 +253,8 @@ Los cortes históricos inferiores y sus `NOT RUN` describen el momento en que se
 | Aislamiento | Job 4 smoke MySQL 8.4.3 propio, identidad no root y cleanup PASS | No prueba todas las operaciones |
 | Navegador y autenticación | Job 5: una identidad, 13 GET: 10×200 y 3×403; job 6: dos identidades, 26 GET; jobs 7, 8 y 9: tres identidades, 27 GET cada una, 81 requests por job; aplicación real por `index.php` | 27 rutas y tres identidades, no cobertura de las 94; cuentas sintéticas válidas con autenticación completa, sin inyección de sesión |
 | Responsive y visual | Jobs 7–9: métricas desktop 1440 y móvil 390; 18 capturas en `docs/evidencias/operational-overview-screenshots/` | Dos observaciones visuales del parent, no revisión completa de capturas ni accesibilidad |
-| Accesibilidad: etiquetas | PARCIAL, no NOT RUN: job 77 examinó siete estados con escáner DOM acotado, sin etiquetas faltantes según su criterio | No certifica algoritmo completo de nombre accesible, WCAG AA, contraste ni teclado; detalle y conteos en checkpoint vigente |
+| Accesibilidad: etiquetas | PARCIAL, no NOT RUN: job 77 examinó siete estados con escáner DOM acotado, sin etiquetas faltantes según su criterio | No certifica algoritmo completo de nombre accesible, WCAG AA ni contraste; detalle y conteos en checkpoint histórico |
+| Accesibilidad: teclado modal | PARCIAL: job 79, vacuna y alergia 13/13 cada una; detalle en checkpoint vigente | Solo dos modales; no certifica teclado integral ni WCAG AA |
 | Contenido PDF | Parcial, texto seleccionado: job 43 PASS para ficha de infante de Directora, fecha y fila de comedor, y marcadores anual e histórico; detalle en checkpoint vigente | No es NOT RUN para esos marcadores; contenido completo y revisión visual pendientes, sin certificación AA |
 | Escritura tutor | Jobs 8/9: creación válida 303 y estado final DB exacto: un tutor y una auditoría; rechazo 422 con campos retenidos en job 9 | Estado final no prueba contadores nativos por cada rechazo; dos mensajes job 9 fallaron por oráculo anterior, job 10 pendiente |
 | Pendiente | Flujos poblados de infantes y personal, contraste y teclado de formularios, demás roles/variantes, zoom y rutas no recorridas | Sin aceptación integral |

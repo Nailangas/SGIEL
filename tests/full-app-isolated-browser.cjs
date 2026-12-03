@@ -467,6 +467,52 @@ for (const [role, method, route, body, expected] of [
   ['director','POST','/personal/editar','',false],
 ]) assert.strictEqual(permittedMethod(role, method, new URL(route, origin), body), expected, 'write allowlist self-probe');
 
+// Exercise real clinical triggers with keyboard only; never submit clinical forms.
+async function clinicalModalKeyboardAudit(context, clinical) {
+  const page = await context.newPage();
+  const checks = [];
+  const check = (id, ok) => checks.push({id, ok: Boolean(ok)});
+  try {
+    await page.route('**/*', r => r.request().method() === 'GET' ? r.continue() : r.abort());
+    const response = await page.goto(`${origin}/infantes/medica?id=${fixtureIds.ACTIVE_INFANT}`);
+    check('clinical_get', response?.status() === 200 && new URL(page.url()).pathname === '/infantes/medica');
+    const trigger = page.locator(`[data-med-modal="${clinical}"]`);
+    check('trigger_unique_visible', await trigger.count() === 1 && await trigger.isVisible());
+    await trigger.focus();
+    check('trigger_focused', await trigger.evaluate(el => document.activeElement === el));
+    await page.keyboard.press('Enter');
+    const modal = page.locator('#sgiel-global-modal');
+    check('modal_visible', await modal.isVisible());
+    check('dialog_role_label', await modal.getAttribute('role') === 'dialog' && await page.getByRole('dialog', {name: /\S/}).filter({has: page.locator(`#med-modal-form-${clinical}`)}).count() === 1);
+    check('initial_focus_inside', await modal.evaluate(el => el.contains(document.activeElement)));
+    const focusables = modal.locator('a[href], area[href], button, input, select, textarea, iframe, [tabindex], [contenteditable="true"]');
+    const indices = [];
+    for (let i = 0; i < await focusables.count(); i++) {
+      const item = focusables.nth(i);
+      if (await item.evaluate(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible')) indices.push(i);
+    }
+    check('focusables_nonempty', indices.length > 0);
+    if (indices.length) {
+      const first = focusables.nth(indices[0]), last = focusables.nth(indices[indices.length - 1]);
+      await last.focus();
+      check('last_focused', await last.evaluate(el => document.activeElement === el));
+      await page.keyboard.press('Tab');
+      check('tab_wrap_first', await first.evaluate(el => document.activeElement === el));
+      await first.focus();
+      check('first_focused', await first.evaluate(el => document.activeElement === el));
+      await page.keyboard.press('Shift+Tab');
+      check('shift_tab_wrap_last', await last.evaluate(el => document.activeElement === el));
+    } else {
+      for (const id of ['last_focused', 'tab_wrap_first', 'first_focused', 'shift_tab_wrap_last']) check(id, false);
+    }
+    await page.keyboard.press('Escape');
+    check('escape_closed', await modal.waitFor({state: 'hidden', timeout: 2000}).then(() => true, () => false));
+    check('escape_exact_trigger', await trigger.evaluate(el => document.activeElement === el));
+  } catch { check('journey_error', false); }
+  finally { await page.close(); }
+  return {mode: 'clinical-modal-keyboard-audit', clinical, checks};
+}
+
 // Inspect only source forms; this page-level guard forbids every non-GET request.
 async function formLabelAudit(context, route, selector, openRoom = false, clinical = '') {
   const page = await context.newPage();
@@ -1615,6 +1661,11 @@ function expectedStatus(role, route) {
     const infantRegistration = await infantRegistrationJourney(adminPage);
     console.log(JSON.stringify(infantRegistration));
     if (infantRegistration.checks.some(check => !check.ok)) incomplete = true;
+    for (const clinical of ['vacuna', 'alergia']) {
+      const audit = await clinicalModalKeyboardAudit(pdfPages.find(entry => entry.role === 'director').page.context(), clinical);
+      console.log(JSON.stringify(audit));
+      if (audit.checks.some(check => !check.ok)) incomplete = true;
+    }
     for (const [role, route, selector, openRoom, clinical] of [
       ['admin', '/infantes/alta', 'form[action="/infantes/alta"]', false],
       ['director', '/salas/alta', '#modal-space-create-form', true],
