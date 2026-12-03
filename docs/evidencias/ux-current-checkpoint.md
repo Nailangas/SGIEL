@@ -1,5 +1,7 @@
 # Corte de consolidación UX
 
+> Publicación **PARTIAL**: local completo en `e7507dd`; push pendiente de revisión en candidatos menores. Ver [registro](../../odd/tasks/ux-findings-closure.md#log).
+
 ## S8 — checkpoint actual: job 48 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 48 terminó exit 0 en 57 s. Disponibilidad de auxiliar pasó 8/8: guardado real, recarga de diez casillas con exactamente dos seleccionadas y rechazo de duplicado 422; snapshots de filas, auditorías y todos los contadores permanecieron sin cambios en el rechazo. Matrícula pasó 10/10; asistencia, edición clínica y comprobaciones finales pasaron. Se observaron exactamente 12 auditorías, preservando las 11 anteriores y agregando `ModificarDisponibilidad`; pasaron los recorridos anteriores y el texto seleccionado de los cuatro PDF. El parent informó limpieza del entorno aislado y espejo propio.

@@ -419,6 +419,8 @@ No instalar navegadores ni dependencias como sustituto de evidencia; declarar cu
 
 ## Log
 
+Publicación solicitada **PARTIAL**: trabajo local completo en `e7507dd`; no se ejecutó push y la publicación queda pendiente de candidatos de revisión encadenados menores. Assessment del rango `origin/feat/functional-completion` `c871402..e7507dd`: 41 commits, 60 archivos, 4044 líneas cambiadas, revisión alta. START rechazó `lens_context_budget_exceeded` sin crear autoridad; no requiere abandon/reset y reintentar el rango exacto no puede prosperar. Los recibos históricos de unidades sensibles aprobadas se conservan, pero no autorizan el push completo. S8 sigue abierto; job 48 GREEN no cambia.
+
 Solicitud humana posterior exacta: «actualiza toda la doxumentacion existente y sube a git.» Esta autorización de subir a Git supera la restricción anterior de no push de S8; se conserva la instrucción histórica. El push no se afirma realizado.
 
 S8 — Job 22: el oráculo histórico esperaba tres eventos nuevos, pero la captura precede los tres inicios de sesión sintéticos además del alta de tutor y dos ediciones: seis eventos esperados. El fallo de conteo corresponde al fixture, no demuestra defecto de producción. Se ajustó el contrato para comprobar cada inicio de sesión por identidad y campos exactos, conservar las comprobaciones de tutor, ediciones y snapshot, y exigir seis en total. Validación integral de navegador pendiente del parent; no se afirma GREEN de auditoría aquí.

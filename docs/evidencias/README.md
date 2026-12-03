@@ -4,6 +4,8 @@
 
 Esta carpeta orienta la lectura de evidencias disponibles y preserva su procedencia; no certifica que los **56 CU canónicos** estén completos ni reemplaza una auditoría integral. Las matrices, planes y resultados que hablan de **43 CU** son snapshots históricos: no deben reinterpretarse como catálogo vigente ni reescribirse para simular cobertura actual.
 
+> Publicación **PARTIAL**: local completo en `e7507dd`; push pendiente de revisión en candidatos menores. Ver [registro](../../odd/tasks/ux-findings-closure.md#log).
+
 ## Auditoría UX actual
 
 - [Checkpoint S8](ux-current-checkpoint.md): job 48 exit 0 en 57 s, disponibilidad 8/8 y matrícula 10/10; alcance limitado, jobs 45–47 históricos.
