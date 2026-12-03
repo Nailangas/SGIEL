@@ -1,5 +1,17 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — estado vigente de recuperación de alergia
+
+Evidencia comunicada: worker y parent ejecutaron `node tests/medical-rejection-recovery-browser.cjs` exit 0, 9/9; parent informó `php -l` de la vista y diff exit 0. El verificador independiente quedó UNVERIFIED: preparación exit 1 por payload superior a 20000 archivos/256 MiB; única corrección exit 1 por ausencia de `node_modules/playwright-core/lib/server/registry/index.js`, cero probes y sin más reintentos. La inspección de fuente fue solo estática, no PASS funcional; los 9/9 no sustituyen prueba independiente, cuya ausencia impide completar la unidad. Los estados HTTP son del fixture, sin backend, autenticación ni DB reales; vacuna no corregida ni cubierta. Revisión nativa pendiente; S8 y T12 abiertos, job 82 FAILED por contraste.
+
+## S8 — recuperación clínica: fixture HTTP local
+
+`node --check tests/medical-rejection-recovery-browser.cjs` exit 0; `node tests/medical-rejection-recovery-browser.cjs` exit 0, 9/9 escenarios. Vista PHP, modal global y handler reales con servidor Node sintético en 127.0.0.1: seis rechazos, 303 → GET seguido por fetch → GET de navegación (un POST y dos GET, estados 303/200/200), duplicado pendiente y cierre/reapertura. El writer anterior comunicó RED antes de producción y luego seis rechazos PASS pero fallo de redirect por DNS `fixture.invalid/saved`; no se confunde con GREEN. El transporte de fixture se corrigió por separado, sin cambio productivo adicional. Respuestas simuladas: no prueba backend real, autenticación ni DB. La prueba clínica de teclado de aplicación completa no está disponible como standalone y no se ejecutó; job 82 no se repitió. S8 y T12 siguen abiertos.
+
+## S8 — diagnóstico de rechazo clínico en navegador
+
+`node --check tests/medical-rejection-recovery-browser.cjs` y `node tests/medical-rejection-recovery-browser.cjs`: exit 0; 1 PASS diagnóstico del comportamiento actual, no aceptación ni GREEN de recuperación. Chromium renderiza la vista PHP real y usa el modal y script global reales, con datos sintéticos y rutas de red interceptadas: al introducir una opción de gravedad inválida artificial y enviar el formulario ordinario de alergia, recibe un 409 de texto plano simulado con el cuerpo exacto observado anteriormente; navega a la respuesta y el formulario deja de estar en el documento. No prueba recuperación mediante Atrás, controlador real, autorización ni DB; no se enviaron datos a un servidor. Job 67, comunicado previamente, probó por `fetch` el 409 real y preservación de filas, auditorías y contadores, no esta navegación. La gravedad inválida requiere manipular el DOM; no demuestra frecuencia en uso normal. Vacuna no cubierta por este diagnóstico de navegador. No se modificó producción; S8 y T12 siguen abiertos y job 82 FAILED por contraste.
+
 ## S8 — navegador de recuperación de edición de tutor
 
 `node --check tests/tutor-edit-recovery-browser.cjs` y `node tests/tutor-edit-recovery-browser.cjs`: exit 0; 1 PASS. Vista PHP real renderizada con datos sintéticos en Chromium: siete campos, escape, ID de fila, CSRF presente, alerta, validez y Tab en orden DOM. Sin CGI, HTTP, autorización ni DB; no sustituye la ejecución independiente, que sigue UNVERIFIED tras timeout de 30 min sin acceso ni ejecución. Revisión nativa `a188edcf13409a97` aprobada y consumida; advisory R2-form-data-field-list comunicado, informativo. S8 y T12 abiertos; contraste job 82 FAILED, último GREEN completo job 79.

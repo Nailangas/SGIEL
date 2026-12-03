@@ -378,6 +378,36 @@ if ($hasLayout) {
                         if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
                     };
 
+                    if (key === 'alergia') {
+                        var pending = false;
+                        form.addEventListener('submit', async function(ev) {
+                            ev.preventDefault();
+                            if (pending) return;
+                            pending = true;
+                            var submit = document.querySelector('button[form="' + cfg.formId + '"]');
+                            if (submit) submit.disabled = true;
+                            var message = 'No se pudo guardar la alergia. Intentá nuevamente.';
+                            try {
+                                var response = await fetch(form.action, {
+                                    method: 'POST', body: new FormData(form), credentials: 'same-origin'
+                                });
+                                if (response.ok && response.redirected && new URL(response.url).origin === location.origin) {
+                                    location.assign(response.url);
+                                    return;
+                                }
+                                if (response.status === 409) message = await response.text();
+                            } catch (error) {
+                                // The server outcome is unknown; never retry automatically.
+                            }
+                            if (form.isConnected) {
+                                showErr(message);
+                                if (errEl) { errEl.tabIndex = -1; errEl.focus(); }
+                                if (submit) submit.disabled = false;
+                            }
+                            pending = false;
+                        });
+                    }
+
                     if (key === 'vacuna') {
                         var est = document.getElementById('vac-estado-select');
                         var fec = document.getElementById('vac-fecha-input');
