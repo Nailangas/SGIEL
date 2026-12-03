@@ -1,5 +1,17 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — checkpoint actual: job 59 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 59 terminó con exit 0 real en 68 s. Edición de sala ocupada 16/16 mediante modal real: ratio 10→9, con persistencia tras recarga y en el formulario. El cupo positivo 1, inferior a los 2 ocupantes, fue rechazado con HTTP 422 y cuerpo exacto; snapshots IPC inmediatamente adyacentes confirmaron filas, auditorías y todos los contadores sin cambios.
+
+El único delta final de sala fue el ratio; se verificó la auditoría exacta `ActualizarSala` y 14 eventos: los 13 anteriores más uno. Alta 10/10, disponibilidad, matrícula, asistencia, edición clínica, recorridos previos y texto seleccionado de los cuatro PDF pasaron; el parent informó limpieza del entorno aislado y espejo propio. Cobertura nueva, sin cambios productivos ni bug de aplicación verificado. La ausencia de columna de descripción en el esquema canónico deja su persistencia pendiente de reproducción, no demuestra defecto.
+
+S8 y T12 siguen abiertos: otros roles y límites, desactivación y demás ciclo de sala, revisión visual PDF, accesibilidad AA, rendimiento, SMTP y scheduler siguen pendientes. Este corte prevalece sobre los históricos. Publicación histórica `809043e`; `75fb657` es el corte local previo de alta, y la nueva edición no está publicada.
+
+## S8 — edición sintética de sala preparada, auditoría pendiente
+
+Se prepara al final la edición por modal real de la sala ocupada: ratio 10 a 9, sin alterar cupo, estado ni horarios, con rechazo de cupo 1 y snapshots IPC adyacentes. Se esperan 14 auditorías y preservación del resto del fixture; falta la auditoría integral del parent, sin GREEN funcional ni RED de defecto. El esquema canónico aislado no tiene columna de descripción: no se acredita su persistencia y queda como observación de UI sin verificar, no como defecto ni corrección. S8 sigue abierto.
+
 ## S8 — checkpoint actual: job 58 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 58 terminó exit 0 en 63 s. Alta de sala 10/10 con formulario real de Directora: HTTP 303, mensaje visible y recarga. El rechazo de cupo cero devolvió HTTP 422 con cuerpo exacto; los checkpoints IPC inmediatamente anterior y posterior confirmaron filas, auditorías y todos los contadores sin cambios. Se confirmó exactamente la nueva sala y la auditoría de texto `RegistrarSala`; total final: 13 eventos, los 12 anteriores más uno.

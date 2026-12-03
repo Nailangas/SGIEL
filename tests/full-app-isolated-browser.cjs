@@ -352,6 +352,7 @@ async function boundedPopulatedJourney(context, kind) {
   }
 }
 let clinicalFichaId = null;
+let roomEditFields = null;
 // Keep today's assigned morning covered, including when the audit runs on a weekday.
 const availabilityDay = new Date(`${process.env.SGIEL_AUDIT_SERVER_DATE}T12:00:00Z`).getUTCDay();
 const availabilitySlots = [`${['Lunes','Lunes','Martes','Miercoles','Jueves','Viernes','Lunes'][availabilityDay]}_Manana`, 'Viernes_Tarde'];
@@ -360,6 +361,13 @@ function permittedMethod(role, method, target, body) {
   if (method === 'GET') return true;
   if (method !== 'POST') return false;
   if (target.pathname === '/login' || (role === 'director' && target.pathname === '/tutores/alta')) return true;
+  if (role === 'director' && target.pathname === '/salas') {
+    const data = new URLSearchParams(body || ''), fields = ['csrf','accion','id','cupo','ratio','activo','dias_semana','horario_inicio','horario_fin','duracion_horas','descripcion'];
+    return !target.search && [...data.keys()].every(k => fields.includes(k)) && fields.every(k => data.getAll(k).length === 1)
+      && !!data.get('csrf') && data.get('accion') === 'editar' && data.get('id') === fixtureIds.SPACE
+      && ['10','1'].includes(data.get('cupo')) && data.get('ratio') === '9' && data.get('activo') === '1'
+      && roomEditFields !== null && ['csrf','dias_semana','horario_inicio','horario_fin','duracion_horas','descripcion'].every(k => data.get(k) === roomEditFields[k]);
+  }
   if (role === 'director' && target.pathname === '/salas/alta') {
     const data = new URLSearchParams(body || ''), fields = ['csrf','accion','nombre','tipo','turno','cupo','ratio','descripcion'];
     return !target.search && [...data.keys()].every(k => fields.includes(k)) && fields.every(k => data.getAll(k).length === 1)
@@ -583,6 +591,45 @@ async function roomCreationJourney(page) {
     check('rejection_rows_audits_all_counters_unchanged', before === after);
   } catch (error) { checks.push({ name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error) }); }
   return { mode:'room-creation-journey', checks };
+}
+async function roomEditJourney(page) {
+  const checks = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  try {
+    check('get', (await page.goto(origin + '/salas'))?.status() === 200);
+    const row = page.locator('.space-row').filter({ has: page.getByText('Sala Sintetica', { exact:true }) });
+    check('fixture_row', await row.count() === 1);
+    const payload = JSON.parse(await row.locator('.btn-space-edit').getAttribute('data-space'));
+    check('fixture_occupancy_capacity_ratio', String(payload.id) === fixtureIds.SPACE && payload.ocupados === 2 && payload.cupo === 10 && payload.ratio === 10 && payload.activo === '1');
+    await row.locator('.btn-space-edit').click();
+    const form = page.locator('#modal-space-edit-form');
+    check('form_identity', await form.locator('[name=id]').inputValue() === fixtureIds.SPACE && await form.locator('[name=accion]').inputValue() === 'editar');
+    const action = new URL(await form.getAttribute('action'), origin);
+    check('actual_action', action.origin === origin && action.pathname === '/salas' && !action.search);
+    const csrf = await form.locator('[name=csrf]').inputValue();
+    check('csrf', !!csrf);
+    await form.locator('[name=ratio]').fill('9');
+    roomEditFields = await form.evaluate(el => Object.fromEntries(new FormData(el)));
+    check('native_valid', await form.evaluate(el => el.checkValidity()));
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && r.url() === action.href), page.locator('#modal-space-save-btn').click()]);
+    await page.waitForURL(u => u.pathname === '/salas/alta');
+    check('redirect', post.status() === 303 && new URL(post.headers().location, origin).pathname === '/salas/alta');
+    check('flash', (await page.locator('.spaces-flash[role=status]').innerText()).trim() === 'Cambios guardados en "Sala Sintetica".');
+    check('reload', (await page.reload())?.status() === 200);
+    const updatedRow = page.locator('.space-row').filter({ has: page.getByText('Sala Sintetica', { exact:true }) });
+    check('ratio_persisted', JSON.parse(await updatedRow.locator('.btn-space-edit').getAttribute('data-space')).ratio === 9);
+    await updatedRow.locator('.btn-space-edit').click();
+    const updated = page.locator('#modal-space-edit-form');
+    check('ratio_in_form', await updated.locator('[name=ratio]').inputValue() === '9');
+    const rejectedFields = await updated.evaluate(el => { const data = new URLSearchParams(new FormData(el)); data.set('cupo', '1'); return data.toString(); });
+    check('same_csrf_and_id', new URLSearchParams(rejectedFields).get('csrf') === csrf && new URLSearchParams(rejectedFields).get('id') === fixtureIds.SPACE);
+    check('positive_capacity_native_min', await updated.locator('[name=cupo]').getAttribute('min') === '2' && 1 > 0);
+    const before = await checkpoint(9);
+    const rejected = await page.evaluate(async ({ action, body }) => { const response = await fetch(action, { method:'POST', redirect:'manual', body:new URLSearchParams(body) }); return { status:response.status, body:await response.text(), redirected:response.redirected }; }, { action:action.href, body:rejectedFields });
+    const after = await checkpoint(10);
+    check('capacity_below_occupied_rejected', rejected.status === 422 && !rejected.redirected && rejected.body === 'El cupo máximo no puede ser menor que las matrículas vigentes.');
+    check('rejection_rows_audits_all_counters_unchanged', before === after);
+  } catch (error) { checks.push({ name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error) }); }
+  return { mode:'room-edit-journey', checks };
 }
 async function matriculationJourney(page) {
   const checks = [], id = fixtureIds.ASPIRANT_INFANT, space = fixtureIds.SPACE;
@@ -1216,6 +1263,9 @@ function expectedStatus(role, route) {
     const roomCreation = await roomCreationJourney(pdfPages.find(entry => entry.role === 'director').page);
     console.log(JSON.stringify(roomCreation));
     if (roomCreation.checks.some(check => !check.ok)) incomplete = true;
+    const roomEdit = await roomEditJourney(pdfPages.find(entry => entry.role === 'director').page);
+    console.log(JSON.stringify(roomEdit));
+    if (roomEdit.checks.some(check => !check.ok)) incomplete = true;
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });
