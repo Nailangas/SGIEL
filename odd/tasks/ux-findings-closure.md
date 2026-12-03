@@ -1,6 +1,18 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
-## S8 — checkpoint actual: job 70 (alcance parcial)
+## S8 — checkpoint actual: job 71 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 71 terminó con exit 0 real en 72 s. Auxiliar real sin asignación para hoy por la tarde registró un aviso mediante formulario, con confirmación visible y recarga; fecha pasada se rechazó con 422 y valores retenidos. Los checkpoints IPC adyacentes 15/16 verificaron filas, auditorías y todos los contadores sin cambios por el rechazo.
+
+La fila final exacta de ausencia y su auditoría dieron TRUE; se verificaron exactamente 17 auditorías: las 16 previas más `Registrar Aviso de Inasistencia`. Todos los recorridos previos pasaron, con preservación y sin cambios en cobertura, alertas ni historial. El parent informó limpieza del entorno aislado y espejo propio.
+
+Es un recorrido limitado sin custodia; no prueba solicitud de cobertura, alertas, anulación ni revisión de Directora. S8 y T12 siguen abiertos, junto con los demás pendientes históricos. El corte local previo es `1969103`; la unidad nueva no se ha publicado. Sin cambios productivos en esta unidad. Este checkpoint prevalece sobre los históricos.
+
+## S8 — aviso auxiliar preparado, auditoría entonces pendiente
+
+Se prepara cobertura del formulario real de auxiliar para hoy por la tarde, sin asignación en ese turno; la asignación sintética existente es de mañana. La fuente inserta un aviso y una auditoría `Registrar Aviso de Inasistencia`, sin solicitar cobertura ni crear alerta o historial. El rechazo de fecha pasada usa CSRF válido y verifica 422, valores retenidos y checkpoints 15/16 de todas las filas, auditorías y contadores. Se conservan los recorridos previos y se esperan 17 auditorías. RED no aplicable a nueva cobertura sin defecto alegado; no se acredita GREEN funcional hasta la auditoría aislada del parent. S8 y T12 siguen parciales.
+
+## S8 — checkpoint histórico: job 70 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 70 terminó con exit 0 real en 67 s. Tras la alergia, GET de comedor mostró preview 1/0/1 y alerta visible con identidad exacta `Activo, Fixture` (apellido, nombre), sala, alérgeno, dieta y severidad. La orden histórica almacenada conservó 1/1/0; no hubo POST de reemisión.
 

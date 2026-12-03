@@ -377,6 +377,14 @@ function permittedMethod(role, method, target, body) {
       && data.get('tipo') === 'Salita Maternal' && data.get('turno') === 'Manana'
       && ['3','0'].includes(data.get('cupo')) && data.get('ratio') === '2' && data.get('descripcion') === '';
   }
+  if (role === 'auxiliar' && target.pathname === '/ausencias') {
+    const data = new URLSearchParams(body || ''), fields = ['csrf','tipo_novedad','fecha','turno','motivo','observacion'];
+    const yesterday = new Date(`${process.env.SGIEL_AUDIT_SERVER_DATE}T12:00:00Z`); yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    return !target.search && [...data.keys()].every(k => fields.includes(k)) && fields.every(k => data.getAll(k).length === 1)
+      && !!data.get('csrf') && data.get('tipo_novedad') === 'Inasistencia Total' && data.get('turno') === 'Tarde'
+      && data.get('motivo') === 'Salud' && data.get('observacion') === 'Aviso sintetico S8'
+      && [process.env.SGIEL_AUDIT_SERVER_DATE, yesterday.toISOString().slice(0, 10)].includes(data.get('fecha'));
+  }
   if (role === 'auxiliar' && target.pathname === '/disponibilidad') {
     const data = new URLSearchParams(body || '');
     return !target.search && [...data.keys()].every(k => ['csrf', 'snapshot', 'slots[]'].includes(k))
@@ -411,7 +419,13 @@ function permittedMethod(role, method, target, body) {
   const posted = new URLSearchParams(body || '').getAll('id'), query = target.searchParams.getAll('id');
   return posted.length <= 1 && query.length <= 1 && posted.length + query.length > 0 && [...posted, ...query].every(value => value === id);
 }
+const absenceProbe = `csrf=x&tipo_novedad=Inasistencia+Total&fecha=${process.env.SGIEL_AUDIT_SERVER_DATE}&turno=Tarde&motivo=Salud&observacion=Aviso+sintetico+S8`;
 for (const [role, method, route, body, expected] of [
+  ['auxiliar','POST','/ausencias',absenceProbe,true],
+  ['director','POST','/ausencias',absenceProbe,false],
+  ['auxiliar','POST','/ausencias?turno=Manana',absenceProbe,false],
+  ['auxiliar','POST','/ausencias',absenceProbe+'&turno=Manana',false],
+  ['auxiliar','POST','/ausencias',absenceProbe.replace('turno=Tarde','turno=Manana'),false],
   ['admin','POST','/infantes/matricular',`csrf=x&id_infante=${fixtureIds.ASPIRANT_INFANT}&id_espacio=${fixtureIds.SPACE}&ciclo_lectivo=2026`,true],
   ['director','POST','/infantes/matricular',`csrf=x&id_infante=${fixtureIds.ASPIRANT_INFANT}&id_espacio=${fixtureIds.SPACE}&ciclo_lectivo=2026`,false],
   ['admin','POST','/infantes/matricular',`csrf=x&id_infante=${fixtureIds.ASPIRANT_INFANT}&id_espacio=0&ciclo_lectivo=2026`,false],
@@ -432,6 +446,48 @@ for (const [role, method, route, body, expected] of [
   ['director','POST','/personal/editar-extra',`id=${fixtureIds.PERSONNEL}`,false],
   ['director','POST','/personal/editar','',false],
 ]) assert.strictEqual(permittedMethod(role, method, new URL(route, origin), body), expected, 'write allowlist self-probe');
+
+async function absenceJourney(page) {
+  const checks = [], date = process.env.SGIEL_AUDIT_SERVER_DATE;
+  const check = (name, ok) => { checks.push({name, ok}); assert(ok, name); };
+  try {
+    const initial = await page.goto(origin + '/ausencias');
+    const form = page.locator('form[action="/ausencias"]');
+    check('initial_identity_csrf', initial?.status() === 200 && await form.count() === 1 && (await page.locator('main').innerText()).includes('Auxiliar, Fixture') && !!await form.locator('[name=csrf]').inputValue() && await page.locator('[data-absence-notice]').count() === 0);
+    await form.locator('[name=fecha]').fill(date);
+    await form.locator('[name=turno]').selectOption('Tarde');
+    await form.locator('[name=tipo_novedad]').selectOption('Inasistencia Total');
+    await form.locator('[name=motivo]').selectOption('Salud');
+    await form.locator('[name=observacion]').fill('Aviso sintetico S8');
+    await form.locator('input[type=checkbox]').check();
+    check('native_valid', await form.evaluate(f => f.checkValidity()));
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/ausencias'), form.locator('button[type=submit]').click()]);
+    check('redirect', post.status() === 303 && new URL(post.headers().location, origin).pathname === '/ausencias');
+    await page.waitForURL(u => u.pathname === '/ausencias');
+    check('success', (await page.locator('.alert-success').innerText()).trim() === 'Aviso registrado correctamente.');
+    const reload = await page.reload();
+    const row = page.locator('[data-absence-notice]');
+    const rowText = await row.innerText();
+    check('persisted', reload?.status() === 200 && await row.count() === 1 && await row.locator(`[data-iso="${date}"]`).count() === 1 && ['Tarde','Inasistencia Total','Salud','Vigente','Sin asignación','Sin alerta'].every(v => rowText.includes(v)));
+    const csrf = await form.locator('[name=csrf]').inputValue();
+    const past = new Date(`${date}T12:00:00Z`); past.setUTCDate(past.getUTCDate() - 1);
+    const yesterday = past.toISOString().slice(0, 10);
+    const before = await checkpoint(15);
+    const invalid = await page.evaluate(async ({csrf, yesterday}) => {
+      const body = new URLSearchParams({csrf, fecha:yesterday, turno:'Tarde', tipo_novedad:'Inasistencia Total', motivo:'Salud', observacion:'Aviso sintetico S8'});
+      const response = await fetch('/ausencias', {method:'POST', redirect:'manual', body});
+      return {status:response.status, html:await response.text()};
+    }, {csrf, yesterday});
+    const after = await checkpoint(16);
+    const retained = await page.evaluate(html => {
+      const doc = new DOMParser().parseFromString(html, 'text/html'), form = doc.querySelector('form[action="/ausencias"]');
+      return {error:doc.querySelector('[role=alert]')?.textContent.trim(), values:Object.fromEntries(['fecha','turno','tipo_novedad','motivo','observacion'].map(k => [k, form?.elements.namedItem(k)?.value]))};
+    }, invalid.html);
+    check('past_rejected_retained', invalid.status === 422 && retained.error === 'Completá los campos obligatorios con una fecha actual o futura.' && JSON.stringify(retained.values) === JSON.stringify({fecha:yesterday, turno:'Tarde', tipo_novedad:'Inasistencia Total', motivo:'Salud', observacion:'Aviso sintetico S8'}));
+    check('rejection_rows_audits_counters_unchanged', before === after);
+  } catch (error) { checks.push({name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error)}); }
+  return {mode:'absence-ui-journey', checks};
+}
 
 async function editJourney(page, infant) {
   const id = fixtureIds[infant ? 'ACTIVE_INFANT' : 'PERSONNEL'];
@@ -1396,6 +1452,9 @@ function expectedStatus(role, route) {
     const kitchenAfterAllergy = await kitchenAfterAllergyJourney(pdfPages.find(entry => entry.role === 'director').page);
     console.log(JSON.stringify(kitchenAfterAllergy));
     if (kitchenAfterAllergy.checks.some(check => !check.ok)) incomplete = true;
+    const absence = await absenceJourney(pdfPages.find(entry => entry.role === 'auxiliar').page);
+    console.log(JSON.stringify(absence));
+    if (absence.checks.some(check => !check.ok)) incomplete = true;
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });

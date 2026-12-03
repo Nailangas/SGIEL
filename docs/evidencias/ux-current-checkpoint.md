@@ -1,6 +1,14 @@
 # Corte de consolidación UX
 
-## S8 — checkpoint actual: job 70 (alcance parcial)
+## S8 — checkpoint actual: job 71 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 71 terminó con exit 0 real en 72 s. Auxiliar real sin asignación para hoy por la tarde registró un aviso mediante formulario, con confirmación visible y recarga; fecha pasada se rechazó con 422 y valores retenidos. Los checkpoints IPC adyacentes 15/16 verificaron filas, auditorías y todos los contadores sin cambios por el rechazo.
+
+La fila final exacta de ausencia y su auditoría dieron TRUE; se verificaron exactamente 17 auditorías: las 16 previas más `Registrar Aviso de Inasistencia`. Todos los recorridos previos pasaron, con preservación y sin cambios en cobertura, alertas ni historial. El parent informó limpieza del entorno aislado y espejo propio.
+
+Es un recorrido limitado sin custodia; no prueba solicitud de cobertura, alertas, anulación ni revisión de Directora. S8 y T12 siguen abiertos, junto con los demás pendientes históricos. El corte local previo es `1969103`; la unidad nueva no se ha publicado. Sin cambios productivos en esta unidad. Este checkpoint prevalece sobre los históricos.
+
+## S8 — checkpoint histórico: job 70 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 70 terminó con exit 0 real en 67 s. Tras la alergia, GET de comedor mostró preview 1/0/1 y alerta visible con identidad exacta `Activo, Fixture` (apellido, nombre), sala, alérgeno, dieta y severidad. La orden histórica almacenada conservó 1/1/0; no hubo POST de reemisión.
 

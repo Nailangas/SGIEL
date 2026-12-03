@@ -1,6 +1,14 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-## S8 — checkpoint actual: job 70 (alcance parcial)
+## S8 — checkpoint actual: job 71 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 71 terminó con exit 0 real en 72 s. Auxiliar real sin asignación para hoy por la tarde registró un aviso mediante formulario, con confirmación visible y recarga; fecha pasada se rechazó con 422 y valores retenidos. Los checkpoints IPC adyacentes 15/16 verificaron filas, auditorías y todos los contadores sin cambios por el rechazo.
+
+La fila final exacta de ausencia y su auditoría dieron TRUE; se verificaron exactamente 17 auditorías: las 16 previas más `Registrar Aviso de Inasistencia`. Todos los recorridos previos pasaron, con preservación y sin cambios en cobertura, alertas ni historial. El parent informó limpieza del entorno aislado y espejo propio.
+
+Es un recorrido limitado sin custodia; no prueba solicitud de cobertura, alertas, anulación ni revisión de Directora. S8 y T12 siguen abiertos, junto con los demás pendientes históricos. El corte local previo es `1969103`; la unidad nueva no se ha publicado. Sin cambios productivos en esta unidad. Este checkpoint prevalece sobre los históricos.
+
+## S8 — checkpoint histórico: job 70 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 70 terminó con exit 0 real en 67 s. Tras la alergia, GET de comedor mostró preview 1/0/1 y alerta visible con identidad exacta `Activo, Fixture` (apellido, nombre), sala, alérgeno, dieta y severidad. La orden histórica almacenada conservó 1/1/0; no hubo POST de reemisión.
 
@@ -246,7 +254,7 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/logout` | acción; sin pantalla propia | POST: SuperAdmin+Personal Pedagogico | acción logout | —; POST logout: solo aislado | NOT RUN |
 | `/` | dashboard | GET: SuperAdmin+Personal Pedagogico | abrir dashboard | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 200 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/disponibilidad` | availability | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir availability | GET: verificar efectos antes de ejecutar; POST availabilitySave: solo aislado | GET job 30: admin 403, directora 403, auxiliar 200 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
-| `/ausencias` | absenceNotice | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir absenceNotice | GET: verificar efectos antes de ejecutar; POST absenceNoticeSave: solo aislado | NOT RUN |
+| `/ausencias` | absenceNotice | GET: Personal Pedagogico; POST: Personal Pedagogico | abrir absenceNotice | GET: verificar efectos antes de ejecutar; POST absenceNoticeSave: solo aislado | Job 71: POST parcial de auxiliar real sin asignación para hoy por la tarde; confirmación y recarga visibles, rechazo de fecha pasada 422 con valores retenidos y preservación IPC. Sin custodia; cobertura, alertas, anulación y revisión directiva no probadas ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)). |
 | `/ausencias/anular` | acción; sin pantalla propia | POST: Personal Pedagogico | acción absenceNoticeCancel | —; POST absenceNoticeCancel: solo aislado | NOT RUN |
 | `/ausencias/revision` | absenceNoticeReview | GET: SuperAdmin | abrir absenceNoticeReview | GET: verificar efectos antes de ejecutar | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/ausencias/revision/confirmar` | acción; sin pantalla propia | POST: SuperAdmin | acción absenceNoticeReviewConfirm | —; POST absenceNoticeReviewConfirm: solo aislado | NOT RUN |
