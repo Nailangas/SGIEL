@@ -4,6 +4,12 @@
 
 Esta carpeta orienta la lectura de evidencias disponibles y preserva su procedencia; no certifica que los **56 CU canónicos** estén completos ni reemplaza una auditoría integral. Las matrices, planes y resultados que hablan de **43 CU** son snapshots históricos: no deben reinterpretarse como catálogo vigente ni reescribirse para simular cobertura actual.
 
+## Auditoría UX actual
+
+- [Checkpoint S8](ux-current-checkpoint.md): job 48 exit 0 en 57 s, disponibilidad 8/8 y matrícula 10/10; alcance limitado, jobs 45–47 históricos.
+- [Matriz de rutas y vistas](ux-view-trace.md): evidencia por superficie y pendientes; S8/T12 abiertos, sin aceptación integral. La revisión visual PDF sigue pendiente.
+- [Plan y registro](../../odd/tasks/ux-findings-closure.md): decisiones, historial y pruebas aisladas; no confundir cortes históricos con el último intento.
+
 ## Continuidad del proyecto
 
 - [Backlog maestro](../backlog-maestro.md): única agenda vigente y handoff operativo, con catálogo de 56 CU y límites de aceptación.

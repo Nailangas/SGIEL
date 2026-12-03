@@ -1,5 +1,7 @@
 # Project documentation
 
+> Auditoría UX S8/T12 abierta: [estado actual y límites](evidencias/ux-current-checkpoint.md), [matriz](evidencias/ux-view-trace.md) y [prioridades](backlog-maestro.md). Último resultado informado: job 48 exit 0 en 57 s, disponibilidad 8/8 y matrícula 10/10; no es aceptación integral. Revisión visual PDF pendiente.
+
 > Guías actuales de [fichaje](manual-usuario.md) y [correo](email-integration.md); [evidencia y límites](evidencias/kiosk-temporary-pin.md).
 
 `project-specification.md` is the versioned snapshot of the original `../Documentacion en Proceso S.I.G.E.L. .md` (relative to the repository's parent directory). The original was preserved, not moved. Snapshot equality was checked before its first commit.

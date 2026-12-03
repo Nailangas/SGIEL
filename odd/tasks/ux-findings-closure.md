@@ -1,18 +1,53 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
-## S8 — checkpoint vigente: job 44, matrícula (parcial)
+## S8 — checkpoint actual: job 48 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 48 terminó exit 0 en 57 s. Disponibilidad de auxiliar pasó 8/8: guardado real, recarga de diez casillas con exactamente dos seleccionadas y rechazo de duplicado 422; snapshots de filas, auditorías y todos los contadores permanecieron sin cambios en el rechazo. Matrícula pasó 10/10; asistencia, edición clínica y comprobaciones finales pasaron. Se observaron exactamente 12 auditorías, preservando las 11 anteriores y agregando `ModificarDisponibilidad`; pasaron los recorridos anteriores y el texto seleccionado de los cuatro PDF. El parent informó limpieza del entorno aislado y espejo propio.
+
+El dispatcher IPC atiende independientemente los seis checkpoints y exige todos. La discrepancia entre fecha MySQL y PHP afectaba al fixture: se corrigieron solo fechas sintéticas de custodia, matrícula e infantes usando PHP, manteniendo fecha SQL para marcas de tiempo SQL. Job 47 falló por un binding de fecha omitido y fue corregido. Los fallos de jobs 45 y 46 son históricos, no fallos actuales; se conservan abajo.
+
+S8 y T12 siguen abiertos, sin aceptación de punta a punta. Permanecen pendientes la revisión visual PDF (sin rasterizador), la cobertura de todas las rutas y mutaciones, contraste, rendimiento, SMTP y scheduler. El esquema médico histórico del PDF es desconocido; no se afirma compatibilidad histórica. Este corte prevalece sobre los anteriores donde difieran.
+
+
+## S8 — job 47 histórico: corrección del binding pendiente en ese corte
+
+El parent informa que job 47 falló en la preparación del fixture con PDOException, antes del navegador. El diff muestra una causa concreta: al añadir un octavo placeholder de fecha a la sentencia compartida de infantes, la segunda ejecución conservó solo siete parámetros. Se añade la fecha PHP también para el aspirante; las sentencias modificadas de matrícula y asignación tienen el mismo número de placeholders y parámetros. La corrección no se ha ejecutado contra la DB ni acredita GREEN funcional; el parent debe repetir la auditoría. Se conservan las aserciones y S8 sigue abierto.
+
+## S8 — job 46 histórico: ajuste del fixture pendiente en ese corte
+
+Job 46 FAILED: el diagnóstico estructurado informó `database_matches_php=false`, `assignment_matches_php=false` y año coincidente; matrícula pasó 10/10. La custodia sintética usaba la fecha MySQL, pero `InfantAttendance::getActiveCustody` exige la fecha PHP: esto explica la falta de custodia del fixture para asistencia y la fila de comedor posterior ausente, sin demostrar defecto productivo. No se conoce el sentido de la diferencia solo por esos booleanos. Se prepara fecha PHP para alta, matrícula y asignación sintéticas; las marcas de tiempo SQL siguen comparándose con fecha MySQL. Un cruce de medianoche durante la ejecución sigue siendo límite.
+
+Disponibilidad falló `save_redirect`; el log no contiene estado ni error de respuesta, por lo que su causa no está demostrada. El modelo protege las asignaciones activas futuras por día y turno; la selección cubre la mañana de la fecha PHP, pero la fecha anterior del fixture podía ser otra. Se conserva la aserción y se agrega diagnóstico limitado de estado y coincidencia booleana de errores constantes, sin cuerpos. El ajuste y diagnóstico no se han ejecutado funcionalmente; no se acredita GREEN ni 12 auditorías. S8 y T12 permanecen abiertos, junto con revisión visual PDF y demás cobertura pendiente. Publicación WIP solo con pendientes declarados; no implica cierre.
+
+## S8 — job 45: corte histórico de intento fallido
+
+Evidencia comunicada por el parent, no reejecutada aquí. Job 45 **FAILED**: disponibilidad guardó y recargó las diez casillas; el checkpoint del duplicado quedó bloqueado porque matrícula falló antes de solicitar 3/4 y el dispatcher exigía orden secuencial. Asistencia recibió 403 y no se registró; por ello faltó la fila sintética de comedor. La aserción conjunta de estado/fecha del expediente fue falsa: una diferencia de fecha es posible, no demostrada. No se acreditaron rechazo duplicado ni 12 auditorías finales.
+
+El cambio solo de pruebas despacha independientemente los seis checkpoints, manteniendo la obligación de verificarlos y comparar snapshots y contadores; todavía no está GREEN. Job 46 estaba en curso al recibir este corte, sin resultado atribuido; el parent actualizará su resultado. Último GREEN completo: job 44, matrícula 10/10, 11 auditorías y texto seleccionado de cuatro PDF, no aceptación integral. Solo hay `pdftotext`; sin rasterizador disponible, la revisión visual PDF sigue pendiente. S8 y T12 permanecen abiertos.
+
+## S8 — job 45 fallido: diagnóstico y repetición pendientes
+
+Job 45 informó guardado y recarga de disponibilidad con diez casillas exactas, pero el checkpoint 5 agotó el plazo: matrícula falló antes de solicitar 3 y 4, mientras el dispatcher exigía el siguiente número secuencial. Se prepara despacho independiente por solicitud sin eliminar la obligación final de seis checkpoints ni la comparación de snapshots y contadores. No se verificó rechazo duplicado ni auditoría final de 12 eventos.
+
+Asistencia informó timeout al buscar el formulario y auxiliar recibió 403; PDF comedor no tuvo fila sintética tras no registrarse asistencia. Matrícula confirmó feedback pero falló el predicado conjunto de estado y fecha. La causa raíz de esos fallos no está demostrada: el fixture usa CURRENT_DATE de MySQL y la aplicación fecha PHP; se preparan diagnósticos booleanos acotados de concordancia de fecha y componentes del predicado, sin datos ni cuerpos. No se asume cruce de medianoche. Queda pendiente auditoría real del parent y no se declara GREEN funcional ni cierre S8.
+
+## S8 — disponibilidad preparada, auditoría pendiente
+
+Se prepara guardado real de dos turnos por la auxiliar sintética, manteniendo cubierta la asignación de hoy, con recarga y comparación de diez casillas. El rechazo de duplicados se deriva del parser de fuente y se rodea de snapshots IPC de tablas, auditoría y contadores. La fuente identifica el legajo por sesión, sin ID en el formulario; el allowlist limita rol y campos. La persistencia esperada comprende diez filas y una auditoría adicional exacta (12 en total); el parent debe ejecutar la auditoría real. Cobertura nueva, sin RED de defecto ni GREEN funcional aún; S8 permanece parcial.
+
+## S8 — último GREEN completo: job 44, matrícula (histórico parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 44 terminó con exit 0. El formulario real de matrícula del SuperAdmin sintético pasó 10/10 comprobaciones: identidad y año del fixture, CSRF, turno, validación nativa, redirección y feedback, y estado y fecha del expediente. El POST duplicado devolvió 409 con el mensaje exacto esperado y sin redirección; los checkpoints inmediatamente anterior y posterior conservaron filas, auditorías y todos los contadores sin cambios.
 
 El estado final contiene exactamente la matrícula esperada, el cupo reducido y `estado_expediente=Activo`, con el campo separado `estado` sin cambios; se comprobó la auditoría exacta `MatricularInfante`. Hubo 11 auditorías finales: las diez anteriores más la nueva. Se preservó el snapshot de lista de espera; todos los recorridos previos y el texto seleccionado de los cuatro PDF pasaron, y se informó limpieza.
 
-Esta es cobertura nueva, no una corrección de aplicación. El POST solo está probado parcialmente: éxito y duplicado para esa identidad y fixture, no todos los límites ni roles. La limitación final del recorrido de tutor permanece: no hay prueba de IPC allí. La revisión visual PDF y demás pendientes de S8 continúan abiertos; no se acredita cierre integral. Este corte prevalece sobre preparaciones pendientes y cifras finales históricas donde difieran, sin borrar su contexto.
+Esta es cobertura nueva, no una corrección de aplicación. El POST solo está probado parcialmente: éxito y duplicado para esa identidad y fixture, no todos los límites ni roles. La limitación final del recorrido de tutor permanece: no hay prueba de IPC allí. La revisión visual PDF y demás pendientes de S8 continúan abiertos; no se acredita cierre integral. Este corte conserva su alcance histórico; el estado del último intento figura arriba.
 
 ## S8 — matrícula preparada, auditoría pendiente
 
 Se prepara al final de los recorridos un POST real de formulario para el SuperAdmin sintético y aspirante/sala existentes, seguido del rechazo de matrícula duplicada con los mismos identificadores y CSRF. La fuente valida cupo antes del duplicado: el fixture conserva ocho plazas después del éxito y espera 409 sin redirección con el mensaje exacto del ciclo. Los checkpoints inmediatamente adyacentes al rechazo comparan matrículas, sala, espera, infantes, auditorías y todos los contadores. El estado final espera una matrícula vigente con fecha, expediente activo, cupo reducido y una auditoría exacta adicional, conservando las diez anteriores y la lista de espera. No se ejecutó la auditoría integral ni se acredita éxito funcional; corresponde al parent. S8 continúa parcial.
 
-## S8 — checkpoint vigente: job 43, texto seleccionado de PDF (parcial)
+## S8 — job 43, texto seleccionado de PDF (histórico parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 43 terminó exit 0. Sobre PDF reales y fixtures sintéticos, `pdftotext` confirmó para Directora DNI, nombre, tutor, escuela y grupo sanguíneo de la ficha de infante; en comedor pasaron la fecha y el oráculo estricto `-layout`, con una cabecera y una fila sintética Mañana 1/1/0; también pasaron los marcadores sintéticos anual e histórico. Son comprobaciones seleccionadas, no certificación de contenido completo.
 
@@ -383,6 +418,8 @@ Estos contratos y comandos son propuestas exactas, no archivos existentes ni eje
 No instalar navegadores ni dependencias como sustituto de evidencia; declarar cualquier limitación pendiente.
 
 ## Log
+
+Solicitud humana posterior exacta: «actualiza toda la doxumentacion existente y sube a git.» Esta autorización de subir a Git supera la restricción anterior de no push de S8; se conserva la instrucción histórica. El push no se afirma realizado.
 
 S8 — Job 22: el oráculo histórico esperaba tres eventos nuevos, pero la captura precede los tres inicios de sesión sintéticos además del alta de tutor y dos ediciones: seis eventos esperados. El fallo de conteo corresponde al fixture, no demuestra defecto de producción. Se ajustó el contrato para comprobar cada inicio de sesión por identidad y campos exactos, conservar las comprobaciones de tutor, ediciones y snapshot, y exigir seis en total. Validación integral de navegador pendiente del parent; no se afirma GREEN de auditoría aquí.
 

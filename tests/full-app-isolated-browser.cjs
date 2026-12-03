@@ -352,11 +352,20 @@ async function boundedPopulatedJourney(context, kind) {
   }
 }
 let clinicalFichaId = null;
+// Keep today's assigned morning covered, including when the audit runs on a weekday.
+const availabilityDay = new Date(`${process.env.SGIEL_AUDIT_SERVER_DATE}T12:00:00Z`).getUTCDay();
+const availabilitySlots = [`${['Lunes','Lunes','Martes','Miercoles','Jueves','Viernes','Lunes'][availabilityDay]}_Manana`, 'Viernes_Tarde'];
 // Only form-encoded fixture edits may add write access; reject conflicting or duplicate IDs.
 function permittedMethod(role, method, target, body) {
   if (method === 'GET') return true;
   if (method !== 'POST') return false;
   if (target.pathname === '/login' || (role === 'director' && target.pathname === '/tutores/alta')) return true;
+  if (role === 'auxiliar' && target.pathname === '/disponibilidad') {
+    const data = new URLSearchParams(body || '');
+    return !target.search && [...data.keys()].every(k => ['csrf', 'snapshot', 'slots[]'].includes(k))
+      && ['csrf', 'snapshot'].every(k => data.getAll(k).length === 1 && data.get(k))
+      && data.getAll('slots[]').length === 2 && data.getAll('slots[]').every(s => availabilitySlots.includes(s));
+  }
   if (role === 'admin' && target.pathname === '/infantes/matricular') {
     const data = new URLSearchParams(body || '');
     if (target.search || [...data.keys()].some(key => !['csrf', 'id_infante', 'id_espacio', 'ciclo_lectivo'].includes(key))) return false;
@@ -501,6 +510,40 @@ async function clinicalJourney(page) {
   } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) }); }
   return { mode: 'clinical-ui-journey', rejectionInput: 'whitespace passes native required after filling required application date; server trim rejection, not normal valid UI', checks };
 }
+async function availabilitySaveJourney(page) {
+  const checks = [], check = (name, ok) => { checks.push({ name, ok: !!ok }); assert(ok, name); };
+  try {
+    check('get', (await page.goto(origin + '/disponibilidad'))?.status() === 200);
+    const form = page.locator('main form[action$="/disponibilidad"]');
+    const boxes = form.locator('input[name="slots[]"]');
+    check('baseline_empty', await boxes.count() === 10 && await boxes.evaluateAll(es => es.every(e => !e.checked)));
+    const csrf = await form.locator('[name=csrf]').inputValue();
+    check('csrf_snapshot', !!csrf && !!(await form.locator('[name=snapshot]').inputValue()));
+    for (const slot of availabilitySlots) await form.locator(`input[name="slots[]"][value="${slot}"]`).check();
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/disponibilidad'), form.locator('button[type=submit]').click()]);
+    if (post.status() !== 302 && post.status() !== 303) {
+      const body = await post.text();
+      console.log(JSON.stringify({ mode: 'availability-save-diagnostics', status: post.status(), invalid: body.includes('Disponibilidad inválida. Revisá los días y turnos.'), stale: body.includes('La disponibilidad o sus asignaciones cambiaron. Recargá la página.'), assignmentConflict: body.includes('No es posible modificar la disponibilidad a menos de') }));
+    }
+    check('save_redirect', post.status() === 302 || post.status() === 303);
+    await page.waitForURL(u => u.pathname === '/disponibilidad');
+    check('reload', (await page.reload())?.status() === 200);
+    const state = await boxes.evaluateAll(es => es.map(e => [e.value, e.checked]));
+    check('ten_exact_selected', state.length === 10 && new Set(state.map(([v]) => v)).size === 10 && state.every(([v, checked]) => checked === availabilitySlots.includes(v)) && availabilitySlots.every(v => state.some(([value]) => value === v)));
+    const snapshot = await form.locator('[name=snapshot]').inputValue();
+    const before = await checkpoint(5);
+    const rejected = await page.evaluate(async ({ csrf, snapshot, slots }) => {
+      const body = new URLSearchParams({ csrf, snapshot }); slots.forEach(s => body.append('slots[]', s));
+      const r = await fetch('/disponibilidad', { method: 'POST', redirect: 'manual', body });
+      const html = await r.text();
+      return { status: r.status, redirected: r.redirected, alert: new DOMParser().parseFromString(html, 'text/html').querySelector('[role=alert]')?.textContent.trim() };
+    }, { csrf, snapshot, slots: [availabilitySlots[0], availabilitySlots[0]] });
+    const after = await checkpoint(6);
+    check('duplicate_rejected', rejected.status === 422 && !rejected.redirected && rejected.alert === 'Disponibilidad inválida. Revisá los días y turnos.');
+    check('rejection_state_and_counters_unchanged', before === after);
+  } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) }); }
+  return { mode: 'availability-save-journey', checks };
+}
 async function matriculationJourney(page) {
   const checks = [], id = fixtureIds.ASPIRANT_INFANT, space = fixtureIds.SPACE;
   const check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
@@ -522,7 +565,10 @@ async function matriculationJourney(page) {
     check('success_redirect', post.status() === 303 && destination.pathname === '/infantes/legajo' && destination.searchParams.get('id') === id);
     await page.waitForURL(u => u.pathname === '/infantes/legajo' && u.searchParams.get('id') === id);
     check('success_feedback', await page.getByRole('status').filter({ hasText: '¡Matriculación confirmada exitosamente!' }).isVisible());
-    check('dossier_status_date', (await page.locator('main').innerText()).includes('Activo') && (await page.locator('main').innerText()).includes('Vigente') && await page.locator(`span[data-iso="${date}"]`).count() > 0);
+    const dossierText = await page.locator('main').innerText();
+    const dossierParts = { active: dossierText.includes('Activo'), current: dossierText.includes('Vigente'), date: await page.locator(`span[data-iso="${date}"]`).count() > 0 };
+    console.log(JSON.stringify({ mode: 'matriculation-dossier-diagnostics', ...dossierParts }));
+    check('dossier_status_date', Object.values(dossierParts).every(Boolean));
     const before = await checkpoint(3);
     const response = await page.evaluate(async ({ csrf, id, space, year }) => {
       const r = await fetch('/infantes/matricular', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ csrf, id_infante: id, id_espacio: space, ciclo_lectivo: year }) });
@@ -1124,6 +1170,9 @@ function expectedStatus(role, route) {
     const matriculation = await matriculationJourney(adminPage);
     console.log(JSON.stringify(matriculation));
     if (matriculation.checks.some(check => !check.ok)) incomplete = true;
+    const availabilitySave = await availabilitySaveJourney(pdfPages.find(entry => entry.role === 'auxiliar').page);
+    console.log(JSON.stringify(availabilitySave));
+    if (availabilitySave.checks.some(check => !check.ok)) incomplete = true;
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });
