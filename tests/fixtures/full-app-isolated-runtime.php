@@ -123,7 +123,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $checkpoints = [];
         do {
             // A failed earlier journey may omit its pair; still service later pairs.
-            foreach (range(1, 6) as $next) {
+            foreach (range(1, 8) as $next) {
                 if (isset($checkpoints[$next]) || !is_file($root.'/checkpoint-'.$next.'.request')) continue;
                 $state = [];
                 $checkpointTables = $next <= 2 ? ['ficha_medica','vacuna_infante','alerta_sistema','log_auditoria','infante'] : ($next <= 4 ? ['matricula','espacio_formativo','lista_espera','log_auditoria','infante'] : array_merge(array_keys($tables), ['log_auditoria']));
@@ -147,7 +147,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $exit = $status['exitcode']; proc_close($driver); $driver = null;
         $output = file_get_contents($root.'/driver.stdout');
         if ($output !== false && $output !== '') echo $output;
-        if ($exit !== 0 || count($checkpoints) !== 6) throw new RuntimeException('audit_driver_failed');
+        if ($exit !== 0 || count($checkpoints) !== 8) throw new RuntimeException('audit_driver_failed');
         $tutors = $db->query('SELECT id_tutor,dni,nombre,apellido,parentesco,telefono_whatsapp,email,domicilio_barrio FROM tutor_responsable')->fetchAll(PDO::FETCH_ASSOC);
         $audits = $db->query("SELECT id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen FROM log_auditoria WHERE tabla_afectada='tutor_responsable'")->fetchAll(PDO::FETCH_ASSOC);
         $matchingTutors = array_values(array_filter($tutors, static fn(array $row): bool => $row['dni'] === $dni));
@@ -238,6 +238,14 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         }
         $availabilityOk = $availabilityOk && count(array_unique($seen)) === 10;
         $expected['disponibilidad_auxiliar'] = $availability;
+        $rooms = $db->query('SELECT * FROM espacio_formativo ORDER BY id_espacio')->fetchAll(PDO::FETCH_ASSOC);
+        $roomMatches = array_values(array_filter($rooms, static fn(array $row): bool => $row['nombre_espacio'] === 'Sala S8 Sintetica'));
+        $room = $roomMatches[0] ?? []; $roomId = (int)($room['id_espacio'] ?? 0);
+        $roomExpected = ['id_espacio'=>$roomId, 'nombre_espacio'=>'Sala S8 Sintetica', 'tipo_espacio'=>'Salita Maternal', 'turno'=>'Manana', 'cupo_maximo'=>3, 'cupo_disponible'=>3, 'ratio_recomendado_auxiliar'=>2, 'activo'=>1];
+        $roomNormalized = $room;
+        foreach (['id_espacio','cupo_maximo','cupo_disponible','ratio_recomendado_auxiliar','activo'] as $key) if (isset($roomNormalized[$key])) $roomNormalized[$key] = (int)$roomNormalized[$key];
+        $roomOk = count($roomMatches) === 1 && count($rooms) === count($snapshot['espacio_formativo']) + 1 && $roomId > 0 && $roomNormalized === $roomExpected;
+        $expected['espacio_formativo'][] = $room;
         $preserved = true;
         foreach ($tables as $table => $key) {
             $rows = $db->query("SELECT * FROM $table ORDER BY ".($key ?? '1'))->fetchAll(PDO::FETCH_ASSOC);
@@ -246,7 +254,11 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         }
         $allAudit = $db->query('SELECT * FROM log_auditoria ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
         $newAudit = array_slice($allAudit, count($auditSnapshot));
-        $editAuditOk = array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot && count($newAudit) === 12;
+        $editAuditOk = array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot && count($newAudit) === 13;
+        $roomAudits = array_values(array_filter($newAudit, static fn(array $row): bool => ($row['tabla_afectada'] ?? null) === 'espacio_formativo'));
+        $roomAudit = $roomAudits[0] ?? [];
+        $roomOk = $roomOk && count($roomAudits) === 1 && (int)($roomAudit['id_usuario'] ?? 0) === $directorId && ($roomAudit['accion'] ?? null) === 'RegistrarSala' && (int)($roomAudit['id_registro_afectado'] ?? 0) === $roomId && ($roomAudit['detalle_cambio'] ?? null) === 'Alta de sala o taller.' && ($roomAudit['ip_origen'] ?? null) === '127.0.0.1';
+        echo json_encode(['mode'=>'room-final-db-check', 'exact_row_and_audit'=>$roomOk], JSON_THROW_ON_ERROR)."\n";
         $availabilityAudits = array_values(array_filter($newAudit, static fn(array $row): bool => ($row['tabla_afectada'] ?? null) === 'disponibilidad_auxiliar'));
         $availabilityAudit = $availabilityAudits[0] ?? [];
         $availabilityOk = $availabilityOk && count($availabilityAudits) === 1 && (int)($availabilityAudit['id_usuario'] ?? 0) === $fixtureIds['LOGIN_AUX'] && ($availabilityAudit['accion'] ?? null) === 'Modificar Disponibilidad' && (int)($availabilityAudit['id_registro_afectado'] ?? 0) === $fixtureIds['AUXILIARY'] && ($availabilityAudit['ip_origen'] ?? null) === '127.0.0.1' && json_decode($availabilityAudit['detalle_cambio'] ?? '', true) === ['antes'=>[], 'despues'=>$selected];
@@ -288,7 +300,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         // Diagnostics never expose unrelated audit details or a non-loopback address.
         $diagnostics = ['before_count'=>count($auditSnapshot), 'new_count'=>count($newAudit),
             'prefix_preserved'=>array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot,
-            'new_count_expected'=>12, 'new_count_exact'=>count($newAudit) === 12, 'logins'=>$loginDiagnostics, 'edits'=>[]];
+            'new_count_expected'=>13, 'new_count_exact'=>count($newAudit) === 13, 'logins'=>$loginDiagnostics, 'edits'=>[]];
         foreach ([['infante','Modificar Infante',$fixtureIds['ACTIVE_INFANT'],'escuela_contra_turno'], ['personal_voluntario','Modificar Personal',$fixtureIds['PERSONNEL'],'telefono_whatsapp']] as [$table,$action,$id,$field]) {
             $matching = array_values(array_filter($newAudit, static fn(array $row): bool => $row['tabla_afectada'] === $table));
             $entry = $matching[0] ?? [];
@@ -331,7 +343,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         echo json_encode(['mode'=>'edit-audit-diagnostics'] + $diagnostics, JSON_THROW_ON_ERROR)."\n";
         echo json_encode(['mode'=>'edit-final-db-check', 'exact_deltas_and_preservation'=>$preserved, 'exact_edit_audits'=>$editAuditOk, 'exact_login_audits'=>$loginAuditOk], JSON_THROW_ON_ERROR)."\n";
         echo json_encode(['mode'=>'tutor-final-db-check', 'exact_tutor'=>$tutorOk, 'exact_audit'=>$auditOk, 'fixture_preserved'=>$preserved, 'tutor_count'=>count($tutors), 'tutor_audit_count'=>count($audits), 'limitation'=>'final state only; no per-rejection snapshots or counter proof'], JSON_THROW_ON_ERROR)."\n";
-        if (!$tutorOk || !$auditOk || !$preserved || !$editAuditOk || !$loginAuditOk || !$clinicalOk || !$attendanceOk || !$matriculationOk || !$availabilityOk) throw new RuntimeException('audit_final_state');
+        if (!$tutorOk || !$auditOk || !$preserved || !$editAuditOk || !$loginAuditOk || !$clinicalOk || !$attendanceOk || !$matriculationOk || !$availabilityOk || !$roomOk) throw new RuntimeException('audit_final_state');
         echo "AUDIT_DRIVER exit=0\n";
     } finally {
         try { auditStop($driver); } finally {
@@ -456,7 +468,7 @@ try {
         // Remove only owned audit artifacts; the factory owns storage contents.
         try {
             if (is_dir($mirror.'/app')) auditRemove($mirror.'/app');
-            foreach (['http.stdout','http.stderr','driver.stdout','driver.stderr','checkpoint-1.request','checkpoint-1.ack','checkpoint-2.request','checkpoint-2.ack','checkpoint-3.request','checkpoint-3.ack','checkpoint-4.request','checkpoint-4.ack','checkpoint-5.request','checkpoint-5.ack','checkpoint-6.request','checkpoint-6.ack'] as $log) {
+            foreach (['http.stdout','http.stderr','driver.stdout','driver.stderr','checkpoint-1.request','checkpoint-1.ack','checkpoint-2.request','checkpoint-2.ack','checkpoint-3.request','checkpoint-3.ack','checkpoint-4.request','checkpoint-4.ack','checkpoint-5.request','checkpoint-5.ack','checkpoint-6.request','checkpoint-6.ack','checkpoint-7.request','checkpoint-7.ack','checkpoint-8.request','checkpoint-8.ack'] as $log) {
                 $path = $mirror.'/'.$log;
                 if (is_link($path) || (is_file($path) && !unlink($path))) throw new RuntimeException('audit_cleanup');
             }

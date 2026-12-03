@@ -1,6 +1,22 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
-## S8 — checkpoint actual: job 48 (alcance parcial)
+## S8 — checkpoint actual: job 58 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 58 terminó exit 0 en 63 s. Alta de sala 10/10 con formulario real de Directora: HTTP 303, mensaje visible y recarga. El rechazo de cupo cero devolvió HTTP 422 con cuerpo exacto; los checkpoints IPC inmediatamente anterior y posterior confirmaron filas, auditorías y todos los contadores sin cambios. Se confirmó exactamente la nueva sala y la auditoría de texto `RegistrarSala`; total final: 13 eventos, los 12 anteriores más uno.
+
+Se preservaron disponibilidad 8/8, matrícula 10/10, asistencia, edición clínica, recorridos anteriores y texto seleccionado de los cuatro PDF. El parent informó limpieza del entorno aislado y espejo propio. Job 57 falló por exigir 302 cuando la fuente responde 303; se corrigió solo la prueba, sin demostrar bug de aplicación. Cobertura nueva y parcial del POST de alta, no del ciclo completo de salas.
+
+S8 y T12 siguen abiertos: faltan otros roles y límites, otras mutaciones, revisión visual PDF, accesibilidad AA, rendimiento, SMTP y scheduler. Este corte prevalece sobre los históricos donde difieran. `origin/feat/functional-completion` en `809043e` es publicación histórica; no acredita publicación de la unidad o pruebas nuevas.
+
+## S8 — job 57 fallido: expectativa de redirección corregida, auditoría pendiente
+
+Según el parent, job 57 FAILED solo en `redirect` del alta de sala, tras pasar GET, ausencia inicial, CSRF y validación nativa; matrícula 10/10, disponibilidad 8/8, recorridos previos y texto seleccionado PDF pasaron. No se observaron las trece auditorías finales y no se demuestra un bug de aplicación. El controlador llama `redirectTo('/salas/alta')` y el helper fija HTTP 303; la prueba exigía erróneamente 302. Se corrige a 303 conservando destino y demás aserciones. La vista contiene exactamente los campos admitidos y el botón submit no tiene nombre; el waiter filtra el POST, no el GET redirigido. No se ha ejecutado la nueva auditoría; S8 sigue parcial.
+
+## S8 — alta de sala preparada, auditoría pendiente
+
+Se prepara al final del recorrido un alta real con Directora activa y datos sintéticos, seguida de rechazo HTTP de cupo cero con CSRF; la validación nativa impediría ese envío desde el formulario. Se exigen redirección, mensaje y recarga, una fila y auditoría exactas y ocho checkpoints, con snapshots y contadores sin cambios tras el rechazo. La fuente registra `RegistrarSala` con detalle de texto, no JSON; se conservan las doce auditorías previas esperadas y se exige un total de trece. Cobertura nueva sin RED de defecto ni GREEN funcional: corresponde al parent ejecutar la auditoría aislada. S8 permanece parcial.
+
+## S8 — checkpoint histórico: job 48 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 48 terminó exit 0 en 57 s. Disponibilidad de auxiliar pasó 8/8: guardado real, recarga de diez casillas con exactamente dos seleccionadas y rechazo de duplicado 422; snapshots de filas, auditorías y todos los contadores permanecieron sin cambios en el rechazo. Matrícula pasó 10/10; asistencia, edición clínica y comprobaciones finales pasaron. Se observaron exactamente 12 auditorías, preservando las 11 anteriores y agregando `ModificarDisponibilidad`; pasaron los recorridos anteriores y el texto seleccionado de los cuatro PDF. El parent informó limpieza del entorno aislado y espejo propio.
 

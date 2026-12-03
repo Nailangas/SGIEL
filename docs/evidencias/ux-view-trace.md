@@ -1,8 +1,16 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-> Publicado en `origin/feat/functional-completion` hasta `040ce66`; ver [registro](../../odd/tasks/ux-findings-closure.md#log). S8/T12 siguen abiertos, sin certificación integral.
+## S8 — checkpoint actual: job 58 (alcance parcial)
 
-## S8 — checkpoint actual: job 48 (alcance parcial)
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 58 terminó exit 0 en 63 s. Alta de sala 10/10 con formulario real de Directora: HTTP 303, mensaje visible y recarga. El rechazo de cupo cero devolvió HTTP 422 con cuerpo exacto; los checkpoints IPC inmediatamente anterior y posterior confirmaron filas, auditorías y todos los contadores sin cambios. Se confirmó exactamente la nueva sala y la auditoría de texto `RegistrarSala`; total final: 13 eventos, los 12 anteriores más uno.
+
+Se preservaron disponibilidad 8/8, matrícula 10/10, asistencia, edición clínica, recorridos anteriores y texto seleccionado de los cuatro PDF. El parent informó limpieza del entorno aislado y espejo propio. Job 57 falló por exigir 302 cuando la fuente responde 303; se corrigió solo la prueba, sin demostrar bug de aplicación. Cobertura nueva y parcial del POST de alta, no del ciclo completo de salas.
+
+S8 y T12 siguen abiertos: faltan otros roles y límites, otras mutaciones, revisión visual PDF, accesibilidad AA, rendimiento, SMTP y scheduler. Este corte prevalece sobre los históricos donde difieran. `origin/feat/functional-completion` en `809043e` es publicación histórica; no acredita publicación de la unidad o pruebas nuevas.
+
+> Publicación histórica en `origin/feat/functional-completion`: `809043e`; no incluye necesariamente esta unidad ni sus pruebas. S8/T12 siguen abiertos, sin certificación integral.
+
+## S8 — checkpoint histórico: job 48 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 48 terminó exit 0 en 57 s. Disponibilidad de auxiliar pasó 8/8: guardado real, recarga de diez casillas con exactamente dos seleccionadas y rechazo de duplicado 422; snapshots de filas, auditorías y todos los contadores permanecieron sin cambios en el rechazo. Matrícula pasó 10/10; asistencia, edición clínica y comprobaciones finales pasaron. Se observaron exactamente 12 auditorías, preservando las 11 anteriores y agregando `ModificarDisponibilidad`; pasaron los recorridos anteriores y el texto seleccionado de los cuatro PDF. El parent informó limpieza del entorno aislado y espejo propio.
 
@@ -224,7 +232,7 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/liquidacion/emitir` | liquidationEmit | GET: SuperAdmin; POST: SuperAdmin | abrir liquidationEmit | GET potencial escritura, solo aislado; POST liquidationEmit: solo aislado | NOT RUN |
 | `/liquidacion/recibo` | liquidationReceipt | GET: SuperAdmin | abrir liquidationReceipt | GET: verificar efectos antes de ejecutar | NOT RUN |
 | `/salas` | spaceList | GET: SuperAdmin; POST: SuperAdmin | abrir spaceList | GET: verificar efectos antes de ejecutar; POST spaceSave: solo aislado | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
-| `/salas/alta` | spaceList | GET: SuperAdmin; POST: SuperAdmin | abrir spaceList | GET: verificar efectos antes de ejecutar; POST spaceSave: solo aislado | NOT RUN |
+| `/salas/alta` | spaceList | GET: SuperAdmin; POST: SuperAdmin | abrir spaceList | GET: verificar efectos antes de ejecutar; POST spaceSave: solo aislado | POST job 58: alta real Directora y rechazo cupo cero 422 verificados con fixture aislado; cobertura parcial, no todos los roles, límites ni ciclo de salas ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)). |
 | `/tutores/alta` | tutorList | GET: SuperAdmin; POST: SuperAdmin | abrir tutorList | GET: verificar efectos antes de ejecutar; POST tutorSave: solo aislado | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/tutores/editar` | tutorEdit | GET: SuperAdmin; POST: SuperAdmin | abrir tutorEdit | GET: verificar efectos antes de ejecutar; POST tutorUpdate: solo aislado | NOT RUN |
 | `/tutores/notificar-correo` | acción; sin pantalla propia | POST: SuperAdmin | acción tutorNotifyEmail | —; POST tutorNotifyEmail: solo aislado | NOT RUN |

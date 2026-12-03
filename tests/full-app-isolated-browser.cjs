@@ -360,6 +360,13 @@ function permittedMethod(role, method, target, body) {
   if (method === 'GET') return true;
   if (method !== 'POST') return false;
   if (target.pathname === '/login' || (role === 'director' && target.pathname === '/tutores/alta')) return true;
+  if (role === 'director' && target.pathname === '/salas/alta') {
+    const data = new URLSearchParams(body || ''), fields = ['csrf','accion','nombre','tipo','turno','cupo','ratio','descripcion'];
+    return !target.search && [...data.keys()].every(k => fields.includes(k)) && fields.every(k => data.getAll(k).length === 1)
+      && !!data.get('csrf') && data.get('accion') === 'crear' && data.get('nombre') === 'Sala S8 Sintetica'
+      && data.get('tipo') === 'Salita Maternal' && data.get('turno') === 'Manana'
+      && ['3','0'].includes(data.get('cupo')) && data.get('ratio') === '2' && data.get('descripcion') === '';
+  }
   if (role === 'auxiliar' && target.pathname === '/disponibilidad') {
     const data = new URLSearchParams(body || '');
     return !target.search && [...data.keys()].every(k => ['csrf', 'snapshot', 'slots[]'].includes(k))
@@ -543,6 +550,39 @@ async function availabilitySaveJourney(page) {
     check('rejection_state_and_counters_unchanged', before === after);
   } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) }); }
   return { mode: 'availability-save-journey', checks };
+}
+async function roomCreationJourney(page) {
+  const checks = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  try {
+    check('get', (await page.goto(origin + '/salas/alta'))?.status() === 200);
+    check('new_room_absent', await page.getByText('Sala S8 Sintetica', { exact: true }).count() === 0);
+    await page.locator('#btn-open-space-create').click();
+    const form = page.locator('#modal-space-create-form');
+    const csrf = await form.locator('[name=csrf]').inputValue();
+    check('csrf', !!csrf);
+    await form.locator('[name=nombre]').fill('Sala S8 Sintetica');
+    await form.locator('[name=tipo]').selectOption('Salita Maternal');
+    await form.locator('[name=turno]').selectOption('Manana');
+    await form.locator('[name=cupo]').fill('3');
+    await form.locator('[name=ratio]').fill('2');
+    check('native_valid', await form.evaluate(el => el.checkValidity()));
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/salas/alta'), page.locator('button[form=modal-space-create-form]').click()]);
+    await page.waitForURL(u => u.pathname === '/salas/alta');
+    check('redirect', post.status() === 303 && new URL(post.headers().location, origin).pathname === '/salas/alta');
+    check('flash', (await page.locator('.spaces-flash[role=status]').innerText()).trim() === 'Espacio formativo registrado correctamente.');
+    check('reload', (await page.reload())?.status() === 200);
+    check('room_visible', await page.getByText('Sala S8 Sintetica', { exact: true }).count() === 1 && await page.getByText('Sala S8 Sintetica', { exact: true }).isVisible());
+    const before = await checkpoint(7);
+    const rejected = await page.evaluate(async csrf => {
+      const body = new URLSearchParams({ csrf, accion:'crear', nombre:'Sala S8 Sintetica', tipo:'Salita Maternal', turno:'Manana', cupo:'0', ratio:'2', descripcion:'' });
+      const response = await fetch('/salas/alta', { method:'POST', redirect:'manual', body });
+      return { status:response.status, body:await response.text(), redirected:response.redirected };
+    }, csrf);
+    const after = await checkpoint(8);
+    check('capacity_zero_rejected', rejected.status === 422 && !rejected.redirected && rejected.body === 'Datos inválidos. Revisá los campos.');
+    check('rejection_rows_audits_all_counters_unchanged', before === after);
+  } catch (error) { checks.push({ name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error) }); }
+  return { mode:'room-creation-journey', checks };
 }
 async function matriculationJourney(page) {
   const checks = [], id = fixtureIds.ASPIRANT_INFANT, space = fixtureIds.SPACE;
@@ -1173,6 +1213,9 @@ function expectedStatus(role, route) {
     const availabilitySave = await availabilitySaveJourney(pdfPages.find(entry => entry.role === 'auxiliar').page);
     console.log(JSON.stringify(availabilitySave));
     if (availabilitySave.checks.some(check => !check.ok)) incomplete = true;
+    const roomCreation = await roomCreationJourney(pdfPages.find(entry => entry.role === 'director').page);
+    console.log(JSON.stringify(roomCreation));
+    if (roomCreation.checks.some(check => !check.ok)) incomplete = true;
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });
