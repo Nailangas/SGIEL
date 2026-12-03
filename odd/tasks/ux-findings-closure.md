@@ -1,5 +1,9 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — recuperación de motivo de reactivación
+
+Contrato aislado con controlador, modelo y vista reales y PDO simulado: RED 1/3 por pérdida del motivo; GREEN 3/3. En 422 se escapa el motivo string, confirmación queda sin marcar y snapshot procede de la vista previa; motivo no string queda vacío. GET ignora POST global. Solo una consulta preview simulada y ninguna transacción en los rechazos. Vista 24/24 y controlador 7/7; sin HTTP, DB real, autorización ni enforcement CSRF. S8 y T12 siguen abiertos; job 82 sigue FAILED por contraste.
+
 ## S8 — contrato aislado de reactivación de personal
 
 `php -l tests/personnel-reactivation-controller-contract.php` exit 0; `php tests/personnel-reactivation-controller-contract.php` exit 0, 7/7 casos: GET ID cero, ausente, inexistente e inactivo; POST sin confirmación, motivo inválido y snapshot obsoleto. Controlador y modelo reales con PDO simulado y render stub, procesos aislados y comparación de estado, cuerpo, stderr y contador simulado; el snapshot permite solo el UPDATE no operativo de bloqueo simulado y rechaza consultas inesperadas. No prueba escrituras ni contadores de base real, router, middleware, roles ni navegador. Cobertura nueva sobre implementación existente: no hay RED funcional. S8 y T12 siguen abiertos; contraste de job 82 sigue FAILED.

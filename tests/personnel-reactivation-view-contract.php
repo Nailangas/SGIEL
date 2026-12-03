@@ -21,7 +21,7 @@ function check(bool $condition, string $description): void
         exit(1);
     }
 }
-function renderContract(array $row, string $error): array
+function renderContract(array $row, string $error, string $formReason): array
 {
     ob_start();
     require __DIR__ . '/../views/personnel/reactivate.php';
@@ -38,7 +38,8 @@ function exists(DOMXPath $xpath, string $query): bool { return $xpath->query($qu
 
 $_POST = ['motivo' => 'Submitted reason', 'confirmar' => '1'];
 foreach (['', 'Error & <invalid>'] as $error) {
-    [$html, $xpath] = renderContract($row, $error);
+    $formReason = $error === '' ? '' : 'Explicit & <reason>';
+    [$html, $xpath] = renderContract($row, $error, $formReason);
     check(exists($xpath, '//form[translate(@method,"POST","post")="post" and @action="/sgiel/personal/reactivar"]'), 'POST form route');
     foreach (['id', 'snapshot', 'csrf'] as $name) {
         check(exists($xpath, '//form/input[@type="hidden" and @name="' . $name . '"]'), 'hidden ' . $name);
@@ -48,7 +49,7 @@ foreach (['', 'Error & <invalid>'] as $error) {
     check(exists($xpath, '//form//button[@type="submit" and normalize-space(.)="Confirmar Reactivación"]'), 'submit button');
     check(exists($xpath, '//form//a[@href="/sgiel/personal/ficha?id=42" and normalize-space(.)="Cancelar"]'), 'cancel target');
     check(str_contains($html, 'Test &amp; &lt;Name&gt;') && !str_contains($html, 'Test & <Name>'), 'name escaped');
-    check(exists($xpath, '//form/label/input[@name="motivo" and not(@value)]') && exists($xpath, '//form/label/input[@name="confirmar" and not(@checked)]'), 'inputs not retained');
+    check($xpath->query('//form/label/input[@name="motivo"]')->item(0)->getAttribute('value') === $formReason && ($error === '' || str_contains($html, 'Explicit &amp; &lt;reason&gt;')) && exists($xpath, '//form/label/input[@name="confirmar" and not(@checked)]'), 'explicit reason escaped; confirmation not retained');
     if ($error === '') {
         check($xpath->query('//*[@role="alert"]')->length === 0, 'initial page has no error');
     } else {

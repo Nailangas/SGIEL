@@ -1,5 +1,9 @@
 # T5 — inventario y trazas estáticas de plantillas
 
+## S8 — recuperación de motivo de reactivación
+
+Contrato aislado con controlador, modelo y vista reales y PDO simulado: RED 1/3 por pérdida del motivo; GREEN 3/3. En 422 se escapa el motivo string, confirmación queda sin marcar y snapshot procede de la vista previa; motivo no string queda vacío. GET ignora POST global. Solo una consulta preview simulada y ninguna transacción en los rechazos. Vista 24/24 y controlador 7/7; sin HTTP, DB real, autorización ni enforcement CSRF. S8 y T12 siguen abiertos; job 82 sigue FAILED por contraste.
+
 ## S8 — vista de reactivación
 
 `views/personnel/reactivate.php`: render sintético independiente 24/24 PASS, inicial y error; no conserva entradas. Sin cobertura HTTP, teclado, autorización, enforcement CSRF ni mutación DB; job 82 sigue FAILED por contraste.

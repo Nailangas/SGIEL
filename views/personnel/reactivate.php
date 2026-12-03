@@ -42,7 +42,7 @@ if ($hasLayout) {
         <input type="hidden" name="snapshot" value="<?= escape(PersonnelReactivation::snapshot($row)) ?>">
 
         <label style="font-weight: 600; font-size: 0.9rem; margin-bottom: 1rem;">Motivo de la reactivación
-            <input name="motivo" maxlength="500" placeholder="Motivo de la reincorporación o alta nuevamente en nómina..." required>
+            <input name="motivo" value="<?= escape(is_string($formReason ?? null) ? $formReason : '') ?>" maxlength="500" placeholder="Motivo de la reincorporación o alta nuevamente en nómina..." required>
         </label>
 
         <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; margin: 1.25rem 0; font-weight: 500;">

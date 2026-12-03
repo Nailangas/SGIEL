@@ -31,6 +31,7 @@ final class PersonnelReactivationController
             return;
         }
         $error = '';
+        $formReason = '';
         if ($save) {
             try {
                 $this->model->reactivate($id, $_POST, (int)$user['id_usuario']);
@@ -39,6 +40,7 @@ final class PersonnelReactivationController
             } catch (InvalidArgumentException) {
                 http_response_code(422);
                 $error = 'Ingresá un motivo válido y confirmá la reactivación.';
+                $formReason = is_string($_POST['motivo'] ?? null) ? $_POST['motivo'] : '';
             } catch (UnexpectedValueException) {
                 http_response_code(409);
                 $error = 'La reactivación no es posible porque el registro cambió. Recargá la ficha.';
@@ -48,7 +50,7 @@ final class PersonnelReactivationController
                 return;
             }
         }
-        renderView('personnel/reactivate', ['row' => $row, 'error' => $error]);
+        renderView('personnel/reactivate', ['row' => $row, 'error' => $error, 'formReason' => $formReason]);
     }
 
     public function handleBatch(array $user): void
