@@ -353,6 +353,7 @@ async function boundedPopulatedJourney(context, kind) {
 }
 let clinicalFichaId = null;
 let roomEditFields = null;
+let descriptionEditFields = null;
 // Keep today's assigned morning covered, including when the audit runs on a weekday.
 const availabilityDay = new Date(`${process.env.SGIEL_AUDIT_SERVER_DATE}T12:00:00Z`).getUTCDay();
 const availabilitySlots = [`${['Lunes','Lunes','Martes','Miercoles','Jueves','Viernes','Lunes'][availabilityDay]}_Manana`, 'Viernes_Tarde'];
@@ -363,6 +364,7 @@ function permittedMethod(role, method, target, body) {
   if (target.pathname === '/login' || (role === 'director' && target.pathname === '/tutores/alta')) return true;
   if (role === 'director' && target.pathname === '/salas') {
     const data = new URLSearchParams(body || ''), fields = ['csrf','accion','id','cupo','ratio','activo','dias_semana','horario_inicio','horario_fin','duracion_horas','descripcion'];
+    if (descriptionEditFields !== null && !target.search && [...data.keys()].every(k => fields.includes(k)) && fields.every(k => data.getAll(k).length === 1 && data.get(k) === descriptionEditFields[k])) return true;
     return !target.search && [...data.keys()].every(k => fields.includes(k)) && fields.every(k => data.getAll(k).length === 1)
       && !!data.get('csrf') && data.get('accion') === 'editar' && data.get('id') === fixtureIds.SPACE
       && ['10','1'].includes(data.get('cupo')) && data.get('ratio') === '9' && data.get('activo') === '1'
@@ -610,7 +612,13 @@ async function roomEditJourney(page) {
     await form.locator('[name=ratio]').fill('9');
     roomEditFields = await form.evaluate(el => Object.fromEntries(new FormData(el)));
     check('native_valid', await form.evaluate(el => el.checkValidity()));
+    const initialDescription = await form.locator('[name=descripcion]').inputValue();
+    check('description_initial_empty', initialDescription === '');
+    console.log(JSON.stringify({ mode:'room-edit-description-before-post', description_initial_empty:initialDescription === '', source_description_empty:payload.descripcion == null || payload.descripcion === '', description_matches_default_profile:typeof payload.perfil === 'string' && payload.perfil !== '' && initialDescription === payload.perfil, description_was_changed_by_driver:false }));
     const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && r.url() === action.href), page.locator('#modal-space-save-btn').click()]);
+    const postedDescription = new URLSearchParams(post.request().postData() || '').get('descripcion');
+    check('description_post_empty', postedDescription === '');
+    console.log(JSON.stringify({ mode:'room-edit-description-post', description_type:typeof postedDescription, description_nonempty:typeof postedDescription === 'string' && postedDescription !== '', description_matches_initial:postedDescription === initialDescription, description_matches_default_profile:typeof payload.perfil === 'string' && payload.perfil !== '' && postedDescription === payload.perfil }));
     await page.waitForURL(u => u.pathname === '/salas/alta');
     check('redirect', post.status() === 303 && new URL(post.headers().location, origin).pathname === '/salas/alta');
     check('flash', (await page.locator('.spaces-flash[role=status]').innerText()).trim() === 'Cambios guardados en "Sala Sintetica".');
@@ -630,6 +638,42 @@ async function roomEditJourney(page) {
     check('rejection_rows_audits_all_counters_unchanged', before === after);
   } catch (error) { checks.push({ name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error) }); }
   return { mode:'room-edit-journey', checks };
+}
+async function roomDescriptionJourney(page) {
+  const checks = [], check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  const marker = 'Descripcion sintetica S8 conservada';
+  let capability = false;
+  try {
+    check('get', (await page.goto(origin + '/salas'))?.status() === 200);
+    const row = page.locator('.space-row').filter({ has:page.getByText('Sala S8 Sintetica', { exact:true }) });
+    check('new_room_unique', await row.count() === 1);
+    const id = String(JSON.parse(await row.locator('.btn-space-edit').getAttribute('data-space')).id);
+    check('new_room_id_safe', /^[1-9][0-9]*$/.test(id) && id !== fixtureIds.SPACE);
+    await row.locator('.btn-space-edit').click();
+    const form = page.locator('#modal-space-edit-form'), input = form.locator('[name=descripcion]');
+    check('identity', await form.locator('[name=id]').inputValue() === id && await form.locator('[name=accion]').inputValue() === 'editar');
+    const action = new URL(await form.getAttribute('action'), origin);
+    check('action', action.origin === origin && action.pathname === '/salas' && !action.search);
+    capability = await input.count() === 1 && await input.isEditable();
+    checks.push({ name:'description_editable_capability', available:capability });
+    if (!capability) return { mode:'room-description-journey', checks, capability };
+    await input.fill(marker);
+    descriptionEditFields = await form.evaluate(el => Object.fromEntries(new FormData(el)));
+    check('submission_identity', !!descriptionEditFields.csrf && descriptionEditFields.id === id && descriptionEditFields.accion === 'editar' && descriptionEditFields.descripcion === marker);
+    check('native_valid', await form.evaluate(el => el.checkValidity()));
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && r.url() === action.href), page.locator('#modal-space-save-btn').click()]);
+    descriptionEditFields = null;
+    await page.waitForURL(u => u.pathname === '/salas/alta');
+    check('redirect', post.status() === 303 && new URL(post.headers().location, origin).pathname === '/salas/alta');
+    check('flash', (await page.locator('.spaces-flash[role=status]').innerText()).trim() === 'Cambios guardados en "Sala S8 Sintetica".');
+    check('reload', (await page.reload())?.status() === 200);
+    const updated = page.locator('.space-row').filter({ has:page.getByText('Sala S8 Sintetica', { exact:true }) });
+    check('same_room', await updated.count() === 1 && String(JSON.parse(await updated.locator('.btn-space-edit').getAttribute('data-space')).id) === id);
+    await updated.locator('.btn-space-edit').click();
+    check('description_persisted', await page.locator('#modal-space-edit-form [name=descripcion]').inputValue() === marker);
+  } catch (error) { checks.push({ name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error) }); }
+  finally { descriptionEditFields = null; }
+  return { mode:'room-description-journey', checks, capability };
 }
 async function matriculationJourney(page) {
   const checks = [], id = fixtureIds.ASPIRANT_INFANT, space = fixtureIds.SPACE;
@@ -1266,6 +1310,9 @@ function expectedStatus(role, route) {
     const roomEdit = await roomEditJourney(pdfPages.find(entry => entry.role === 'director').page);
     console.log(JSON.stringify(roomEdit));
     if (roomEdit.checks.some(check => !check.ok)) incomplete = true;
+    const description = await roomDescriptionJourney(pdfPages.find(entry => entry.role === 'director').page);
+    console.log(JSON.stringify(description));
+    if (description.checks.some(check => check.ok === false)) incomplete = true;
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });

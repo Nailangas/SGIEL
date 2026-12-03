@@ -515,7 +515,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function openRoomModal(s, initialTab) {
         if (!window.SGIELModal) return;
         var ocupados = parseInt(s.ocupados || 0, 10) || 0;
-        var initialDesc = (s.descripcion && s.descripcion.trim() !== '') ? s.descripcion : (s.perfil || '');
+        var initialDesc = s.descripcion == null ? '' : s.descripcion;
         var hab = s.habitual || null;
         var tod = s.today || null;
         var infs = Array.isArray(s.infants) ? s.infants : [];

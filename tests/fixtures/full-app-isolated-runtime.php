@@ -241,7 +241,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         $rooms = $db->query('SELECT * FROM espacio_formativo ORDER BY id_espacio')->fetchAll(PDO::FETCH_ASSOC);
         $roomMatches = array_values(array_filter($rooms, static fn(array $row): bool => $row['nombre_espacio'] === 'Sala S8 Sintetica'));
         $room = $roomMatches[0] ?? []; $roomId = (int)($room['id_espacio'] ?? 0);
-        $roomExpected = ['id_espacio'=>$roomId, 'nombre_espacio'=>'Sala S8 Sintetica', 'tipo_espacio'=>'Salita Maternal', 'turno'=>'Manana', 'cupo_maximo'=>3, 'cupo_disponible'=>3, 'ratio_recomendado_auxiliar'=>2, 'activo'=>1];
+        $roomExpected = ['id_espacio'=>$roomId, 'nombre_espacio'=>'Sala S8 Sintetica', 'descripcion'=>'Descripcion sintetica S8 conservada', 'tipo_espacio'=>'Salita Maternal', 'turno'=>'Manana', 'cupo_maximo'=>3, 'cupo_disponible'=>3, 'ratio_recomendado_auxiliar'=>2, 'activo'=>1];
         $roomNormalized = $room;
         foreach (['id_espacio','cupo_maximo','cupo_disponible','ratio_recomendado_auxiliar','activo'] as $key) if (isset($roomNormalized[$key])) $roomNormalized[$key] = (int)$roomNormalized[$key];
         $roomOk = count($roomMatches) === 1 && count($rooms) === count($snapshot['espacio_formativo']) + 1 && $roomId > 0 && $roomNormalized === $roomExpected;
@@ -250,26 +250,58 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         foreach ($expected['espacio_formativo'] as &$space) {
             if ((int)$space['id_espacio'] !== $fixtureIds['SPACE']) continue;
             $editedSpaceCount++;
-            $roomOk = $roomOk && (int)$space['ratio_recomendado_auxiliar'] === 10;
+            $roomOk = $roomOk && (int)$space['ratio_recomendado_auxiliar'] === 10 && array_key_exists('descripcion', $space) && $space['descripcion'] === null;
             $space['ratio_recomendado_auxiliar'] = 9;
         }
         unset($space);
         $roomOk = $roomOk && $editedSpaceCount === 1;
         $preserved = true;
+        $preservationDiffKeys = [];
         foreach ($tables as $table => $key) {
             $rows = $db->query("SELECT * FROM $table ORDER BY ".($key ?? '1'))->fetchAll(PDO::FETCH_ASSOC);
             if ($table === 'tutor_responsable') $rows = array_values(array_filter($rows, static fn(array $row): bool => $row['dni'] !== $dni));
-            if ($rows !== $expected[$table]) $preserved = false;
+            if ($rows !== $expected[$table]) {
+                $preserved = false;
+                $keys = [];
+                foreach (array_unique(array_merge(array_keys($rows), array_keys($expected[$table]))) as $index) {
+                    if (!isset($rows[$index], $expected[$table][$index])) { $keys['_row_presence'] = true; continue; }
+                    foreach (array_unique(array_merge(array_keys($rows[$index]), array_keys($expected[$table][$index]))) as $column) {
+                        if (!array_key_exists($column, $rows[$index]) || !array_key_exists($column, $expected[$table][$index]) || $rows[$index][$column] !== $expected[$table][$index][$column]) $keys[$column] = true;
+                    }
+                }
+                if (!$keys) $keys['_row_order_or_shape'] = true;
+                $preservationDiffKeys[$table] = array_keys($keys);
+            }
         }
+        echo json_encode(['mode'=>'preservation-diff-keys', 'tables'=>$preservationDiffKeys], JSON_THROW_ON_ERROR)."\n";
+        // Only the two known synthetic room identities and description shapes are reported.
+        $descriptionShape = static function (array $row): array {
+            if (!array_key_exists('descripcion', $row)) return ['type'=>'missing', 'empty'=>false];
+            return ['type'=>gettype($row['descripcion']), 'empty'=>$row['descripcion'] === ''];
+        };
+        $descriptionRows = [];
+        foreach (['fixture'=>$fixtureIds['SPACE'], 'new_room'=>$roomId] as $label => $id) {
+            $findRoom = static fn(array $list): array => array_values(array_filter($list, static fn(array $row): bool => (int)($row['id_espacio'] ?? 0) === $id));
+            $before = $findRoom($snapshot['espacio_formativo']);
+            $wanted = $findRoom($expected['espacio_formativo']);
+            $actual = $findRoom($rooms);
+            $descriptionRows[$label] = ['synthetic_id'=>$id, 'baseline_count'=>count($before), 'expected_count'=>count($wanted), 'actual_count'=>count($actual),
+                'baseline'=>$descriptionShape($before[0] ?? []), 'expected'=>$descriptionShape($wanted[0] ?? []), 'actual'=>$descriptionShape($actual[0] ?? [])];
+        }
+        echo json_encode(['mode'=>'room-description-shapes', 'rows'=>$descriptionRows], JSON_THROW_ON_ERROR)."\n";
         $allAudit = $db->query('SELECT * FROM log_auditoria ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
         $newAudit = array_slice($allAudit, count($auditSnapshot));
-        $editAuditOk = array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot && count($newAudit) === 14;
+        $editAuditOk = array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot && count($newAudit) === 15;
         $roomAudits = array_values(array_filter($newAudit, static fn(array $row): bool => ($row['tabla_afectada'] ?? null) === 'espacio_formativo'));
         $createdAudits = array_values(array_filter($roomAudits, static fn(array $row): bool => ($row['accion'] ?? null) === 'RegistrarSala'));
         $updatedAudits = array_values(array_filter($roomAudits, static fn(array $row): bool => ($row['accion'] ?? null) === 'ActualizarSala'));
-        $roomAudit = $createdAudits[0] ?? []; $updateAudit = $updatedAudits[0] ?? [];
-        $roomOk = $roomOk && count($roomAudits) === 2 && count($createdAudits) === 1 && (int)($roomAudit['id_usuario'] ?? 0) === $directorId && (int)($roomAudit['id_registro_afectado'] ?? 0) === $roomId && ($roomAudit['detalle_cambio'] ?? null) === 'Alta de sala o taller.' && ($roomAudit['ip_origen'] ?? null) === '127.0.0.1';
-        $roomOk = $roomOk && count($updatedAudits) === 1 && (int)($updateAudit['id_usuario'] ?? 0) === $directorId && (int)($updateAudit['id_registro_afectado'] ?? 0) === $fixtureIds['SPACE'] && ($updateAudit['detalle_cambio'] ?? null) === 'Actualización de cupo, ratio, descripción o estado.' && ($updateAudit['ip_origen'] ?? null) === '127.0.0.1';
+        $roomAudit = $createdAudits[0] ?? [];
+        $occupiedUpdates = array_values(array_filter($updatedAudits, static fn(array $row): bool => (int)($row['id_registro_afectado'] ?? 0) === $fixtureIds['SPACE']));
+        $descriptionUpdates = array_values(array_filter($updatedAudits, static fn(array $row): bool => (int)($row['id_registro_afectado'] ?? 0) === $roomId));
+        $updateAudit = $occupiedUpdates[0] ?? []; $descriptionAudit = $descriptionUpdates[0] ?? [];
+        $roomOk = $roomOk && count($roomAudits) === 3 && count($createdAudits) === 1 && (int)($roomAudit['id_usuario'] ?? 0) === $directorId && (int)($roomAudit['id_registro_afectado'] ?? 0) === $roomId && ($roomAudit['detalle_cambio'] ?? null) === 'Alta de sala o taller.' && ($roomAudit['ip_origen'] ?? null) === '127.0.0.1';
+        $roomOk = $roomOk && count($updatedAudits) === 2 && count($occupiedUpdates) === 1 && count($descriptionUpdates) === 1 && (int)($updateAudit['id_usuario'] ?? 0) === $directorId && (int)($updateAudit['id_registro_afectado'] ?? 0) === $fixtureIds['SPACE'] && ($updateAudit['detalle_cambio'] ?? null) === 'Actualización de cupo, ratio, descripción o estado.' && ($updateAudit['ip_origen'] ?? null) === '127.0.0.1';
+        $roomOk = $roomOk && (int)($descriptionAudit['id_usuario'] ?? 0) === $directorId && ($descriptionAudit['detalle_cambio'] ?? null) === 'Actualización de cupo, ratio, descripción o estado.' && ($descriptionAudit['ip_origen'] ?? null) === '127.0.0.1';
         echo json_encode(['mode'=>'room-final-db-check', 'exact_row_and_audit'=>$roomOk], JSON_THROW_ON_ERROR)."\n";
         $availabilityAudits = array_values(array_filter($newAudit, static fn(array $row): bool => ($row['tabla_afectada'] ?? null) === 'disponibilidad_auxiliar'));
         $availabilityAudit = $availabilityAudits[0] ?? [];
@@ -312,7 +344,7 @@ function runAudit(string $repo, string $root, int $port, string $dbPassword, str
         // Diagnostics never expose unrelated audit details or a non-loopback address.
         $diagnostics = ['before_count'=>count($auditSnapshot), 'new_count'=>count($newAudit),
             'prefix_preserved'=>array_slice($allAudit, 0, count($auditSnapshot)) === $auditSnapshot,
-            'new_count_expected'=>14, 'new_count_exact'=>count($newAudit) === 14, 'logins'=>$loginDiagnostics, 'edits'=>[]];
+            'new_count_expected'=>15, 'new_count_exact'=>count($newAudit) === 15, 'logins'=>$loginDiagnostics, 'edits'=>[]];
         foreach ([['infante','Modificar Infante',$fixtureIds['ACTIVE_INFANT'],'escuela_contra_turno'], ['personal_voluntario','Modificar Personal',$fixtureIds['PERSONNEL'],'telefono_whatsapp']] as [$table,$action,$id,$field]) {
             $matching = array_values(array_filter($newAudit, static fn(array $row): bool => $row['tabla_afectada'] === $table));
             $entry = $matching[0] ?? [];
