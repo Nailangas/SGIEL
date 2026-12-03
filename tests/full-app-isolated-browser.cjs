@@ -391,6 +391,12 @@ function permittedMethod(role, method, target, body) {
     return ownNoticeId !== null && !target.search && [...data.keys()].every(k => fields.includes(k))
       && fields.every(k => data.getAll(k).length === 1) && !!data.get('csrf') && data.get('id_aviso') === ownNoticeId;
   }
+  if (role === 'director' && target.pathname === '/ausencias/revision/confirmar') {
+    const data = new URLSearchParams(body || ''), fields = ['csrf','id_aviso','decision'];
+    return ownNoticeId !== null && !target.search && [...data.keys()].every(k => fields.includes(k))
+      && fields.every(k => data.getAll(k).length === 1) && !!data.get('csrf')
+      && data.get('id_aviso') === ownNoticeId && data.get('decision') === 'restaurar';
+  }
   if (role === 'auxiliar' && target.pathname === '/disponibilidad') {
     const data = new URLSearchParams(body || '');
     return !target.search && [...data.keys()].every(k => ['csrf', 'snapshot', 'slots[]'].includes(k))
@@ -452,6 +458,46 @@ for (const [role, method, route, body, expected] of [
   ['director','POST','/personal/editar-extra',`id=${fixtureIds.PERSONNEL}`,false],
   ['director','POST','/personal/editar','',false],
 ]) assert.strictEqual(permittedMethod(role, method, new URL(route, origin), body), expected, 'write allowlist self-probe');
+
+async function absenceReviewJourney(page, auxiliaryPage) {
+  const checks = [], date = process.env.SGIEL_AUDIT_SERVER_DATE;
+  const check = (name, ok) => { checks.push({name, ok}); assert(ok, name); };
+  try {
+    check('own_notice_available', ownNoticeId !== null);
+    const path = '/ausencias/revision/confirmar', body = `csrf=x&id_aviso=${ownNoticeId}&decision=restaurar`;
+    for (const [role, target, payload, expected] of [
+      ['director',path,body,true], ['auxiliar',path,body,false],
+      ['director',path+'?id_aviso=0',body,false], ['director',path,body+'&id_aviso=0',false],
+      ['director',path,body.replace(`id_aviso=${ownNoticeId}`, 'id_aviso=0'),false],
+      ['director',path,body.replace('restaurar','continuar'),false], ['director',path,body+'&decision=restaurar',false],
+      ['director',path,body+'&extra=1',false],
+    ]) check('allowlist_probe', permittedMethod(role, 'POST', new URL(target, origin), payload) === expected);
+    const initial = await page.goto(origin + '/ausencias/revision');
+    const form = page.locator(`form[action="${path}"]`).filter({has:page.locator(`input[name=id_aviso][value="${ownNoticeId}"]`)});
+    const row = form.locator('xpath=..').locator('xpath=..');
+    const rowText = await row.innerText(), csrf = await form.locator('[name=csrf]').inputValue();
+    const button = form.getByRole('button', {name:'Restaurar cobertura original', exact:true});
+    check('pending_form', initial?.status() === 200 && await form.count() === 1 && !!csrf && await button.isVisible() && await button.getAttribute('value') === 'restaurar' && await row.locator(`[data-iso="${date}"]`).count() === 1 && ['Auxiliar, Fixture','Tarde','Cancelación Pendiente de Revisión','Sin asignación'].every(v => rowText.includes(v)));
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === path), button.click()]);
+    check('redirect', post.status() === 303 && new URL(post.headers().location, origin).pathname === '/ausencias/revision');
+    await page.waitForURL(u => u.pathname === '/ausencias/revision');
+    const reload = await page.reload();
+    check('review_reload', reload?.status() === 200 && await form.count() === 0 && await page.getByText('No hay cancelaciones pendientes de revisión.', {exact:true}).isVisible());
+    const before = await checkpoint(19);
+    const repeated = await page.evaluate(async ({csrf, id, path}) => {
+      const response = await fetch(path, {method:'POST', redirect:'manual', body:new URLSearchParams({csrf, id_aviso:id, decision:'restaurar'})});
+      return {status:response.status, text:await response.text()};
+    }, {csrf, id:ownNoticeId, path});
+    const after = await checkpoint(20);
+    check('repeat_rejected', repeated.status === 409 && repeated.text === 'El aviso no está pendiente de revisión.');
+    check('repeat_all_rows_audits_counters_unchanged', before === after);
+    const auxiliaryReload = await auxiliaryPage.goto(origin + '/ausencias');
+    const notice = auxiliaryPage.locator('[data-absence-notice]');
+    const text = await notice.innerText();
+    check('auxiliary_final', auxiliaryReload?.status() === 200 && await notice.count() === 1 && await notice.locator(`[data-iso="${date}"]`).count() === 1 && ['Tarde','Inasistencia Total','Salud','Cancelado Confirmado','Sin asignación','Sin alerta'].every(v => text.includes(v)) && await notice.locator('form[action="/ausencias/anular"]').count() === 0);
+  } catch (error) { checks.push({name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error)}); }
+  return {mode:'absence-review-ui-journey', checks};
+}
 
 async function absenceJourney(page) {
   const checks = [], date = process.env.SGIEL_AUDIT_SERVER_DATE;
@@ -1482,6 +1528,9 @@ function expectedStatus(role, route) {
     const absence = await absenceJourney(pdfPages.find(entry => entry.role === 'auxiliar').page);
     console.log(JSON.stringify(absence));
     if (absence.checks.some(check => !check.ok)) incomplete = true;
+    const absenceReview = await absenceReviewJourney(pdfPages.find(entry => entry.role === 'director').page, pdfPages.find(entry => entry.role === 'auxiliar').page);
+    console.log(JSON.stringify(absenceReview));
+    if (absenceReview.checks.some(check => !check.ok)) incomplete = true;
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });

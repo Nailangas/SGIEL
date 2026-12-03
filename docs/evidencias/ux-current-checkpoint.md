@@ -1,6 +1,17 @@
 # Corte de consolidación UX
 
-## S8 — checkpoint actual: job 72 (alcance parcial)
+## S8 — checkpoint vigente: job 74 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 74 terminó con exit 0 real en 66 s. Directora usó el botón real `Restaurar cobertura original` para el aviso propio de auxiliar sin asignación: pasó de `Cancelación Pendiente de Revisión` a `Cancelado Confirmado`, con `cobertura_restaurada=false`. La auditoría `Confirmar cancelación de aviso` verificó actor y detalles exactos, incluida la decisión `restaurar`; la lectura final de auxiliar mostró el mismo estado.
+
+La repetición devolvió 409; IPC 19/20 confirmó todas las filas, auditorías y contadores sin cambios. Se verificaron estrictamente 19 auditorías y pasaron todos los recorridos previos. El parent informó detención del proceso propio y limpieza del entorno y espejo propios.
+
+Job 73 queda como historia: funcional GREEN pero fallo global por omitir los cuatro checkpoints request/ack 19/20 de la lista de limpieza; se corrigió la lista explícita sin debilitar la guardia y el parent retiró con seguridad el espejo propio retenido. No hay fallo de limpieza activo informado. `allowlist_probe` es diagnóstico, no requisito funcional contable.
+
+S8 y T12 siguen abiertos: no se cubren cobertura con asignación, reemplazos ni la rama `continuar`, además de los pendientes generales. Corte previo local `f366223`; unidad local no publicada. Este checkpoint prevalece sobre los históricos.
+
+
+## S8 — checkpoint histórico: job 72 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 72 terminó con exit 0 real en 66 s. Auxiliar solicitó la cancelación de su aviso propio; la UI confirmó y la recarga mostró `Cancelación Pendiente de Revisión`, no cancelación final. La repetición devolvió 409 `El aviso ya no puede anularse.`; IPC comprobó filas, auditorías y contadores sin cambios.
 

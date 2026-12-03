@@ -1,10 +1,29 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — checkpoint vigente: job 74 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 74 terminó con exit 0 real en 66 s. Directora usó el botón real `Restaurar cobertura original` para el aviso propio de auxiliar sin asignación: pasó de `Cancelación Pendiente de Revisión` a `Cancelado Confirmado`, con `cobertura_restaurada=false`. La auditoría `Confirmar cancelación de aviso` verificó actor y detalles exactos, incluida la decisión `restaurar`; la lectura final de auxiliar mostró el mismo estado.
+
+La repetición devolvió 409; IPC 19/20 confirmó todas las filas, auditorías y contadores sin cambios. Se verificaron estrictamente 19 auditorías y pasaron todos los recorridos previos. El parent informó detención del proceso propio y limpieza del entorno y espejo propios.
+
+Job 73 queda como historia: funcional GREEN pero fallo global por omitir los cuatro checkpoints request/ack 19/20 de la lista de limpieza; se corrigió la lista explícita sin debilitar la guardia y el parent retiró con seguridad el espejo propio retenido. No hay fallo de limpieza activo informado. `allowlist_probe` es diagnóstico, no requisito funcional contable.
+
+S8 y T12 siguen abiertos: no se cubren cobertura con asignación, reemplazos ni la rama `continuar`, además de los pendientes generales. Corte previo local `f366223`; unidad local no publicada. Este checkpoint prevalece sobre los históricos.
+
+
+## S8 — job 73: funcional GREEN, limpieza fallida
+
+Según el parent, el driver terminó exit 0: recorridos funcionales y revisión de ausencia pasaron, con 19 auditorías y filas finales exactas. El proceso global terminó exit 1 por `MIRROR_RETAINED`, no es PASS integral. El espejo retenía exclusivamente checkpoints 19/20 request y ack; la lista de limpieza terminaba en 18. Se agregan esos cuatro nombres exactos sin flexibilizar la protección ante archivos inesperados o enlaces. Limpieza corregida pendiente de nueva auditoría del parent; S8 y T12 siguen abiertos.
+
+## S8 — confirmación directiva preparada, auditoría pendiente
+
+Se prepara el botón real `Restaurar cobertura original` para el aviso sintético propio sin asignación. La fuente confirma la cancelación con `Cancelado Confirmado`; al no existir asignación no restaura cobertura ni agrega historial o alerta. La auditoría esperada es `Confirmar cancelación de aviso`, decisión `restaurar` y `cobertura_restaurada=false`: 19 eventos nuevos, preservando los 18 anteriores. Repetir el mismo ID y decisión debe devolver 409 y preservar filas, auditorías y contadores en IPC 19/20. La otra opción `continuar` no se cubre. Sin RED funcional aplicable a cobertura nueva ni GREEN hasta la auditoría aislada del parent; S8 y T12 siguen abiertos.
+
 ## S8 — solicitud de cancelación preparada, auditoría pendiente
 
 Se prepara la solicitud desde el botón real del aviso propio sintético de hoy por la tarde, sin asignación. La fuente conserva la fila y cambia su estado a `Cancelación Pendiente de Revisión`, sin restaurar cobertura; no presenta diálogo de confirmación. El modelo exige auxiliar activo propietario y estado vigente, sin validar fecha en esta operación; el texto de ayuda menciona antes de su fecha. La repetición del mismo ID devuelve 409 `El aviso ya no puede anularse.`; checkpoints 17/18 deben preservar todas las filas, auditorías y contadores. Se conservan las 17 auditorías previas y se exige una adicional exacta. No se acredita RED ni GREEN funcional: falta la auditoría aislada del parent. S8 y T12 permanecen abiertos. No se ejecuta la confirmación directiva ni se prueban otros IDs o roles.
 
-## S8 — checkpoint actual: job 72 (alcance parcial)
+## S8 — checkpoint histórico: job 72 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 72 terminó con exit 0 real en 66 s. Auxiliar solicitó la cancelación de su aviso propio; la UI confirmó y la recarga mostró `Cancelación Pendiente de Revisión`, no cancelación final. La repetición devolvió 409 `El aviso ya no puede anularse.`; IPC comprobó filas, auditorías y contadores sin cambios.
 
