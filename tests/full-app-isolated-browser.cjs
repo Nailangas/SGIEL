@@ -401,7 +401,10 @@ function permittedMethod(role, method, target, body) {
     const exact = (key, value) => data.getAll(key).length === 1 && data.get(key) === value && !target.searchParams.has(key);
     if (!exact('id_infante', fixtureIds.ACTIVE_INFANT)) return false;
     if (target.pathname.endsWith('/basica')) return !data.has('id_ficha') && !data.has('component_type');
-    return clinicalFichaId !== null && exact('id_ficha', clinicalFichaId) && exact('component_type', 'vacuna');
+    if (clinicalFichaId === null || !exact('id_ficha', clinicalFichaId)) return false;
+    if (exact('component_type', 'vacuna')) return true;
+    const fields = ['csrf','id_ficha','id_infante','component_type','alergeno_prohibido','nivel_gravedad','dieta_sustituta'];
+    return !target.search && exact('component_type', 'alergia') && [...data.keys()].every(k => fields.includes(k)) && fields.every(k => data.getAll(k).length === 1) && !!data.get('csrf') && data.get('alergeno_prohibido') === 'Alergeno sintetico S8' && data.get('dieta_sustituta') === 'Dieta sintetica S8' && ['Leve','__invalid__'].includes(data.get('nivel_gravedad'));
   }
   const id = target.pathname === '/infantes/editar' ? fixtureIds.ACTIVE_INFANT : target.pathname === '/personal/editar' ? fixtureIds.PERSONNEL : null;
   if (role !== 'director' || !id) return false;
@@ -526,6 +529,44 @@ async function clinicalJourney(page) {
     check('rejection_rows_audits_all_counters_unchanged', before === after);
   } catch (error) { checks.push({ name: 'journey_error', ok: false, errorClass: errorClass(error), message: diagnosticError(error) }); }
   return { mode: 'clinical-ui-journey', rejectionInput: 'whitespace passes native required after filling required application date; server trim rejection, not normal valid UI', checks };
+}
+async function allergyJourney(page) {
+  const checks = [], id = fixtureIds.ACTIVE_INFANT, path = `/infantes/medica?id=${id}`;
+  const check = (name, ok) => { checks.push({ name, ok }); assert(ok, name); };
+  try {
+    const initial = await page.goto(origin + path);
+    check('initial', initial?.status() === 200 && clinicalFichaId !== null);
+    await page.locator('[data-med-modal=alergia]').click();
+    const form = page.locator('#med-modal-form-alergia');
+    const csrf = await form.locator('[name=csrf]').inputValue();
+    check('identity_csrf', !!csrf && await form.locator('[name=id_ficha]').inputValue() === clinicalFichaId && await form.locator('[name=id_infante]').inputValue() === id && await form.locator('[name=component_type]').inputValue() === 'alergia');
+    await form.locator('[name=alergeno_prohibido]').fill('Alergeno sintetico S8');
+    await form.locator('[name=dieta_sustituta]').fill('Dieta sintetica S8');
+    await form.locator('[name=nivel_gravedad]').selectOption('Leve');
+    check('native_valid', await form.evaluate(el => el.checkValidity()));
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/infantes/medica/componente'), page.locator('button[form=med-modal-form-alergia]').click()]);
+    const dest = new URL(post.headers().location || '/', origin);
+    check('redirect', post.status() === 303 && dest.pathname === '/infantes/medica' && dest.searchParams.get('id') === id);
+    await page.waitForURL(u => u.pathname === '/infantes/medica' && u.searchParams.get('id') === id);
+    check('flash', await page.getByText('Alergia alimentaria registrada y sincronizada con comedor.', { exact:true }).isVisible());
+    const row = page.locator('li').filter({ hasText:'Alergeno sintetico S8' });
+    check('visible_row', await row.count() === 1 && await row.isVisible() && (await row.innerText()).includes('Dieta sintetica S8') && (await row.innerText()).includes('Leve'));
+    const reload = await page.reload();
+    check('reload_row', reload?.status() === 200 && await row.count() === 1 && await row.isVisible() && (await row.innerText()).includes('Dieta sintetica S8') && (await row.innerText()).includes('Leve'));
+    const before = await checkpoint(11);
+    const invalid = await page.evaluate(async ({csrf, id, ficha}) => {
+      const body = new URLSearchParams({csrf, id_infante:id, id_ficha:ficha, component_type:'alergia', alergeno_prohibido:'Alergeno sintetico S8', dieta_sustituta:'Dieta sintetica S8', nivel_gravedad:'__invalid__'});
+      const response = await fetch('/infantes/medica/componente', {method:'POST', redirect:'manual', body});
+      return {status:response.status, body:await response.text(), redirected:response.redirected};
+    }, {csrf, id, ficha:clinicalFichaId});
+    const after = await checkpoint(12);
+    check('invalid_exact', invalid.status === 409 && !invalid.redirected && invalid.body === 'Nivel de gravedad de alergia inválido.');
+    check('rejection_preserves_rows_audits_counters', before === after);
+    const dossier = await page.goto(origin + `/infantes/legajo?id=${id}`);
+    const projected = page.locator('li').filter({hasText:'Alergeno sintetico S8'});
+    check('dossier_projection', dossier?.status() === 200 && await projected.count() === 1 && await projected.isVisible() && (await projected.innerText()).includes('Dieta sintetica S8') && (await projected.innerText()).includes('Leve') && (await projected.innerText()).includes('Activa'));
+  } catch (error) { checks.push({ name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error) }); }
+  return {mode:'allergy-ui-journey', checks};
 }
 async function availabilitySaveJourney(page) {
   const checks = [], check = (name, ok) => { checks.push({ name, ok: !!ok }); assert(ok, name); };
@@ -1313,6 +1354,9 @@ function expectedStatus(role, route) {
     const description = await roomDescriptionJourney(pdfPages.find(entry => entry.role === 'director').page);
     console.log(JSON.stringify(description));
     if (description.checks.some(check => check.ok === false)) incomplete = true;
+    const allergy = await allergyJourney(pdfPages.find(entry => entry.role === 'director').page);
+    console.log(JSON.stringify(allergy));
+    if (allergy.checks.some(check => !check.ok)) incomplete = true;
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });

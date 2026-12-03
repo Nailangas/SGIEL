@@ -1,6 +1,14 @@
 # Corte de consolidación UX
 
-## S8 — checkpoint actual: jobs 65 y 66 (alcance parcial)
+## S8 — checkpoint actual: job 67 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada en esta edición: job 67 terminó con exit 0 real en 61 s. Alergia 10/10: identidad inicial y CSRF, validación nativa, redirección, mensaje visible y recarga; gravedad inválida rechazada con 409 y cuerpo exacto, con checkpoints IPC que preservan filas, auditorías y todos los contadores. La proyección en ficha pasó.
+
+La fila exacta de alergia derivada de fuente se validó en el runtime final; no se atribuye salida a un modo independiente inexistente. Se comprobaron exactamente 16 auditorías: 15 previas y una nueva, verificada sin texto clínico. Snapshots preservados, diff keys `[]`, NULL de sala preservado y descripción nueva persistente; recorridos anteriores PASS y limpieza del entorno aislado y espejo propio informada por el parent.
+
+Cobertura nueva sin cambios productivos; unidad local no publicada. S8 sigue parcial: no cubre todos los componentes clínicos ni regeneración de orden alimentaria. Los controles de comedor precedieron a la alergia; no validan una orden ni proyección de dieta posteriores. S8 y T12 siguen abiertos, incluidos revisión visual PDF, accesibilidad AA, rutas y roles completos, ciclo de sala, rendimiento, SMTP y scheduler. Este corte prevalece sobre los históricos.
+
+## S8 — checkpoint histórico: jobs 65 y 66 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada en esta edición: job 65 terminó exit 0 en 66 s; pasaron todos los recorridos previos y exactamente 15 auditorías. Se preservó NULL en el fixture, persistió el marcador de descripción de la sala nueva y el diagnóstico final informó diff keys `[]`; se informó limpieza del entorno aislado y espejo. Job 66 pasó dos casos enfocados en la vista real: fila con perfil y limpieza explícita. Su preparación tuvo inicialmente Chromium ausente y timeout del modal, además de interrupciones del writer: no se afirma RED enfocado.
 
