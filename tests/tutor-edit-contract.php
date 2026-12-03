@@ -172,7 +172,7 @@ try {
     $original = snapshot($db);
     $before = $original['tutor_responsable'][0];
     [$status, $location, $html] = request('GET', '/tutores/editar?id=1');
-    $form = $status === 200 && $location === '' && preg_match('~<h1\b[^>]*>Modificar tutor responsable</h1>~', $html) === 1
+    $form = $status === 200 && $location === '' && preg_match('~<h1\b[^>]*>Modificar tutor responsable\s*<span\b~', $html) === 1
         && str_contains($html, 'method="post" action="/tutores/editar"') && str_contains($html, 'name="id" value="1"')
         && str_contains($html, 'name="csrf" value="fixture-csrf"');
     foreach ($before as $field => $value) {
@@ -211,7 +211,19 @@ try {
         'invalid WhatsApp' => ['telefono_whatsapp' => 'not-a-phone'],
         'duplicate tutor DNI' => ['dni' => '08765432'],
     ];
-    foreach ($invalid as $label => $override) rejected($db, $label, 'POST', '/tutores/editar', array_replace($post, $override), 422, 'Datos inválidos o DNI ya registrado. Revisá los campos.');
+    foreach ($invalid as $label => $override) {
+        $data = array_replace($post, $override); $beforeReject = snapshot($db); $sessionBefore = sessionState();
+        [$status, $location, $html] = request('POST', '/tutores/editar', $data);
+        $form = $status === 422 && $location === '' && substr_count($html, '<form method="post" action="/tutores/editar">') === 1
+            && substr_count($html, 'role="alert">Datos inválidos o DNI ya registrado. Revisá los campos.</div>') === 1
+            && str_contains($html, 'name="id" value="1"') && str_contains($html, 'name="csrf" value="fixture-csrf"');
+        foreach (array_keys($values) as $field) {
+            $value = is_string($data[$field] ?? null) ? $data[$field] : '';
+            $form = $form && preg_match('~name="' . $field . '"[^>]*value="' . preg_quote(htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), '~') . '"~', $html) === 1;
+        }
+        check($form, $label . ': 422 real form, exact alert, identity, CSRF and retained fields');
+        check(snapshot($db) === $beforeReject && sessionState() === $sessionBefore, $label . ': all rows, audit, sequences and session unchanged');
+    }
     foreach (['GET', 'POST'] as $method) {
         foreach (['absent' => null, 'malformed' => 'abc', 'unknown' => '999'] as $label => $id) {
             $data = $post; unset($data['id']);

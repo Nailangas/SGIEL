@@ -1,5 +1,14 @@
 # Corte de consolidación UX
 
+## S8 — recuperación de edición de tutor (alcance limitado)
+
+Unidad local sin commit: controlador y vista reales, contrato PDO simulado RED 1/3 → GREEN 3/3, sin transacciones. El 422 pasa de texto plano a formulario con alerta; el modal envía formulario HTML normal.
+
+Parent reejecutó `php tests/tutor-edit-recovery-contract.php` exit 0, 3/3, y `php tests/tutor-edit-contract.php` exit 0, 70/70: streams exactos y limpieza confirmada; SQLite/CGI sintético incluye DNI duplicado y preservación de filas, auditoría y contadores. No prueba MySQL real ni navegador completo.
+
+Unidad PARTIAL: independiente `mx83j412` UNVERIFIED, timeout tras 30 min esperando permiso de lectura fuera del worktree, sin acceso concedido ni veredicto de ejecución; no PASS ni reintento automático. Revisión nativa pendiente; S8 y T12 abiertos. Contraste job 82 FAILED; último GREEN completo job 79.
+
+
 ## S8 — navegador de recuperación de baja
 
 `node --check tests/personnel-deactivation-recovery-browser.cjs` y `node tests/personnel-deactivation-recovery-browser.cjs`: exit 0; PASS en vista PHP real con fila sintética, motivo escapado, confirmación, validez, campos ocultos, alerta y Tab. Sin HTTP, DB ni autorización; no prueba MySQL real. Contrato controlador/vista previo 3/3 y regresión SQLite sintética 124/124 comunicados, no reejecutados. Revisión nativa `f370947a7b0d49f3` aprobada y consumida sin advisories; verificación independiente previa de lote PARTIAL sigue pendiente, no reejecutada. S8 y T12 abiertos; contraste job 82 FAILED, último GREEN completo job 79.

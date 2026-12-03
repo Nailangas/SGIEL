@@ -23,7 +23,13 @@ final class TutorEditingController
                 $this->editing->save($id, $_POST, (int) $user['id_usuario']);
                 redirectTo('/tutores/alta?dni=' . rawurlencode(trim($_POST['dni'])));
             } catch (InvalidArgumentException | DomainException) {
-                http_response_code(422); echo 'Datos inválidos o DNI ya registrado. Revisá los campos.'; return;
+                http_response_code(422);
+                $formData = [];
+                foreach (['dni', 'nombre', 'apellido', 'parentesco', 'telefono_whatsapp', 'domicilio_barrio', 'email'] as $field) {
+                    $formData[$field] = is_string($_POST[$field] ?? null) ? $_POST[$field] : '';
+                }
+                renderView('tutors/edit', ['row' => $row, 'formData' => $formData, 'error' => 'Datos inválidos o DNI ya registrado. Revisá los campos.']);
+                return;
             } catch (OutOfBoundsException) {
                 http_response_code(404); echo 'Tutor no encontrado.'; return;
             }
