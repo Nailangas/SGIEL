@@ -1,5 +1,10 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — navegador de recuperación de baja
+
+`node --check tests/personnel-deactivation-recovery-browser.cjs` y `node tests/personnel-deactivation-recovery-browser.cjs`: exit 0; PASS en vista PHP real con fila sintética, motivo escapado, confirmación, validez, campos ocultos, alerta y Tab. Sin HTTP, DB ni autorización; no prueba MySQL real. Contrato controlador/vista previo 3/3 y regresión SQLite sintética 124/124 comunicados, no reejecutados. Revisión nativa `f370947a7b0d49f3` aprobada y consumida sin advisories; verificación independiente previa de lote PARTIAL sigue pendiente, no reejecutada. S8 y T12 abiertos; contraste job 82 FAILED, último GREEN completo job 79.
+
+
 ## S8 — recuperación de baja (alcance limitado)
 
 Contrato aislado: RED 1/3, GREEN 3/3; 422 conserva motivo escapado, confirmación nueva, snapshot de preview y CSRF nuevo. PDO simulado solo permite lecturas preview, sin prueba de preservación en DB ni HTTP, navegador, autorización o MySQL. Regresión de modelo comunicada por parent: SQLite sintético 124/124, no HTTP. S8 y T12 siguen abiertos; contraste job 82 sigue FAILED.
