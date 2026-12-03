@@ -1,6 +1,11 @@
 # Corte de consolidación UX
 
-## S8 — checkpoint vigente: job 74 (alcance parcial)
+## S8 — checkpoint vigente: job 75 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 75 terminó con exit 0 real en 69 s. El alta real de infante usó tutor existente, sin sala ni matrícula; éxito con flash y redirección exactos, búsqueda y ficha conservadas. El DNI duplicado redirigió con campos retenidos; IPC 21/22 confirmó todas las filas, auditorías y contadores sin cambios. Infante nuevo, ficha médica inicial y auditoría `Alta Integral Infante` exactos: TRUE; 20 eventos en total, 19 previos más uno. Todos los recorridos anteriores y su preservación pasaron; el parent informó limpieza del entorno y espejo propios. No se inventa un conteo de comprobaciones del recorrido. S8 y T12 siguen abiertos: este corte no certifica tutor nuevo, matrícula ni el flujo de alta de credenciales de auditoría; permanecen los demás pendientes. Corte previo local `7f77d4c`; unidad local no publicada. Este checkpoint prevalece sobre los históricos.
+
+
+## S8 — checkpoint histórico: job 74 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 74 terminó con exit 0 real en 66 s. Directora usó el botón real `Restaurar cobertura original` para el aviso propio de auxiliar sin asignación: pasó de `Cancelación Pendiente de Revisión` a `Cancelado Confirmado`, con `cobertura_restaurada=false`. La auditoría `Confirmar cancelación de aviso` verificó actor y detalles exactos, incluida la decisión `restaurar`; la lectura final de auxiliar mostró el mismo estado.
 

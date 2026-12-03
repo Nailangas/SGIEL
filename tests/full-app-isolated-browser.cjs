@@ -358,6 +358,9 @@ let descriptionEditFields = null;
 // Keep today's assigned morning covered, including when the audit runs on a weekday.
 const availabilityDay = new Date(`${process.env.SGIEL_AUDIT_SERVER_DATE}T12:00:00Z`).getUTCDay();
 const availabilitySlots = [`${['Lunes','Lunes','Martes','Miercoles','Jueves','Viernes','Lunes'][availabilityDay]}_Manana`, 'Viernes_Tarde'];
+const infantBirth = new Date(`${process.env.SGIEL_AUDIT_SERVER_DATE}T12:00:00Z`);
+infantBirth.setUTCFullYear(infantBirth.getUTCFullYear() - 3);
+const infantFields = {dni:'70000009', nombre:'Ingreso', apellido:'Sintetico', fecha_nacimiento:infantBirth.toISOString().slice(0, 10), escuela_contra_turno:'', id_tutor:fixtureIds.TUTOR, id_espacio:'', ciclo_lectivo:process.env.SGIEL_AUDIT_SERVER_DATE.slice(0, 4)};
 // Only form-encoded fixture edits may add write access; reject conflicting or duplicate IDs.
 function permittedMethod(role, method, target, body) {
   if (method === 'GET') return true;
@@ -402,6 +405,11 @@ function permittedMethod(role, method, target, body) {
     return !target.search && [...data.keys()].every(k => ['csrf', 'snapshot', 'slots[]'].includes(k))
       && ['csrf', 'snapshot'].every(k => data.getAll(k).length === 1 && data.get(k))
       && data.getAll('slots[]').length === 2 && data.getAll('slots[]').every(s => availabilitySlots.includes(s));
+  }
+  if (role === 'admin' && target.pathname === '/infantes/alta') {
+    const data = new URLSearchParams(body || ''), fields = ['csrf', ...Object.keys(infantFields)];
+    return !target.search && [...data.keys()].every(k => fields.includes(k)) && fields.every(k => data.getAll(k).length === 1)
+      && !!data.get('csrf') && Object.entries(infantFields).every(([k,v]) => data.get(k) === v);
   }
   if (role === 'admin' && target.pathname === '/infantes/matricular') {
     const data = new URLSearchParams(body || '');
@@ -459,6 +467,38 @@ for (const [role, method, route, body, expected] of [
   ['director','POST','/personal/editar','',false],
 ]) assert.strictEqual(permittedMethod(role, method, new URL(route, origin), body), expected, 'write allowlist self-probe');
 
+async function infantRegistrationJourney(page) {
+  const checks = [], check = (name, ok) => { checks.push({name, ok}); assert(ok, name); };
+  try {
+    const initial = await page.goto(origin + '/infantes/alta');
+    const form = page.locator('form[action="/infantes/alta"]');
+    check('form_and_tutor', initial?.status() === 200 && await form.count() === 1 && !!await form.locator('[name=csrf]').inputValue() && await form.locator(`option[value="${fixtureIds.TUTOR}"]`).count() === 1);
+    for (const [key, value] of Object.entries(infantFields)) {
+      const field = form.locator(`[name=${key}]`);
+      if (['id_tutor','id_espacio'].includes(key)) await field.selectOption(value); else await field.fill(value);
+    }
+    check('native_valid', await form.evaluate(f => f.checkValidity()));
+    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/infantes/alta'), form.locator('button[type=submit]').click()]);
+    check('success_redirect', [302,303].includes(post.status()) && post.headers().location === '/infantes?dni=70000009');
+    await page.waitForURL(u => u.pathname === '/infantes' && u.search === '?dni=70000009');
+    check('success_flash', (await page.locator('main').innerText()).includes('¡Alta confirmada! Ingreso Sintetico (DNI 70000009) fue registrado/a correctamente.'));
+    await page.goto(origin + '/infantes/alta');
+    for (const [key, value] of Object.entries(infantFields)) {
+      const field = form.locator(`[name=${key}]`);
+      if (['id_tutor','id_espacio'].includes(key)) await field.selectOption(value); else await field.fill(value);
+    }
+    check('duplicate_csrf', !!await form.locator('[name=csrf]').inputValue());
+    const before = await checkpoint(21);
+    const [duplicate] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/infantes/alta'), form.locator('button[type=submit]').click()]);
+    await page.waitForURL(u => u.pathname === '/infantes/alta');
+    const after = await checkpoint(22);
+    check('duplicate_redirect', [302,303].includes(duplicate.status()) && duplicate.headers().location === '/infantes/alta');
+    check('duplicate_rows_audits_counters_unchanged', before === after);
+    check('duplicate_flash', (await page.locator('[role=alert]').innerText()).trim() === 'Ya existe un infante registrado con el DNI 70000009.');
+    for (const [key, value] of Object.entries(infantFields)) check(`retained_${key}`, await form.locator(`[name=${key}]`).inputValue() === value);
+  } catch (error) { checks.push({name:'journey_error', ok:false, errorClass:errorClass(error), message:diagnosticError(error)}); }
+  return {mode:'infant-registration-ui-journey', checks};
+}
 async function absenceReviewJourney(page, auxiliaryPage) {
   const checks = [], date = process.env.SGIEL_AUDIT_SERVER_DATE;
   const check = (name, ok) => { checks.push({name, ok}); assert(ok, name); };
@@ -1531,6 +1571,9 @@ function expectedStatus(role, route) {
     const absenceReview = await absenceReviewJourney(pdfPages.find(entry => entry.role === 'director').page, pdfPages.find(entry => entry.role === 'auxiliar').page);
     console.log(JSON.stringify(absenceReview));
     if (absenceReview.checks.some(check => !check.ok)) incomplete = true;
+    const infantRegistration = await infantRegistrationJourney(adminPage);
+    console.log(JSON.stringify(infantRegistration));
+    if (infantRegistration.checks.some(check => !check.ok)) incomplete = true;
   } finally { await browser.close(); }
   if (incomplete) process.exitCode = 1;
 })().catch(() => { console.error('AUDIT_DRIVER_FAILED'); process.exitCode = 1; });

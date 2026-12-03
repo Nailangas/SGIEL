@@ -1,6 +1,11 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-## S8 — checkpoint vigente: job 74 (alcance parcial)
+## S8 — checkpoint vigente: job 75 (alcance parcial)
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 75 terminó con exit 0 real en 69 s. El alta real de infante usó tutor existente, sin sala ni matrícula; éxito con flash y redirección exactos, búsqueda y ficha conservadas. El DNI duplicado redirigió con campos retenidos; IPC 21/22 confirmó todas las filas, auditorías y contadores sin cambios. Infante nuevo, ficha médica inicial y auditoría `Alta Integral Infante` exactos: TRUE; 20 eventos en total, 19 previos más uno. Todos los recorridos anteriores y su preservación pasaron; el parent informó limpieza del entorno y espejo propios. No se inventa un conteo de comprobaciones del recorrido. S8 y T12 siguen abiertos: este corte no certifica tutor nuevo, matrícula ni el flujo de alta de credenciales de auditoría; permanecen los demás pendientes. Corte previo local `7f77d4c`; unidad local no publicada. Este checkpoint prevalece sobre los históricos.
+
+
+## S8 — checkpoint histórico: job 74 (alcance parcial)
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 74 terminó con exit 0 real en 66 s. Directora usó el botón real `Restaurar cobertura original` para el aviso propio de auxiliar sin asignación: pasó de `Cancelación Pendiente de Revisión` a `Cancelado Confirmado`, con `cobertura_restaurada=false`. La auditoría `Confirmar cancelación de aviso` verificó actor y detalles exactos, incluida la decisión `restaurar`; la lectura final de auxiliar mostró el mismo estado.
 
@@ -327,7 +332,7 @@ Roles: público significa router sin rol, no garantía de acceso; SuperAdmin y P
 | `/seguros` | insuranceList | GET: SuperAdmin | abrir insuranceList | GET: verificar efectos antes de ejecutar | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/seguros/guardar` | acción; sin pantalla propia | POST: SuperAdmin | acción insuranceSave | —; POST insuranceSave: solo aislado | NOT RUN |
 | `/seguros/editar` | insuranceEdit | GET: SuperAdmin; POST: SuperAdmin | abrir insuranceEdit | GET: verificar efectos antes de ejecutar; POST insuranceChange: solo aislado | NOT RUN |
-| `/infantes/alta` | infantCreateForm | GET: SuperAdmin; POST: SuperAdmin | abrir infantCreateForm | GET: verificar efectos antes de ejecutar; POST infantCreateSubmit: solo aislado | GET job 30: admin 200, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
+| `/infantes/alta` | infantCreateForm | GET: SuperAdmin; POST: SuperAdmin | abrir infantCreateForm | GET: verificar efectos antes de ejecutar; POST infantCreateSubmit: solo aislado | GET job 30: admin 200, directora 200, auxiliar 403 esperados; POST job 75 parcial: tutor existente, sin sala ni matrícula, alta y rechazo DNI duplicado con preservación IPC 21/22. Tutor nuevo y matrícula pendientes ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)). |
 | `/infantes/matricular` | matriculateForm | GET: SuperAdmin; POST: SuperAdmin | abrir matriculateForm | GET: verificar efectos antes de ejecutar; POST matriculateSubmit: solo aislado | GET job 30: admin 200, directora 200, auxiliar 403 esperados; POST job 44: éxito y duplicado 409 probados parcialmente con SuperAdmin y fixture aislado, no todos los límites ni roles ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)). |
 | `/infantes/lote` | infantBatch | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir infantBatch | GET: verificar efectos antes de ejecutar; POST infantBatchSave: solo aislado | GET job 30: admin 403, directora 200, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
 | `/infantes/baja` | infantArchive | GET: SuperAdmin+Personal Pedagogico; POST: SuperAdmin+Personal Pedagogico | abrir infantArchive | GET: verificar efectos antes de ejecutar; POST infantArchiveSave: solo aislado | GET job 30: admin 403, directora 400, auxiliar 403 esperados ([checkpoint S8](../../odd/tasks/ux-findings-closure.md)); flujos profundos y POST por separado |
