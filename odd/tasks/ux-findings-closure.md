@@ -1,5 +1,13 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
+## S8 — último intento: job 82 FAILED; lectura de edición de tutor parcial
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 82 terminó exit 1 en 74 s. El modo JSON `tutor-edit-read` pasó 19/19 comprobaciones: admin únicamente `fixture_status=true`; directora las 17 verdaderas: `fixture_status`, `fixture_url`, `form_unique`, `identity_csrf`, `fixture_dni`, `fixture_nombre`, `fixture_apellido`, `fixture_telefono_whatsapp`, `label_required_dni`, `label_required_nombre`, `label_required_apellido`, `label_required_parentesco`, `label_required_telefono_whatsapp`, `label_required_domicilio_barrio`, `native_valid`, `invalid_id` y `missing_id`; auxiliar únicamente `fixture_status=true`. El driver espera 200 para directora y 403 para los otros dos: su fuente confirma 1 + 3 + 4 + 6 + 1 + 2 = 17 para directora, más una por cada otro rol.
+
+La ruta GET declara SuperAdmin (`config/routes.php:46`); el controlador exige además Directora activa y devuelve 403 si no lo es (`controllers/TutorEditingController.php:8-11`). La consulta de `models/DirectorPolicy.php:11-13` exige usuario vinculado, función Directora y activo: explica la denegación del admin no directivo y la admisión de Directora; auxiliar queda denegada por el rol declarado. No se deduce autorización de SuperAdmin por su nombre. Los tres JSON indican `navigation: not-covered-no-edit-link`: navegación no cubierta, no un defecto de enlace demostrado. Se hizo GET sin POST de guardado ni cambios de identidad probados; CSRF de sesión normal condicional no equivale a una escritura de identidad.
+
+El resultado global sigue FAILED por contraste UNKNOWN con `coverage: not-met`, no PASS ni prueba de bajo contraste; no se alcanzaron las comprobaciones finales de DB y no se atribuyen 20 auditorías a job 82. El último GREEN completo sigue siendo job 79. El parent informó limpieza del entorno y del espejo propios. Los commits locales `86011ce` (contraste) y `76fed5f` (inventario estático: 94 paths, 63 GET y 61 POST) no están publicados. S8 y T12 siguen abiertos; este corte prevalece sobre los históricos.
+
 ## S8 — contrato público del inventario
 
 `php tests/audit-route-inventory-contract.php` terminó exit 0: coteja las 124 combinaciones con el mapa puro de rutas y valida los streams y códigos normal, `--help` y opción inválida. Ambos archivos PHP pasaron `php -l`. Las referencias son solo por path, no prueban método ni ejecución; el análisis estático no resuelve paths dinámicos. Sin navegador ni base de datos; el contraste de job 81 sigue FAILED/INCOMPLETE y S8 y T12 siguen abiertos.
@@ -8,7 +16,7 @@
 
 `php tests/audit-route-inventory.php` enumera el mapa declarado y referencias literales del driver, sin ejecutar navegador. Son 94 paths y 124 combinaciones método/path: 63 GET y 61 POST, no 94 pantallas. La referencia literal no demuestra método ni ejecución; NOT ESTABLISHED no significa ausencia de cobertura. Paths dinámicos, queries, BASE_PATH y recorridos requieren evidencia separada. Este inventario no sustituye el contraste fallido de job 81; S8 y T12 siguen abiertos.
 
-## S8 — último intento: job 81 FAILED; contraste INCOMPLETE
+## S8 — intento histórico: job 81 FAILED; contraste INCOMPLETE
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 81 terminó exit 1 en 73 s; las cuatro páginas quedaron con `coverage: not-met`, principalmente por UNKNOWN `ancestor-effect:backdrop-filter`, `background-alpha` y `text/ancestorclipped`. Job 80 también falló por cobertura. No hay prueba concluyente de bajo contraste ni PASS: el sampler DOM acotado es conservador y no puede medir el desenfoque; `public/style.css:105-109` aplica fondo translúcido y `backdrop-filter: blur(8px)` a `main, .sgiel-container`. Hace falta un método raster/píxel o manual, no certificación AA automática.
 
@@ -624,6 +632,8 @@ Estos contratos y comandos son propuestas exactas, no archivos existentes ni eje
 No instalar navegadores ni dependencias como sustituto de evidencia; declarar cualquier limitación pendiente.
 
 ## Log
+
+Job 82: exit 1 en 74 s; lectura tutor 19/19 por roles, contraste UNKNOWN sin cobertura y sin comprobaciones finales DB. Limpieza de entorno y espejo confirmada por parent; detalle y límites en checkpoint vigente superior. Último GREEN completo job 79; S8 y T12 abiertos. Commits locales `86011ce` y `76fed5f` no publicados.
 
 **PUBLICADO hasta `040ce66`** en `origin/feat/functional-completion`: job 55 exit 0, push desde `567055c`. Los 42 commits locales previos se entregaron mediante secuencia fast-forward escalonada, sin force, reset, rebase, merge ni PR. Las revisiones nativas aprobadas de los slices `704df150eca0ce6c`, `3f4909f809a8f0a5`, `ec11c00e93ef26e2`, `8908160ac473ffbc` y `b23c28a97f34a350` consumieron su autoridad; el assessment final `567055c..040ce66` fue medium, `reviewDue false`. El rechazo histórico `lens_context_budget_exceeded` del rango completo no creó autoridad y se resolvió mediante slices aprobados, no reintentando ese rango. Job 48 PASS: disponibilidad 8/8, matrícula 10/10 y 12 auditorías estrictas sin cambios. S8/T12 siguen abiertos, sin certificación integral.
 

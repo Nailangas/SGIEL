@@ -513,6 +513,41 @@ async function clinicalModalKeyboardAudit(context, clinical) {
   return {mode: 'clinical-modal-keyboard-audit', clinical, checks};
 }
 
+// GET-only standalone edit page; the roster's edit button opens a modal, not this route.
+async function tutorEditRead(context, role) {
+  const page = await context.newPage(), checks = [];
+  page.setDefaultTimeout(5000); page.setDefaultNavigationTimeout(5000);
+  const check = (name, ok) => checks.push({name, ok: Boolean(ok)});
+  try {
+    await page.route('**/*', r => r.request().method() === 'GET' ? r.continue() : r.abort());
+    const target = `/tutores/editar?id=${fixtureIds.TUTOR}`;
+    const response = await page.goto(origin + target);
+    check('fixture_status', response?.status() === (role === 'director' ? 200 : 403));
+    if (role === 'director') {
+      check('fixture_url', new URL(page.url()).pathname === '/tutores/editar' && new URL(page.url()).search === `?id=${fixtureIds.TUTOR}`);
+      const form = page.locator('form[action="/tutores/editar"]');
+      check('form_unique', await form.count() === 1);
+      check('identity_csrf', await form.locator('[name=id]').inputValue() === fixtureIds.TUTOR && !!await form.locator('[name=csrf]').inputValue());
+      for (const [name, value] of Object.entries({dni:'70000001', nombre:'Fixture', apellido:'Tutor', telefono_whatsapp:'0000000000'})) {
+        const input = form.locator(`[name=${name}]`);
+        check(`fixture_${name}`, await input.count() === 1 && await input.inputValue() === value);
+      }
+      for (const name of ['dni','nombre','apellido','parentesco','telefono_whatsapp','domicilio_barrio']) {
+        const input = form.locator(`[name=${name}]`);
+        check(`label_required_${name}`, await input.evaluate(el => el.required && [...el.labels].some(label => label.textContent.trim().length > 0)));
+      }
+      check('native_valid', await form.evaluate(el => el.checkValidity()));
+      const invalid = await page.goto(origin + '/tutores/editar?id=0');
+      check('invalid_id', invalid?.status() === 400 && await invalid.text() === 'Identificador inválido.');
+      const missingId = fixtureIds.TUTOR === '2147483647' ? '2147483646' : '2147483647';
+      const missing = await page.goto(origin + `/tutores/editar?id=${missingId}`);
+      check('missing_id', missing?.status() === 404 && await missing.text() === 'Tutor no encontrado.');
+    }
+  } catch (error) { checks.push({name:'journey_error', ok:false, errorClass:errorClass(error)}); }
+  finally { await page.close(); }
+  return {mode:'tutor-edit-read', role, navigation:'not-covered-no-edit-link', checks};
+}
+
 // Bounded rendered-text sampling, not an accessibility conformance audit.
 async function contrastSample(context, route, openRoom) {
   const page = await context.newPage();
@@ -1731,6 +1766,11 @@ function expectedStatus(role, route) {
     if (infantRegistration.checks.some(check => !check.ok)) incomplete = true;
     for (const clinical of ['vacuna', 'alergia']) {
       const audit = await clinicalModalKeyboardAudit(pdfPages.find(entry => entry.role === 'director').page.context(), clinical);
+      console.log(JSON.stringify(audit));
+      if (audit.checks.some(check => !check.ok)) incomplete = true;
+    }
+    for (const {page, role} of pdfPages) {
+      const audit = await tutorEditRead(page.context(), role);
       console.log(JSON.stringify(audit));
       if (audit.checks.some(check => !check.ok)) incomplete = true;
     }

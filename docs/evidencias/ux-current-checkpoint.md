@@ -1,10 +1,18 @@
 # Corte de consolidación UX
 
+## S8 — último intento: job 82 FAILED; lectura de edición de tutor parcial
+
+Evidencia comunicada por el parent, no reejecutada aquí: job 82 terminó exit 1 en 74 s. El modo JSON `tutor-edit-read` pasó 19/19 comprobaciones: admin únicamente `fixture_status=true`; directora las 17 verdaderas: `fixture_status`, `fixture_url`, `form_unique`, `identity_csrf`, `fixture_dni`, `fixture_nombre`, `fixture_apellido`, `fixture_telefono_whatsapp`, `label_required_dni`, `label_required_nombre`, `label_required_apellido`, `label_required_parentesco`, `label_required_telefono_whatsapp`, `label_required_domicilio_barrio`, `native_valid`, `invalid_id` y `missing_id`; auxiliar únicamente `fixture_status=true`. El driver espera 200 para directora y 403 para los otros dos: su fuente confirma 1 + 3 + 4 + 6 + 1 + 2 = 17 para directora, más una por cada otro rol.
+
+La ruta GET declara SuperAdmin (`config/routes.php:46`); el controlador exige además Directora activa y devuelve 403 si no lo es (`controllers/TutorEditingController.php:8-11`). La consulta de `models/DirectorPolicy.php:11-13` exige usuario vinculado, función Directora y activo: explica la denegación del admin no directivo y la admisión de Directora; auxiliar queda denegada por el rol declarado. No se deduce autorización de SuperAdmin por su nombre. Los tres JSON indican `navigation: not-covered-no-edit-link`: navegación no cubierta, no un defecto de enlace demostrado. Se hizo GET sin POST de guardado ni cambios de identidad probados; CSRF de sesión normal condicional no equivale a una escritura de identidad.
+
+El resultado global sigue FAILED por contraste UNKNOWN con `coverage: not-met`, no PASS ni prueba de bajo contraste; no se alcanzaron las comprobaciones finales de DB y no se atribuyen 20 auditorías a job 82. El último GREEN completo sigue siendo job 79. El parent informó limpieza del entorno y del espejo propios. Los commits locales `86011ce` (contraste) y `76fed5f` (inventario estático: 94 paths, 63 GET y 61 POST) no están publicados. S8 y T12 siguen abiertos; este corte prevalece sobre los históricos.
+
 ## S8 — inventario estático independiente
 
 `php tests/audit-route-inventory.php` informa 94 paths declarados y 124 combinaciones método/path (63 GET, 61 POST), no pantallas. Solo busca literales del driver: no prueba ejecución ni método; NOT ESTABLISHED no equivale a no cubierto. Paths dinámicos, queries, BASE_PATH y recorridos requieren comprobación independiente. No reemplaza el contraste fallido de job 81; S8 y T12 siguen abiertos.
 
-## S8 — último intento: job 81 FAILED; contraste INCOMPLETE
+## S8 — intento histórico: job 81 FAILED; contraste INCOMPLETE
 
 Evidencia comunicada por el parent, no reejecutada aquí: job 81 terminó exit 1 en 73 s; las cuatro páginas quedaron con `coverage: not-met`, principalmente por UNKNOWN `ancestor-effect:backdrop-filter`, `background-alpha` y `text/ancestorclipped`. Job 80 también falló por cobertura. No hay prueba concluyente de bajo contraste ni PASS: el sampler DOM acotado es conservador y no puede medir el desenfoque; `public/style.css:105-109` aplica fondo translúcido y `backdrop-filter: blur(8px)` a `main, .sgiel-container`. Hace falta un método raster/píxel o manual, no certificación AA automática.
 
