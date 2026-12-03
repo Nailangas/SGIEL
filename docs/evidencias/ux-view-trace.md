@@ -1,6 +1,8 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-S8 vacuna: fixture y límites en `docs/evidencias/ux-current-checkpoint.md`; S8 y T12 abiertos.
+S8/T12: vacuna SQLite 110/110; MySQL local NOT RUN / SKIPPED. Jobs 84 y 85 comunicados y límites en `docs/evidencias/ux-current-checkpoint.md`; contraste job 82 FAILED, S8 y T12 abiertos.
+
+S8 vacuna: independiente MET 10/10; revisión nativa aprobada y consumida; evidencia y límites en `docs/evidencias/ux-current-checkpoint.md`; S8 y T12 abiertos.
 
 ## S8 — estado vigente de recuperación de alergia
 

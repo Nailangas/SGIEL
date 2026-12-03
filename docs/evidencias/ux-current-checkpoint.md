@@ -1,9 +1,17 @@
 # Corte de consolidación UX
 
+## S8 — vacuna: frontera aislada SQLite
+
+`php tests/vaccine-pending-alerts.php --isolated-only`: exit 0, 110/110; `php tests/vaccine-isolation-cli-contract.php`: exit 0, 3/3. La opción omite exclusivamente el probe MySQL local: **NOT RUN / SKIPPED**, no cobertura MySQL completa. La ayuda advierte que el modo predeterminado lo ejecuta; ese modo no se ejecutó. La guardia abarca toda la sección MySQL; la salida sola no demuestra ausencia de conexión. El modelo real usa SQLite sintético sin bootstrap de DB. RED no ejecutado por riesgo de conexión previo al cambio.
+
+Evidencia comunicada por parent, no reejecutada: job 84 exit 0; job 85 alergia 36/36, fixture loopback sintético, no backend ni DB reales. Job 82 sigue FAILED por contraste; S8 y T12 abiertos.
+
 ## S8 — recuperación de vacuna, fixture local
 
 `node tests/medical-vaccine-recovery-browser.cjs`: RED 0/10 (primer 409 sin alerta), GREEN 10/10; alergia PRESERVE 9/9. Aplicada válida usa fecha 2020-01-02; conserva seis campos y contexto oculto, alerta segura, un POST y sin navegación en rechazo. Pendiente limpia y deshabilita fecha y la omite del cuerpo real.
-El fixture loopback simula respuestas; no prueba backend, autorización ni DB reales. No se repitieron T3 ni job 82; S8 y T12 abiertos. Revisión independiente y revisión nativa Risk 3 pendientes del parent.
+Evidencia comunicada por parent: verificador independiente MET 10/10, exit 0, stderr vacío, scratch nuevo con enlace a `node_modules` y Chromium existente, sin instalación; parent 10/10. Revisión nativa `d948df06f989f7ea` aprobada y consumida: `forecast`, `pi_host_relay`, cuatro lentes (risk, resilience, readability, reliability).
+Advisory `R4-vaccine-submit-timeout`, WARNING informativo, resilience, `views/medical` 426–448: “A vaccine submission has no timeout or cancellation path: if the POST remains pending, the button stays disabled and the form remains locked indefinitely, leaving the user without a recovery action.” Sin corrección ofrecida, implementación ni reejecución por el advisory.
+El fixture loopback no prueba backend, autorización ni DB reales. Solo vacuna MET; S8 y T12 abiertos. Brechas independientes anteriores de alergia, tutor y lote sin cambios; job 82 FAILED por contraste, último GREEN completo job 79.
 
 ## S8 — estado vigente de recuperación de alergia
 

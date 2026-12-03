@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+$args = array_slice($argv, 1);
+if ($args === ['--help']) {
+    echo "Usage: php tests/vaccine-pending-alerts.php [--isolated-only|--help]\nWARNING: default execution probes local MySQL. --isolated-only skips that probe.\n";
+    exit(0);
+}
+if ($args !== [] && $args !== ['--isolated-only']) {
+    fwrite(STDERR, "Unknown option. Use --help.\n");
+    exit(2);
+}
+$isolatedOnly = $args === ['--isolated-only'];
 require dirname(__DIR__) . '/models/MedicalRecord.php';
 $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $db->exec(file_get_contents(__DIR__ . '/fixtures/vaccine-schema.sql'));
@@ -147,6 +157,7 @@ foreach (['COLUMNS','TABLES','STATISTICS','KEY_COLUMN_USAGE','REFERENTIAL_CONSTR
 verifyPending(strpos($migration, 'incompatible historical dose rows') < strpos($migration, 'ALTER TABLE') && str_contains($migration, 'v_count <> 15') && str_contains($migration, 'v_count <> 5'), 'strict column and key inventories and all row guards precede DDL');
 verifyPending(str_contains($migration, 'ADD UNIQUE KEY uk_vacuna_alerta_pendiente') && str_contains($migration, 'REFERENCES alerta_sistema(id_alerta)'), 'prepared migration enforces unique persisted alert linkage');
 // Native MySQL expression tests: SELECT only, no schema or application mutations.
+if (!$isolatedOnly) {
 $guardDb016 = new PDO('mysql:host=127.0.0.1;port=3306;dbname=sgiel;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 if (!preg_match('/AND (REPLACE\(.*?)\s*;\s*IF v_count <> 1 THEN\s*SIGNAL SQLSTATE \'45000\' SET MESSAGE_TEXT = \'016: apply and verify/s', $migration, $checkMatch016)) throw new RuntimeException('CHECK predicate not found');
 $predicate016 = $checkMatch016[1];
@@ -166,5 +177,7 @@ foreach ($cases016 as $clause => $accepted) {
     $q->execute([$clause]);
     verifyPending((bool)$q->fetchColumn() === $accepted, 'native 016 CHECK strict case ' . hash('sha256', $clause));
 }
+}
 verifyPending(str_contains($migration, "t.ENFORCED = 'YES'") && str_contains($migration, "t.CONSTRAINT_NAME = 'chk_vacuna_estado_fecha'"), '016 retains named enforced CHECK requirement');
+if ($isolatedOnly) echo "NOT RUN: local MySQL probe (skipped)\n";
 echo "ALL $checks CHECKS PASSED\n";
