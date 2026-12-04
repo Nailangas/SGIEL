@@ -362,6 +362,25 @@ final class InfantAttendance
         return $this->computeReport($date, $turno);
     }
 
+    public function kitchenPresentRoster(string $date, string $turno): array
+    {
+        $q = $this->db->prepare(
+            "SELECT a.id_asistencia, i.nombre, i.apellido, e.nombre_espacio,
+                    EXISTS (SELECT 1 FROM ficha_medica f
+                            JOIN alergia_infante al ON al.id_ficha = f.id_ficha AND al.activa = 1
+                            WHERE f.id_infante = m.id_infante) AS especial
+             FROM asistencia_infante a
+             JOIN matricula m ON m.id_matricula = a.id_matricula
+             JOIN infante i ON i.id_infante = m.id_infante
+             JOIN asignacion_sala_turno s ON s.id_asignacion = a.id_asignacion_custodia
+             JOIN espacio_formativo e ON e.id_espacio = s.id_espacio
+             WHERE a.fecha = ? AND s.turno = ? AND a.estado_presentismo = 'Presente'
+             ORDER BY e.nombre_espacio, i.apellido, i.nombre, a.id_asistencia"
+        );
+        $q->execute([$date, $turno]);
+        return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function kitchenBreakdownByRoom(string $date, string $turno): array
     {
         $qPres = $this->db->prepare(

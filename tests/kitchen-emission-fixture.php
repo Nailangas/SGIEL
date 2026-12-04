@@ -6,6 +6,7 @@ session_name('SGIELSESSID');
 session_start();
 
 require __DIR__ . '/config/helpers.php';
+require_once __DIR__ . '/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/models/DirectorPolicy.php';
 require_once __DIR__ . '/models/InfantAttendance.php';
 require_once __DIR__ . '/controllers/AttendanceController.php';

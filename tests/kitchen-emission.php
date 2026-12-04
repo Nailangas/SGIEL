@@ -8,6 +8,7 @@ require_once "$root/models/DirectorPolicy.php";
 $files = [
     'models/InfantAttendance.php',
     'models/DirectorPolicy.php',
+    'middleware/AuthMiddleware.php',
     'controllers/AttendanceController.php',
     'views/kitchen/index.php',
     'tests/kitchen-emission-fixture.php',
@@ -134,12 +135,13 @@ register_shutdown_function(function () use (&$server, &$completed, $tmp) {
 });
 
 try {
-    foreach (['models', 'controllers', 'views/kitchen', 'config', 'tests'] as $d) {
+    foreach (['models', 'controllers', 'middleware', 'views/kitchen', 'config', 'tests'] as $d) {
         mkdir("$tmp/$d", 0700, true);
     }
     copy("$root/models/InfantAttendance.php", "$tmp/models/InfantAttendance.php");
     copy("$root/models/AssignmentHistory.php", "$tmp/models/AssignmentHistory.php");
     copy("$root/models/DirectorPolicy.php", "$tmp/models/DirectorPolicy.php");
+    copy("$root/middleware/AuthMiddleware.php", "$tmp/middleware/AuthMiddleware.php");
     copy("$root/controllers/AttendanceController.php", "$tmp/controllers/AttendanceController.php");
     copy("$root/views/kitchen/index.php", "$tmp/views/kitchen/index.php");
     copy("$root/tests/kitchen-emission-fixture.php", "$tmp/router.php");
@@ -250,6 +252,11 @@ try {
     check($status === 200, 'GET /comedor returns 200 preview');
     check(str_contains($body, 'Tablero de Raciones'), 'preview displays kitchen heading');
     check(str_contains($body, 'TOTAL INFANTES PRESENTES'), 'preview displays metrics');
+    preg_match('/<section class="card" aria-labelledby="k-roster-heading".*?<\/section>/s', $body, $rosterMatch);
+    $rosterHtml = $rosterMatch[0] ?? '';
+    check(str_contains($rosterHtml, 'Fecha: 2026-05-10') && str_contains($rosterHtml, 'Turno: Mañana'), 'HTTP roster shows selected date and shift');
+    check(substr_count($rosterHtml, 'Pérez, Mateo') === 1 && substr_count($rosterHtml, 'Gómez, Lucía') === 1, 'HTTP roster includes both children exactly once despite multiple allergies');
+    check((bool)preg_match('/Pérez, Mateo<\/td><td>Sala Cuna<\/td><td>Especial/', $rosterHtml) && (bool)preg_match('/Gómez, Lucía<\/td><td>Sala Cuna<\/td><td>Común/', $rosterHtml), 'HTTP roster shows room and menu classification');
     $ordCount = (int)$dbProbe->query('SELECT COUNT(*) FROM orden_comedor')->fetchColumn();
     $audCount = (int)$dbProbe->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn();
     check($ordCount === 0, 'GET /comedor consultation strictly leaves orden_comedor unwritten');
@@ -277,6 +284,7 @@ try {
     // Inactive Directora
     loginAs('inactiva');
     [$stInact, $bodyInact] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
+    fwrite(STDERR, 'DIAG inactive preview status=' . $stInact . ' policy=' . (int)(new DirectorPolicy($dbProbe))->isDirector(3) . ' cookie_present=' . (int)!empty($cookies) . "\n");
     check($stInact === 403, 'inactive Directora preview denied with 403');
     [$sDeniedInact] = request('POST', '/comedor/emitir', [
         'csrf' => $loginCsrf,

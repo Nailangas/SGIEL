@@ -9,7 +9,7 @@ function escape($value): string {
 function csrfToken(): string {
     return 'synthetic-csrf';
 }
-function renderKitchen(array $alerts): string {
+function renderKitchen(array $alerts, array $roster = []): string {
     $date = '2026-01-02';
     $shift = 'Manana';
     $user = null;
@@ -71,4 +71,12 @@ foreach ([$html, $empty] as $rendered) {
     checkPresentation(str_contains($rendered, 'method="get" action="/test/comedor"') && str_contains($rendered, 'method="post" action="/test/comedor/emitir"') && str_contains($rendered, 'name="csrf" value="synthetic-csrf"') && str_contains($rendered, 'name="fecha" value="2026-01-02"') && str_contains($rendered, 'value="Manana" selected'), 'existing consult/emission forms and selections remain');
 }
 checkPresentation(str_contains($html, '.k-diet-alert') && str_contains($html, '@media print') && str_contains($html, 'break-inside: avoid'), 'view includes scoped printable card styles');
+$rosterHtml = renderKitchen([], [
+    ['nombre' => 'Ana <x>', 'apellido' => 'Uno', 'nombre_espacio' => 'Sala & A', 'especial' => 0],
+    ['nombre' => 'Beto', 'apellido' => 'Dos', 'nombre_espacio' => 'Sala B', 'especial' => 1],
+]);
+checkPresentation((bool)preg_match('/<h2[^>]*>\s*Listado de presentes\s*<\/h2>/u', $rosterHtml), 'roster heading');
+checkPresentation(str_contains($rosterHtml, '2026-01-02') && str_contains($rosterHtml, 'Mañana'), 'roster date and shift context');
+checkPresentation(str_contains($rosterHtml, '<th scope="col">') && str_contains($rosterHtml, 'Ana &lt;x&gt;') && str_contains($rosterHtml, 'Sala &amp; A') && str_contains($rosterHtml, 'Beto') && str_contains($rosterHtml, 'Común') && str_contains($rosterHtml, 'Especial'), 'escaped roster table includes both menus');
+checkPresentation(str_contains($empty, 'No hay infantes presentes para la fecha y el turno seleccionados.'), 'empty roster message');
 echo "ALL $checks CHECKS PASSED\n";

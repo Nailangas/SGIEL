@@ -126,6 +126,25 @@ if ($hasLayout) {
     <?php endif; ?>
     </div>
 
+    <section class="card" aria-labelledby="k-roster-heading" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+        <h2 id="k-roster-heading">Listado de presentes</h2>
+        <p>Fecha: <?= escape($date) ?> · Turno: <?= escape($shift === 'Manana' ? 'Mañana' : $shift) ?></p>
+        <?php if (empty($roster)): ?>
+            <p>No hay infantes presentes para la fecha y el turno seleccionados.</p>
+        <?php else: ?>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead><tr><th scope="col">Apellido y nombre</th><th scope="col">Sala</th><th scope="col">Menú</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($roster as $person): ?>
+                        <tr><td><?= escape($person['apellido'] . ', ' . $person['nombre']) ?></td><td><?= escape($person['nombre_espacio']) ?></td><td><?= !empty($person['especial']) ? 'Especial' : 'Común' ?></td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
     <!-- Historial de Órdenes de Comedor Emitidas (orden_comedor) -->
     <?php if (!empty($recentOrders)): ?>
     <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.35rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">

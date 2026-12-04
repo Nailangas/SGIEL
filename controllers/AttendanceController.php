@@ -228,6 +228,7 @@ final class AttendanceController
 
         renderView('kitchen/index', [
             'orden' => $orden,
+            'roster' => $this->model->kitchenPresentRoster($date, $shift),
             'date' => $date,
             'shift' => $shift,
             'recentOrders' => $recentOrders,
