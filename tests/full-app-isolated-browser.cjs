@@ -361,7 +361,22 @@ const availabilitySlots = [`${['Lunes','Lunes','Martes','Miercoles','Jueves','Vi
 const infantBirth = new Date(`${process.env.SGIEL_AUDIT_SERVER_DATE}T12:00:00Z`);
 infantBirth.setUTCFullYear(infantBirth.getUTCFullYear() - 3);
 const infantFields = {dni:'70000009', nombre:'Ingreso', apellido:'Sintetico', fecha_nacimiento:infantBirth.toISOString().slice(0, 10), escuela_contra_turno:'', id_tutor:fixtureIds.TUTOR, id_espacio:'', ciclo_lectivo:process.env.SGIEL_AUDIT_SERVER_DATE.slice(0, 4)};
-// Only form-encoded fixture edits may add write access; reject conflicting or duplicate IDs.
+// Decode only the clinical component POST before applying the existing write guard.
+async function decodeClinicalRequest(contentType, body) {
+  if (!body || body.length > 16384 || !contentType) return null;
+  if (/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(contentType)) return body.toString('utf8');
+  if (!/^multipart\/form-data\s*;/i.test(contentType)) return null;
+  try {
+    const form = await new Request('http://localhost/', {method:'POST', headers:{'content-type':contentType}, body}).formData();
+    const data = new URLSearchParams();
+    for (const [key, value] of form) {
+      if (typeof value !== 'string' || data.has(key)) return null;
+      data.append(key, value);
+    }
+    return data.toString();
+  } catch { return null; }
+}
+// Only fixture edits may add write access; reject conflicting or duplicate IDs.
 function permittedMethod(role, method, target, body) {
   if (method === 'GET') return true;
   if (method !== 'POST') return false;
@@ -430,7 +445,10 @@ function permittedMethod(role, method, target, body) {
     if (!exact('id_infante', fixtureIds.ACTIVE_INFANT)) return false;
     if (target.pathname.endsWith('/basica')) return !data.has('id_ficha') && !data.has('component_type');
     if (clinicalFichaId === null || !exact('id_ficha', clinicalFichaId)) return false;
-    if (exact('component_type', 'vacuna')) return true;
+    if (exact('component_type', 'vacuna')) {
+      const fields = ['csrf','id_ficha','id_infante','component_type','nombre_vacuna','dosis','estado_vacunacion','fecha_aplicacion','lote','centro_salud_efector'];
+      return [...data.keys()].every(k => fields.includes(k) && data.getAll(k).length === 1);
+    }
     const fields = ['csrf','id_ficha','id_infante','component_type','alergeno_prohibido','nivel_gravedad','dieta_sustituta'];
     return !target.search && exact('component_type', 'alergia') && [...data.keys()].every(k => fields.includes(k)) && fields.every(k => data.getAll(k).length === 1) && !!data.get('csrf') && data.get('alergeno_prohibido') === 'Alergeno sintetico S8' && data.get('dieta_sustituta') === 'Dieta sintetica S8' && ['Leve','__invalid__'].includes(data.get('nivel_gravedad'));
   }
@@ -903,11 +921,55 @@ async function allergyJourney(page) {
     await form.locator('[name=dieta_sustituta]').fill('Dieta sintetica S8');
     await form.locator('[name=nivel_gravedad]').selectOption('Leve');
     check('native_valid', await form.evaluate(el => el.checkValidity()));
-    const [post] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/infantes/medica/componente'), page.locator('button[form=med-modal-form-alergia]').click()]);
-    const dest = new URL(post.headers().location || '/', origin);
-    check('redirect', post.status() === 303 && dest.pathname === '/infantes/medica' && dest.searchParams.get('id') === id);
-    await page.waitForURL(u => u.pathname === '/infantes/medica' && u.searchParams.get('id') === id);
-    check('flash', await page.getByText('Alergia alimentaria registrada y sincronizada con comedor.', { exact:true }).isVisible());
+    const destination = origin + '/infantes/medica/componente';
+    let resolveCapture, rejectCapture, timer, captured = false;
+    const capture = new Promise((resolve, reject) => { resolveCapture = resolve; rejectCapture = reject; });
+    const captureRoute = async route => {
+      const req = route.request();
+      if (req.method() !== 'POST') return route.fallback();
+      try {
+        const target = new URL(req.url());
+        const body = await decodeClinicalRequest(await req.headerValue('content-type'), req.postDataBuffer());
+        const fields = new URLSearchParams(body || '');
+        if (captured || body === null || !permittedMethod('director', req.method(), target, body)
+          || fields.get('component_type') !== 'alergia' || fields.get('alergeno_prohibido') !== 'Alergeno sintetico S8'
+          || fields.get('dieta_sustituta') !== 'Dieta sintetica S8' || fields.get('nivel_gravedad') !== 'Leve') {
+          rejectCapture(new Error('allergy capture denied'));
+          return await route.abort();
+        }
+        captured = true;
+        const response = await route.fetch({maxRedirects:0});
+        const status = response.status(), headers = response.headers();
+        const payload = await response.json();
+        await route.fulfill({response});
+        resolveCapture({status, headers, payload});
+      } catch {
+        rejectCapture(new Error('allergy capture failed'));
+        await route.abort().catch(() => {});
+      }
+    };
+    await page.route(destination, captureRoute);
+    try {
+      const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('allergy capture timeout')), 5000); });
+      const navigationPromise = page.waitForNavigation({waitUntil:'domcontentloaded', timeout:5000});
+      navigationPromise.catch(() => {});
+      const [result] = await Promise.all([Promise.race([capture, timeout]), page.locator('button[form=med-modal-form-alergia]').click()]);
+      check('response_json', result.status === 200 && result.headers['content-type'] === 'application/json; charset=utf-8');
+      check('redirect', JSON.stringify(result.payload) === JSON.stringify({redirect:path}));
+      const navigation = await navigationPromise;
+      check('navigation', navigation?.status() === 200 && navigation.url() === origin + path && page.url() === origin + path);
+    } finally {
+      clearTimeout(timer);
+      await page.unroute(destination, captureRoute);
+    }
+    const flash = page.getByText('Alergia alimentaria registrada y sincronizada con comedor.', { exact:true });
+    try {
+      await flash.waitFor({state:'visible', timeout:5000});
+      check('flash', await flash.isVisible());
+    } catch (error) {
+      console.log(JSON.stringify({statusCount:(await page.getByRole('status').count()) > 0, expectedTextPresent:(await flash.count()) > 0, readyState:await page.evaluate(() => document.readyState === 'complete')}));
+      throw error;
+    }
     const row = page.locator('li').filter({ hasText:'Alergeno sintetico S8' });
     check('visible_row', await row.count() === 1 && await row.isVisible() && (await row.innerText()).includes('Dieta sintetica S8') && (await row.innerText()).includes('Leve'));
     const reload = await page.reload();
@@ -1581,7 +1643,12 @@ function expectedStatus(role, route) {
       await context.route('**/*', async route => {
         const req = route.request(), target = new URL(req.url());
         if (target.origin !== origin) { blocked.external++; return route.abort(); }
-        if (!permittedMethod(role, req.method(), target, req.postData())) { blocked.methods++; return route.abort(); }
+        let body = req.postData();
+        if (req.method() === 'POST' && target.pathname === '/infantes/medica/componente') {
+          body = await decodeClinicalRequest(await req.headerValue('content-type'), req.postDataBuffer());
+          if (body === null) { blocked.methods++; return route.abort(); }
+        }
+        if (!permittedMethod(role, req.method(), target, body)) { blocked.methods++; return route.abort(); }
         return route.continue();
       });
       const page = await context.newPage();
