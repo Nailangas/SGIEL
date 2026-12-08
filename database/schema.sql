@@ -643,6 +643,25 @@ FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Attendance events are i
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+-- 041 PREPARED ONLY: protected attachment bytes; no backfill.
+CREATE TABLE `insurance_policy_attachment` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `actor_id` int NOT NULL,
+  `filename` varchar(255) NOT NULL,
+  `mime` varchar(32) NOT NULL,
+  `payload` mediumblob NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_attachment_policy` (`policy_id`),
+  CONSTRAINT `fk_attachment_policy` FOREIGN KEY (`policy_id`) REFERENCES `poliza_seguro` (`id_poliza`),
+  CONSTRAINT `fk_attachment_actor` FOREIGN KEY (`actor_id`) REFERENCES `usuario` (`id_usuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TRIGGER `attachment_no_update` BEFORE UPDATE ON `insurance_policy_attachment`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Attachments are immutable';
+CREATE TRIGGER `attachment_no_delete` BEFORE DELETE ON `insurance_policy_attachment`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Attachments are immutable';
+
 -- 020: prepared policy change snapshots; no legacy backfill.
 CREATE TABLE `poliza_seguro_version` (
   `id_version` int NOT NULL AUTO_INCREMENT,
@@ -776,6 +795,82 @@ CREATE TRIGGER `annual_report_reopenings_no_update` BEFORE UPDATE ON `annual_rep
 FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'History is immutable';
 CREATE TRIGGER `annual_report_reopenings_no_delete` BEFORE DELETE ON `annual_report_reopenings`
 FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'History is immutable';
+
+-- 043 PREPARED ONLY: immutable direct report uploads; no backfill.
+CREATE TABLE `report_attachment` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `report_id` int NOT NULL,
+  `epoch` bigint NOT NULL DEFAULT 0,
+  `actor_id` int NOT NULL,
+  `filename` varchar(255) NOT NULL,
+  `mime` varchar(32) NOT NULL,
+  `payload` mediumblob NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_report_attachment_epoch` (`report_id`,`epoch`),
+  UNIQUE KEY `uq_report_attachment_identity` (`report_id`,`epoch`,`id`),
+  CONSTRAINT `fk_report_attachment_report` FOREIGN KEY (`report_id`) REFERENCES `memoria_anual_ia` (`id_memoria`),
+  CONSTRAINT `fk_report_attachment_actor` FOREIGN KEY (`actor_id`) REFERENCES `usuario` (`id_usuario`),
+  CONSTRAINT `chk_report_attachment_epoch` CHECK (`epoch` >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TRIGGER `report_attachment_no_update` BEFORE UPDATE ON `report_attachment`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Attachments are immutable';
+CREATE TRIGGER `report_attachment_no_delete` BEFORE DELETE ON `report_attachment`
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Attachments are immutable';
+
+-- 045 PREPARED ONLY: policy-linked incidents; no backfill.
+CREATE TABLE `insurance_incident` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `actor_id` int NOT NULL,
+  `event_date` date NOT NULL,
+  `known_date` date DEFAULT NULL,
+  `kind` enum('incidente','reclamo','administrativo') NOT NULL,
+  `title` varchar(150) NOT NULL,
+  `description` varchar(4000) NOT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'Registrada',
+  `claim_reference` varchar(100) DEFAULT NULL,
+  `notification_date` date DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_incident_policy_date` (`policy_id`,`event_date`,`id`),
+  CONSTRAINT `fk_incident_policy` FOREIGN KEY (`policy_id`) REFERENCES `poliza_seguro` (`id_poliza`),
+  CONSTRAINT `fk_incident_actor` FOREIGN KEY (`actor_id`) REFERENCES `usuario` (`id_usuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 046 PREPARED ONLY: incident selections; no backfill.
+CREATE TABLE `report_incident_selection` (
+  `report_id` int NOT NULL,
+  `epoch` bigint NOT NULL,
+  `incident_id` int NOT NULL,
+  `selection_order` int NOT NULL,
+  `institutional_summary` text NOT NULL,
+  PRIMARY KEY (`report_id`,`epoch`,`incident_id`),
+  UNIQUE KEY `uq_report_incident_order` (`report_id`,`epoch`,`selection_order`),
+  CONSTRAINT `fk_report_incident_report` FOREIGN KEY (`report_id`) REFERENCES `memoria_anual_ia` (`id_memoria`),
+  CONSTRAINT `fk_report_incident_source` FOREIGN KEY (`incident_id`) REFERENCES `insurance_incident` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 044 PREPARED ONLY: direct attachment selections; no backfill.
+CREATE TABLE `report_attachment_selection` (
+  `report_id` int NOT NULL,
+  `epoch` bigint NOT NULL,
+  `attachment_id` int NOT NULL,
+  PRIMARY KEY (`report_id`,`epoch`,`attachment_id`),
+  CONSTRAINT `fk_direct_selection_attachment` FOREIGN KEY (`report_id`,`epoch`,`attachment_id`)
+    REFERENCES `report_attachment` (`report_id`,`epoch`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 042 PREPARED ONLY: references by report and reopening epoch; no backfill.
+CREATE TABLE `report_evidence` (
+  `report_id` int NOT NULL,
+  `epoch` bigint NOT NULL DEFAULT 0,
+  `attachment_id` int NOT NULL,
+  PRIMARY KEY (`report_id`,`epoch`,`attachment_id`),
+  KEY `idx_report_evidence_attachment` (`attachment_id`),
+  CONSTRAINT `fk_report_evidence_report` FOREIGN KEY (`report_id`) REFERENCES `memoria_anual_ia` (`id_memoria`),
+  CONSTRAINT `fk_report_evidence_attachment` FOREIGN KEY (`attachment_id`) REFERENCES `insurance_policy_attachment` (`id`),
+  CONSTRAINT `chk_report_evidence_epoch` CHECK (`epoch` >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- 022 PREPARED ONLY: exact membership and immutable receipt snapshots; no backfill.
 CREATE TABLE `liquidacion_jornada` (
