@@ -15,7 +15,7 @@ function removeFixture(string $dir): void {
     rmdir($dir);
 }
 try {
-    $files=['config/routes.php','models/InsurancePolicy.php','models/Usuario.php','middleware/AuthMiddleware.php','controllers/InsuranceController.php','views/insurance/index.php','tests/fixtures/insurance-policy-router.php'];
+    $files=['config/routes.php','models/InsurancePolicy.php','models/AdminAccessPolicy.php','models/Usuario.php','middleware/AuthMiddleware.php','controllers/InsuranceController.php','views/insurance/index.php','tests/fixtures/insurance-policy-router.php'];
     if (is_file($source.'/views/insurance/edit.php')) $files[]='views/insurance/edit.php';
     foreach ($files as $file) {
         if (!is_dir(dirname($dir.'/'.$file))) mkdir(dirname($dir.'/'.$file),0777,true);

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $files = ['tests/kiosk-fixture.php', 'tests/kiosk-fixture.sql', 'config/bootstrap.php',
-    'models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php', 'models/ParametroSistema.php',
+    'models/Usuario.php', 'models/LogAuditoria.php', 'models/DirectorPolicy.php', 'models/AdminAccessPolicy.php', 'models/ParametroSistema.php',
     'models/Dni.php', 'models/KioskAttendance.php', 'models/KioskTerminal.php', 'middleware/AuthMiddleware.php',
     'controllers/AuthController.php', 'controllers/KioskController.php', 'controllers/JornadaController.php',
     'views/layout/particles.php', 'views/auth/login.php', 'views/kiosk/index.php', 'views/kiosk/terminal.php', 'views/jornadas/inconclusas.php'];
@@ -78,8 +78,8 @@ try {
     $db->exec(str_replace('id_jornada INTEGER PRIMARY KEY', 'id_jornada INTEGER PRIMARY KEY AUTOINCREMENT',
         file_get_contents($root . '/tests/kiosk-fixture.sql')));
     $hash = password_hash('fixture-password', PASSWORD_DEFAULT);
-    $insert = $db->prepare('INSERT INTO usuario VALUES (?, ?, ?, ?, 1)');
-    foreach ([[1,1,'directora'],[2,1,'inactiva'],[3,2,'admin'],[4,3,'auxiliar']] as $user) $insert->execute([...$user, $hash]);
+    $insert = $db->prepare('INSERT INTO usuario VALUES (?, ?, ?, ?, ?)');
+    foreach ([[1,1,'directora',1],[2,1,'inactiva',0],[3,4,'admin',1],[4,3,'auxiliar',1]] as [$id, $role, $name, $active]) $insert->execute([$id, $role, $name, $hash, $active]);
     $pin = password_hash('4826', PASSWORD_DEFAULT);
     $db->prepare("INSERT INTO personal_voluntario VALUES (10,4,'Auxiliar de Sala',1,'Prueba','Voluntaria','00100010',?)")->execute([$pin]);
     $seed = $db->prepare('INSERT INTO dispositivo_fichaje (id_usuario,token_hash,vence_en,revocado_en) VALUES (1,?,?,?)');
@@ -141,11 +141,25 @@ try {
     check(request('GET', '/tls/fichaje', [], ['Host: institution.example'])[0] === 200, 'controlled HTTPS server variable allows non-loopback host');
     $cookies = [];
     check(request('GET', '/terminal')[0] === 303, 'guest denied');
-    foreach (['admin','inactiva','auxiliar'] as $name) {
-        login($name);
-        check(request('GET', '/terminal')[0] === 403, "$name denied enrollment");
-        check(request('POST', '/terminal', ['csrf'=>'bad'])[0] === 403, "$name denied enrollment POST");
+    foreach (['admin','inactiva'] as $name) {
+        $cookies = [];
+        $page = request('GET', '/login');
+        if (!preg_match('/name="csrf" value="([a-f0-9]+)"/', $page[1], $loginCsrf)) throw new RuntimeException('Login CSRF missing');
+        $before = request('GET', '/snapshot');
+        $result = request('POST', '/login', ['csrf'=>$loginCsrf[1], 'username'=>$name, 'password'=>'fixture-password']);
+        $after = request('GET', '/snapshot');
+        check($result[0] === 422 && str_contains($result[1], 'Credenciales inválidas.') && $before[1] === $after[1], "$name login rejected without state changes");
+        foreach (['GET','POST'] as $method) {
+            request('POST', '/fixture-session', ['actor'=>$name]);
+            $before = request('GET', '/snapshot');
+            $result = request($method, '/terminal', ['csrf'=>'bad']);
+            $after = request('GET', '/snapshot');
+            check($result[0] === 303 && $result[1] === '' && in_array('Location: /login', $result[2], true) && $before[1] === $after[1], "$name $method session denied without state changes");
+        }
     }
+    login('auxiliar');
+    check(request('GET', '/terminal')[0] === 403, 'auxiliar denied enrollment');
+    check(request('POST', '/terminal', ['csrf'=>'bad'])[0] === 403, 'auxiliar denied enrollment POST');
     login('directora');
     $page = request('GET', '/terminal');
     check($page[0] === 200 && preg_match('/name="csrf" value="([a-f0-9]+)"/', $page[1], $csrf) === 1, 'active director enrollment');

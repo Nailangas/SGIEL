@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/Dni.php';
 require_once __DIR__ . '/DirectorPolicy.php';
+require_once __DIR__ . '/AdminAccessPolicy.php';
 
 final class KioskAttendance
 {
@@ -526,13 +527,15 @@ final class KioskAttendance
         try {
             $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
 
-            // Stabilize every linked actor row before the policy's first consistent read.
-            // MySQL locks serialize operational deactivation/role changes with regularization.
+            // Stabilize the administrative account and linked personnel before policy reads.
+            $account = $this->db->prepare('SELECT id_usuario FROM usuario WHERE id_usuario = ?' . ($mysql ? ' FOR UPDATE' : ''));
+            $account->execute([$directoraUserId]);
+            $account->fetchAll(PDO::FETCH_COLUMN);
             $actor = $this->db->prepare('SELECT id_voluntario FROM personal_voluntario WHERE id_usuario = ?'
                 . ($mysql ? ' FOR UPDATE' : ''));
             $actor->execute([$directoraUserId]);
             $actor->fetchAll(PDO::FETCH_COLUMN);
-            if (!(new DirectorPolicy($this->db))->isDirector($directoraUserId)) {
+            if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($directoraUserId)) {
                 throw new UnexpectedValueException('Solo la Directora activa puede regularizar jornadas.');
             }
 

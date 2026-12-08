@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/AdminAccessPolicy.php';
+
 final class InsurancePolicy
 {
     public const COVERAGES = ['Edilicio EBY', 'Responsabilidad Civil', 'Accidentes Personales Voluntariado'];
@@ -107,7 +109,7 @@ final class InsurancePolicy
             $q = $this->db->prepare('SELECT u.activo, r.nombre_rol FROM usuario u JOIN rol r ON r.id_rol=u.id_rol WHERE u.id_usuario=?' . $lock);
             $q->execute([$actor]);
             $user = $q->fetch(PDO::FETCH_ASSOC);
-            if (!$user || (int)$user['activo'] !== 1 || $user['nombre_rol'] !== 'SuperAdmin') throw new UnexpectedValueException('Acceso denegado.');
+            if (!$user || (int)$user['activo'] !== 1 || !AdminAccessPolicy::isAdministrativeRole($user['nombre_rol'])) throw new UnexpectedValueException('Acceso denegado.');
             $q = $this->db->prepare('SELECT * FROM poliza_seguro WHERE id_poliza=?' . $lock);
             $q->execute([$id]);
             $before = $q->fetch(PDO::FETCH_ASSOC);
@@ -146,8 +148,21 @@ final class InsurancePolicy
 
     public function save(array $data, int $userId): int
     {
-        [$num, $cia, $tipo, $desde, $hasta] = self::validated($data);
-        return $this->insert($num, $cia, $tipo, $desde, $hasta, $userId);
+        $this->db->beginTransaction();
+        try {
+            $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $q = $this->db->prepare('SELECT u.activo, r.nombre_rol FROM usuario u JOIN rol r ON r.id_rol=u.id_rol WHERE u.id_usuario=?' . $lock);
+            $q->execute([$userId]);
+            $user = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$user || (int)$user['activo'] !== 1 || !AdminAccessPolicy::isAdministrativeRole($user['nombre_rol'])) throw new UnexpectedValueException('Acceso denegado.');
+            [$num, $cia, $tipo, $desde, $hasta] = self::validated($data);
+            $id = $this->insert($num, $cia, $tipo, $desde, $hasta, $userId);
+            $this->db->commit();
+            return $id;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
     }
 
     private static function validated(array $data): array

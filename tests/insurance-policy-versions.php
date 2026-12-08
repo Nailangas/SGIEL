@@ -7,8 +7,8 @@ $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_
 $db->exec("PRAGMA foreign_keys=ON;
 CREATE TABLE rol (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT);
 CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY, id_rol INTEGER REFERENCES rol, activo INTEGER);
-INSERT INTO rol VALUES (1,'SuperAdmin'),(2,'Personal Pedagogico');
-INSERT INTO usuario VALUES (1,1,1),(2,2,1),(3,1,0);
+INSERT INTO rol VALUES (1,'SuperAdmin'),(2,'Personal Pedagogico'),(3,'Directora'),(4,'Admin');
+INSERT INTO usuario VALUES (1,1,1),(2,2,1),(3,1,0),(4,3,1),(5,3,0),(6,4,1);
 CREATE TABLE poliza_seguro (id_poliza INTEGER PRIMARY KEY AUTOINCREMENT, numero_poliza TEXT UNIQUE, compania_aseguradora TEXT, tipo_cobertura TEXT, fecha_vigencia_desde TEXT, fecha_vencimiento TEXT, estado_poliza TEXT);
 CREATE TABLE log_auditoria (id_log INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER REFERENCES usuario, accion TEXT, tabla_afectada TEXT, id_registro_afectado INTEGER, detalle_cambio TEXT, ip_origen TEXT);
 CREATE TABLE poliza_seguro_version (id_version INTEGER PRIMARY KEY AUTOINCREMENT, id_poliza INTEGER NOT NULL REFERENCES poliza_seguro, version INTEGER NOT NULL, id_usuario INTEGER NOT NULL REFERENCES usuario, operacion TEXT NOT NULL, origen_anterior TEXT NOT NULL, anterior TEXT NOT NULL, posterior TEXT NOT NULL, capturado_en TEXT NOT NULL, UNIQUE(id_poliza,version));
@@ -78,3 +78,17 @@ foreach (["UPDATE poliza_seguro_version SET operacion='Other'",'DELETE FROM poli
 foreach (['DELETE FROM poliza_seguro WHERE id_poliza=1','DELETE FROM usuario WHERE id_usuario=1'] as $sql) rejected($db,fn()=>$db->exec($sql),PDOException::class,'SQLSTATE[23000]: Integrity constraint violation: 19 FOREIGN KEY constraint failed');
 verify($db->query('SELECT * FROM log_auditoria WHERE id_log=1')->fetch(PDO::FETCH_ASSOC)===$legacyAudit[0], 'prior audit immutable across changes');
 verify($db->query("SELECT seq FROM sqlite_sequence WHERE name='poliza_seguro_version'")->fetchColumn()===2, 'exact version counter after rejections');
+$directorData=$data; $directorData['numero_poliza']='DIRECTORA';
+$directorId=$model->save($directorData,4);
+$directorData['compania_aseguradora']='Directora update';
+verify($model->update($directorId,$directorData,4,$model->revision($directorId))===1, 'Directora update');
+$directorData['fecha_vencimiento']='2027-12-31';
+verify($model->renew($directorId,$directorData,4,$model->revision($directorId))===2, 'Directora renew');
+$events=$model->versions($directorId);
+verify(array_column($events,'id_usuario')===[4,4] && array_column($events,'operacion')===['Actualizar','Renovar'], 'Directora version actors and operations');
+$audits=$db->query('SELECT id_usuario,accion FROM log_auditoria WHERE id_registro_afectado='.$directorId.' ORDER BY id_log')->fetchAll(PDO::FETCH_ASSOC);
+verify($audits===[['id_usuario'=>4,'accion'=>'Registrar Poliza Seguro'],['id_usuario'=>4,'accion'=>'Actualizar Poliza Seguro'],['id_usuario'=>4,'accion'=>'Renovar Poliza Seguro']], 'Directora creation and version audits');
+foreach ([2,3,5,6,999] as $actor) {
+    rejected($db,fn()=>$model->save($directorData,$actor),UnexpectedValueException::class,'Acceso denegado.');
+    foreach (['update','renew'] as $method) rejected($db,fn()=>$model->$method($directorId,$directorData,$actor,$model->revision($directorId)),UnexpectedValueException::class,'Acceso denegado.');
+}

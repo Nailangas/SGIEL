@@ -31,7 +31,7 @@ try {
         'annulled'=>'2026-11-16 13:00:00', 'open'=>'2026-11-16 12:30:00',
         'inconclusive'=>'2026-11-16 13:00:00', 'midnight'=>'2026-11-17 00:00:00',
         'nextday'=>'2026-11-17 08:00:00', 'equal'=>'2026-11-16 08:00:00'];
-    if ($path === '/snapshot' && isset($times[$scenario])) {
+    if ($path === '/snapshot') {
         $state = [];
         foreach ($db->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN) as $table) {
             $state[$table] = $db->query('SELECT rowid AS fixture_rowid, * FROM "' . str_replace('"', '""', $table) . '" ORDER BY rowid')->fetchAll(PDO::FETCH_ASSOC);
@@ -39,10 +39,17 @@ try {
         header('Content-Type: application/json');
         echo json_encode($state, JSON_THROW_ON_ERROR); return;
     }
+    if ($path === '/fixture-session') {
+        $actor = $_POST['actor'] ?? '';
+        if (!in_array($actor, ['admin', 'inactiva'], true)) { http_response_code(400); return; }
+        $user = $users->byUsername($actor);
+        $_SESSION = ['user_id' => (int)$user['id_usuario'], 'password_binding' => hash('sha256', $user['password_hash'])];
+        return;
+    }
     $clock = isset($times[$scenario])
         ? fn() => new DateTimeImmutable($times[$scenario], new DateTimeZone('America/Argentina/Buenos_Aires')) : null;
     $attendance = new KioskAttendance($db, $clock);
-    $kiosk = new KioskController($attendance, new KioskTerminal($db), new DirectorPolicy($db));
+    $kiosk = new KioskController($attendance, new KioskTerminal($db), new DirectorPolicy($db), admins: new AdminAccessPolicy($db));
     if ($path === '/login') {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') $auth->login();
         else $auth->showLogin();

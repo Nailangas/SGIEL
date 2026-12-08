@@ -12,7 +12,8 @@ final class KioskController
         private KioskTerminal $terminal,
         private DirectorPolicy $directors,
         private ?Closure $mailFactory = null,
-        private ?Closure $clock = null
+        private ?Closure $clock = null,
+        private ?AdminAccessPolicy $admins = null
     ) {}
 
     private function nowTs(): int
@@ -22,7 +23,7 @@ final class KioskController
 
     public function manage(array $user, bool $post = false): void
     {
-        if (!$this->directors->isDirector((int) $user['id_usuario'])) {
+        if (!$this->admins?->actorCanAdmin((int) $user['id_usuario'])) {
             $this->manageError('Solo la Directora activa puede habilitar la terminal.'); return;
         }
         if (!$post) {
