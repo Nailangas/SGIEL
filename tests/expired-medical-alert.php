@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Synthetic in-memory fixture only: no bootstrap, credentials, network or real database.
 require_once __DIR__ . '/../models/CronAutomations.php';
+require_once __DIR__ . '/../middleware/AuthMiddleware.php';
 function escape(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function renderView(string $view, array $data = []): void { extract($data); require __DIR__ . '/../views/' . $view . '.php'; }
 if (!function_exists('format_date_ar')) {
@@ -17,7 +18,7 @@ $n = 0;
 function check(bool $ok, string $label): void { global $n; if (!$ok) throw new RuntimeException($label); $n++; }
 function state(PDO $db): array {
     $out = [];
-    foreach (['infante','matricula','ficha_medica','apto_fisico','alerta_sistema','personal_voluntario','sqlite_sequence'] as $t) $out[$t] = $db->query("SELECT * FROM $t ORDER BY 1")->fetchAll(PDO::FETCH_ASSOC);
+    foreach (['infante','matricula','ficha_medica','apto_fisico','alerta_sistema','personal_voluntario','rol','usuario','sqlite_sequence'] as $t) $out[$t] = $db->query("SELECT * FROM $t ORDER BY 1")->fetchAll(PDO::FETCH_ASSOC);
     return $out;
 }
 try {
@@ -26,6 +27,10 @@ try {
     CREATE TABLE matricula(id_matricula INTEGER PRIMARY KEY,id_infante INTEGER,estado_matricula TEXT);
     CREATE TABLE ficha_medica(id_ficha INTEGER PRIMARY KEY,id_infante INTEGER);
     CREATE TABLE apto_fisico(id_apto INTEGER PRIMARY KEY,id_ficha INTEGER,fecha_vencimiento TEXT,observaciones TEXT);
+    CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT);
+    CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,activo INTEGER);
+    INSERT INTO rol VALUES(1,'Directora'),(2,'SuperAdmin'),(3,'Admin'),(4,'Docente');
+    INSERT INTO usuario VALUES(1,1,1),(2,3,1),(3,1,0),(4,4,1),(5,2,1);
     CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY,id_usuario INTEGER,funcion_operativa TEXT,activo INTEGER);
     INSERT INTO personal_voluntario VALUES(1,1,'Directora',1),(2,2,'Auxiliar de Sala',1),(3,3,'Directora',0),(4,4,'Mantenimiento y Limpieza',1);
     CREATE TABLE alerta_sistema(id_alerta INTEGER PRIMARY KEY AUTOINCREMENT,tipo_alerta TEXT,prioridad TEXT,mensaje TEXT,leida INTEGER DEFAULT 0,id_infante_apto INTEGER DEFAULT NULL,
@@ -61,6 +66,7 @@ try {
     $controller = new ExpiredMedicalAlertController($model);
     $rows = $model->pendingForDirector(1, '2026-05-10');
     check($rows===[['id_infante'=>6,'nombre'=>'Nombre6','apellido'=>'Apellido','fecha_vencimiento'=>'2026-05-08'],['id_infante'=>1,'nombre'=>'<Ana>','apellido'=>'Otro','fecha_vencimiento'=>'2026-05-09']], 'minimal authorized projection exact');
+    check($model->pendingForDirector(5, '2026-05-10')===$rows && state($db)===$before, 'superadmin without personnel sees identical rows without mutation');
     // Use dates unambiguously in the past for the real-clock public UI.
     $db->exec("UPDATE apto_fisico SET fecha_vencimiento='1000-01-01' WHERE id_ficha IN (1,6)");
     $before=state($db);

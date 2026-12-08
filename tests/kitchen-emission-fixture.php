@@ -28,6 +28,8 @@ if ($path === '/login') {
         'auxiliar' => ['id_usuario' => 2, 'username' => 'auxiliar', 'role' => 'Personal Pedagogico', 'activo' => 1],
         'inactiva' => ['id_usuario' => 3, 'username' => 'inactiva', 'role' => 'SuperAdmin', 'activo' => 1],
         'admin' => ['id_usuario' => 4, 'username' => 'admin', 'role' => 'SuperAdmin', 'activo' => 1],
+        'super' => ['id_usuario' => 7, 'username' => 'super', 'role' => 'SuperAdmin', 'activo' => 1],
+        'raw_directora' => ['id_usuario' => 8, 'username' => 'raw_directora', 'role' => 'SuperAdmin', 'activo' => 1],
         'aux_inactiva' => ['id_usuario' => 5, 'username' => 'aux_inactiva', 'role' => 'Personal Pedagogico', 'activo' => 1],
     ];
     $userKey = $_GET['user'] ?? $_POST['user'] ?? 'directora';

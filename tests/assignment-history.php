@@ -38,7 +38,8 @@ try {
     $db = new PDO('sqlite:' . $tmp . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
     $db->exec(<<<'SQL'
 PRAGMA foreign_keys=ON;
-CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY);
+CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT);
+CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,activo INTEGER);
 CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY,id_usuario INTEGER,nombre TEXT,apellido TEXT,telefono_whatsapp TEXT,dni TEXT,activo INTEGER,funcion_operativa TEXT);
 CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY,id_voluntario INTEGER);
 CREATE TABLE espacio_formativo(id_espacio INTEGER PRIMARY KEY,nombre_espacio TEXT,cupo_maximo INTEGER);
@@ -49,7 +50,8 @@ CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT,id_usuario I
 CREATE TABLE asignacion_custodia_version(id_version INTEGER PRIMARY KEY AUTOINCREMENT,id_asignacion INTEGER NOT NULL REFERENCES asignacion_sala_turno(id_asignacion),version INTEGER NOT NULL,id_usuario INTEGER NOT NULL REFERENCES usuario(id_usuario),origen_anterior TEXT NOT NULL,anterior TEXT,posterior TEXT NOT NULL,capturado_en TEXT NOT NULL,UNIQUE(id_asignacion,version));
 CREATE TRIGGER version_no_update BEFORE UPDATE ON asignacion_custodia_version BEGIN SELECT RAISE(ABORT,'Assignment versions are immutable'); END;
 CREATE TRIGGER version_no_delete BEFORE DELETE ON asignacion_custodia_version BEGIN SELECT RAISE(ABORT,'Assignment versions are immutable'); END;
-INSERT INTO usuario VALUES(1),(2),(3),(4);
+INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar');
+INSERT INTO usuario VALUES(1,1,1),(2,2,1),(3,2,1),(4,1,0);
 INSERT INTO personal_voluntario VALUES(1,1,'Dora','Directora','','',1,'Directora'),(2,2,'Ana','Auxiliar','','',1,'Auxiliar de Sala'),(3,3,'Bea','Auxiliar','','',1,'Auxiliar de Sala'),(4,4,'Ina','Directora','','',0,'Directora');
 INSERT INTO auxiliar_sala VALUES(1,2),(2,3);
 INSERT INTO espacio_formativo VALUES(1,'Sala Uno',10),(2,'Sala Dos',10);
@@ -119,7 +121,7 @@ SQL);
         rejected($db, fn()=>$model->assign(1,'2026-11-17','Tarde',1,1,true), PDOException::class, "SQLSTATE[23000]: Integrity constraint violation: 19 $message", "$message rolls back new row, history, alerts, audit and counters");
         rejected($db, fn()=>$model->assign(1,'2026-11-16','Manana',2,1,false), DomainException::class, 'La auxiliar no tiene disponibilidad declarada para este turno. Confirme si desea forzar la asignación excepcional.', 'availability guard remains prior to write');
         // Change only recorded assigning actor on a replacement to exercise UPDATE rollback.
-        $db->exec("INSERT INTO usuario VALUES(5); INSERT INTO personal_voluntario VALUES(5,5,'Otra','Directora','','',1,'Directora')");
+        $db->exec("INSERT INTO usuario VALUES(5,1,1); INSERT INTO personal_voluntario VALUES(5,5,'Otra','Directora','','',1,'Directora')");
         rejected($db, fn()=>$model->assign(1,'2026-11-16','Manana',2,5,true), PDOException::class, "SQLSTATE[23000]: Integrity constraint violation: 19 $message", "$message rolls back existing row and every counter");
         $db->exec('DROP TRIGGER fail_insert');
         // Retain this synthetic actor for subsequent checks, without rewriting production data.

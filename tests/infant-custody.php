@@ -96,9 +96,13 @@ function request(string $method, string $path, array $data = []): array {
     return [curl_getinfo($curl, CURLINFO_HTTP_CODE), $body];
 }
 function login(string $username): void {
-    global $cookies; $cookies = [];
-    [, $body] = request('GET', '/login');
-    preg_match('/name="csrf" value="([a-f0-9]+)"/', $body, $m) or throw new RuntimeException('Missing CSRF');
+    global $cookies, $tmp; $cookies = [];
+    [$status, $body] = request('GET', '/login');
+    if (!preg_match('/name="csrf" value="([a-f0-9]+)"/', $body, $m)) {
+        $log = (string) file_get_contents($tmp . '/server.log');
+        preg_match_all('/(?:PHP (?:Fatal error|Warning):[^\r\n]*|Failed opening required[^\r\n]*|failed to open stream[^\r\n]*)/i', $log, $errors);
+        throw new RuntimeException('Missing CSRF; status ' . $status . ', body length: ' . strlen($body) . '; diagnostics: ' . implode('; ', $errors[0]));
+    }
     if (request('POST', '/login', ['username'=>$username, 'password'=>'Test-password-123', 'csrf'=>$m[1]])[0] !== 303) throw new RuntimeException('Login failed');
 }
 function check(bool $ok, string $message): void { global $checks; if (!$ok) throw new RuntimeException('FAIL: ' . $message); $checks++; echo "PASS: $message\n"; }

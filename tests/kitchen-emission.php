@@ -8,6 +8,7 @@ require_once "$root/models/DirectorPolicy.php";
 $files = [
     'models/InfantAttendance.php',
     'models/DirectorPolicy.php',
+    'models/AdminAccessPolicy.php',
     'middleware/AuthMiddleware.php',
     'controllers/AttendanceController.php',
     'views/kitchen/index.php',
@@ -141,6 +142,7 @@ try {
     copy("$root/models/InfantAttendance.php", "$tmp/models/InfantAttendance.php");
     copy("$root/models/AssignmentHistory.php", "$tmp/models/AssignmentHistory.php");
     copy("$root/models/DirectorPolicy.php", "$tmp/models/DirectorPolicy.php");
+    copy("$root/models/AdminAccessPolicy.php", "$tmp/models/AdminAccessPolicy.php");
     copy("$root/middleware/AuthMiddleware.php", "$tmp/middleware/AuthMiddleware.php");
     copy("$root/controllers/AttendanceController.php", "$tmp/controllers/AttendanceController.php");
     copy("$root/views/kitchen/index.php", "$tmp/views/kitchen/index.php");
@@ -151,6 +153,8 @@ try {
     file_put_contents("$tmp/config/helpers.php", "<?php\n" . substr($bootstrap, (int)$offset));
 
     $schemaSql = '
+        CREATE TABLE rol (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT);
+        INSERT INTO rol VALUES (1, "Directora"), (2, "Auxiliar de Sala"), (3, "SuperAdmin"), (4, "Admin");
         CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY AUTOINCREMENT, id_rol INTEGER, username TEXT, password_hash TEXT, activo INTEGER DEFAULT 1);
         CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY AUTOINCREMENT, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER DEFAULT 1, nombre TEXT, apellido TEXT, dni TEXT);
         CREATE TABLE auxiliar_sala (id_auxiliar INTEGER PRIMARY KEY AUTOINCREMENT, id_voluntario INTEGER);
@@ -168,9 +172,12 @@ try {
         -- Users
         INSERT INTO usuario VALUES (1, 1, "directora", "h", 1);
         INSERT INTO usuario VALUES (2, 2, "auxiliar", "h", 1);
-        INSERT INTO usuario VALUES (3, 1, "inactiva", "h", 1);
-        INSERT INTO usuario VALUES (4, 1, "admin", "h", 1);
+        INSERT INTO usuario VALUES (3, 3, "inactiva", "h", 1);
+        INSERT INTO usuario VALUES (4, 4, "admin", "h", 1);
         INSERT INTO usuario VALUES (5, 2, "aux_inactiva", "h", 1);
+        INSERT INTO usuario VALUES (6, 3, "inactive_user", "h", 0);
+        INSERT INTO usuario VALUES (7, 3, "super", "h", 1);
+        INSERT INTO usuario VALUES (8, 1, "raw_directora", "h", 1);
 
         -- Personal Voluntario
         INSERT INTO personal_voluntario VALUES (10, 1, "Directora", 1, "Valeria", "Directora", "1001");
@@ -264,6 +271,14 @@ try {
 
     $csrf = extractCsrf($body);
 
+    $snapshot = static function () use ($dbProbe): array {
+        $all = [];
+        foreach ($dbProbe->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN) as $table) {
+            $all[$table] = $dbProbe->query('SELECT * FROM "' . $table . '"')->fetchAll(PDO::FETCH_ASSOC);
+        }
+        return $all;
+    };
+    $beforeRejected = $snapshot();
     // 2. CSRF validation on POST /comedor/emitir
     [$sMissingCsrf, $bMissingCsrf] = request('POST', '/comedor/emitir', [
         'fecha' => '2026-05-10',
@@ -281,16 +296,10 @@ try {
     check((int)$dbProbe->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn() === 0, 'denied CSRF leaves log_auditoria unchanged');
 
     // 3. Actor authorization: Active Directora and Active Auxiliar only
-    // Inactive Directora
+    // Active account with inactive personnel must still be an administrator.
     loginAs('inactiva');
-    [$stInact, $bodyInact] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
-    check($stInact === 403, 'inactive Directora preview denied with 403');
-    [$sDeniedInact] = request('POST', '/comedor/emitir', [
-        'csrf' => $loginCsrf,
-        'fecha' => '2026-05-10',
-        'turno' => 'Manana',
-    ]);
-    check($sDeniedInact === 403, 'inactive Directora emission denied with 403');
+    [$stInact] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
+    check($stInact === 200, 'active SuperAdmin with inactive personnel preview allowed');
 
     // Generic Admin (SuperAdmin role in session, but not Directora or Auxiliar)
     loginAs('admin');
@@ -344,6 +353,8 @@ try {
     check($sArrParam === 400, 'POST /comedor/emitir rejects non-scalar fecha parameter with 400');
 
     check((int)$dbProbe->query('SELECT COUNT(*) FROM orden_comedor')->fetchColumn() === 0, 'invalid parameters leave orden_comedor unmutated');
+
+    check($snapshot() === $beforeRejected, 'all rows and counters unchanged by rejected requests');
 
     // 5. Successful emission by active Directora
     [$sEmitDir, $bEmitDir, $hEmitDir] = request('POST', '/comedor/emitir', [
@@ -504,7 +515,7 @@ try {
     // Actor 3 (inactive Directora)
     $rejectedInactive = false;
     try {
-        $modelDirect->emitKitchenOrder('2026-05-10', 'Manana', 3);
+        $modelDirect->emitKitchenOrder('2026-05-10', 'Manana', 6);
     } catch (DomainException) {
         $rejectedInactive = true;
     }
@@ -550,6 +561,16 @@ try {
     check(is_array($validDirReport) && $validDirReport['total_presentes'] === 2, 'direct model emission succeeds for active Directora');
     $validAuxReport = $modelDirect->emitKitchenOrder('2026-05-10', 'Manana', 2);
     check(is_array($validAuxReport) && $validAuxReport['total_presentes'] === 2, 'direct model emission succeeds for active Auxiliar');
+
+    foreach (['inactiva', 'super', 'raw_directora'] as $actor) {
+        loginAs($actor);
+        [$status] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
+        check($status === 200, "$actor preview allowed");
+        [$status] = request('POST', '/comedor/emitir', ['csrf'=>$loginCsrf, 'fecha'=>'2026-05-11', 'turno'=>'Manana']);
+        check($status === 303, "$actor emission allowed");
+    }
+    loginAs('directora');
+    $csrfDir = $loginCsrf;
 
     fwrite(STDERR, "DIAG direct-model complete; PDO release begin\n"); fflush(STDERR);
     $dbProbe = null;

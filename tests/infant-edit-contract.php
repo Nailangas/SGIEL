@@ -31,7 +31,7 @@ if (getenv('SGIEL_INFANT_EDIT_CHILD') === '1') {
         || ($ownership['name'] ?? null) !== $fixtureName || !is_string($ownership['nonce'] ?? null)
         || !hash_equals($ownershipNonce, $ownership['nonce'])) throw new RuntimeException('Fixture ownership mismatch.');
     require_once $root . '/vendor/autoload.php';
-    foreach (['Usuario', 'DirectorPolicy', 'InfantEditing'] as $class) require_once $root . '/models/' . $class . '.php';
+    foreach (['Usuario', 'AdminAccessPolicy', 'InfantEditing'] as $class) require_once $root . '/models/' . $class . '.php';
     require_once $root . '/middleware/AuthMiddleware.php';
     require_once $root . '/controllers/InfantEditingController.php';
     $db = new PDO('sqlite:' . $dir . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -54,7 +54,7 @@ if (getenv('SGIEL_INFANT_EDIT_CHILD') === '1') {
     $user = (new AuthMiddleware(new Usuario($db)))->requireUser($roles);
     if (!in_array($action, ['infantEdit', 'infantUpdate'], true)) throw new RuntimeException('Unsupported diagnostic action.');
     try {
-        (new InfantEditingController(new InfantEditing($db), new DirectorPolicy($db)))->handle($user, $action === 'infantUpdate');
+        (new InfantEditingController(new InfantEditing($db), new AdminAccessPolicy($db)))->handle($user, $action === 'infantUpdate');
     } catch (PDOException $error) {
         // Diagnostic boundary only: record rollback evidence, never perform rollback here.
         file_put_contents($dir . '/exception.json', json_encode([
@@ -162,7 +162,7 @@ try {
     $dir = $canonicalDir;
     $db = new PDO('sqlite:' . $dir . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $db->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT);
-    INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala');
+    INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala'),(3,'Admin');
     CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,username TEXT,password_hash TEXT,activo INTEGER,debe_cambiar_password INTEGER);
     CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY,id_usuario INTEGER,funcion_operativa TEXT,activo INTEGER);
     INSERT INTO personal_voluntario VALUES(1,1,'Directora',1),(2,2,'Auxiliar de Sala',1),(3,3,'Auxiliar de Sala',1),(4,4,'Directora',0);
@@ -180,7 +180,8 @@ try {
     INSERT INTO log_auditoria VALUES(1,1,'Alta Integral Infante','infante',1,'Alta sintética','127.0.0.1');");
     $hash = password_hash('Synthetic-test-only-password', PASSWORD_DEFAULT);
     $insert = $db->prepare('INSERT INTO usuario VALUES(?,?,?,?,1,0)');
-    foreach ([1 => 1, 2 => 1, 3 => 2, 4 => 1] as $id => $role) $insert->execute([$id, $role, 'fixture-user-' . $id, $hash]);
+    foreach ([1 => 1, 2 => 3, 3 => 2, 4 => 1] as $id => $role) $insert->execute([$id, $role, 'fixture-user-' . $id, $hash]);
+    $db->exec('UPDATE usuario SET activo = 0 WHERE id_usuario = 4');
     $insert = null;
     $session = ['user_id' => 1, 'password_binding' => hash('sha256', $hash), 'csrf' => 'fixture-csrf',
         '_infant_edit_fixture' => ['root' => fixturePathKey($ownedRoot), 'dir' => fixturePathKey($dir), 'name' => $fixtureName, 'nonce' => $ownershipNonce]];
@@ -188,15 +189,39 @@ try {
     $original = snapshot($db);
     $before = $original['infante'][0];
     [$status, $location, $html] = request('GET', '/infantes/editar?id=1');
-    $form = $status === 200 && $location === '' && preg_match('~<h1\b[^>]*>Modificar datos de infante</h1>~', $html) === 1
-        && str_contains($html, 'method="post" action="/infantes/editar"') && str_contains($html, 'name="id" value="1"')
-        && str_contains($html, 'name="csrf" value="fixture-csrf"');
-    foreach (['dni', 'nombre', 'apellido', 'fecha_nacimiento', 'escuela_contra_turno'] as $field) {
-        $form = $form && preg_match('~name="' . $field . '"[^>]*value="' . preg_quote(htmlspecialchars($before[$field], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), '~') . '"~', $html) === 1;
+    $document = new DOMDocument();
+    $document->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NOERROR | LIBXML_NOWARNING);
+    $headings = $document->getElementsByTagName('h1');
+    // The layout also renders a module h1; match the form heading's direct text,
+    // excluding its nested help tooltip while requiring exactly one match.
+    $formHeadingCount = 0;
+    foreach ($headings as $heading) {
+        $headingText = '';
+        foreach ($heading->childNodes as $node) {
+            if ($node->nodeType === XML_TEXT_NODE) $headingText .= $node->textContent;
+        }
+        if (trim($headingText) === 'Modificar datos de infante') $formHeadingCount++;
     }
-    check($form && str_contains($html, 'name="id_tutor" required>') && str_contains($html, '<option value="1" selected>')
-        && str_contains($html, 'Sintética, Tutora (DNI 07654321)') && str_contains($html, 'Responsable, Otro (DNI 08765432)')
-        && !str_contains($html, 'CLINICAL-') && snapshot($db) === $original && sessionState() === $session, 'GET real six-field form, tutor choices, id and CSRF; no clinical fixture leakage or writes');
+    $formParts = [
+        'status' => $status === 200, 'location' => $location === '',
+        'heading' => $formHeadingCount === 1,
+        'method/action' => str_contains($html, 'method="post" action="/infantes/editar"'),
+        'id' => str_contains($html, 'name="id" value="1"'),
+        'csrf' => str_contains($html, 'name="csrf" value="fixture-csrf"'),
+    ];
+    foreach (['dni', 'nombre', 'apellido', 'fecha_nacimiento', 'escuela_contra_turno'] as $field) {
+        $formParts['field ' . $field] = preg_match('~name="' . $field . '"[^>]*value="' . preg_quote(htmlspecialchars($before[$field], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), '~') . '"~', $html) === 1;
+    }
+    $formParts += [
+        'tutor field' => str_contains($html, 'name="id_tutor" required>'),
+        'selected tutor' => str_contains($html, '<option value="1" selected>'),
+        'first tutor' => str_contains($html, 'Sintética, Tutora (DNI 07654321)'),
+        'second tutor' => str_contains($html, 'Responsable, Otro (DNI 08765432)'),
+        'no clinical leakage' => !str_contains($html, 'CLINICAL-'),
+        'database unchanged' => snapshot($db) === $original, 'session unchanged' => sessionState() === $session,
+    ];
+    if (in_array(false, $formParts, true)) echo 'DIAGNOSTIC GET form failed: ' . implode(', ', array_keys($formParts, false, true)) . "\n";
+    check(!in_array(false, $formParts, true), 'GET real six-field form, tutor choices, id and CSRF; no clinical fixture leakage or writes');
     $values = ['dni' => '09876543', 'nombre' => 'Editada <Prueba>', 'apellido' => 'Actualizada', 'fecha_nacimiento' => '2020-03-02', 'escuela_contra_turno' => 'Escuela <Nueva>', 'id_tutor' => '2'];
     $post = array_merge(['csrf' => 'fixture-csrf', 'id' => '1'], array_map(static fn(string $v): string => '  ' . $v . '  ', $values));
     $post['dni'] = $values['dni']; // DNI is exact, not trimmed by the real validator.
@@ -250,10 +275,19 @@ try {
         if ($case === 'wrong') $data['csrf'] = 'wrong';
         rejected($db, $case . ' CSRF', 'POST', '/infantes/editar', $data, 403, 'Solicitud inválida.');
     }
-    foreach ([2 => 'active non-Director', 3 => 'route role denial', 4 => 'inactive Director assignment'] as $id => $label) {
-        $session['user_id'] = $id;
-        file_put_contents($dir . '/session.json', json_encode($session, JSON_THROW_ON_ERROR));
-        foreach (['GET', 'POST'] as $method) rejected($db, $label . ' ' . $method, $method, '/infantes/editar' . ($method === 'GET' ? '?id=1' : ''), $method === 'POST' ? $post : [], 403, $id === 3 ? 'Acceso denegado.' : 'Solo la Directora activa puede modificar infantes.');
+    foreach ([2 => 'generic Admin', 3 => 'auxiliary', 4 => 'inactive Directora account'] as $id => $label) {
+        foreach (['GET', 'POST'] as $method) {
+            $session['user_id'] = $id;
+            file_put_contents($dir . '/session.json', json_encode($session, JSON_THROW_ON_ERROR));
+            $uri = '/infantes/editar' . ($method === 'GET' ? '?id=1' : '');
+            if ($id === 3) {
+                rejected($db, $label . ' ' . $method, $method, $uri, $method === 'POST' ? $post : [], 403, 'Acceso denegado.');
+            } else {
+                $before = snapshot($db);
+                check(request($method, $uri, $method === 'POST' ? $post : []) === [303, '/login', ''], $label . ' ' . $method . ': exact redirect and empty body');
+                check(snapshot($db) === $before && sessionState() === [], $label . ' ' . $method . ': all rows, audit and sequences unchanged; rejected session destroyed');
+            }
+        }
     }
     $session['user_id'] = 1;
     file_put_contents($dir . '/session.json', json_encode($session, JSON_THROW_ON_ERROR));
