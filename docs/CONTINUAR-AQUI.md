@@ -1,0 +1,40 @@
+# Continuidad — corte S71
+
+## Checkpoint de respaldo Git — estado más reciente
+
+- Solicitud humana más reciente: «guarda todo lo q se pueda en git». Este checkpoint es respaldo, no entrega ni aceptación de fuentes; el responsable selecciona cambios tracked y untracked seguros dentro del proyecto, excluyendo fuentes clínicas retenidas, secretos, `nul`, `.worktrees/` y capturas de procedencia desconocida. No usar selección indiscriminada. El responsable realiza el commit; no hay push.
+- HEAD informado `17d167a`; tras el fetch anterior, origin estaba 38 commits detrás: 31 anteriores más siete nuevos. Commits nuevos: `7c22d1a`, `71d86e4`, `ab624ac`, `bfbb30a`, `60d4fc6`, `65762cf`, `17d167a`.
+- Última revisión `review-f59e30329324699c`: escalada `unknown_causality`, `R3-001`, `native_stop_required`; no aprobada. La recuperación autorizada por humano devolvió `native-input-required` con seis campos exactos requeridos, sin mutación; no se ejecutó reset ni recuperación. No inferir aprobación ni autoridad de mutación.
+- Infante: intento independiente nuevo expresamente autorizado falló en setup con 0 probes por omitir tres untracked; la guarda de corrección denegó reset/clean y no hubo rerun automático. Los 22/13/67 PASS anteriores no prueban ese candidato aislado exacto.
+- Seguro: integración independiente HTTP 8 y nativo 12 PASS, sin acreditar despliegue, aprobación pública ni instrumentación de red. Kiosco: 53, paridad 19 y bloqueo nativo de cuenta 14 PASS independientes, evidencia limitada de fail-closed, no prueba de estrés.
+- `gh` no encontrado: el reporte de defecto autorizado no se presentó; no hubo operaciones GitHub. Se preservan los checkpoints históricos siguientes, sujetos a este estado más reciente.
+
+La agenda canónica sigue en [backlog maestro](backlog-maestro.md); este archivo no la reemplaza. T39a–T39d se entregan en alcance acotado, no como verificación integral. [Evidencia y límites](evidencias/reproduccion.md#consolidación-final-s71--alcance-acotado).
+
+- DNI 273/0 tras corrección exclusiva de fixture y AnnualReport enfocado 1 test/20 assertions tras corrección exclusiva de test; ambos con rerun paterno exit 0. Unit completa no se repitió; PHPStan bloqueado sin análisis.
+- PDF-01 se ejecutó pese al límite 1/1 agotado, detectado después: 10 checks/1 fallo, causa sin diagnóstico. Sin rerun ni fix posterior; requiere autorización humana explícita y acotada, sin reset global.
+- MySQL nativo bloqueado por PATH; sin health Mailpit, correo real, scheduler ni aceptación integrada/global en este corte. Assess workspace falló por declaración explícita de untracked; sin linaje ni aprobación.
+- `741da07` pertenece a otro agente activo; commit selectivo propio y enlace pendientes del padre. Preservar `nul` preexistente y demás trabajo ajeno.
+
+## Checkpoint posterior — reconciliación S1/T5
+
+Este corte actualiza, sin borrar, los checkpoints históricos inferiores. Autorización de la solicitud de sesión, textual: «recuerdas nuestra ultima sesion? Retomá SGIEL desde docs/CONTINUAR—AQUI.md y la memoria de la última sesión. Revisá Git y tas tareas ODD antes de continuar. El commit y push están autorizados.» El responsable conserva las operaciones Git y debe comprobar el estado antes de actuar.
+
+- S1/T5: criterio de integración acotada CUMPLIDO, no aceptación integral de la funcionalidad. Verificador independiente `mxdyvaov-5-psx6`: HTTP sintético 8 PASS y MySQL nativo sintético 12 PASS; argumento inválido salió 1, stderr `FAIL prerequisite`, stdout vacío. Su primer setup rechazó ID de base abreviado con 0 probes; con el ID completo `e8949e54277b349fdeeb996640436fb9b87ee0f2` se preparó correctamente. El responsable observó HTTP 8 PASS y `git diff --check` salida 0. Detalles y límites en `docs/evidencias/insurance-daily-presence.md`.
+- Siguen sin acreditarse despliegue, aprobación pública, despacho del front controller e instrumentación de red; S1 y T5 no se declaran universalmente completos. No se implementó código fuente nuevo en esta reconciliación.
+- Git informado por el responsable: commit selectivo de eliminación diagnóstica `7c22d1a`; revisión `review-b2df6b85d96e4ff6` aprobada, reconocida y consumida para el rango reducido de cocina con base `532dd4b6b3f761616d128bd0a74d0e67c395733b`. El rango completo de 31 alcanzó `lens_context_budget_exceeded`, sin crear autoridad; no repetir idéntico. Sin push todavía. El responsable prevé commit selectivo de los tres tests de integración actuales con documentación como unidad de evidencia.
+- La referencia clínica `4e6a91` es abreviatura histórica de estado retenido; ID completo no disponible y no se ejecutó recuperación. No inferir autoridad ni cambiar ese estado.
+
+## Checkpoint de cierre — 2026-12-04
+
+- Rama `feat/functional-completion`, HEAD `e8949e5`; último publicado informado `809043e`, remoto `https://github.com/Nailangas/SGIEL.git`. El usuario autorizó ahora guardar, hacer commit y push, pero no se ejecutaron en este cierre. No declarar publicación sin comprobar el remoto.
+- Hay cambios tracked y untracked de código y evidencia guardados en disco. No usar `git add -A`: excluir `.worktrees/`, `nul`, capturas y trabajo ajeno; revisar y seleccionar explícitamente el alcance.
+- Seguro: incidentes 045, modelo 28 y HTTP 25; ejecución paterna 114, 25/28 y política 56/51 PASS. Selección 046: modelo 26 y HTTP 23. Inserción explícita local en textarea del informe anual: PHP cuatro escenarios más estructural y Playwright cinco escenarios PASS según writer; sin IA externa ni envío de PII original.
+- Adjuntos PDF 041–044: selección directa y apéndice actual/histórico; PDF 28 PASS independiente, 113 PASS paterno y MySQL real 109 PASS con limpieza. No implica migraciones en base real ni deploy.
+- Paridad administrativa no clínica: jobs 110 y 112 PASS; `DirectorPolicy` operacional sin cambios. `MedicalRecord`, `MedicalController` y vistas clínicas retenidos por revisión `4e6a91`.
+- Estado nativo: `correction_required`, `scope_changed`, recuperación manual; pronóstico `intended_untracked_selection_required` ahora vinculante. No se presentó selección y no hay autoridad de mutación; no iniciar revisión nueva mezclando cambios dirty.
+- Fuentes y últimas pruebas guardadas; no depender de servicios en ejecución: usar el proceso de arranque al retomar. No se ejecutaron pruebas, instalaciones, migraciones, commit ni push durante este cierre.
+- Tareas canónicas: `odd/tasks/ux-findings-closure.md`, `odd/tasks/insurance-daily-presence.md`, `odd/tasks/protected-evidence-attachments.md` y `odd/tasks/admin-role-parity.md`; consultar también `docs/evidencias/`.
+- Al retomar: leer este checkpoint y Engram, reconciliar Git y estados de pruebas; terminar integración de seguro con HTTP público y MySQL independiente; hacer commits acotados y cierre nativo, y luego push únicamente al branch existente, autorizado y sin force. Sin base real ni secretos.
+
+**Frase para retomar:** Retomá SGIEL desde docs/CONTINUAR-AQUI.md y las tareas ODD. Revisá Git y la memoria antes de continuar. El commit y push están autorizados; no declares publicación hasta comprobar el remoto.

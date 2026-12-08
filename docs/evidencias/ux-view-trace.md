@@ -1,6 +1,19 @@
 # T5 — inventario y trazas estáticas de plantillas
 
-S8/T12 basal: `views/medical/index.php`, unidad PARTIAL, independiente UNVERIFIED y revisión nativa pendiente; evidencia y límites en `docs/evidencias/ux-current-checkpoint.md`. S8 y T12 abiertos; job 82 FAILED por contraste.
+S8/T12 OPEN sin aceptación: job 95 PHPStan nivel 5 exit 0, job 94 PASS aislado; job 93 FAILED por contraste y DB final no ejecutada. Recuperación nativa BLOCKED; evidencia, límites y NEXT en `docs/evidencias/ux-current-checkpoint.md`.
+
+S8/T12: job 94 aislado exit 0; resultados y límites, incluida recuperación BLOCKED y job 93 FAILED, en `docs/evidencias/ux-current-checkpoint.md`.
+
+S8/T12: recuperación nativa BLOCKED, sin aprobación; unidad PARTIAL e independiente JSON UNVERIFIED, job 93 FAILED por contraste; detalle en `docs/evidencias/ux-current-checkpoint.md`.
+
+S8/T12: job 93 FAILED por contraste; recorridos clínico y alergia y comedor posterior pasaron en el alcance comunicado. Detalle y límites: `docs/evidencias/ux-current-checkpoint.md`; revisión nativa pendiente en ambas unidades.
+S8/T12 abiertos; último GREEN completo job 79. Los cortes inferiores son históricos cuando difieran.
+
+S8/T12 JSON de alergia: unidad PARTIAL, independiente UNVERIFIED y revisión nativa pendiente; job 89 RUNNING, resultado desconocido. Evidencia y límites en `docs/evidencias/ux-current-checkpoint.md`; S8/T12 abiertos, contraste FAILED y último GREEN completo job 79.
+
+S8/T12 job 88 FAILED comunicado: alergia redirigió sin flash visible. Corrección local acotada a alergia, pruebas SQLite y navegador sintéticos; básica y vacuna conservan riesgo análogo aceptado pendiente, sin afirmar corrección. Detalles y límites en `docs/evidencias/ux-current-checkpoint.md`; S8/T12 abiertos.
+
+S8/T12 basal `dca0c47`: `views/medical/index.php`, revisión nativa aprobada y consumida; independiente UNVERIFIED y unidad PARTIAL. Job 87 RUNNING, resultado desconocido; evidencia y límites en `docs/evidencias/ux-current-checkpoint.md`. S8 y T12 abiertos; job 82 FAILED por contraste, último GREEN completo job 79.
 
 S8/T12: vacuna SQLite 110/110; MySQL local NOT RUN / SKIPPED. Jobs 84 y 85 comunicados y límites en `docs/evidencias/ux-current-checkpoint.md`; contraste job 82 FAILED, S8 y T12 abiertos.
 

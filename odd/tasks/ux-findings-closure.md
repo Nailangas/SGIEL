@@ -1,6 +1,25 @@
 # Plan propuesto: cierre UX y reconciliación de vistas
 
-S8/T12 basal: unidad PARTIAL, independiente UNVERIFIED y revisión nativa pendiente; evidencia y límites en `docs/evidencias/ux-current-checkpoint.md`. S8 y T12 abiertos; job 82 FAILED por contraste.
+S8/T12 OPEN sin aceptación: job 95 PHPStan nivel 5 exit 0; job 94 PASS aislado, job 93 FAILED por contraste y DB final no ejecutada. Recuperación nativa BLOCKED; evidencia, límites y NEXT en `docs/evidencias/ux-current-checkpoint.md`.
+
+S8/T12: job 94 aislado exit 0, no GREEN integral; recuperación BLOCKED y job 93 FAILED. Evidencia y límites en `docs/evidencias/ux-current-checkpoint.md`; S8/T12 abiertos.
+
+S8/T12: job 93 FAILED por contraste; recorridos clínico, alergia y comedor posterior pasaron en el alcance comunicado. Detalle y límites en `docs/evidencias/ux-current-checkpoint.md`; revisión nativa pendiente en ambas unidades.
+S8/T12 abiertos; último GREEN completo job 79. Los cortes inferiores son históricos cuando difieran.
+
+S8/T12: según el parent, job 92 FAILED con `response_json` y `redirect` PASS pero `flash=false`. La espera de URL idéntica puede resolver antes de la navegación; causa aún no confirmada. Se prepara espera de navegación documental y flash exacto; próxima ejecución causal del parent PENDING, sin GREEN. S8 y T12 siguen abiertos.
+
+S8/T12: según el parent, job 91 agotó el timeout del gate JSON de alergia; la hipótesis es que retener el GET no resuelve la lectura del cuerpo mediante la API del navegador. Captura del POST antes de entregar la respuesta preparada, con guard existente; ejecución causal del parent PENDING, sin GREEN. S8 y T12 siguen abiertos.
+
+S8/T12: según el parent, job 90 pasó `response_json` (estado y MIME) pero `response.json()` falló por `Network.getResponseBody` sin recurso tras navegación. Es una carrera del ciclo de vida del oráculo, no un bug de producto demostrado. Se inicia la lectura antes del click y se retiene temporalmente solo el GET de navegación a la ficha fixture, delegándolo luego al guard de contexto; timeout y liberación acotados. Se conservan JSON, redirect exacto, URL y flash. Falta la única ejecución causal aislada del parent; no se afirma GREEN ni snapshot final. S8 y T12 siguen abiertos.
+
+S8/T12: según el parent, job 89 falló en `allergy` con `redirect=false`; preview DB 5/5 y teclado clínico 13/13 por modalidad pasaron. La fuente del driver esperaba 303 y Location, mientras el controlador opt-in devuelve 200 JSON con `redirect`; se ajusta ese oráculo sin alterar espera de navegación, flash exacto ni comprobaciones posteriores. No se ejecutó integración tras el ajuste ni se afirma snapshot final de DB. Unidad PARTIAL, independiente UNVERIFIED y revisión nativa pendiente; S8/T12 abiertos, contraste FAILED y último GREEN completo job 79.
+
+S8/T12: job 88 falló, alergia `redirect=true` y `flash=false`; el doble GET consume el mensaje. Corrección local solo para alergia: negociación JSON opt-in y un GET visible; contrato SQLite 40/40 y navegador sintético 12/12. Básica y vacuna conservan riesgo análogo aceptado pendiente de otra unidad; no se declaran corregidas. S8/T12 permanecen abiertos; no equivale a auditoría integral ni verificación independiente.
+
+S8/T12 job 87 FAILED: teclado clínico 26/26; timeout vacuna/alergia y comedor posterior falso, sin nuevo defecto clínico confirmado. El guard del driver interpretaba multipart como URL-encoded; decodificación acotada preparada, sin ejecución integral posterior ni snapshot final de DB. Contraste sigue FAILED; S8/T12 abiertos. PASS basal no demuestra enlace del handler, cuya inicialización depende de DOMContentLoaded; envío nativo real pendiente. El contrato extrae funciones reales, no sustituye navegador completo ni verificación independiente de seguridad de escritura.
+
+S8/T12 basal `dca0c47`: revisión nativa aprobada y consumida; independiente UNVERIFIED y unidad PARTIAL. Job 87 RUNNING, resultado desconocido; evidencia y límites en `docs/evidencias/ux-current-checkpoint.md`. S8 y T12 abiertos; job 82 FAILED por contraste, último GREEN completo job 79.
 
 S8/T12: frontera SQLite de vacuna 110/110 y contrato CLI 3/3; MySQL local NOT RUN / SKIPPED. Jobs 84 y 85 comunicados, límites en `docs/evidencias/ux-current-checkpoint.md`; contraste job 82 FAILED, S8 y T12 abiertos.
 
@@ -694,6 +713,8 @@ Estos contratos y comandos son propuestas exactas, no archivos existentes ni eje
 No instalar navegadores ni dependencias como sustituto de evidencia; declarar cualquier limitación pendiente.
 
 ## Log
+
+S8/T12: elección humana en UI «Autorizar recuperación de esta revisión»; alcance, bloqueo y evidencia en `docs/evidencias/ux-current-checkpoint.md`.
 
 S8: `php tests/personnel-reactivation-view-contract.php` PASS 24/24; render sintético de vista real, sin HTTP ni DB. Job 82 sigue FAILED por contraste; S8/T12 abiertos.
 
