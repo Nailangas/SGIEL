@@ -47,6 +47,10 @@ Este corte actualiza, sin borrar, los checkpoints históricos inferiores. Autori
 
 **Frase para retomar:** Retomá SGIEL desde docs/CONTINUAR-AQUI.md y las tareas ODD. Revisá Git y la memoria antes de continuar. El commit y push están autorizados; no declares publicación hasta comprobar el remoto.
 
+## Nota posterior — «continua»
+
+Ante la solicitud «continua», la lectura visual de la nueva reglamentación es parcial y no establece una conclusión legal sobre seguros; véase `docs/evidencias/insurance-daily-presence.md`. El último verificador de Infant `mxefbmse` finalizó con 0 probes por incompatibilidad del helper con el estado clínico dirty frente al snapshot exacto commiteado; no hubo nuevo intento, operación nativa ni push.
+
 ## Respaldo local realizado — último checkpoint
 
 - Solicitud de guardar cumplida dentro del alcance seguro: `9f6881a` documentación, `206e175` fundamentos, `22cb5b8` integración y `c945d1b` pruebas. HEAD informado `c945d1b`, seguimiento remoto 0 detrás y 42 adelante, antes del commit de esta nota. Sin push.
