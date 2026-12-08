@@ -38,3 +38,10 @@ Este corte actualiza, sin borrar, los checkpoints históricos inferiores. Autori
 - Al retomar: leer este checkpoint y Engram, reconciliar Git y estados de pruebas; terminar integración de seguro con HTTP público y MySQL independiente; hacer commits acotados y cierre nativo, y luego push únicamente al branch existente, autorizado y sin force. Sin base real ni secretos.
 
 **Frase para retomar:** Retomá SGIEL desde docs/CONTINUAR-AQUI.md y las tareas ODD. Revisá Git y la memoria antes de continuar. El commit y push están autorizados; no declares publicación hasta comprobar el remoto.
+
+## Respaldo local realizado — último checkpoint
+
+- Solicitud de guardar cumplida dentro del alcance seguro: `9f6881a` documentación, `206e175` fundamentos, `22cb5b8` integración y `c945d1b` pruebas. HEAD informado `c945d1b`, seguimiento remoto 0 detrás y 42 adelante, antes del commit de esta nota. Sin push.
+- Todos los archivos públicos no clínicos pendientes quedaron guardados localmente, parciales o sin revisar: respaldo, no entrega ni aceptación. Los checkpoints de 1047 y 2241 líneas son deliberadamente respaldo, no unidades listas para revisión.
+- Permanecen modificados y retenidos `controllers/MedicalController.php`, `tests/allergy.php`, `tests/medical-rejection-recovery-browser.cjs` y `views/medical/index.php`. Siguen sin seguimiento ni cambios `.worktrees/`, `nul` y 22 capturas PNG de auditoría de procedencia desconocida.
+- Sin base real, migraciones ni secretos. El reporte de defecto autorizado no se presentó porque `gh` no se encontró. No se pidió implementación nueva; detenerse tras la verificación documental.
