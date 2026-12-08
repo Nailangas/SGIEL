@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/DirectorPolicy.php';
+require_once __DIR__ . '/AdminAccessPolicy.php';
 
 final class RoomAttendanceOmissionAlert
 {
@@ -47,7 +47,7 @@ final class RoomAttendanceOmissionAlert
 
     public function pendingForDirector(int $actor): array
     {
-        if ($actor <= 0 || !(new DirectorPolicy($this->db))->isDirector($actor)) throw new DomainException('Solo la Directora activa puede consultar omisiones de asistencia.');
+        if ($actor <= 0 || !(new AdminAccessPolicy($this->db))->actorCanAdmin($actor)) throw new DomainException('Solo la Directora activa puede consultar omisiones de asistencia.');
         return $this->db->query("SELECT a.id_espacio_alerta, e.nombre_espacio, a.fecha_alerta, a.turno_alerta, a.mensaje
             FROM alerta_sistema a
             LEFT JOIN espacio_formativo e ON e.id_espacio = a.id_espacio_alerta

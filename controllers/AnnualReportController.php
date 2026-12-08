@@ -1,5 +1,9 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__).'/models/AdminAccessPolicy.php';
+require_once dirname(__DIR__).'/models/ProtectedEvidence.php';
+require_once dirname(__DIR__).'/models/ReportIncidentSelection.php';
+require_once dirname(__DIR__).'/services/EvidenceAppendix.php';
 
 final class AnnualReportController
 {
@@ -25,6 +29,22 @@ final class AnnualReportController
         $report = $this->model->getDocument($year, $templateKey, $month);
         $metrics = $this->model->getMetrics($year, $tpl['periodicidad'] === 'Mensual' ? $month : null);
         $policiesSummary = $this->model->getPoliciesSnapshot();
+        $incidentSummaries = [];
+        $incidentUnavailable = false;
+        if ($report && in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)) {
+            try {
+                $snapshot = (new ReportIncidentSelection($this->db))->snapshot((int)$report['id_memoria'], (int)$user['id_usuario']);
+                $incidentSummaries = array_column($snapshot['items'], 'institutional_summary');
+            } catch (PDOException $e) {
+                $info = $e->errorInfo ?? [];
+                $mysqlMissing = ($info[0] ?? '') === '42S02' && (int)($info[1] ?? 0) === 1146
+                    && preg_match("/(?:report_incident_selection|report_evidence|insurance_policy_attachment)' doesn't exist/", (string)($info[2] ?? ''));
+                $sqliteMissing = ($info[0] ?? '') === 'HY000' && (int)($info[1] ?? 0) === 1
+                    && preg_match('/no such table: (?:report_incident_selection|report_evidence|insurance_policy_attachment)\b/', (string)($info[2] ?? ''));
+                if (!$mysqlMissing && !$sqliteMissing) throw $e;
+                $incidentUnavailable = true;
+            }
+        }
 
         $complementary = [];
         if ($report && !empty($report['datos_complementarios_json'])) {
@@ -75,6 +95,8 @@ final class AnnualReportController
             'report' => $report,
             'metrics' => $metrics,
             'policiesSummary' => $policiesSummary,
+            'incidentSummaries' => $incidentSummaries,
+            'incidentUnavailable' => $incidentUnavailable,
             'complementary' => $complementary,
             'checklistWarnings' => $checklistWarnings,
             'yearDocuments' => $yearDocuments,
@@ -218,10 +240,7 @@ final class AnnualReportController
 
     private function isActiveDirector(array $user): bool
     {
-        if (($user['role'] ?? null) !== 'SuperAdmin') return false;
-        $actor = (new Usuario($this->db))->byId((int)($user['id_usuario'] ?? 0));
-        return $actor && (int)$actor['activo'] === 1 && $actor['role'] === 'SuperAdmin'
-            && (new DirectorPolicy($this->db))->isDirector((int)$actor['id_usuario']);
+        return (new AdminAccessPolicy($this->db))->actorCanAdmin((int)($user['id_usuario'] ?? 0));
     }
 
     public function reopen(array $user): void
@@ -263,7 +282,7 @@ final class AnnualReportController
         if (!is_array($report) || ($report['estado_documento'] ?? null) !== 'Aprobado Oficial') {
             http_response_code(503); echo 'Historial no disponible.'; return;
         }
-        $this->renderPdf((int)$history['year'], $report, true);
+        $this->renderPdf((int)$history['year'], $report, true, (int)($user['id_usuario'] ?? 0), (int)$id);
     }
 
     public function downloadPdf(array $user): void
@@ -291,11 +310,16 @@ final class AnnualReportController
             http_response_code(404); echo 'Memoria aprobada no encontrada.'; return;
         }
 
-        $this->renderPdf($year, $report, false);
+        $this->renderPdf($year, $report, false, (int)($user['id_usuario'] ?? 0));
     }
 
-    private function renderPdf(int $year, array $report, bool $historical): void
+    private function renderPdf(int $year, array $report, bool $historical, int $actor, ?int $historyId = null): void
     {
+        try {
+            $appendix = (new EvidenceAppendix($this->db))->build((int)($report['id_memoria'] ?? 0), $actor, $historyId);
+        } catch (Throwable $e) {
+            http_response_code(503); echo 'Anexo de evidencias no disponible. Intentá nuevamente más tarde.'; return;
+        }
         $templateKey = AnnualReportAI::normalizeTemplate(is_string($report['tipo_plantilla'] ?? null) ? $report['tipo_plantilla'] : null);
         $month = (int)($report['periodo_mes'] ?? 0);
         $tpl = AnnualReportAI::TEMPLATES[$templateKey];
@@ -309,7 +333,7 @@ final class AnnualReportController
             ? "memoria_anual_{$year}.pdf"
             : sprintf('sgiel_%s_%d%s.pdf', $templateKey, $year, $month > 0 ? sprintf('_%02d', $month) : '');
 
-        PdfService::renderInstitutionalDocument([
+        $doc = [
             'year' => $year,
             'template_key' => $templateKey,
             'title' => $title,
@@ -318,6 +342,8 @@ final class AnnualReportController
             'body' => (string)($report['texto_final_editado'] ?? ''),
             'historical' => $historical,
             'trace_code' => $traceCode,
-        ], $attachment, $filename);
+        ];
+        if ($appendix !== '') PdfService::renderInstitutionalDocumentWithEvidence($doc, $appendix, $attachment, $filename);
+        PdfService::renderInstitutionalDocument($doc, $attachment, $filename);
     }
 }

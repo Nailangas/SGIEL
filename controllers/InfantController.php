@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../models/AdminAccessPolicy.php';
 
 final class InfantController
 {
@@ -98,8 +99,7 @@ final class InfantController
 
         $success = $_SESSION['mat_success'] ?? '';
         unset($_SESSION['mat_success']);
-        $canManageInfants = ($user['role'] ?? '') === 'SuperAdmin'
-            && (new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario']);
+        $canManageInfants = (new AdminAccessPolicy($this->db))->actorCanAdmin((int)$user['id_usuario']);
 
         renderView('infants/index', [
             'filters' => $filters,
@@ -114,7 +114,7 @@ final class InfantController
 
     public function waitlist(array $user): void
     {
-        if (!(new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario'])) {
+        if (!(new AdminAccessPolicy($this->db))->actorCanAdmin((int)$user['id_usuario'])) {
             require_once __DIR__ . '/../middleware/AuthMiddleware.php'; AuthMiddleware::renderAccessDenied(); return;
         }
         $aspirant = null;
@@ -147,7 +147,7 @@ final class InfantController
 
     public function respondOffer(array $user, bool $accept): void
     {
-        if (!(new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario'])) {
+        if (!(new AdminAccessPolicy($this->db))->actorCanAdmin((int)$user['id_usuario'])) {
             http_response_code(403); echo 'Acceso denegado.'; return;
         }
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
@@ -171,7 +171,7 @@ final class InfantController
 
     public function enqueue(array $user): void
     {
-        if (!(new DirectorPolicy($this->db))->isDirector((int)$user['id_usuario'])) {
+        if (!(new AdminAccessPolicy($this->db))->actorCanAdmin((int)$user['id_usuario'])) {
             http_response_code(403); echo 'Acceso denegado.'; return;
         }
         if (!validCsrf()) {

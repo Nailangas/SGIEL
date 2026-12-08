@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/LogAuditoria.php';
+require_once __DIR__ . '/AdminAccessPolicy.php';
 
 final class InfantDeparture
 {
@@ -13,10 +14,14 @@ final class InfantDeparture
             $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
             $now = date('Y-m-d H:i:s');
             $today = substr($now, 0, 10);
-            $actor = $this->db->prepare("SELECT p.id_voluntario,p.funcion_operativa FROM personal_voluntario p JOIN usuario u ON u.id_usuario=p.id_usuario WHERE p.id_usuario=? AND p.activo=1 AND u.activo=1" . $lock);
-            $actor->execute([$userId]);
-            $person = $actor->fetch(PDO::FETCH_ASSOC);
-            if (!$person || !in_array($person['funcion_operativa'], ['Directora','Auxiliar de Sala'], true)) throw new DomainException('Acceso denegado.');
+            $admin = (new AdminAccessPolicy($this->db))->actorCanAdmin($userId);
+            $person = false;
+            if (!$admin) {
+                $actor = $this->db->prepare("SELECT p.id_voluntario FROM personal_voluntario p JOIN usuario u ON u.id_usuario=p.id_usuario WHERE p.id_usuario=? AND p.activo=1 AND u.activo=1 AND p.funcion_operativa='Auxiliar de Sala'" . $lock);
+                $actor->execute([$userId]);
+                $person = $actor->fetch(PDO::FETCH_ASSOC);
+                if (!$person) throw new DomainException('Acceso denegado.');
+            }
             $query = $this->db->prepare("SELECT a.id_asistencia,s.id_auxiliar FROM asistencia_infante a
                 JOIN matricula m ON m.id_matricula=a.id_matricula JOIN infante i ON i.id_infante=m.id_infante
                 JOIN espacio_formativo e ON e.id_espacio=m.id_espacio
@@ -27,7 +32,7 @@ final class InfantDeparture
             $query->execute([$attendanceId,$assignmentId,$today,$today]);
             $row=$query->fetch(PDO::FETCH_ASSOC);
             if (!$row) throw new DomainException('Asistencia o custodia no vigente.');
-            if ($person['funcion_operativa'] !== 'Directora') {
+            if (!$admin) {
                 $owner=$this->db->prepare('SELECT id_auxiliar FROM auxiliar_sala WHERE id_auxiliar=? AND id_voluntario=?' . $lock);
                 $owner->execute([$row['id_auxiliar'],$person['id_voluntario']]);
                 if (!$owner->fetchColumn()) throw new DomainException('Acceso denegado.');
@@ -54,9 +59,7 @@ final class InfantDeparture
         $this->db->beginTransaction();
         try {
             $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
-            $actor = $this->db->prepare("SELECT p.id_voluntario FROM personal_voluntario p JOIN usuario u ON u.id_usuario=p.id_usuario WHERE p.id_usuario=? AND p.activo=1 AND u.activo=1 AND p.funcion_operativa='Directora'" . $lock);
-            $actor->execute([$userId]);
-            if (!$actor->fetchColumn()) throw new DomainException('Acceso denegado.');
+            if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($userId)) throw new DomainException('Acceso denegado.');
             $reason=trim($reason);
             if ($reason==='') throw new DomainException('Motivo requerido.');
             $query=$this->db->prepare('SELECT id_retiro,activo FROM retiro_infante WHERE id_retiro=?' . $lock);

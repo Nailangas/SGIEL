@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/AssignmentHistory.php';
+require_once __DIR__ . '/AdminAccessPolicy.php';
 
 final class NoticeOfAbsence
 {
@@ -131,9 +132,7 @@ final class NoticeOfAbsence
 
     public function isActualDirector(int $userId): bool
     {
-        $query = $this->db->prepare("SELECT 1 FROM personal_voluntario WHERE id_usuario = ? AND activo = 1 AND funcion_operativa = 'Directora'");
-        $query->execute([$userId]);
-        return (bool) $query->fetchColumn();
+        return (new AdminAccessPolicy($this->db))->actorCanAdmin($userId);
     }
 
     public function pendingReviews(): array

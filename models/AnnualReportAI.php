@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/AdminAccessPolicy.php';
 
 final class AnnualReportHistoryMissing extends PDOException {}
 
@@ -12,7 +13,7 @@ final class AnnualReportAI
             'short_label' => 'Informe Mensual EBY (Jardín)',
             'periodicidad' => 'Mensual',
             'descripcion' => 'Rendición mensual de actividades pedagógicas, asistencia, comedor y DDJJ de pólizas del Jardín Maternal para presentar ante EBY.',
-            'normativa' => 'Convenio EBY — Rendición Mensual Semanas 1 a 5 + DDJJ No Siniestralidad',
+            'normativa' => 'Convenio EBY — Rendición Mensual Semanas 1 a 5 y estado de pólizas registradas',
             'pdf_title' => 'INFORME MENSUAL CONVENIO EBY — JARDÍN MATERNAL "RAYITO DE LUZ"',
             'destinatario' => 'Sector Reasentamiento — Entidad Binacional Yacyretá (EBY)',
             'needs_meeting' => false,
@@ -337,6 +338,7 @@ final class AnnualReportAI
         $settings = $this->hasTable('parametro_sistema') ? (new ParametroSistema($this->db))->current() : [];
         $alertDays = (int)($settings['alerta_seguro_dias'] ?? 15);
 
+        $policyDisclaimer = 'Este listado no acredita ausencia de siniestros ni cobertura efectiva; no constituye una declaración legal automática y cualquier declaración requiere revisión humana.';
         if (!$this->hasTable('poliza_seguro')) {
             return [
                 'policies' => [],
@@ -344,7 +346,7 @@ final class AnnualReportAI
                 'expired_count' => 0,
                 'expiring_count' => 0,
                 'missing_coverages' => $requiredCoverages,
-                'ddjj_text' => "DECLARACIÓN JURADA DE NO SINIESTRALIDAD E INDEMNIDAD\nLa Fundación \"Esperanza de Luz\" (Personería Jurídica A-3288) deja constancia de la obligación de mantener vigentes las coberturas de seguro requeridas por Convenio EBY (Edilicio EBY, Responsabilidad Civil y Accidentes Personales Voluntariado), sin registros activos de pólizas consultables en este entorno.",
+                'ddjj_text' => "ESTADO DE PÓLIZAS REGISTRADAS\nNo hay registros de pólizas consultables en este entorno.\n" . $policyDisclaimer,
             ];
         }
 
@@ -420,9 +422,8 @@ final class AnnualReportAI
             }
         }
 
-        $ddjjText = "DECLARACIÓN JURADA DE NO SINIESTRALIDAD E INDEMNIDAD (CONVENIO EBY)\n" .
-            "La Fundación \"Esperanza de Luz\" (Personería Jurídica A-3288, Barrio A-4, Posadas, Misiones) declara bajo fe de juramento que durante el período informado no se registraron siniestros laborales, edilicios ni de responsabilidad civil que comprometan la indemnidad de la Entidad Binacional Yacyretá (EBY), detallándose la situación vigente de las tres (3) pólizas exigidas según Módulo 10 (S.G.I.E.L.):\n" .
-            implode("\n", $lines);
+        $ddjjText = "ESTADO DE PÓLIZAS REGISTRADAS\nSe detalla el estado registrado de las pólizas de las categorías consultadas:\n" .
+            implode("\n", $lines) . "\n" . $policyDisclaimer;
 
         return [
             'policies' => $rows,
@@ -1137,6 +1138,7 @@ final class AnnualReportAI
 
         $this->db->beginTransaction();
         try {
+            $this->lockDirectorActor($directoraUserId, 'Solo Dirección activa puede aprobar memorias.');
             $this->assertNoDiscardedReport($year, true, $resolvedTemplate, $resolvedMonth);
             if ($id !== null && $id > 0) {
                 $report = $this->getDocumentById($id);
@@ -1262,9 +1264,7 @@ final class AnnualReportAI
         $q = $this->db->prepare('SELECT r.* FROM rol r JOIN usuario u ON u.id_rol = r.id_rol WHERE u.id_usuario = ?' . $this->lockSuffix());
         $q->execute([$actorId]);
         $q->fetchAll(PDO::FETCH_ASSOC);
-        $actor = (new Usuario($this->db))->byId($actorId);
-        if (!$actor || (int)$actor['activo'] !== 1 || $actor['role'] !== 'SuperAdmin'
-            || !(new DirectorPolicy($this->db))->isDirector($actorId)) {
+        if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($actorId)) {
             throw new DomainException($error);
         }
     }

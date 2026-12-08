@@ -442,13 +442,16 @@ final class InfantAttendance
         try {
             $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
             $lock = $mysql ? ' FOR UPDATE' : '';
-            $qAct = $this->db->prepare(
-                "SELECT id_voluntario FROM personal_voluntario
-                 WHERE id_usuario = ? AND activo = 1 AND funcion_operativa IN ('Directora', 'Auxiliar de Sala')" . $lock
-            );
+            require_once __DIR__ . '/AdminAccessPolicy.php';
+            // Lock the account before the policy lookup when the database supports row locks.
+            $account = $this->db->prepare('SELECT id_usuario FROM usuario WHERE id_usuario = ?' . $lock);
+            $account->execute([$userId]);
+            $account->fetchColumn();
+            $admin = (new AdminAccessPolicy($this->db))->actorCanAdmin($userId);
+            $qAct = $this->db->prepare("SELECT id_voluntario FROM personal_voluntario WHERE id_usuario = ? AND activo = 1 AND funcion_operativa = 'Auxiliar de Sala'" . $lock);
             $qAct->execute([$userId]);
-            if (!$qAct->fetchColumn()) {
-                throw new DomainException('Acceso denegado: se requiere personal voluntario activo con rol Directora o Auxiliar de Sala.');
+            if (!$admin && !$qAct->fetchColumn()) {
+                throw new DomainException('Acceso denegado: se requiere una cuenta administrativa o personal auxiliar activo.');
             }
 
             $report = $this->computeReport($date, $turno);

@@ -31,8 +31,9 @@ $isActiveGroup = function(array $routes) use ($currentPath): bool {
 
 $isAdmin = $u && in_array($u['role'] ?? '', ['SuperAdmin', 'Directora'], true);
 $isPedagogico = $u && in_array($u['role'] ?? '', ['Personal Pedagogico', 'Auxiliar de Sala'], true);
-$canAccessKitchen = $isAdmin && (int)($u['activo'] ?? 0) === 1 && class_exists('Database') && class_exists('DirectorPolicy')
-    && (new DirectorPolicy(Database::getConexion()))->isDirector((int)($u['id_usuario'] ?? 0));
+require_once __DIR__ . '/../../models/AdminAccessPolicy.php';
+$canAccessKitchen = $isAdmin && (int)($u['activo'] ?? 0) === 1 && class_exists('Database')
+    && (new AdminAccessPolicy(Database::getConexion()))->actorCanAdmin((int)($u['id_usuario'] ?? 0));
 
 $pendingAbsencesCount = 0;
 if ($isAdmin && class_exists('Database')) {
@@ -69,7 +70,7 @@ if ($isAdmin && class_exists('Database')) {
         </div>
 
         <!-- Personal y Fichaje -->
-        <?php $persRoutes = ['/personal', '/asignaciones', '/terminal', '/fichaje', '/liquidacion', '/jornadas', '/ausencias']; ?>
+        <?php $persRoutes = ['/personal', '/asignaciones', '/terminal', '/fichaje', '/liquidacion', '/jornadas', '/ausencias', '/presencias']; ?>
         <div class="nav-item<?= $isActiveGroup($persRoutes) ? ' active' : '' ?>">
             <button type="button" class="nav-item-btn nav-subsystem-pill<?= $isActiveGroup($persRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
                 <i class="fa-solid fa-users-gear"></i> Personal y Fichaje <i class="fa-solid fa-chevron-down"></i>
@@ -80,6 +81,8 @@ if ($isAdmin && class_exists('Database')) {
                 <a href="<?= escape(BASE_PATH) ?>/asignaciones"<?= $dropdownAttrs('/asignaciones') ?>><i class="fa-solid fa-clipboard-list"></i> Custodia y Salas</a>
                 <a href="<?= escape(BASE_PATH) ?>/ausencias/revision"<?= $dropdownAttrs('/ausencias/revision') ?>><i class="fa-solid fa-user-clock"></i> Revisar Inasistencias<?php if ($pendingAbsencesCount > 0): ?> <span class="badge nav-count-badge"><?= $pendingAbsencesCount ?></span><?php endif; ?></a>
                 <a href="<?= escape(BASE_PATH) ?>/liquidacion"<?= $dropdownAttrs('/liquidacion') ?>><i class="fa-solid fa-file-invoice-dollar"></i> Liquidación y Recibos</a>
+                <?php require_once __DIR__ . '/../../models/AdminAccessPolicy.php'; if ($isAdmin && (int)($u['activo'] ?? 0) === 1 && class_exists('Database') && (new AdminAccessPolicy(Database::getConexion()))->actorCanAdmin((int)($u['id_usuario'] ?? 0))): ?><a href="<?= escape(BASE_PATH) ?>/jornadas/historial"<?= $dropdownAttrs('/jornadas/historial') ?>>Historial de jornadas</a>
+                <a href="<?= escape(BASE_PATH) ?>/presencias"<?= $dropdownAttrs('/presencias') ?>>Asistencias registradas</a><?php endif; ?>
                 <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas"<?= $dropdownAttrs('/jornadas/inconclusas') ?>><i class="fa-solid fa-triangle-exclamation"></i> Jornadas Inconclusas</a>
             </div>
         </div>

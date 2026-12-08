@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/DirectorPolicy.php';
+require_once __DIR__ . '/AdminAccessPolicy.php';
 
 /** CU50: no clinical free text is read or copied into alerts. */
 final class ExpiredMedicalAlert
@@ -68,7 +68,7 @@ final class ExpiredMedicalAlert
     /** Read-only: visiting does not acknowledge, resolve or alter an infant's status. */
     public function pendingForDirector(int $actor, ?string $date = null): array
     {
-        if ($actor <= 0 || !(new DirectorPolicy($this->db))->isDirector($actor)) {
+        if ($actor <= 0 || !(new AdminAccessPolicy($this->db))->actorCanAdmin($actor)) {
             throw new DomainException('Solo la Directora activa puede consultar aptos vencidos.');
         }
         $query = $this->db->prepare('SELECT e.id_infante, e.nombre, e.apellido, e.fecha_vencimiento FROM (' . $this->eligibleSql() . ") e

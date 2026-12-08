@@ -79,10 +79,13 @@ final class AttendanceController
     {
         $result=['available'=>false,'rows'=>[]];
         if (!$space || !$custody || !empty($user['preview_role']) || (int)($user['activo'] ?? 0)!==1) return $result;
-        $actor=$this->db->prepare("SELECT p.id_voluntario,p.funcion_operativa FROM personal_voluntario p JOIN usuario u ON u.id_usuario=p.id_usuario WHERE p.id_usuario=? AND p.activo=1 AND u.activo=1");
-        $actor->execute([(int)$user['id_usuario']]); $person=$actor->fetch(PDO::FETCH_ASSOC);
-        if (!$person || !in_array($person['funcion_operativa'],['Directora','Auxiliar de Sala'],true)) return $result;
-        if ($person['funcion_operativa']==='Auxiliar de Sala') {
+        require_once __DIR__ . '/../models/AdminAccessPolicy.php';
+        $admin=(new AdminAccessPolicy($this->db))->actorCanAdmin((int)$user['id_usuario']);
+        $person=false;
+        if (!$admin) {
+            $actor=$this->db->prepare("SELECT p.id_voluntario FROM personal_voluntario p JOIN usuario u ON u.id_usuario=p.id_usuario WHERE p.id_usuario=? AND p.activo=1 AND u.activo=1 AND p.funcion_operativa='Auxiliar de Sala'");
+            $actor->execute([(int)$user['id_usuario']]); $person=$actor->fetch(PDO::FETCH_ASSOC);
+            if (!$person) return $result;
             $owner=$this->db->prepare('SELECT 1 FROM auxiliar_sala WHERE id_auxiliar=? AND id_voluntario=?');
             $owner->execute([(int)$custody['id_auxiliar'],(int)$person['id_voluntario']]);
             if (!$owner->fetchColumn()) return $result;
@@ -97,12 +100,12 @@ final class AttendanceController
             foreach ($infants as $infant) {
                 $id=(int)($infant['id_asistencia'] ?? 0); if (!$id) continue;
                 $q->execute([$id,date('Y-m-d')]); $attendance=$q->fetch(PDO::FETCH_ASSOC); if (!$attendance) continue;
-                if ($person['funcion_operativa']!=='Directora' && (int)$attendance['id_asignacion_custodia']!==(int)$custody['id_asignacion']) continue;
+                if (!$admin && (int)$attendance['id_asignacion_custodia']!==(int)$custody['id_asignacion']) continue;
                 $history->execute([$id]); $items=$history->fetchAll(PDO::FETCH_ASSOC); $active=false;
                 foreach ($items as &$item) { $events->execute([(int)$item['id_retiro']]); $item['eventos']=$events->fetchAll(PDO::FETCH_ASSOC); if ($item['activo']!==null) $active=true; } unset($item);
                 $rows[$id]=['present'=>in_array($id,$present,true),'can_register'=>!$active && (int)$attendance['id_asignacion_custodia']===(int)$custody['id_asignacion'],'history'=>$items];
             }
-            return ['available'=>true,'count'=>count(array_filter($rows,fn($r)=>$r['present'])),'director'=>$person['funcion_operativa']==='Directora','rows'=>$rows];
+            return ['available'=>true,'count'=>count(array_filter($rows,fn($r)=>$r['present'])),'director'=>$admin,'rows'=>$rows];
         } catch (PDOException $error) {
             return $result;
         }
@@ -269,8 +272,9 @@ final class AttendanceController
 
     private function canAccessKitchen(array $user): bool
     {
-        return ($user['role'] ?? '') === 'SuperAdmin' && (int)($user['activo'] ?? 0) === 1
-            && (new DirectorPolicy($this->db))->isDirector((int)($user['id_usuario'] ?? 0));
+        require_once __DIR__ . '/../models/AdminAccessPolicy.php';
+        return AdminAccessPolicy::isAdministrativeRole($user['role'] ?? null) && (int)($user['activo'] ?? 0) === 1
+            && (new AdminAccessPolicy($this->db))->actorCanAdmin((int)($user['id_usuario'] ?? 0));
     }
 
     public function emit(array $user): void
@@ -283,17 +287,6 @@ final class AttendanceController
         }
 
         $userId = (int)($user['id_usuario'] ?? 0);
-        $qActor = $this->db->prepare(
-            "SELECT id_voluntario FROM personal_voluntario
-             WHERE id_usuario = ? AND activo = 1 AND funcion_operativa IN ('Directora', 'Auxiliar de Sala')"
-        );
-        $qActor->execute([$userId]);
-        if (!$qActor->fetchColumn()) {
-            http_response_code(403);
-            echo 'Acceso denegado: solo personal activo con rol Directora o Auxiliar de Sala puede emitir la orden.';
-            return;
-        }
-
         $date = $_POST['fecha'] ?? null;
         $shift = $_POST['turno'] ?? null;
 

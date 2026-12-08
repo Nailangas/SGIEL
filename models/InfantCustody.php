@@ -2,16 +2,15 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/AssignmentHistory.php';
+require_once __DIR__ . '/AdminAccessPolicy.php';
 
 final class InfantCustody
 {
     public function __construct(private PDO $db) {}
 
-    public function isDirector(int $userId): bool
+    public function canAdmin(int $userId): bool
     {
-        $query = $this->db->prepare("SELECT id_voluntario FROM personal_voluntario WHERE id_usuario = ? AND funcion_operativa = 'Directora' AND activo = 1");
-        $query->execute([$userId]);
-        return (bool) $query->fetchColumn();
+        return (new AdminAccessPolicy($this->db))->actorCanAdmin($userId);
     }
 
     public function consult(int $infantId, string $date, string $shift, int $userId): ?array

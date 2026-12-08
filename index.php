@@ -119,7 +119,28 @@ try {
     if ($action === 'roomAttendanceOmissionAlerts') {
         require_once __DIR__ . '/controllers/RoomAttendanceOmissionAlertController.php';
     }
+    if ($action === 'attendanceHistory') { require_once __DIR__ . '/models/AdminAccessPolicy.php'; require_once __DIR__ . '/models/AttendanceHistory.php'; require_once __DIR__ . '/controllers/AttendanceHistoryController.php'; }
+    if ($action === 'dailyPresence') { require_once __DIR__ . '/models/AdminAccessPolicy.php'; require_once __DIR__ . '/models/AttendanceHistory.php'; require_once __DIR__ . '/controllers/AttendanceHistoryController.php'; }
     if ($action === 'preventiveHealth') require_once __DIR__ . '/controllers/PreventiveHealthController.php';
+    if (in_array($action, ['insuranceIncidentList', 'insuranceIncidentCreate'], true)) { require_once __DIR__ . '/models/InsuranceIncident.php'; require_once __DIR__ . '/controllers/InsuranceIncidentController.php'; }
+    if (in_array($action, ['protectedEvidenceList', 'protectedEvidenceUpload', 'protectedEvidenceDownload'], true)) {
+        require_once __DIR__ . '/models/ProtectedEvidence.php';
+        require_once __DIR__ . '/controllers/ProtectedEvidenceController.php';
+    }
+    if (in_array($action, ['reportIncidentShow', 'reportIncidentSave'], true)) {
+        require_once __DIR__ . '/models/ProtectedEvidence.php';
+        require_once __DIR__ . '/models/ReportIncidentSelection.php';
+        require_once __DIR__ . '/controllers/ReportIncidentController.php';
+    }
+    if (in_array($action, ['reportEvidenceShow', 'reportEvidenceSave', 'reportAttachmentUpload', 'reportAttachmentDownload'], true)) {
+        require_once __DIR__ . '/models/ReportAttachment.php';
+        require_once __DIR__ . '/controllers/ReportAttachmentController.php';
+    }
+    if (in_array($action, ['reportEvidenceShow', 'reportEvidenceSave', 'reportAttachmentUpload', 'reportAttachmentDownload'], true)) {
+        require_once __DIR__ . '/models/ProtectedEvidence.php';
+        require_once __DIR__ . '/models/ReportEvidence.php';
+        require_once __DIR__ . '/controllers/ReportEvidenceController.php';
+    }
     if (in_array($action, ['personnelWebReset', 'personnelWebResetSave', 'personnelPin', 'personnelPinSave'], true)) require_once __DIR__ . '/models/AdminAccessPolicy.php';
     match ($action) {
         'preventiveHealth' => (new PreventiveHealthController($db))->show($user),
@@ -153,6 +174,8 @@ try {
         'kioskPunchWithQr' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db), admins: new AdminAccessPolicy($db)))->punchWithQr(),
         'kioskMobileConfirmShow' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db), admins: new AdminAccessPolicy($db)))->mobileConfirmShow(),
         'kioskMobileConfirmPost' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db), admins: new AdminAccessPolicy($db)))->mobileConfirmPost(),
+        'attendanceHistory' => (new AttendanceHistoryController(new AttendanceHistory($db), new AdminAccessPolicy($db)))->show($user),
+        'dailyPresence' => (new AttendanceHistoryController(new AttendanceHistory($db), new AdminAccessPolicy($db)))->presence($user),
         'jornadasInconclusas' => (new JornadaController(new KioskAttendance($db)))->list($user),
         'jornadasRegularize' => (new JornadaController(new KioskAttendance($db)))->regularize($user),
         'liquidationForm' => (new LiquidationController(new WeeklyLiquidation($db), $db))->form($user),
@@ -170,8 +193,8 @@ try {
         'infantFichaPdf' => (new InfantController(new InfantRegistry($db), $db))->fichaPdf(),
         'observationList' => (new PedagogicalObservationController(new PedagogicalObservation($db, new DirectorPolicy($db))))->handle($user),
         'observationCreate' => (new PedagogicalObservationController(new PedagogicalObservation($db, new DirectorPolicy($db))))->handle($user, true),
-        'infantEdit' => (new InfantEditingController(new InfantEditing($db), new DirectorPolicy($db)))->handle($user),
-        'infantUpdate' => (new InfantEditingController(new InfantEditing($db), new DirectorPolicy($db)))->handle($user, true),
+        'infantEdit' => (new InfantEditingController(new InfantEditing($db), new AdminAccessPolicy($db)))->handle($user),
+        'infantUpdate' => (new InfantEditingController(new InfantEditing($db), new AdminAccessPolicy($db)))->handle($user, true),
         'infantCustody' => (new InfantCustodyController(new InfantCustody($db)))->show($user),
         'infantCreateForm' => (new MatriculationController(new InfantMatriculation($db), $db))->createForm($user),
         'infantCreateSubmit' => (new MatriculationController(new InfantMatriculation($db), $db))->createSubmit($user),
@@ -190,10 +213,22 @@ try {
         'alertRunControls' => (new AlertController(new SystemAlert($db), $db))->runControls($user),
         'expiredMedicalAlerts' => (new ExpiredMedicalAlertController(new ExpiredMedicalAlert($db)))->show($user),
         'roomAttendanceOmissionAlerts' => (new RoomAttendanceOmissionAlertController(new RoomAttendanceOmissionAlert($db)))->show($user),
+        'protectedEvidenceList' => (new ProtectedEvidenceController(new ProtectedEvidence($db)))->list($user),
+        'protectedEvidenceUpload' => (new ProtectedEvidenceController(new ProtectedEvidence($db)))->upload($user),
+        'protectedEvidenceDownload' => (new ProtectedEvidenceController(new ProtectedEvidence($db)))->download($user),
+        'insuranceIncidentList' => (new InsuranceIncidentController(new InsuranceIncident($db)))->list($user),
+        'insuranceIncidentCreate' => (new InsuranceIncidentController(new InsuranceIncident($db)))->create($user),
         'insuranceList' => (new InsuranceController(new InsurancePolicy($db)))->list($user),
         'insuranceSave' => (new InsuranceController(new InsurancePolicy($db)))->save($user),
         'insuranceEdit' => (new InsuranceController(new InsurancePolicy($db)))->edit($user),
         'insuranceChange' => (new InsuranceController(new InsurancePolicy($db)))->change($user),
+        'reportIncidentShow' => (new ReportIncidentController(new ReportIncidentSelection($db)))->show($user),
+        'reportIncidentSave' => (new ReportIncidentController(new ReportIncidentSelection($db)))->save($user),
+        'reportEvidenceShow' => (new ReportEvidenceController(new ReportEvidence($db)))->withAttachments(new ReportAttachment($db))->show($user),
+        'reportEvidenceSave' => (new ReportEvidenceController(new ReportEvidence($db)))->withAttachments(new ReportAttachment($db))->save($user),
+        'reportAttachmentSelect' => (new ReportAttachmentController(new ReportAttachment($db), new ReportEvidenceController(new ReportEvidence($db), new ReportAttachment($db))))->select($user),
+        'reportAttachmentUpload' => (new ReportAttachmentController(new ReportAttachment($db)))->upload($user),
+        'reportAttachmentDownload' => (new ReportAttachmentController(new ReportAttachment($db)))->download($user),
         'annualReport' => (new AnnualReportController(new AnnualReportAI($db), $db))->show($user),
         'annualReportGenerate' => (new AnnualReportController(new AnnualReportAI($db), $db))->generate($user),
         'annualReportApprove' => (new AnnualReportController(new AnnualReportAI($db), $db))->approve($user),

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/AssignmentHistory.php';
 require_once __DIR__ . '/DirectorPolicy.php';
+require_once __DIR__ . '/AdminAccessPolicy.php';
 
 final class RoomShiftAssignment
 {
@@ -172,7 +173,10 @@ final class RoomShiftAssignment
         try {
             $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
 
-            if (!(new DirectorPolicy($this->db))->isDirector($directoraUserId)) {
+            $actor = $this->db->prepare('SELECT id_usuario FROM usuario WHERE id_usuario = ?' . ($mysql ? ' FOR UPDATE' : ''));
+            $actor->execute([$directoraUserId]);
+            $actor->fetchAll(PDO::FETCH_COLUMN);
+            if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($directoraUserId)) {
                 throw new DomainException('Solo la Directora activa puede asignar auxiliares.');
             }
 
@@ -292,6 +296,9 @@ final class RoomShiftAssignment
         if (!in_array($shift, self::SHIFTS, true)) {
             throw new InvalidArgumentException('Turno inválido.');
         }
+        if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($directoraUserId)) {
+            throw new DomainException('Solo la Directora activa puede modificar asignaciones habituales.');
+        }
         $habReady = false;
         try {
             $this->db->query('SELECT 1 FROM asignacion_habitual_sala LIMIT 1');
@@ -323,7 +330,11 @@ final class RoomShiftAssignment
 
         $this->db->beginTransaction();
         try {
-            if (!(new DirectorPolicy($this->db))->isDirector($directoraUserId)) {
+            $mysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+            $actor = $this->db->prepare('SELECT id_usuario FROM usuario WHERE id_usuario = ?' . ($mysql ? ' FOR UPDATE' : ''));
+            $actor->execute([$directoraUserId]);
+            $actor->fetchAll(PDO::FETCH_COLUMN);
+            if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($directoraUserId)) {
                 throw new DomainException('Solo la Directora activa puede modificar asignaciones habituales.');
             }
             $qEsp = $this->db->prepare('SELECT id_espacio, nombre_espacio FROM espacio_formativo WHERE id_espacio = ?');

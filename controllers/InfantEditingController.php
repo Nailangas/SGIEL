@@ -1,13 +1,14 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../models/AdminAccessPolicy.php';
 
 final class InfantEditingController
 {
-    public function __construct(private InfantEditing $editing, private DirectorPolicy $directors) {}
+    public function __construct(private InfantEditing $editing, private AdminAccessPolicy $admins) {}
 
     public function handle(array $user, bool $save = false): void
     {
-        if (!$this->directors->isDirector((int) $user['id_usuario'])) {
+        if (!$this->admins->actorCanAdmin((int) $user['id_usuario'])) {
             http_response_code(403); echo 'Solo la Directora activa puede modificar infantes.'; return;
         }
         if ($save && !validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }

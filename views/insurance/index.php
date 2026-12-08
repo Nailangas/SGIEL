@@ -725,6 +725,8 @@ if ($hasLayout) {
                                 </td>
                                 <td>
                                     <div class="ins-row-actions">
+                                        <a class="btn btn-secondary" href="<?= escape(BASE_PATH . '/seguros/adjuntos?id=' . $pid) ?>">Adjuntos</a>
+                                         <a class="btn btn-secondary" href="<?= escape(BASE_PATH . '/seguros/incidencias?id=' . $pid) ?>">Incidencias</a>
                                         <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $pid . '&accion=renovar') ?>" class="btn btn-accent btn-policy-renew" data-policy-action="renovar" data-policy-history="<?= $payloadJson ?>" style="background: #4A235A; color: #ffffff; text-decoration: none; border: none;"><i class="fa-solid fa-arrows-rotate text-amber-300"></i> Renovar</a>
                                         <a href="<?= escape(BASE_PATH . '/seguros/editar?id=' . $pid . '&accion=actualizar') ?>" class="btn btn-secondary btn-policy-edit" data-policy-action="actualizar" data-policy-history="<?= $payloadJson ?>" style="text-decoration: none;"><i class="fa-solid fa-pen-to-square"></i> Actualizar</a>
                                         <button type="button" class="btn btn-primary btn-policy-versions" data-policy-history="<?= $payloadJson ?>" style="background: #1E4D2B; color: #ffffff; border: none;" title="Ver qué cambios y renovaciones tuvo esta póliza"><i class="fa-solid fa-clock-rotate-left"></i> Cambios (<?= count($timeline) ?>)</button>

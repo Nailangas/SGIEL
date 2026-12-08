@@ -368,6 +368,19 @@ if ($hasLayout) {
         $draftTextValue = $report['texto_final_editado'] ?: $report['borrador_generado_ollama'];
         $pdfDownloadUrl = BASE_PATH . '/memoria-anual/pdf?id=' . (int)$report['id_memoria'] . '&anio=' . (int)$year . '&plantilla=' . urlencode($templateKey) . '&mes=' . (int)$month;
     ?>
+    <?php if ((int)($report['id_memoria'] ?? 0) > 0): ?>
+        <p><a href="<?= escape(BASE_PATH) ?>/memoria-anual/evidencias?id=<?= (int)$report['id_memoria'] ?>">Evidencias</a> · <a href="<?= escape(BASE_PATH) ?>/memoria-anual/incidencias?id=<?= (int)$report['id_memoria'] ?>">Incidencias de seguros</a></p>
+    <?php endif; ?>
+        <?php if (in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)): ?>
+        <section aria-label="Incidencias seleccionadas">
+            <h2>Incidencias seleccionadas</h2>
+            <div id="incident-summaries" style="white-space: pre-wrap;"><?= escape(implode("\n", $incidentSummaries ?? [])) ?></div>
+            <p id="incident-status" role="status"><?= !empty($incidentUnavailable) ? 'Incidencias no disponibles' : (empty($incidentSummaries) ? 'No hay incidencias seleccionadas' : '') ?></p>
+            <?php if ($report['estado_documento'] === 'Borrador Preliminar' && empty($incidentUnavailable)): ?>
+                <button id="incident-insert" type="button" onclick="window.insertSelectedIncidents()">Incorporar incidencias seleccionadas</button>
+            <?php endif; ?>
+        </section>
+        <?php endif; ?>
         <div class="annual-surface" style="background: #ffffff; border-radius: 10px; border: 1px solid #e2e8f0; border-top: 5px solid #1E4D2B; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 1.5rem 1.75rem; margin-bottom: 1.75rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
                 <h2 class="annual-main" style="color: #1E4D2B; font-size: 1.2rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
@@ -570,6 +583,22 @@ if ($hasLayout) {
 </div>
 
 <script>
+window.insertSelectedIncidents = function() {
+    var editor = document.getElementById('txt-approve-final');
+    var summaries = document.getElementById('incident-summaries').textContent;
+    var status = document.getElementById('incident-status');
+    var start = '--- INICIO INCIDENCIAS SELECCIONADAS ---';
+    var end = '--- FIN INCIDENCIAS SELECCIONADAS ---';
+    if (editor.value.includes(start) || editor.value.includes(end)) {
+        status.textContent = 'Ya hay una sección de incidencias; revisala en el borrador';
+    } else if (!summaries.trim()) {
+        status.textContent = 'No hay incidencias seleccionadas';
+    } else {
+        editor.value += (editor.value ? '\n\n' : '') + start + '\n' + summaries + '\n' + end;
+        window.syncReportDraftText(editor.value, 'txt-save-draft');
+        status.textContent = 'Incidencias agregadas al borrador; revisá y guardá los cambios.';
+    }
+};
 window.toggleMonthSelector = function(sel) {
     var opt = sel && sel.options ? sel.options[sel.selectedIndex] : null;
     if (!opt) return;
