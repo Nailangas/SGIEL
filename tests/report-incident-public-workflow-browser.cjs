@@ -1,0 +1,58 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(__dirname, '..', 'storage', 'playwright-browsers');
+const { chromium } = require('@playwright/test');
+(async () => {
+  let input = ''; for await (const chunk of process.stdin) input += chunk;
+  const { origin, sid, expectedSummary } = JSON.parse(input);
+  assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+  const browser = await chromium.launch({headless:true});
+  try {
+    const context = await browser.newContext();
+    await context.addCookies([{name:'SGIELSESSID',value:sid,url:origin}]);
+    const posts = [];
+    await context.route('**/*', route => {
+      const req = route.request();
+      if (new URL(req.url()).origin !== origin) return route.abort();
+      if (req.method() !== 'GET') posts.push(new URL(req.url()).pathname);
+      return route.continue();
+    });
+    const page = await context.newPage();
+    await page.goto(origin+'/memoria-anual?anio=2026');
+    const editor = page.locator('#txt-approve-final');
+    const insert = page.getByRole('button',{name:'Incorporar incidencias seleccionadas'});
+    await insert.click();
+    const text = await editor.inputValue();
+    assert.ok(text.startsWith('Texto humano'));
+    assert.ok(text.includes(expectedSummary));
+    assert.ok(!text.includes('PRIVATE'));
+    await insert.click();
+    assert.equal(await editor.inputValue(),text);
+    assert.equal((text.match(/Se registra una novedad administrativa/g)||[]).length,1);
+    assert.equal(await page.locator('#incident-status').textContent(),'Ya hay una sección de incidencias; revisala en el borrador');
+    assert.deepEqual(posts,[]);
+    const readback = await context.newPage();
+    await readback.goto(origin+'/memoria-anual?anio=2026');
+    assert.equal(await readback.locator('#txt-approve-final').inputValue(),'Texto humano');
+    await readback.close();
+    assert.deepEqual(posts,[]);
+    console.log('PASS browser_insert_repeat_no_autosave_public_readback');
+    const manual = text+' edición humana';
+    await editor.fill(manual);
+    await page.getByRole('button',{name:'Guardar Borrador'}).click();
+    await page.waitForURL('**/memoria-anual?anio=2026');
+    assert.deepEqual(posts,['/memoria-anual/guardar']);
+    assert.equal(await editor.inputValue(),manual);
+    assert.ok((await page.locator('body').innerText()).includes('Borrador Preliminar'));
+    console.log('PASS browser_explicit_draft_save_public_readback');
+    assert.equal(await page.locator('#btn-approve-pdf').isDisabled(),true);
+    await page.locator('#chk-human-declaration').check();
+    await page.locator('#btn-approve-pdf').click();
+    await page.waitForURL('**/memoria-anual?anio=2026');
+    assert.deepEqual(posts,['/memoria-anual/guardar','/memoria-anual/aprobar']);
+    const body = await page.locator('body').innerText();
+    assert.ok(body.includes('Aprobado Oficial'));
+    assert.ok(body.includes(manual));
+    console.log('PASS browser_human_checked_approval_preserves_manual_text');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e); process.exitCode=1;});
