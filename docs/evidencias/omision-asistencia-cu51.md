@@ -8,6 +8,12 @@ Continuación de verificación T3/S3 (sin cambios de producto): se conservan las
 
 Nueva ejecución del escritor, una sola vez con timeout de 30 s: `php -d max_execution_time=30 tests/room-attendance-omission-alert.php` — exit 0, stdout exacto `OK 14 assertions` seguido de salto de línea; sin stderr observado. No se ejecutaron otras suites, bootstrap, base privada ni red. Esta ampliación de pruebas sobre producto existente no requiere RED de cambio de comportamiento.
 
-La concurrencia MySQL sigue sin verificarse; la prueba utiliza SQLite en memoria y no demuestra despliegue ni bloqueo concurrente.
+## Cierre acotado T3/S3
+
+El padre revisó `models/RoomAttendanceOmissionAlert.php` y comunica que el explorador `mxevdoj4` comprobó la implementación `fc6f1c7`, la evidencia y el criterio S3. En el checkpoint de pruebas `c945d1b`, la ejecución actual observada por el padre de `php -d max_execution_time=30 tests/room-attendance-omission-alert.php` terminó con exit 0, stdout exacto `OK 19 assertions\n` y stderr vacío. Las 14 aserciones anteriores son evidencia histórica, no el contador actual.
+
+La prueba actual cubre antes y al corte, corte ausente, carga parcial y deduplicación; compara filas y contadores ante la creación y varios casos sin cambios, incluyendo cargas `Ausente` y `Justificado`. Comprueba mensaje neutral, lectura idéntica por SuperAdmin sin personal y rechazo exacto sin mutación para cuatro actores no autorizados. La política compartida `AdminAccessPolicy` utilizada no se modificó; esta constatación no elimina riesgos de los límites de autorización de la funcionalidad original.
+
+S3 queda satisfecho exclusivamente en el alcance de revisión de código del padre y prueba sintética. Esta actualización es documental y no repitió pruebas. La concurrencia MySQL sigue sin verificarse; SQLite en memoria no demuestra despliegue, bloqueo concurrente ni ejecución del scheduler.
 
 La migración `database/migrations/025_alerta_omision_asistencia.sql` queda preparada y no aplicada.

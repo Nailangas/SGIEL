@@ -1,5 +1,9 @@
 # Continuidad — corte S71
 
+## Avance independiente — T3/S3 CU51
+
+Revisión de código del padre y comprobación del explorador `mxevdoj4`: S3 satisfecho solo en ese alcance y prueba sintética. Spot actual del padre en checkpoint `c945d1b`: `php -d max_execution_time=30 tests/room-attendance-omission-alert.php`, exit 0, stdout `OK 19 assertions\n`, stderr vacío; implementación `fc6f1c7`. Los 14 son resultado histórico. Detalle y límites en [evidencia CU51](evidencias/omision-asistencia-cu51.md). Migración 025 no aplicada; sin acreditar scheduler, despliegue ni concurrencia MySQL. No cambia los bloqueos terminales de revisión nativa, verificación incompatible y documentación oficial incompleta descritos abajo, ni la autoridad o presupuestos existentes; sin operación nativa, GitHub ni push en esta actualización documental.
+
 ## Actualización acotada — tres bloqueos
 
 - Solicitud: «soluciona: Lo restante está bloqueado por la autoridad de revisión, la preparación incompatible del verificador y la falta de documentación oficial completa; no por falta de tu permiso.»
