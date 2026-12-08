@@ -1,5 +1,13 @@
 # Continuidad — corte S71
 
+## Checkpoint actual — continuidad acotada
+
+- Solicitud vigente: continuar resolviendo las tareas sin pausa. La autorización general no reemplaza los insumos exactos ni reinicia presupuestos o límites; el responsable conserva las decisiones, los commits selectivos y cualquier solicitud puntual de permiso. No declarar S1 global ni la auditoría completa.
+- Avances informados: `af48869` índice público/aprobación, 6 PASS independientes y spot, proveedor 0; revisión `9ab26e43cfe8f840` aprobada, reconocida y consumida. `0565eea` navegador unificado, 9 PASS, resumen minimizado repetible, sin autoguardado, guardado explícito y aprobación pública, con verificación independiente y spot; revisión `372ea912132d1880` aprobada, reconocida y consumida. La hipótesis de tabla duplicada fue refutada; sin acción.
+- `5eb3c5c`: investigación normativa oficial parcial. `a25bca1`: pruebas de matrícula RED 3 → GREEN 13 y escape DOM, con writer y spot; assess medio, sin revisión requerida. No hubo cambios de producto fuente en este turno. Se preservan los cuatro archivos clínicos dirty retenidos.
+- La exploración acotada más reciente no encontró otras Specs existentes ejecutables sin incertidumbre de producto o nueva aprobación. Bloqueos: revisión nativa `f59` terminal, faltan los seis insumos exactos de recuperación; sin mutación ni push. Referencia clínica histórica `4e6a91` sin ID completo. Aislamiento Infante: intento nuevo previo con 0 probes; agotamiento preservado. Presencia: presupuestos de setup independiente. Norma legal 440: PDF oficial escaneado, sin herramientas de extracción/renderizado; no asumir clase institucional. Despliegue de base de datos no realizado.
+- El reporte de defecto estaba autorizado pero no se envió porque `gh` no estaba disponible; no hubo operaciones GitHub. Sin instalación, base de datos, IA ni correo en este turno. Si se necesita continuar sobre un bloqueo, pedir un único permiso nuevo, enfocado y acotado; no un reset general.
+
 ## Checkpoint de respaldo Git — estado más reciente
 
 - Solicitud humana más reciente: «guarda todo lo q se pueda en git». Este checkpoint es respaldo, no entrega ni aceptación de fuentes; el responsable selecciona cambios tracked y untracked seguros dentro del proyecto, excluyendo fuentes clínicas retenidas, secretos, `nul`, `.worktrees/` y capturas de procedencia desconocida. No usar selección indiscriminada. El responsable realiza el commit; no hay push.
@@ -44,4 +52,4 @@ Este corte actualiza, sin borrar, los checkpoints históricos inferiores. Autori
 - Solicitud de guardar cumplida dentro del alcance seguro: `9f6881a` documentación, `206e175` fundamentos, `22cb5b8` integración y `c945d1b` pruebas. HEAD informado `c945d1b`, seguimiento remoto 0 detrás y 42 adelante, antes del commit de esta nota. Sin push.
 - Todos los archivos públicos no clínicos pendientes quedaron guardados localmente, parciales o sin revisar: respaldo, no entrega ni aceptación. Los checkpoints de 1047 y 2241 líneas son deliberadamente respaldo, no unidades listas para revisión.
 - Permanecen modificados y retenidos `controllers/MedicalController.php`, `tests/allergy.php`, `tests/medical-rejection-recovery-browser.cjs` y `views/medical/index.php`. Siguen sin seguimiento ni cambios `.worktrees/`, `nul` y 22 capturas PNG de auditoría de procedencia desconocida.
-- Sin base real, migraciones ni secretos. El reporte de defecto autorizado no se presentó porque `gh` no se encontró. No se pidió implementación nueva; detenerse tras la verificación documental.
+- Sin base real, migraciones ni secretos. El reporte de defecto autorizado no se presentó porque `gh` no se encontró. En aquel corte no se pidió implementación nueva y se indicó detenerse tras la verificación documental; esa indicación es histórica, no autoridad para el checkpoint posterior.
