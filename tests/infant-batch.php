@@ -255,8 +255,14 @@ function check(bool $ok, string $label): void { global $count; if (!$ok) throw n
 $dir = sys_get_temp_dir() . '/sgiel-batch-' . bin2hex(random_bytes(8)); mkdir($dir);
 $db = new PDO('sqlite:' . $dir . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 batchFixture($db);
+$db->exec("CREATE TABLE rol (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); INSERT INTO rol VALUES (1,'SuperAdmin'),(2,'Directora'),(3,'Admin'),(4,'Personal Pedagogico'); CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,activo INTEGER); INSERT INTO usuario VALUES (1,1,1),(2,4,1),(3,1,0),(4,3,1),(5,1,1),(6,2,1),(7,1,1); INSERT INTO personal_voluntario VALUES (7,7,'Directora',0)");
+require_once dirname(__DIR__) . '/models/InfantBatch.php';
+$router = file_get_contents(__DIR__ . '/fixtures/infant-batch-router.php');
+$router = str_replace("\$root = dirname(__DIR__, 2);", '$root = ' . var_export(dirname(__DIR__),true) . ';', $router);
+$router = str_replace('new DirectorPolicy($db)', 'new AdminAccessPolicy($db)', $router);
+file_put_contents($dir . '/router.php', $router);
 $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error); $address = stream_socket_get_name($socket,false); fclose($socket);
-$process = proc_open([PHP_BINARY,'-S',$address,__DIR__ . '/fixtures/infant-batch-router.php'], [['pipe','r'],['file',$dir . '/stdout','a'],['file',$dir . '/stderr','a']],$pipes,dirname(__DIR__), ['PATH'=>getenv('PATH') ?: '', 'SYSTEMROOT'=>getenv('SYSTEMROOT') ?: '', 'TEMP'=>sys_get_temp_dir(),'TMP'=>sys_get_temp_dir(),'BATCH_FIXTURE_DB'=>$dir . '/fixture.sqlite']);
+$process = proc_open([PHP_BINARY,'-S',$address,$dir . '/router.php'], [['pipe','r'],['file',$dir . '/stdout','a'],['file',$dir . '/stderr','a']],$pipes,dirname(__DIR__), ['PATH'=>getenv('PATH') ?: '', 'SYSTEMROOT'=>getenv('SYSTEMROOT') ?: '', 'TEMP'=>sys_get_temp_dir(),'TMP'=>sys_get_temp_dir(),'BATCH_FIXTURE_DB'=>$dir . '/fixture.sqlite']);
 function request(string $path, ?array $post = null, int $actor = 1): array {
     global $address;
     $c = curl_init('http://' . $address . $path);
@@ -290,6 +296,17 @@ try {
     $before=state(); [$code,$shiftHtml]=request('/infantes/lote?turno=Manana');
     $dom=new DOMDocument(); @$dom->loadHTML($shiftHtml); $xp=new DOMXPath($dom);
     check($code===200 && state()===$before && $xp->query('//input[@name="miembros[]" and @value="1:1"]')->length===1,'turno filter canonical schema without matricula.turno works before correction');
+    foreach ([2,3,4] as $actor) {
+        $before = state(); $denied = false;
+        try { (new InfantBatch($db))->apply(postFor('baja',['1:1']),$actor); } catch (UnexpectedValueException $e) { $denied = $e->getMessage()==='Acceso denegado.'; }
+        check($denied && state()===$before,'model denies non-admin or inactive actor without effects '.$actor);
+    }
+    foreach ([5,6,7] as $actor) {
+        $probe = new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]); batchFixture($probe);
+        $probe->exec("CREATE TABLE rol (id_rol INTEGER PRIMARY KEY,nombre_rol TEXT); INSERT INTO rol VALUES (1,'SuperAdmin'),(2,'Directora'); CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,activo INTEGER); INSERT INTO usuario VALUES (5,1,1),(6,2,1),(7,1,1); INSERT INTO personal_voluntario VALUES (7,7,'Directora',0)");
+        $batch = new InfantBatch($probe, new DateTimeImmutable('2026-06-01 10:00:00'));
+        check($batch->apply(postFor('trasladar',['1:1']),$actor)===1 && $batch->apply(postFor('baja',['1:4']),$actor)===1 && $batch->apply(postFor('reactivar',['1:4']),$actor)===1,'admin batch transfer archive reactivation '.$actor);
+    }
     $transfer = postFor('trasladar',['1:1','2:2']);
     foreach ([2,3,4,99] as $actor) rejected($transfer,403,'Acceso denegado.','strict active Director ' . $actor,$actor);
     rejected(array_replace($transfer,['csrf'=>'wrong']),403,'Solicitud inválida.','CSRF');

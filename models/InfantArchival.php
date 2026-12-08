@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/DirectorPolicy.php';
+require_once __DIR__ . '/AdminAccessPolicy.php';
 require_once __DIR__ . '/VacancyReservations.php';
 
 final class InfantArchival
@@ -26,9 +26,9 @@ final class InfantArchival
         $this->db->beginTransaction();
         try {
             $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
-            $q = $this->db->prepare("SELECT id_voluntario FROM personal_voluntario WHERE id_usuario=? AND funcion_operativa='Directora' AND activo=1" . $lock);
-            $q->execute([$actor]);
-            if (!$q->fetchColumn() || !(new DirectorPolicy($this->db))->isDirector($actor)) throw new DomainException('Solo la Directora activa puede dar de baja.');
+            $q = $this->db->prepare('SELECT id_usuario FROM usuario WHERE id_usuario=?' . $lock);
+            $q->execute([$actor]); $q->fetchColumn();
+            if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($actor)) throw new DomainException('Solo la Directora activa puede dar de baja.');
             $q = $this->db->prepare('SELECT estado_expediente FROM infante WHERE id_infante=?' . $lock);
             $q->execute([$infant]);
             $state = $q->fetchColumn();

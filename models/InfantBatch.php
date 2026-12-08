@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/DirectorPolicy.php';
+require_once __DIR__ . '/AdminAccessPolicy.php';
 require_once __DIR__ . '/VacancyReservations.php';
 require_once __DIR__ . '/InfantMatriculation.php';
 require_once __DIR__ . '/InfantRegistry.php';
@@ -77,8 +77,8 @@ final class InfantBatch
         $this->db->beginTransaction();
         try {
             $lock=$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql' ? ' FOR UPDATE' : '';
-            $q=$this->db->prepare('SELECT id_voluntario FROM personal_voluntario WHERE id_usuario=?' . $lock); $q->execute([$actor]); $q->fetchAll();
-            if (!(new DirectorPolicy($this->db))->isDirector($actor)) throw new UnexpectedValueException('Acceso denegado.');
+            $q=$this->db->prepare('SELECT id_usuario FROM usuario WHERE id_usuario=?' . $lock); $q->execute([$actor]); $q->fetchAll();
+            if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($actor)) throw new UnexpectedValueException('Acceso denegado.');
             $selected=[]; $releases=[]; $spaceIds=$destination===null ? [] : [$destination=>true];
             foreach ($members as $infant=>$enrollment) {
                 $q=$this->db->prepare('SELECT estado_expediente FROM infante WHERE id_infante=?' . $lock); $q->execute([$infant]);

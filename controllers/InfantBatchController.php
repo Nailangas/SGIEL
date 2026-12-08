@@ -2,11 +2,11 @@
 declare(strict_types=1);
 final class InfantBatchController
 {
-    public function __construct(private InfantBatch $model, private DirectorPolicy $policy) {}
+    public function __construct(private InfantBatch $model, private AdminAccessPolicy $policy) {}
     public function handle(array $user, bool $save = false): void
     {
         $actor=(int)$user['id_usuario'];
-        if (!$this->policy->isDirector($actor)) { require_once __DIR__ . '/../middleware/AuthMiddleware.php'; AuthMiddleware::renderAccessDenied(); return; }
+        if (!$this->policy->actorCanAdmin($actor)) { require_once __DIR__ . '/../middleware/AuthMiddleware.php'; AuthMiddleware::renderAccessDenied(); return; }
         if ($save && !validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         try {
             if ($save) {

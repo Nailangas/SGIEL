@@ -3,8 +3,12 @@ declare(strict_types=1);
 
 function archivalFixture(PDO $db): void
 {
-    $db->exec("CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER);
-    INSERT INTO personal_voluntario VALUES (1,1,'Directora',1),(2,2,'Auxiliar',1),(3,3,'Directora',0),(4,4,'Administracion',1);
+    $db->exec("CREATE TABLE rol (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT);
+    INSERT INTO rol VALUES (1,'SuperAdmin'),(2,'Directora'),(3,'Admin'),(4,'Personal Pedagogico');
+    CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, activo INTEGER);
+    INSERT INTO usuario VALUES (1,1,1),(2,4,1),(3,1,0),(4,3,1),(5,1,1),(6,2,1),(7,1,1);
+    CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER);
+    INSERT INTO personal_voluntario VALUES (1,1,'Directora',1),(2,2,'Auxiliar',1),(3,3,'Directora',0),(4,4,'Administracion',1),(7,7,'Directora',0);
     CREATE TABLE parametro_sistema (id INTEGER PRIMARY KEY, vacante_horas INTEGER); INSERT INTO parametro_sistema VALUES (1,48);
     CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY, nombre_espacio TEXT, cupo_maximo INTEGER, cupo_disponible INTEGER);
     INSERT INTO espacio_formativo VALUES (1,'Sala A',2,0),(2,'Sala B',1,0);
@@ -50,13 +54,12 @@ if (!isset($routes[$path][$_SERVER['REQUEST_METHOD']])) { http_response_code(405
 [$action,$roles] = $routes[$path][$_SERVER['REQUEST_METHOD']];
 $actor = (int)($_SERVER['HTTP_X_ACTOR'] ?? 1);
 // Explicit fixture identity mapping, not a claim that a web role implies Directora.
-$role = $actor === 1 && ($_SERVER['HTTP_X_FIXTURE_ROLE'] ?? '') === 'SuperAdmin'
-    ? 'SuperAdmin' : ($actor === 1 || $actor === 2 || $actor === 3 ? 'Personal Pedagogico' : 'SuperAdmin');
+$role = in_array($actor,[1,4,5,6,7],true) ? 'SuperAdmin' : 'Personal Pedagogico';
 if ($actor === 0) redirectTo('/login');
 if (!in_array($role, $roles, true)) { http_response_code(403); exit('Acceso denegado.'); }
 try {
     $model = new InfantArchival($db, new DateTimeImmutable('2026-01-01 00:00:00'));
-    $controller = new InfantArchivalController($model, new DirectorPolicy($db));
+    $controller = new InfantArchivalController($model, new AdminAccessPolicy($db));
     match ($action) {
         'infantArchive' => $controller->handle(['id_usuario'=>$actor]),
         'infantArchiveSave' => $controller->handle(['id_usuario'=>$actor, 'role'=>$role], true),

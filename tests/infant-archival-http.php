@@ -68,6 +68,10 @@ function archivalChecks(string $root): array
         }
         $post = ['csrf'=>'fixture-csrf','id_infante'=>'1','id_matricula'=>'1','confirmar'=>'1'];
         $before = $state();
+        $response = $request('/infantes/baja?id=1',null,5);
+        $assert($response[0] === 200 && $state() === $before,'active SuperAdmin without personnel can access actual archival controller');
+        foreach ([6,7] as $admin) { $before = $state(); $r = $request('/infantes/baja?id=1',null,$admin); $assert($r[0] === 200 && $state() === $before,'administrative alias or inactive personnel GET '.$admin); }
+        $before = $state();
         [$code,$html,$location] = $request('/infantes/baja?id=1');
         $assert($code === 200 && $location === '' && $state() === $before,'GET actual Directora mapped pedagogic role is read-only');
         $document = new DOMDocument(); @$document->loadHTML('<?xml encoding="UTF-8">' . $html);
@@ -111,7 +115,7 @@ function archivalChecks(string $root): array
             $unchanged('/infantes/baja',$post,1,[503,'Servicio temporalmente no disponible. Intentá nuevamente más tarde.',''],$failure . ' failure rolls back full state and counters');
             $db->exec('DROP TRIGGER fixture_failure');
         }
-        $before = $state(); $response = $request('/infantes/baja',$post); $after = $state();
+        $before = $state(); $response = $request('/infantes/baja',$post,5); $after = $state();
         $expected = $before;
         $expected['matricula'][0]['estado_matricula'] = 'Inactiva';
         $expected['espacio_formativo'][0]['cupo_disponible'] = 1;
@@ -125,14 +129,14 @@ function archivalChecks(string $root): array
             $row['token_confirmacion_tutor'] = $token;
         }
         unset($row);
-        $expected['log_auditoria'][] = ['id'=>2,'id_usuario'=>1,'accion'=>'Baja lógica de matrícula','tabla_afectada'=>'matricula','id_registro_afectado'=>1,'detalle_cambio'=>'{"id_infante":1,"id_espacio":1}','ip_origen'=>'127.0.0.1'];
+        $expected['log_auditoria'][] = ['id'=>2,'id_usuario'=>5,'accion'=>'Baja lógica de matrícula','tabla_afectada'=>'matricula','id_registro_afectado'=>1,'detalle_cambio'=>'{"id_infante":1,"id_espacio":1}','ip_origen'=>'127.0.0.1'];
         foreach ($expected['sqlite_sequence'] as &$row) if ($row['name'] === 'log_auditoria') $row['seq'] = 2;
         unset($row);
         $assert($response === [303,'','/infantes/legajo?id=1'] && $after === $expected,'success exact full state audit single release FIFO stable histories unchanged');
         $evidence[] = ['success',$response,$normalize($after)];
         $unchanged('/infantes/baja',$post,1,[409,'Matrícula vigente no encontrada para el infante.',''],'duplicate archival does not release promote or audit again');
         $post['id_matricula'] = '4';
-        $before = $state(); $response = $request('/infantes/baja',$post); $after = $state();
+        $before = $state(); $response = $request('/infantes/baja',$post,6); $after = $state();
         $expected = $before; $expected['matricula'][3]['estado_matricula'] = 'Inactiva';
         $expected['infante'][0]['estado_expediente'] = 'Baja Logica'; $expected['espacio_formativo'][0]['cupo_disponible'] = 2;
         foreach ($expected['lista_espera'] as &$row) {
@@ -142,7 +146,7 @@ function archivalChecks(string $root): array
             $row['token_confirmacion_tutor'] = array_column($after['lista_espera'],null,'id_espera')[9]['token_confirmacion_tutor'];
         }
         unset($row);
-        $audit = $expected['log_auditoria'][1]; $audit['id'] = 3; $audit['id_registro_afectado'] = 4; $expected['log_auditoria'][] = $audit;
+        $audit = $expected['log_auditoria'][1]; $audit['id'] = 3; $audit['id_usuario'] = 6; $audit['id_registro_afectado'] = 4; $expected['log_auditoria'][] = $audit;
         foreach ($expected['sqlite_sequence'] as &$row) if ($row['name'] === 'log_auditoria') $row['seq'] = 3;
         unset($row);
         $assert($response === [303,'','/infantes/legajo?id=1'] && $after === $expected,'last active enrollment archives dossier preserving all historical rows');
@@ -154,12 +158,12 @@ function archivalChecks(string $root): array
             'confirmar'=>'1','accion'=>'baja','motivo'=>'Cambio de domicilio'];
         $unchanged('/infantes/baja',$individual,2,[403,'Solo la Directora activa puede dar de baja.',''],
             'individual Auxiliar forbidden with complete state unchanged');
-        $before = $state(); $response = $request('/infantes/baja',$individual,1,'','SuperAdmin'); $after = $state();
+        $before = $state(); $response = $request('/infantes/baja',$individual,7,'','SuperAdmin'); $after = $state();
         $expected = $before;
         $expected['infante'][1]['estado_expediente'] = 'Baja Logica';
         $expected['matricula'][1]['estado_matricula'] = 'Inactiva';
         $expected['espacio_formativo'][1]['cupo_disponible'] = 1;
-        $expected['log_auditoria'][] = ['id'=>4,'id_usuario'=>1,'accion'=>'Baja lógica de matrícula',
+        $expected['log_auditoria'][] = ['id'=>4,'id_usuario'=>7,'accion'=>'Baja lógica de matrícula',
             'tabla_afectada'=>'matricula','id_registro_afectado'=>2,
             'detalle_cambio'=>'{"id_infante":2,"id_espacio":2,"motivo":"Cambio de domicilio"}','ip_origen'=>'127.0.0.1'];
         foreach ($expected['sqlite_sequence'] as &$row) if ($row['name'] === 'log_auditoria') $row['seq'] = 4;
@@ -192,7 +196,7 @@ function archivalChecks(string $root): array
         $evidence[] = ['stale individual reactivation',$response,$normalize($after)];
         $dispatcher = file_get_contents($root . '/index.php');
         foreach (['infantArchive'=>')','infantArchiveSave'=>', true)'] as $action=>$suffix) {
-            $assert(str_contains($dispatcher,"'" . $action . "' => (new InfantArchivalController(new InfantArchival(\$db), new DirectorPolicy(\$db)))->handle(\$user" . $suffix),'index wiring ' . $action);
+            $assert(str_contains($dispatcher,"'" . $action . "' => (new InfantArchivalController(new InfantArchival(\$db), new AdminAccessPolicy(\$db)))->handle(\$user" . $suffix),'index wiring ' . $action);
         }
         $assert(file_get_contents($dir . '/stdout') === '', 'server stdout empty');
         $stderr = file_get_contents($dir . '/stderr');

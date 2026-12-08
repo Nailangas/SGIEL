@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 final class InfantArchivalController
 {
-    public function __construct(private InfantArchival $model, private DirectorPolicy $policy) {}
+    public function __construct(private InfantArchival $model, private AdminAccessPolicy $policy) {}
 
     public function handle(array $user, bool $save = false): void
     {
         $actor = (int)$user['id_usuario'];
-        if (!$this->policy->isDirector($actor)) { require_once __DIR__ . '/../middleware/AuthMiddleware.php'; AuthMiddleware::renderAccessDenied('Solo la Directora activa puede dar de baja.'); return; }
+        if (!$this->policy->actorCanAdmin($actor)) { require_once __DIR__ . '/../middleware/AuthMiddleware.php'; AuthMiddleware::renderAccessDenied('Solo la Directora activa puede dar de baja.'); return; }
         if ($save && !validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         $input = $save ? $_POST : $_GET;
         if ($save && ($input['individual'] ?? null) === '1') {

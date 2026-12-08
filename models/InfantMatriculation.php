@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/InfantBirthDate.php';
 require_once __DIR__ . '/Dni.php';
+require_once __DIR__ . '/AdminAccessPolicy.php';
 
 final class InfantMatriculation
 {
@@ -91,9 +92,9 @@ final class InfantMatriculation
     {
         if (!$this->db->inTransaction()) throw new LogicException('Se requiere una transacción activa.');
         $lock=$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql' ? ' FOR UPDATE' : '';
-        $q=$this->db->prepare('SELECT id_voluntario FROM personal_voluntario WHERE id_usuario=?' . $lock);
+        $q=$this->db->prepare('SELECT id_usuario FROM usuario WHERE id_usuario=?' . $lock);
         $q->execute([$batchActor]); $q->fetchAll();
-        if (!(new DirectorPolicy($this->db))->isDirector($batchActor)) throw new UnexpectedValueException('Acceso denegado.');
+        if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($batchActor)) throw new UnexpectedValueException('Acceso denegado.');
         return $this->insertEnrollment($infant,$space,$cycle,$date,$offers);
     }
 
