@@ -7,7 +7,11 @@ require_once $root . '/models/InfantMatriculation.php';
 require_once $root . '/models/DirectorPolicy.php';
 require_once $root . '/controllers/InfantController.php';
 function offerFixture(PDO $db): void {
-    $db->exec("CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER);
+    $db->exec("CREATE TABLE rol (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT NOT NULL);
+    INSERT INTO rol VALUES (1,'Directora'),(2,'Personal Pedagogico');
+    CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY, id_rol INTEGER NOT NULL, activo INTEGER NOT NULL);
+    INSERT INTO usuario VALUES (1,1,1),(2,2,1),(3,1,0);
+    CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER);
     INSERT INTO personal_voluntario VALUES (1,1,'Directora',1),(2,2,'Auxiliar',1),(3,3,'Directora',0);
     CREATE TABLE parametro_sistema (id INTEGER PRIMARY KEY, vacante_horas INTEGER); INSERT INTO parametro_sistema VALUES (1,72);
     CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY, nombre_espacio TEXT, cupo_maximo INTEGER, cupo_disponible INTEGER); INSERT INTO espacio_formativo VALUES (1,'Sala',2,2),(2,'Otra',0,0);

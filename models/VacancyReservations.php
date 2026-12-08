@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/AdminAccessPolicy.php';
 require_once __DIR__ . '/ParametroSistema.php';
 
 /** Caller must hold the space row lock in an existing transaction. */
@@ -68,7 +69,7 @@ final class VacancyReservations
             // Lock actor before policy evaluation, then serialize with cron/matriculation on space.
             $q = $this->db->prepare('SELECT id_voluntario FROM personal_voluntario WHERE id_usuario=?' . $lock);
             $q->execute([$actor]); $q->fetchAll();
-            if (!(new DirectorPolicy($this->db))->isDirector($actor)) throw new UnexpectedValueException('Acceso denegado.');
+            if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($actor)) throw new UnexpectedValueException('Acceso denegado.');
             $q = $this->db->prepare('SELECT cupo_disponible FROM espacio_formativo WHERE id_espacio=?' . $lock);
             $q->execute([$space]); $physical = $q->fetchColumn();
             $q = $this->db->prepare('SELECT * FROM lista_espera WHERE id_espera=? AND id_espacio_solicitado=?' . $lock);

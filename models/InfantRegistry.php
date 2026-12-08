@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/AdminAccessPolicy.php';
 require_once __DIR__ . '/InfantBirthDate.php';
 require_once __DIR__ . '/Dni.php';
 
@@ -352,7 +353,7 @@ final class InfantRegistry
 
             $qActor = $this->db->prepare('SELECT id_voluntario FROM personal_voluntario WHERE id_usuario=?' . ($mysql ? ' FOR UPDATE' : ''));
             $qActor->execute([$directoraUserId]); $qActor->fetchAll();
-            if (!(new DirectorPolicy($this->db))->isDirector($directoraUserId)) throw new UnexpectedValueException('Acceso denegado.');
+            if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($directoraUserId)) throw new UnexpectedValueException('Acceso denegado.');
 
             // 1. Verify Space exists and cupo_disponible == 0 (FIFO requirement)
             $qEsp = $this->db->prepare('SELECT id_espacio, nombre_espacio, cupo_maximo, cupo_disponible FROM espacio_formativo WHERE id_espacio = ?' . ($mysql ? ' FOR UPDATE' : ''));
