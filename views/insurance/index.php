@@ -648,6 +648,21 @@ if ($hasLayout) {
         </form>
     </div>
 
+    <section aria-labelledby="insurance-catalogue" class="ins-cov-card" style="margin-bottom: 1.25rem;">
+        <div id="insurance-catalogue"><h2>Catálogo orientativo</h2></div>
+        <p>Coberturas para consultar con una aseguradora o productor habilitado; no son pólizas registradas ni opciones de contratación en este sistema.</p>
+        <ul>
+            <li>Responsabilidad civil por la actividad educativa e institucional.</li>
+            <li>Accidentes personales de niños, personal y voluntarios.</li>
+            <li>Edificio: incendio y responsabilidad locativa.</li>
+            <li>Bienes y equipamiento: robo.</li>
+            <li>Salidas y traslados: consultar extensión territorial y actividades; no son automáticas.</li>
+        </ul>
+        <p>Si existe personal en relación de dependencia, revisar el régimen laboral aplicable con asesoramiento profesional.</p>
+        <p>Para establecimientos comprendidos, la <a href="https://digesto.hcdposadas.gob.ar/uploads/textos_definitivos_consolidacion/III%20-%20N%C2%BA%20229.pdf">Ordenanza III - N° 229, artículo 19</a> exige cobertura integral de menores y personal, incluso fuera del establecimiento. Consultá si corresponde a la institución.</p>
+        <p>Esta guía no acredita contratación, vigencia ni cobertura de un siniestro. Revisá condiciones, exclusiones, sumas, personas y actividades cubiertas con la aseguradora o productor habilitado.</p>
+    </section>
+
     <!-- Listado Completo de Pólizas Registradas -->
     <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow); padding: 1.35rem 1.6rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
