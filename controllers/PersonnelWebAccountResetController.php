@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 final class PersonnelWebAccountResetController
 {
-    public function __construct(private PersonnelWebAccountReset $reset, private DirectorPolicy $directors) {}
+    public function __construct(private PersonnelWebAccountReset $reset, private AdminAccessPolicy $admins) {}
 
     public function handle(array $user, bool $save = false): void
     {
         header('Cache-Control: no-store');
-        if (!$this->directors->isDirector((int)$user['id_usuario'])) { AuthMiddleware::renderAccessDenied('Solo la Directora activa puede restablecer cuentas.'); return; }
+        if (!$this->admins->actorCanAdmin((int)$user['id_usuario'])) { AuthMiddleware::renderAccessDenied('Solo administradores activos pueden restablecer cuentas.'); return; }
         if ($save && !validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         $id = ($save ? $_POST : $_GET)['id'] ?? null;
         if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,9}$/D', $id)) { http_response_code(400); echo 'Identificador inválido.'; return; }

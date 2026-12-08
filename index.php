@@ -120,6 +120,7 @@ try {
         require_once __DIR__ . '/controllers/RoomAttendanceOmissionAlertController.php';
     }
     if ($action === 'preventiveHealth') require_once __DIR__ . '/controllers/PreventiveHealthController.php';
+    if (in_array($action, ['personnelWebReset', 'personnelWebResetSave', 'personnelPin', 'personnelPinSave'], true)) require_once __DIR__ . '/models/AdminAccessPolicy.php';
     match ($action) {
         'preventiveHealth' => (new PreventiveHealthController($db))->show($user),
         'rolePreview' => (new RolePreviewController($preview))->handle($user),
@@ -127,8 +128,8 @@ try {
         'logout' => $auth->logout($user),
         'changePassword' => $auth->changePassword($user),
         'changePasswordSave' => $auth->changePassword($user, true),
-        'personnelWebReset' => (new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db), new DirectorPolicy($db)))->handle($user),
-        'personnelWebResetSave' => (new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db), new DirectorPolicy($db)))->handle($user, true),
+        'personnelWebReset' => (new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db), new AdminAccessPolicy($db)))->handle($user),
+        'personnelWebResetSave' => (new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db), new AdminAccessPolicy($db)))->handle($user, true),
         'dashboard' => (new DashboardController($db))->show($user),
         'availability' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user),
         'availabilitySave' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user,true),
@@ -222,8 +223,8 @@ try {
         'personnelReactivate' => (new PersonnelReactivationController(new PersonnelReactivation($db)))->handle($user),
         'personnelReactivateSave' => (new PersonnelReactivationController(new PersonnelReactivation($db)))->handle($user, true),
         'personnelReactivateBatch' => (new PersonnelReactivationController(new PersonnelReactivation($db)))->handleBatch($user),
-        'personnelPin' => (new PersonnelPinResetController(new PersonnelPinReset($db), new DirectorPolicy($db)))->handle($user),
-        'personnelPinSave' => (new PersonnelPinResetController(new PersonnelPinReset($db), new DirectorPolicy($db)))->handle($user, true),
+        'personnelPin' => (new PersonnelPinResetController(new PersonnelPinReset($db), new AdminAccessPolicy($db)))->handle($user),
+        'personnelPinSave' => (new PersonnelPinResetController(new PersonnelPinReset($db), new AdminAccessPolicy($db)))->handle($user, true),
         'personnelEdit' => (new PersonnelEditingController(new PersonnelEditing($db)))->handle($user),
         'personnelUpdate' => (new PersonnelEditingController(new PersonnelEditing($db)))->handle($user, true),
         'personnelExport' => (new PersonnelController(new PersonalVoluntario($db)))->export(),

@@ -28,7 +28,8 @@ final class PersonnelWebAccountReset
             $personnel = $this->db->prepare('SELECT id_voluntario FROM personal_voluntario WHERE id_usuario = ? ORDER BY id_voluntario' . $lock);
             $personnel->execute([$actor]);
             $personnel->fetchAll(PDO::FETCH_COLUMN);
-            if ($active === false || (int)$active !== 1 || !(new DirectorPolicy($this->db))->isDirector($actor)) throw new DomainException();
+            require_once __DIR__ . '/AdminAccessPolicy.php';
+            if ($active === false || (int)$active !== 1 || !(new AdminAccessPolicy($this->db))->actorCanAdmin($actor)) throw new DomainException();
             $target = $this->db->prepare('SELECT id_voluntario,id_usuario,nombre,apellido,funcion_operativa,activo FROM personal_voluntario WHERE id_voluntario = ?' . $lock);
             $target->execute([$id]);
             $person = $target->fetch(PDO::FETCH_ASSOC);

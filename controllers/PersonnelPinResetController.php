@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 final class PersonnelPinResetController
 {
-    public function __construct(private PersonnelPinReset $reset, private DirectorPolicy $directors) {}
+    public function __construct(private PersonnelPinReset $reset, private AdminAccessPolicy $admins) {}
 
     public function handle(array $user, bool $save = false): void
     {
-        if (!$this->directors->isDirector((int) $user['id_usuario'])) {
-            http_response_code(403); echo 'Solo la Directora activa puede regenerar PIN.'; return;
+        if (!$this->admins->actorCanAdmin((int) $user['id_usuario'])) {
+            http_response_code(403); echo 'Solo administradores activos pueden regenerar PIN.'; return;
         }
         if ($save && !validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         $id = ($save ? $_POST : $_GET)['id'] ?? null;
