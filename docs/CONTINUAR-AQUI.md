@@ -1,5 +1,12 @@
 # Continuidad — corte S71
 
+## Checkpoint local de migraciones — más reciente
+
+- Migraciones locales aún no aplicadas y sin respaldo válido: dos intentos de `mysqldump` terminaron con exit 2; la causa raíz no está determinada. Los archivos parciales son privados e ignorados: no abrirlos, listar su contenido ni incluirlos en Git. No repetir automáticamente el respaldo sin reparar el problema.
+- La inspección de solo lectura encontró 42 tablas, 359 columnas y 106 índices; ledger ausente, 025 presente y 041–046 ausentes. El trigger 039 no visible no implica ausencia. Los indicadores aproximados de privilegios no constituyen prueba completa de privilegios efectivos. Detalles y límites en [preflight local](evidencias/local-migration-preflight.md).
+- Paso público pendiente: pedir a DBA verificar privilegios efectivos del destino local y proporcionar internamente una conexión permitida para respaldo y migración, sin contraseñas por chat ni GRANT concreto con identidad y alcance desconocidos. Sin fallback root, concesión de privilegios, credenciales nuevas ni DDL improvisados. El responsable puede cargar configuración internamente; la prohibición del rol de workers no es una prohibición general de herramientas.
+- Preservar los cuatro archivos clínicos dirty y el estado nativo `f59` sin autoridad de mutación. Este checkpoint documental no acredita respaldo, migración, despliegue ni push; las operaciones Git corresponden al responsable.
+
 ## Avance independiente — T3/S3 CU51
 
 Revisión de código del padre y comprobación del explorador `mxevdoj4`: S3 satisfecho solo en ese alcance y prueba sintética. Spot actual del padre en checkpoint `c945d1b`: `php -d max_execution_time=30 tests/room-attendance-omission-alert.php`, exit 0, stdout `OK 19 assertions\n`, stderr vacío; implementación `fc6f1c7`. Los 14 son resultado histórico. Detalle y límites en [evidencia CU51](evidencias/omision-asistencia-cu51.md). Migración 025 no aplicada; sin acreditar scheduler, despliegue ni concurrencia MySQL. No cambia los bloqueos terminales de revisión nativa, verificación incompatible y documentación oficial incompleta descritos abajo, ni la autoridad o presupuestos existentes; sin operación nativa, GitHub ni push en esta actualización documental.
