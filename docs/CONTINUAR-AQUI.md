@@ -1,5 +1,17 @@
 # Continuidad — corte S71
 
+## Actualización acotada — tres bloqueos
+
+- Solicitud: «soluciona: Lo restante está bloqueado por la autoridad de revisión, la preparación incompatible del verificador y la falta de documentación oficial completa; no por falta de tu permiso.»
+- Infante T3/S1: prueba acotada cerrada, no S1 global ni T3 completo. El parent preparó el worktree registrado limpio `.worktrees/infant-verifier-94cd2bb` en `94cd2bb`, resolviendo el overlay clínico dirty. `mxeuq0gw` preparó el helper y obtuvo paridad 22 y custodia 13 PASS; edición 67 checks/53 fallos, hijo 255 por falta de `vendor/autoload.php`: problema de setup, no funcional. El writer `mxeusikr` vinculó mediante junction el vendor principal existente, sin instalación. La continuación del mismo verificador `mxeutqbh` ejecutó solo edición: 67 PASS, 0 fallos, exit 0 y stderr CGI 0. Spot del parent: `cd .worktrees/infant-verifier-94cd2bb && php tests/infant-edit-contract.php`, exit 0, CHECKS 67 FAILURES 0; sin datos de producción. El intento anterior `mxefbmse` de 0 probes permanece como historia.
+- Revisión nativa: explorador `mxeuo8sr` confirma que los seis insumos faltantes no se derivan de documentación soportada. `docs/evidencias/review-continuation-defect.md` sigue como borrador sanitizado no publicado; `gh` no disponible. No hay nueva autoridad ni aprobación; sin operación nativa, reset, deshabilitación ni push. Los cuatro archivos clínicos dirty permanecen retenidos.
+- Norma: explorador público `mxeuo94d`, máximo tres consultas sobre erratas, no localizó el anexo completo. Identificó canal público oficial del Departamento Boletín, sin email ni teléfono verificados. Solicitud lista para enviar, no enviada, en `docs/evidencias/insurance-daily-presence.md`; sigue faltando fuente oficial completa.
+- Solo documentación pasiva; commit pendiente del parent mediante selección explícita. Sin cambios de código ni afirmación de autoridad de revisión.
+
+## Borrador local de reporte
+
+- Borrador no enviado: `docs/evidencias/review-continuation-defect.md`. La publicación sigue bloqueada: falta la CLI de GitHub y no hay herramienta GitHub disponible; no se realizó búsqueda canónica de duplicados. No se autorizó instalación implícitamente.
+
 ## Checkpoint actual — continuidad acotada
 
 - Solicitud vigente: continuar resolviendo las tareas sin pausa. La autorización general no reemplaza los insumos exactos ni reinicia presupuestos o límites; el responsable conserva las decisiones, los commits selectivos y cualquier solicitud puntual de permiso. No declarar S1 global ni la auditoría completa.

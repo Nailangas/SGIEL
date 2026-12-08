@@ -1,5 +1,11 @@
 # Matriz inicial de paridad administrativa
 
+## Verificación aislada posterior — edición de infante (T3/S1 acotado)
+
+El parent creó el worktree registrado limpio `.worktrees/infant-verifier-94cd2bb` en `94cd2bb`, resolviendo el overlay dirty. El verificador `mxeuq0gw` preparó el helper: paridad 22 y custodia 13 PASS. Edición tuvo 67 checks, 53 fallos y salida del hijo 255 por falta de `vendor/autoload.php`: fallo de preparación, no funcional. El writer `mxeusikr` enlazó mediante junction el vendor principal existente, sin instalar. La continuación del mismo verificador `mxeutqbh` ejecutó solo edición: 67 PASS, 0 fallos, exit 0, stderr CGI 0. Spot del parent: `cd .worktrees/infant-verifier-94cd2bb && php tests/infant-edit-contract.php`, exit 0, CHECKS 67 FAILURES 0; sin datos de producción. El intento previo `mxefbmse` con 0 probes se conserva como historia.
+
+Se cierra solo esta prueba acotada de infante; no T3 completo, S1 global, clínica ni revisión nativa. Sin cambios de código ni nueva autoridad de revisión. Commit documental pendiente del parent.
+
 ## Checkpoint posterior — respaldo, no aceptación
 
 - HEAD informado `17d167a`; commits nuevos `7c22d1a`, `71d86e4`, `ab624ac`, `bfbb30a`, `60d4fc6`, `65762cf`, `17d167a`. Origin quedó 38 detrás tras fetch anterior (31 más siete); sin push.

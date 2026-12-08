@@ -1,5 +1,19 @@
 # Checkpoint UX: seguros y presencia diaria
 
+## Fuente oficial pendiente — solicitud preparada, no enviada
+
+El explorador público `mxeuo94d` realizó hasta tres consultas sobre erratas sin localizar el anexo completo. Identificó el canal público oficial del Departamento Boletín, pero no verificó correo ni teléfono; no se inventa destinatario de contacto. La investigación S1/T1 sigue parcial y no establece aplicación institucional.
+
+**Asunto: Solicitud de anexo completo y publicación corregida del Decreto 440/2025**
+
+Al Departamento Boletín Oficial Municipal:
+
+Solicito una copia oficial completa del Anexo Único del Decreto 440/2025, de fecha 26 de mayo de 2025, reglamentario de la Ordenanza III N.º 229, y, si existe, el enlace o copia de la publicación corregida correspondiente. El Boletín Oficial Municipal 2223 consultado parece interrumpir el anexo en la página 13. Agradeceré indiquen la fuente oficial íntegra o el trámite para obtenerla.
+
+Muchas gracias.
+
+Borrador sin datos personales; no se envió. Commit documental pendiente del parent.
+
 S1/T5: recorrido sintético unificado `php tests/report-incident-public-workflow.php`: criterio CUMPLIDO FUNCIONALMENTE EN ALCANCE ACOTADO. Verificación independiente `mxe9syoa-1h-zz95`: candidato 9 PASS y baseline completo `af48869` 6 PASS, proveedor exclusivo 0 solicitudes en ambos; responsable 9 PASS, salida 0, stderr vacío y `git diff --check` salida 0. Se observó en navegador el resumen exacto minimizado del snapshot real, inserción repetible sin autoguardado, guardado explícito y aprobación con revisión humana. Una ejecución duplicada lanzada accidentalmente en paralelo compitió por el mismo puerto exclusivo y terminó `provider_unavailable`, salida 1; la ejecución válida única pasó: interferencia, no fallo de producto. No acredita serialización formal exhaustiva, PDF, DB nativa en este recorrido, despliegue ni ausencia global de red. Cierre nativo pendiente; S1/T5 siguen abiertos. La revisión previa `9ab26e43cfe8f840` de `af48869` fue aprobada y su ack consumido en una unidad separada. La última autorización humana permite continuar todas las tareas sin reiniciar presupuestos. Primer diagnóstico: 503, estado intacto; `getDocument` directo no lanzó excepción. Registro PHP del espejo identificó `PDOException: SQLSTATE[HY000]: General error: 1 no such column: estado_poliza` en `AnnualReportAI.php:371`, no la hipótesis de columnas de plantilla. Se añadieron `estado_poliza` y `compania_aseguradora` solo al fixture; segundo diagnóstico previo a la corrección también salió 1 y 0 PASS. No se alteró lógica de producto.
 
 Este checkpoint acompaña `odd/tasks/insurance-daily-presence.md`; no reemplaza el checkpoint UX existente ni cierra su auditoría.
