@@ -18,15 +18,33 @@ $db = new PDO('sqlite::memory:');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec('CREATE TABLE espacio_formativo (id_espacio INTEGER, nombre_espacio TEXT, turno TEXT, cupo_maximo INTEGER, cupo_disponible INTEGER)');
 $db->exec("INSERT INTO espacio_formativo VALUES (11, 'Sala <Sol>', 'Manana', 20, 3), (12, 'Sala <Sol>', 'Tarde', 25, 7), (13, 'Otra', NULL, 10, 1)");
+$maliciousName = 'Sala "<script>alert(1)</script>"';
+$insert = $db->prepare('INSERT INTO espacio_formativo VALUES (?, ?, ?, ?, ?)');
+$insert->execute([14, $maliciousName, 'Tarde', 8, 2]);
 $_SESSION = [];
 ob_start();
 (new MatriculationController(new InfantMatriculation($db), $db))->form([]);
 $html = ob_get_clean();
 
+$dom = new DOMDocument();
+$previousErrors = libxml_use_internal_errors(true);
+$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+libxml_clear_errors();
+libxml_use_internal_errors($previousErrors);
+$xpath = new DOMXPath($dom);
+$optionMatches = static function (string $value, string $label) use ($xpath): bool {
+    $options = $xpath->query('//select[@name="id_espacio"]/option[@value="' . $value . '"]');
+    return $options->length === 1 && $options->item(0)->childElementCount === 0
+        && preg_match('/^' . $label . '$/u', trim($options->item(0)->textContent)) === 1;
+};
+
 $checks = [
-    'morning option and escaped name' => preg_match('/<option value="11">\s*Sala &lt;Sol&gt;\s*[-—–]\s*Mañana\s*\(Vacantes libres: 3 de 20\)\s*<\/option>/u', $html),
-    'afternoon option and escaped name' => preg_match('/<option value="12">\s*Sala &lt;Sol&gt;\s*[-—–]\s*Tarde\s*\(Vacantes libres: 7 de 25\)\s*<\/option>/u', $html),
-    'unknown shift fallback' => preg_match('/<option value="13">\s*Otra\s*[-—–]\s*Turno no disponible\s*\(Vacantes libres: 1 de 10\)\s*<\/option>/u', $html),
+    'morning option and escaped name' => $optionMatches('11', 'Sala <Sol>\s*[-—–]\s*Mañana\s*\(Vacantes libres: 3 de 20\)') && str_contains($html, 'Sala &lt;Sol&gt;'),
+    'afternoon option and escaped name' => $optionMatches('12', 'Sala <Sol>\s*[-—–]\s*Tarde\s*\(Vacantes libres: 7 de 25\)') && substr_count($html, 'Sala &lt;Sol&gt;') === 2,
+    'unknown shift fallback' => $optionMatches('13', 'Otra\s*[-—–]\s*Turno no disponible\s*\(Vacantes libres: 1 de 10\)'),
+    'malicious name escaped as text' => $optionMatches('14', preg_quote($maliciousName, '/') . '\s*[-—–]\s*Tarde\s*\(Vacantes libres: 2 de 8\)')
+        && str_contains($html, 'Sala &quot;&lt;script&gt;alert(1)&lt;/script&gt;&quot;')
+        && $xpath->query('//select[@name="id_espacio"]//script')->length === 0,
     'infant identity' => str_contains($html, 'Prueba, Ana (DNI 12345678)'),
     'post action' => str_contains($html, '<form method="post" action="/sgiel/infantes/matricular">'),
     'csrf' => str_contains($html, 'name="csrf" value="synthetic-token"'),
