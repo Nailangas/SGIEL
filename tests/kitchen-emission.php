@@ -284,7 +284,6 @@ try {
     // Inactive Directora
     loginAs('inactiva');
     [$stInact, $bodyInact] = request('GET', '/comedor?fecha=2026-05-10&turno=Manana');
-    fwrite(STDERR, 'DIAG inactive preview status=' . $stInact . ' policy=' . (int)(new DirectorPolicy($dbProbe))->isDirector(3) . ' cookie_present=' . (int)!empty($cookies) . "\n");
     check($stInact === 403, 'inactive Directora preview denied with 403');
     [$sDeniedInact] = request('POST', '/comedor/emitir', [
         'csrf' => $loginCsrf,
