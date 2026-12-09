@@ -1,5 +1,14 @@
 # Continuidad — corte S71
 
+## Auditoría integral y migraciones `041`–`048` — estado actual
+
+- **Base de datos local `sgiel` (MySQL 8.4.3):** migraciones `041`–`048` aplicadas con la cuenta operadora dedicada `sgiel_ops_local@localhost` (`config/operator.local.php`, ignorado por Git), ledger `schema_migrations` activo (`8` registros `041`–`048` con SHA-256), índices compuestos y FKs/CHECKs de auditoría aplicados, y respaldo post-auditoría verificado en `storage/backups/backup-20261209-024323-e3dda629f0d4431b3e48d8cd/dump.sql` (`501442` bytes, `tables=50`, `columns=401`, `triggers=22`). Ver [preflight y ejecución local](evidencias/local-migration-preflight.md).
+- **Limpieza de residuos:** eliminados el archivo accidental `nul` en raíz, los volcados parciales fallidos previos y `mysqldump-last.stderr` en `storage/backups/`. Se preservan los 4 archivos clínicos modificados y `.worktrees/` (worktrees activos de Git).
+- **Estado de código y pruebas (solo lectura):**
+  - `PHPUnit 11.5.58`: **22 tests / 144 assertions PASS** (exit 0).
+  - `PHPStan`: **29 errores** reportados (principalmente símbolos `ReportEvidenceContext` y `EvidenceUpload` no descubiertos por el análisis estático, además de 4 avisos menores en `KioskController`, `Report*Controller` y `RoomShiftAssignment`).
+  - Rutas declaradas en `config/routes.php`: **104 entradas** (**138** manejadores HTTP).
+
 ## Continuación T7/S4 — revisión resuelta
 
 - Tras «continua», el padre informa revisión del mismo `b440203` sobre `ea6efe4`, worktree limpio y contexto reducido a [evidencia kiosco](evidencias/kiosk-safe-rejection.md): CLOSED, acknowledge-approved `review-d44e6159a4b85be5`, autoridad consumida `sha256:fd30fa80bcba873763897a8de2e0f733c8c59564e415bfb71500bff7c618d3cb`; resilience/readability/reliability aprobadas sin corrección bloqueante. Se cierra solo la unidad de rechazo neutral, no T7 global.

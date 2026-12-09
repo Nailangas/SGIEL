@@ -43,7 +43,7 @@ flowchart TD
     end
 
     subgraph Persistencia["Capa de Datos y Reglas de Negocio en Motor (MySQL 8.4)"]
-        DB[(MySQL 8.4 InnoDB 3FN<br>40 Tablas Base / 1 Vista / 1 Proc. / 18 Triggers)]
+        DB[(MySQL 8.4 InnoDB 3FN<br>50 Tablas Base / 1 Vista / 1 Proc. / 22 Triggers)]
     end
 
     subgraph Integraciones["Microservicios Locales"]
@@ -65,7 +65,7 @@ flowchart TD
 | Capa / Componente | Tecnología Seleccionada | Justificación Técnica y Criterio de Cátedra |
 | :--- | :--- | :--- |
 | **Backend Runtime** | **PHP 8.2.14 (Nativo)** | Tipado estricto (`declare(strict_types=1)`), manejo robusto de excepciones de dominio, funciones criptográficas (`password_hash`, `random_bytes`) y cero sobrecarga de frameworks externos pesados. |
-| **Motor de Base de Datos** | **MySQL 8.4.3 LTS (InnoDB)** | Integridad transaccional ACID, Tercera Forma Normal (3FN): **40 tablas base** (`38` de dominio + `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento** (`sgiel_migrate_018`), **50 claves foráneas** (`49` de dominio + `1` de semilla), **25 `UNIQUE`**, **27 `CHECK` constraints** (migraciones `001`–`035`) y **18 Triggers** de integridad e inmutabilidad. |
+| **Motor de Base de Datos** | **MySQL 8.4.3 LTS (InnoDB)** | Integridad transaccional ACID, Tercera Forma Normal (3FN): **50 tablas base** (`47` de dominio + `seed_run`/`seed_owned` + `schema_migrations`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento** (`sgiel_migrate_018`), **69 claves foráneas**, **27 `UNIQUE`**, **31 `CHECK` constraints** (migraciones `001`–`048`) y **22 Triggers** de integridad e inmutabilidad. |
 | **Acceso a Datos** | **PHP PDO (Prepared Statements)** | Prevención absoluta de inyecciones SQL (SQLi) mediante parámetros ligados fuertemente tipados (`PDO::PARAM_INT`, `PDO::PARAM_STR`). |
 | **Frontend y Estilizado** | **HTML5 + TailwindCSS + CSS Variables** | Diseño responsivo adaptado a dispositivos móviles (asistencia en sala) y terminales táctiles institucionales. Paleta corporativa "Fotosíntesis" (#1E4D2B y #4A235A). |
 | **Visualización Gráfica** | **SVG Puro Nativo (Offline-First)** | Dashboards estadísticos interactivos generados en SVG/HTML puro sin dependencia de librerías ni CDNs externos, asegurando operatividad total sin conexión a Internet. |
@@ -175,7 +175,7 @@ flowchart LR
 
 ## 4. Diccionario de Datos y Modelo Relacional MySQL (3FN)
 
-El motor de base de datos **MySQL 8.4** (`sgiel`) cuenta con **40 tablas base** (**38** tablas físicas de dominio declaradas en [database/schema.sql](../database/schema.sql) tras las migraciones `001`–`035` más **2** tablas de control de semilla `seed_run`/`seed_owned`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento almacenado** (`sgiel_migrate_018`), **50 claves foráneas** (`49` de dominio + `seed_owned_ibfk_1`), **25 restricciones `UNIQUE`**, **27 `CHECK` constraints** (`23` base + `4` en `memoria_anual_ia` de migración `034`) y **18 Triggers de integridad**:
+El motor de base de datos **MySQL 8.4** (`sgiel`) cuenta con **50 tablas base** (**47** tablas físicas de dominio tras las migraciones `001`–`048`, **2** tablas de control de semilla `seed_run`/`seed_owned` y **1** tabla ledger `schema_migrations`), **1 vista** (`certificado_apto_fisico`), **1 procedimiento almacenado** (`sgiel_migrate_018`), **69 claves foráneas**, **27 restricciones `UNIQUE`**, **31 `CHECK` constraints** y **22 Triggers de integridad**:
 
 ### Catálogo de Triggers en el Motor
 
@@ -199,6 +199,10 @@ El motor de base de datos **MySQL 8.4** (`sgiel`) cuenta con **40 tablas base** 
 | `retiro_evento_no_delete` | `retiro_evento` | `BEFORE DELETE` | Impide la eliminación de eventos de retiro (`033`). |
 | `retiro_no_delete` | `retiro_infante` | `BEFORE DELETE` | Impide el borrado físico de retiros anticipados (`033`). |
 | `retiro_no_rewrite` | `retiro_infante` | `BEFORE UPDATE` | Preserva los campos de origen (`id_asistencia`, `id_asignacion`, `id_usuario`, `registrado_en`) ante anulación lógica (`033`). |
+| `attachment_no_update` | `insurance_policy_attachment` | `BEFORE UPDATE` | Garantiza inmutabilidad de adjuntos probatorios de pólizas (`041`). |
+| `attachment_no_delete` | `insurance_policy_attachment` | `BEFORE DELETE` | Impide la eliminación física de adjuntos probatorios de pólizas (`041`). |
+| `report_attachment_no_update` | `report_attachment` | `BEFORE UPDATE` | Garantiza inmutabilidad de adjuntos directos de memoria anual (`043`). |
+| `report_attachment_no_delete` | `report_attachment` | `BEFORE DELETE` | Impide la eliminación física de adjuntos directos de memoria anual (`043`). |
 
 ### Tablas Críticas y Columnas Canónicas
 
