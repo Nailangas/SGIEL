@@ -156,10 +156,10 @@ flowchart LR
   - *Rutas:* `/comedor`, `/comedor/emitir`, `/comedor/pdf` (exclusivas de `SuperAdmin` / Directora activa).
   - *Controladores y Modelos:* `AttendanceController`, `InfantAttendance`, `services/PdfService`.
   - *Disociación Bromatológica (Ley N° 25.326):* Cálculo de raciones estándar vs dietas especiales para infantes presentes según `parametro_sistema.comedor_corte_turno_hora` (`13:00` hs por defecto). La vista de cocina (`views/kitchen/index.php`) expone exclusivamente alérgenos registrados y dietas sustitutas sin revelar diagnósticos reservados.
-- **M10: Pólizas de Seguro Convenio EBY (CU37, CU48–CU49):**
-  - *Rutas:* `/seguros`, `/seguros/guardar`, `/seguros/editar`.
-  - *Controladores y Modelos:* `InsuranceController`, `InsurancePolicy`.
-  - *Versionado:* Tabla `poliza_seguro_version` con respaldo JSON inmutable (triggers `BEFORE UPDATE` y `BEFORE DELETE`). Detección preventiva leída dinámicamente de `parametro_sistema.alerta_seguro_dias` (15 días por defecto).
+- **M10: Pólizas de Seguro Convenio EBY, Adjuntos Probatorios e Incidencias (CU37, CU48–CU49):**
+  - *Rutas:* `/seguros`, `/seguros/guardar`, `/seguros/editar`, `/seguros/adjuntos`, `/seguros/adjuntos/descargar`, `/seguros/incidencias`.
+  - *Controladores y Modelos:* `InsuranceController`, `ProtectedEvidenceController`, `InsuranceIncidentController`, `InsurancePolicy`, `ProtectedEvidence`, `InsuranceIncident`.
+  - *Versionado y Trazabilidad:* Tabla `poliza_seguro_version` con respaldo JSON inmutable (triggers `BEFORE UPDATE` y `BEFORE DELETE`); adjuntos probatorios inmutables en `insurance_policy_attachment` (`041`); incidentes, reclamos y novedades administrativas en `insurance_incident` (`045`, con `created_at`/`updated_at` de `048`). Detección preventiva leída dinámicamente de `parametro_sistema.alerta_seguro_dias` (15 días por defecto).
 
 #### S6: Inteligencia Preventiva y Dirección
 - **M11: Motor de Alertas Preventivas y WhatsApp Directo (CU38–CU41, CU50–CU51):**
@@ -167,8 +167,8 @@ flowchart LR
   - *Controladores y Modelos:* `AlertController`, `ExpiredMedicalAlertController`, `RoomAttendanceOmissionAlertController`, `SystemAlert`, `CronAutomations`, `WhatsAppContact`.
   - *Operación:* Bandeja centralizada de alertas con semáforos de criticidad, botón de resolución con token CSRF y registro en auditoría. Generación de enlaces preventivos de WhatsApp (`https://wa.me/...`) según `faltas_limite` (3 por defecto).
 - **M12: Dashboards Estadísticos Parametrizables y Secretario Administrativo Institucional IA Local — Nivel 1 (CU42–CU44, CU53–CU54):**
-  - *Rutas:* `/` (Dashboard Principal), `/memoria-anual`, `/memoria-anual/generar`, `/memoria-anual/guardar`, `/memoria-anual/aprobar`, `/memoria-anual/descartar`, `/memoria-anual/pdf`, `/memoria-anual/reabrir`, `/memoria-anual/version/pdf`.
-  - *Controladores, Modelos y Servicios:* `DashboardController`, `AnnualReportController`, `AnnualReportAI`, `PdfService`.
+  - *Rutas:* `/` (Dashboard Principal), `/memoria-anual`, `/memoria-anual/generar`, `/memoria-anual/guardar`, `/memoria-anual/aprobar`, `/memoria-anual/descartar`, `/memoria-anual/pdf`, `/memoria-anual/reabrir`, `/memoria-anual/version/pdf`, `/memoria-anual/evidencias`, `/memoria-anual/evidencias/directos`, `/memoria-anual/evidencias/descargar`, `/memoria-anual/incidencias`.
+  - *Controladores, Modelos y Servicios:* `DashboardController`, `AnnualReportController`, `ReportEvidenceController`, `ReportAttachmentController`, `ReportIncidentController`, `AnnualReportAI`, `ReportEvidence`, `ReportAttachment`, `ReportIncidentSelection`, `EvidenceAppendix`, `PdfService`.
   - *Características Nivel 1:* Filtros por rango de fechas y turno con 5 KPIs y gráficos SVG offline; selector de **6 plantillas legales oficiales** (informes mensuales EBY Jardín y Cooperación Mutua Semanas 1–5; Memoria Anual DGPJRP con apartado **ODS Agenda 2030 — Disposición N° 664/2022**; Acta de Convocatoria, Circular de Notificación y Acta de Reunión Anual Especial bajo **Art. 9°, Disposición N° 25/2025 DGPJRP Misiones**); entrada **Volcado Crudo** (`notas_crudas`) enriquecida con Glosario Comunitario de Barrio A-4 (`CAPS N° 23`, `Escuela Especial N° 45`, `INTA`, `NENI 2007`, `Escuela N° 809`, `EBY`) y sanitización de DNIs/nombres propios (Ley N° 25.326); interruptores de DDJJ de pólizas M10 y cuadros estadísticos opcionales; **Checklist Legal Preventivo** no bloqueante; barra unificada de 4 acciones (**Guardar Borrador**, **Ver en Modal**, **Imprimir A4**, **Aprobar y Descargar PDF**); reapertura auditada vía `window.SGIELModal` (`annual_report_reopenings`); y 3 ganchos visuales RNF-04 para Fase 2 (dictado por voz `es-AR`, galería semanal EXIF y adaptador multi-proveedor).
 
 ---

@@ -4,8 +4,8 @@
 **Sistema de Gestión Integral "Esperanza de Luz"**  
 **Cátedra:** Proyecto de Software / Trabajo Final de Grado (FCEQyN - UNaM)  
 **Metodología:** Proceso Unificado (Unified Process - UP)  
-**Versión de Especificación:** 2.0 (Certificada sobre Código Fuente y Esquema MySQL 8.4 Vivo)  
-**Fecha de Emisión:** Noviembre 2026  
+**Versión de Especificación:** 2.1 (Actualizada sobre Código Fuente y Esquema MySQL 8.4 Vivo tras migraciones `001`–`048`)  
+**Fecha de Emisión:** Diciembre 2026  
 
 ---
 
@@ -83,9 +83,9 @@ classDiagram
 - **M9: Tablero Bromatológico y Orden de Comedor**
   - *Casos de Uso:* CU36 (Emitir orden de comedor con alertas alimentarias), CU52 (Consultar tablero de comedor UI-04).
   - *Reglas Críticas (Ley N° 25.326):* Cálculo de raciones estándar vs especiales gobernado por `parametro_sistema.comedor_corte_turno_hora` (`13:00` hs por defecto); tablero `/comedor` restringido a la Directora activa sin exponer diagnósticos clínicos reservados en alertas alimentarias.
-- **M10: Pólizas de Seguro Convenio EBY**
-  - *Casos de Uso:* CU37 (Registrar póliza de seguro), CU48 (Modificar póliza), CU49 (Renovar póliza).
-  - *Reglas Críticas:* Versionado histórico inmutable en `poliza_seguro_version`; detección preventiva calibrada dinámicamente mediante `parametro_sistema.alerta_seguro_dias` (15 días por defecto).
+- **M10: Pólizas de Seguro Convenio EBY, Adjuntos Probatorios e Incidencias**
+  - *Casos de Uso:* CU37 (Registrar póliza de seguro), CU48 (Modificar póliza), CU49 (Renovar póliza), más gestión documental probatoria (`/seguros/adjuntos`) e incidencias/reclamos (`/seguros/incidencias`).
+  - *Reglas Críticas:* Versionado histórico inmutable en `poliza_seguro_version`; detección preventiva calibrada dinámicamente mediante `parametro_sistema.alerta_seguro_dias` (15 días por defecto); adjuntos probatorios inmutables en `insurance_policy_attachment` (máximo 10 por póliza, PDF/PNG/JPEG, hasta 5 MiB, triggers `BEFORE UPDATE`/`BEFORE DELETE`); registro de incidentes, reclamos y novedades administrativas en `insurance_incident` (`created_at`/`updated_at` auditados).
 
 ### S6: Subsistema de Inteligencia Preventiva y Dirección
 - **M11: Motor de Alertas Preventivas y WhatsApp Directo**
@@ -98,7 +98,7 @@ classDiagram
     2. **6 Plantillas Legales Oficiales** (migración `034`): informes mensuales EBY Jardín Maternal *"Rayito de Luz"* y Cooperación Mutua (desmalezamiento y limpieza, desglose Semanas 1–5); Memoria Anual Institucional DGPJRP Misiones / EBY con apartado obligatorio de **ODS Agenda 2030 (Disposición N° 664/2022)**; Acta de Convocatoria del Consejo, Circular de Notificación y Acta de Reunión Anual Especial conforme al **Art. 9° de la Disposición N° 25/2025 DGPJRP Misiones** (plazos de 15 días hábiles previos/posteriores mediante Portal Web a distancia).
     3. **Volcado Crudo + Glosario Comunitario + Cero PII (Ley N° 25.326):** expansión semántica automática de notas libres de Dirección utilizando el Glosario Comunitario de Barrio A-4 (`CAPS N° 23`, `Escuela Especial N° 45`, `INTA`, `NENI 2007`, `Escuela N° 809`, `EBY` Personería Jurídica `A-3288`), redactando DNIs y nombres propios de infantes/tutores/personal antes de invocar Ollama (`ia_modelo` completo con tag e `ia_timeout_segundos` dinámico, 15s por defecto) y activando fallback determinístico offline sin HTTP 500 si Ollama no responde.
     4. **Interruptores opcionales y Checklist Legal Preventivo:** inclusión seleccionable de DDJJ de Indemnidad y estado real de las 3 pólizas EBY (`poliza_seguro` / `poliza_seguro_version`, M10) y cuadros estadísticos operativos opcionales; alertas preventivas no bloqueantes sobre pólizas vencidas/por vencer, notas mensuales vacías o fechas de reunión DGPJRP a menos de 15 días hábiles.
-    5. **Reapertura auditada (`annual_report_reopenings`, migración `032`) y ganchos Nivel 2:** bloqueo de edición directa en `Aprobado Oficial`, reapertura modal con motivo obligatorio, y 3 ganchos visuales preparados para Fase 2 (**RNF-04**: dictado por voz `es-AR`, galería semanal EXIF Semanas 1–5 y adaptador multi-proveedor).
+    5. **Reapertura auditada (`annual_report_reopenings`, migración `032`), Evidencias/Incidencias (`041`–`046`) y ganchos Nivel 2:** bloqueo de edición directa en `Aprobado Oficial`, reapertura modal con motivo obligatorio, selección explícita por época de evidencias de póliza (`report_evidence`), adjuntos directos inmutables (`report_attachment` + `report_attachment_selection`) e incidencias ordenadas (`report_incident_selection`) para anexos PDF foliados (`EvidenceAppendix`), y 3 ganchos visuales preparados para Fase 2 (**RNF-04**: dictado por voz `es-AR`, galería semanal EXIF Semanas 1–5 y adaptador multi-proveedor).
 
 ---
 

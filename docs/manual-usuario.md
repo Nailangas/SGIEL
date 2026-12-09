@@ -1,8 +1,8 @@
 # Manual de Usuario y Guía Operativa de SGIEL
 **Sistema de Gestión Integral "Esperanza de Luz"**  
 **Cátedra:** Proyecto de Software / Trabajo Final de Grado (FCEQyN - UNaM)  
-**Versión:** 2.0 (Certificada sobre Rutas, Vistas y Menús Reales del Frontend)  
-**Fecha de Emisión:** Noviembre 2026  
+**Versión:** 2.1 (Actualizada sobre Rutas, Vistas y Menús Reales tras migraciones `041`–`048`)  
+**Fecha de Emisión:** Diciembre 2026  
 
 ---
 
@@ -63,6 +63,8 @@ Al iniciar sesión con perfil de Directora, el sistema presenta el **Panel de Ge
 
 ### 2.6 Menú 5. Seguros EBY (M10)
 - **Seguros EBY (`/seguros`):** Registro de pólizas vigentes (Responsabilidad Civil, Accidentes Personales y Edilicio EBY). Permite actualizar montos, renovar pólizas y consultar el versionado histórico inmutable en `poliza_seguro_version`.
+- **Adjuntos Probatorios de Póliza (`/seguros/adjuntos?id=N`):** Carga multipart de comprobantes (`PDF`, `PNG`, `JPEG`, hasta `5 MiB` por archivo y un máximo de `10` adjuntos por póliza) y descarga protegida (`/seguros/adjuntos/descargar`). Los adjuntos son inmutables una vez registrados.
+- **Incidencias de Póliza (`/seguros/incidencias?id=N`):** Registro de incidentes, reclamos o novedades administrativas asociadas a una póliza, indicando fecha del evento, fecha de conocimiento/notificación, referencia de reclamo, estado y descripción.
 
 ### 2.7 Menú 6. Alertas e IA (M11–M12)
 - **Bandeja General de Alertas (`/alertas`):** Centro unificado de monitoreo preventivo. Presenta alertas clasificadas por tipo (Inasistencias reiteradas según umbral dinámico `faltas_limite`, omisión de asistencia, aptos vencidos, seguros por expirar según `alerta_seguro_dias`) con semáforo de prioridad, botón directo **"Notificar por WhatsApp"** y botón **"Marcar como Resuelta"** con validación CSRF.
@@ -73,6 +75,7 @@ Al iniciar sesión con perfil de Directora, el sistema presenta el **Panel de Ge
   2. **Volcado Crudo, Glosario y Bloques Opcionales:** cargue las **Notas Crudas / Relato Libre del Período** (evitando ingresar nombres propios o DNI; el sistema anonimiza DNIs/nombres antes de consultar Ollama y expande abreviaturas mediante el Glosario Comunitario del Barrio A-4: `CAPS N° 23`, `Escuela Especial N° 45`, `INTA`, `NENI 2007`, `Escuela N° 809`, `EBY`). Active o desactive según corresponda la **DDJJ de Indemnidad y estado real de las 3 pólizas EBY (M10)** y los **Cuadros Estadísticos Operativos (Opcional)**, y revise el **Checklist Legal Preventivo** ante vencimientos o plazos próximos.
   3. **Generación y Salida Unificada:** al presionar generar, SGIEL envía el modelo configurado en `/configuracion` (`llama3.1:8b`, `qwen2.5:7b`, etc.) con el timeout parametrizado; si Ollama está apagado, genera un borrador determinístico offline sin error. Dispone de barra unificada con **Guardar Borrador**, **Ver en Modal**, **Imprimir A4** y **Aprobar y Descargar PDF** (habilitado únicamente tras marcar la declaración jurada *Human-in-the-loop*). El PDF A4 oficial (`/memoria-anual/pdf`) incluye membrete institucional, sello de revisión humana, nota Ley N° 25.326 y foliado.
   4. **Reapertura Auditada y Fase 2:** si el documento está en estado *Aprobado Oficial*, la edición directa se bloquea y aparece el botón **Reabrir documento aprobado**, que solicita motivo obligatorio y confirmación explícita en ventana modal (`/memoria-anual/reabrir`), preservando la copia anterior en `annual_report_reopenings` (`/memoria-anual/version/pdf`). En pantalla también figuran los controles preparados para Fase 2 (**Dictado por voz `es-AR`**, **Evidencia Fotográfica Semanal EXIF** e indicador multi-proveedor).
+  5. **Evidencias, Adjuntos Directos e Incidencias del Informe (`/memoria-anual/evidencias` y `/memoria-anual/incidencias`):** para cada memoria anual y época activa (`epoch`), la Dirección puede seleccionar qué adjuntos probatorios de pólizas y qué adjuntos directos del informe se incluyen en el anexo PDF foliado, así como seleccionar y ordenar los resúmenes institucionales de incidencias de seguros incorporados al informe.
 
 ---
 
