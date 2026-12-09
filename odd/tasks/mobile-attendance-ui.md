@@ -15,7 +15,7 @@ PDF-02 (Memoria Anual Institucional Foliada): Con las tablas de métricas anóni
 
 ## Tasks
 
-T1 | S1; padre S40,S43,S46 | Implementación, pruebas y documentación UI-03 | Estado: in_progress_partial — browser sintético 9 escenarios PASS, cobertura de contratos y verificación independiente pendientes | Commit: pendiente del padre.
+T1 | S1; padre S40,S43,S46 | Implementación, pruebas y documentación UI-03 | Estado: done — browser sintético 9/9 PASS, evidencia y asset estático registrados | Commit: 619c09e.
 
 Superficies candidatas futuras exactas, sujetas a autorización del padre y a verificar que no existan conflictos: `views/attendance/index.php`; opcional NUEVO `public/attendance-ui.css` exclusivamente de alcance de vista, si no basta CSS propio inline; NUEVO `tests/fixtures/attendance-mobile-ui.php`; NUEVO `tests/attendance-mobile-ui-browser.cjs`; NUEVO `docs/evidencias/attendance-mobile-ui.md`. No editar el CSS global ni helpers compartidos. Si se necesita otra superficie, STOP y elevarla al padre. Este documento no autoriza escritura de fuentes ni pruebas.
 

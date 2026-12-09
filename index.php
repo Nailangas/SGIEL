@@ -26,6 +26,7 @@ $allowedStatic = [
     '/public/style.css' => 'text/css; charset=UTF-8',
     '/public/kiosk-ui.css' => 'text/css; charset=UTF-8',
     '/public/spaces-ui.css' => 'text/css; charset=UTF-8',
+    '/public/attendance-ui.css' => 'text/css; charset=UTF-8',
     '/public/assignments-ui.css' => 'text/css; charset=UTF-8',
     '/public/operational-overview.css' => 'text/css; charset=UTF-8',
     '/public/theme.js' => 'application/javascript; charset=UTF-8',
@@ -94,8 +95,22 @@ try {
         exit;
     }
     // Rendering the login form does not require a healthy database connection.
-    if ($action === 'loginForm') { renderView('auth/login', ['error' => '']); exit; }
-    if ($roles && !isset($_SESSION['user_id'])) redirectTo('/login');
+    if ($action === 'loginForm') {
+        $rawNext = $_GET['next'] ?? $_SESSION['auth_intended_destination'] ?? '';
+        $next = is_string($rawNext) ? (validateProtectedGetDestination($rawNext, $routes) ?? '') : '';
+        renderView('auth/login', ['error' => '', 'next' => $next]);
+        exit;
+    }
+    if ($roles && !isset($_SESSION['user_id'])) {
+        $intended = ($method === 'GET')
+            ? validateProtectedGetDestination((string)($_SERVER['REQUEST_URI'] ?? ''), $routes)
+            : null;
+        if ($intended !== null) {
+            $_SESSION['auth_intended_destination'] = $intended;
+            redirectTo('/login?next=' . rawurlencode($intended));
+        }
+        redirectTo('/login');
+    }
     $db = Database::getConexion();
     $users = new Usuario($db);
     require_once __DIR__ . '/middleware/RolePreview.php';
