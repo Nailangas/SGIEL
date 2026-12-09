@@ -15,7 +15,9 @@ final class AuthController
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         $routes = require __DIR__ . '/../config/routes.php';
         $rawNext = $_POST['next'] ?? $_SESSION['auth_intended_destination'] ?? '';
-        $dest = is_string($rawNext) ? validateProtectedGetDestination($rawNext, $routes) : null;
+        $dest = (function_exists('validateProtectedGetDestination') && is_string($rawNext))
+            ? validateProtectedGetDestination($rawNext, $routes)
+            : null;
         $username = $_POST['username'] ?? '';
         $password = $_POST['password'] ?? '';
         $user = is_string($username) && strlen($username) <= 50 ? $this->users->byUsername(trim($username)) : null;
@@ -69,7 +71,9 @@ final class AuthController
                 );
                 $routes = require __DIR__ . '/../config/routes.php';
                 $rawNext = $_SESSION['auth_intended_destination'] ?? '';
-                $dest = is_string($rawNext) ? validateProtectedGetDestination($rawNext, $routes) : null;
+                $dest = (function_exists('validateProtectedGetDestination') && is_string($rawNext))
+                    ? validateProtectedGetDestination($rawNext, $routes)
+                    : null;
                 session_regenerate_id(true);
                 $_SESSION = ['user_id' => (int)$user['id_usuario'], 'csrf' => bin2hex(random_bytes(32)), 'password_binding' => hash('sha256', $hash)];
                 redirectTo($dest ?? '/');

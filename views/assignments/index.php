@@ -202,7 +202,7 @@ $temporalesHoy = count(array_filter($salitas, static fn($sala) => ($sala['estado
                                 $tag = !empty($aux['aviso_ausencia'])
                                     ? ' (Con aviso de ausencia)'
                                     : ($aux['disponible'] === 1 ? ' (Disponible)' : ' (Sin disponibilidad)');
-                                $selected = ($effective && (int)$effective['id_auxiliar'] === (int)$aux['id_auxiliar']) ? ' selected' : '';
+                                $selected = ($effective && (int)($effective['id_auxiliar'] ?? 0) === (int)$aux['id_auxiliar']) ? ' selected' : '';
                             ?>
                                 <option value="<?= (int)$aux['id_auxiliar'] ?>"<?= $selected ?>>
                                     <?= escape($aux['apellido'] . ', ' . $aux['nombre'] . $tag) ?>
