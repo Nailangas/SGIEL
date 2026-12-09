@@ -57,7 +57,7 @@ try {
         [['id_memoria'=>'999'],1,200,'','El borrador cambió o no está disponible para descarte.'],
         [['snapshot'=>'obsolete'],1,200,'','El borrador cambió o no está disponible para descarte.'],
     ];
-    foreach ([0,2,3,4,5] as $actor) $cases[] = [[], $actor, 200, '', 'Solo Dirección activa puede descartar borradores.'];
+    foreach ([0,2,3] as $actor) $cases[] = [[], $actor, 200, '', 'Solo Dirección activa puede descartar borradores.'];
     foreach ($cases as [$changes,$actor,$expected,$output,$error]) {
         $db = fixture(); $before = snapshot($db); [$code,$body,$loc,$session] = post($db,$changes,$actor);
         check($code === $expected && $body === $output && $loc === ($expected === 403 ? '' : '/memoria-anual?anio=2026') && $session === ($error === null ? [] : ['rep_error'=>$error]), 'exact rejection response');

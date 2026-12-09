@@ -13,6 +13,7 @@ $activeIaModel = $activeIaModel ?? '';
 $ollamaStatus = $ollamaStatus ?? ['online' => false, 'installed' => [], 'models' => [], 'error' => ''];
 $usedFallbackNotice = $usedFallbackNotice ?? false;
 $periodLabel = AnnualReportAI::formatPeriodLabel((int)$year, $templateKey, $month);
+$reportRouteBase = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual';
 
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
@@ -82,7 +83,7 @@ if ($hasLayout) {
 
     <!-- Selector de Ciclo, Plantilla Legal y Período -->
     <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow-sm); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;">
-        <form method="get" action="<?= escape(BASE_PATH) ?>/memoria-anual" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
+        <form method="get" action="<?= escape(BASE_PATH . $reportRouteBase) ?>" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
             <label class="annual-main" style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
                 Ciclo / Año Institucional:
                 <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
@@ -143,7 +144,7 @@ if ($hasLayout) {
                     if ($ydMonth > 0 && isset($monthNames[$ydMonth])) {
                         $ydShort .= ' (' . $monthNames[$ydMonth] . ')';
                     }
-                    $ydUrl = BASE_PATH . '/memoria-anual?anio=' . (int)$year . '&plantilla=' . urlencode($ydKey) . '&mes=' . $ydMonth;
+                    $ydUrl = BASE_PATH . $reportRouteBase . '?anio=' . (int)$year . '&plantilla=' . urlencode($ydKey) . '&mes=' . $ydMonth;
                     $isCurrent = ($ydKey === $templateKey && $ydMonth === $month);
                 ?>
                     <a class="annual-badge" href="<?= escape($ydUrl) ?>" style="text-decoration: none; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid <?= $isCurrent ? '#1E4D2B' : 'var(--border)' ?>; background: <?= $isCurrent ? '#dcfce7' : 'var(--surface-alt)' ?>; color: <?= $isCurrent ? '#14532d' : 'var(--text)' ?>;">
@@ -242,7 +243,7 @@ if ($hasLayout) {
                 </span>
             </div>
 
-            <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/generar" style="margin-bottom: 0;">
+            <form method="post" action="<?= escape(BASE_PATH . $reportRouteBase) ?>/generar" style="margin-bottom: 0;">
                 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                 <input type="hidden" name="anio" value="<?= (int)$year ?>">
                 <input type="hidden" name="tipo_plantilla" value="<?= escape($templateKey) ?>">
@@ -366,10 +367,10 @@ if ($hasLayout) {
     <!-- Revisión Humana, Barra Unificada de Salida y Aprobación Oficial -->
     <?php if ($report):
         $draftTextValue = $report['texto_final_editado'] ?: $report['borrador_generado_ollama'];
-        $pdfDownloadUrl = BASE_PATH . '/memoria-anual/pdf?id=' . (int)$report['id_memoria'] . '&anio=' . (int)$year . '&plantilla=' . urlencode($templateKey) . '&mes=' . (int)$month;
+        $pdfDownloadUrl = BASE_PATH . $reportRouteBase . '/pdf?id=' . (int)$report['id_memoria'] . '&anio=' . (int)$year . '&plantilla=' . urlencode($templateKey) . '&mes=' . (int)$month;
     ?>
     <?php if ((int)($report['id_memoria'] ?? 0) > 0): ?>
-        <p><a href="<?= escape(BASE_PATH) ?>/memoria-anual/evidencias?id=<?= (int)$report['id_memoria'] ?>">Evidencias</a> · <a href="<?= escape(BASE_PATH) ?>/memoria-anual/incidencias?id=<?= (int)$report['id_memoria'] ?>">Incidencias de seguros</a></p>
+        <p><a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias?id=<?= (int)$report['id_memoria'] ?>">Evidencias</a> · <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/incidencias?id=<?= (int)$report['id_memoria'] ?>">Incidencias de seguros</a></p>
     <?php endif; ?>
         <?php if (in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)): ?>
         <section aria-label="Incidencias seleccionadas">
@@ -407,7 +408,7 @@ if ($hasLayout) {
             <?php elseif ($report['estado_documento'] !== 'Aprobado Oficial'): ?>
                 <!-- Formulario auxiliar sincronizado para Guardar Borrador sin duplicar el editor -->
                 <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
-                    <form id="form-save-draft" method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/guardar" style="display: none;">
+                    <form id="form-save-draft" method="post" action="<?= escape(BASE_PATH . $reportRouteBase) ?>/guardar" style="display: none;">
                         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                         <input type="hidden" name="anio" value="<?= (int)$year ?>">
                         <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
@@ -419,7 +420,7 @@ if ($hasLayout) {
                 <?php endif; ?>
 
                 <!-- Editor Único de Revisión Humana y Barra de Salida Unificada -->
-                <form id="form-approve-report" method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/aprobar" style="margin-bottom: 1.5rem;">
+                <form id="form-approve-report" method="post" action="<?= escape(BASE_PATH . $reportRouteBase) ?>/aprobar" style="margin-bottom: 1.5rem;">
                     <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                     <input type="hidden" name="anio" value="<?= (int)$year ?>">
                     <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
@@ -454,7 +455,7 @@ if ($hasLayout) {
                 <!-- Descartar Borrador (CU-54) -->
                 <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
                     <div style="background: var(--surface-alt); border: 1.5px solid var(--border); border-radius: 6px; padding: 1.15rem;">
-                        <form method="post" action="<?= escape(BASE_PATH) ?>/memoria-anual/descartar">
+                        <form method="post" action="<?= escape(BASE_PATH . $reportRouteBase) ?>/descartar">
                             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                             <input type="hidden" name="anio" value="<?= (int)$year ?>">
                             <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
@@ -551,7 +552,7 @@ if ($hasLayout) {
                 <ul style="margin-bottom: 0; padding-left: 1.25rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.4rem;">
                     <?php foreach ($history as $version): ?>
                         <li>Versión <?= (int)$version['version'] ?> — reapertura <?= escape($version['reopened_at']) ?> por usuario #<?= (int)$version['actor_id'] ?>. Motivo: <?= escape($version['reason']) ?>
-                            <a href="<?= escape(BASE_PATH . '/memoria-anual/version/pdf?id=' . (int)$version['id']) ?>" data-pdf-modal data-pdf-title="Copia Oficial Anterior PDF (<?= escape((string)$version['year']) ?>)" style="margin-left: 0.35rem; font-weight: 700;">Descargar copia oficial anterior PDF</a>
+                            <a href="<?= escape(BASE_PATH . $reportRouteBase . '/version/pdf?id=' . (int)$version['id']) ?>" data-pdf-modal data-pdf-title="Copia Oficial Anterior PDF (<?= escape((string)$version['year']) ?>)" style="margin-left: 0.35rem; font-weight: 700;">Descargar copia oficial anterior PDF</a>
                         </li>
                     <?php endforeach; ?>
                 </ul>
@@ -701,7 +702,7 @@ window.openReopenApprovedModal = function(btn) {
     var snapshot = btn.getAttribute('data-snapshot') || '';
     var docTitle = btn.getAttribute('data-title') || '';
     var csrf = <?= json_encode(csrfToken(), JSON_UNESCAPED_UNICODE) ?>;
-    var actionUrl = <?= json_encode(BASE_PATH . '/memoria-anual/reabrir', JSON_UNESCAPED_UNICODE) ?>;
+    var actionUrl = <?= json_encode(BASE_PATH . $reportRouteBase . '/reabrir', JSON_UNESCAPED_UNICODE) ?>;
 
     var esc = (window.SgielUI && window.SgielUI.escapeHtml) ? window.SgielUI.escapeHtml : function(s) {
         return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

@@ -11,10 +11,13 @@ final class AnnualReportController
 
     private function buildRedirectUrl(int $year, string $templateKey, int $month): string
     {
+        $base = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor')
+            ? '/secretario-redactor'
+            : '/memoria-anual';
         if ($templateKey === 'memoria_anual_dgpjrp' && $month === 0) {
-            return '/memoria-anual?anio=' . $year;
+            return $base . '?anio=' . $year;
         }
-        return '/memoria-anual?anio=' . $year
+        return $base . '?anio=' . $year
             . '&plantilla=' . urlencode($templateKey)
             . '&mes=' . $month;
     }
@@ -39,9 +42,10 @@ final class AnnualReportController
                 $info = $e->errorInfo ?? [];
                 $mysqlMissing = ($info[0] ?? '') === '42S02' && (int)($info[1] ?? 0) === 1146
                     && preg_match("/(?:report_incident_selection|report_evidence|insurance_policy_attachment)' doesn't exist/", (string)($info[2] ?? ''));
+                $mysqlDenied = ($info[0] ?? '') === '42000' && (int)($info[1] ?? 0) === 1142;
                 $sqliteMissing = ($info[0] ?? '') === 'HY000' && (int)($info[1] ?? 0) === 1
                     && preg_match('/no such table: (?:report_incident_selection|report_evidence|insurance_policy_attachment)\b/', (string)($info[2] ?? ''));
-                if (!$mysqlMissing && !$sqliteMissing) throw $e;
+                if (!$mysqlMissing && !$mysqlDenied && !$sqliteMissing) throw $e;
                 $incidentUnavailable = true;
             }
         }

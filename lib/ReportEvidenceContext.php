@@ -10,9 +10,9 @@ final class ReportEvidenceContext
     private function authorize(int $actor): void
     {
         foreach (['usuario'=>'id_usuario','personal_voluntario'=>'id_usuario'] as $table=>$key) {
-            $q=$this->db->prepare("SELECT * FROM $table WHERE $key=?".$this->locked()); $q->execute([$actor]); $q->fetchAll();
+            $q=$this->db->prepare("SELECT * FROM $table WHERE $key=?"); $q->execute([$actor]); $q->fetchAll();
         }
-        $q=$this->db->prepare('SELECT r.* FROM rol r JOIN usuario u ON u.id_rol=r.id_rol WHERE u.id_usuario=?'.$this->locked());
+        $q=$this->db->prepare('SELECT r.* FROM rol r JOIN usuario u ON u.id_rol=r.id_rol WHERE u.id_usuario=?');
         $q->execute([$actor]); $q->fetchAll();
         if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($actor)) throw new UnexpectedValueException('Acceso denegado.');
     }

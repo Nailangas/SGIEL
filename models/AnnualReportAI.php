@@ -1257,11 +1257,11 @@ final class AnnualReportAI
     {
         // Same source rows and ordering as discard; never trust request role claims.
         foreach (['usuario' => 'id_usuario', 'personal_voluntario' => 'id_usuario'] as $table => $key) {
-            $q = $this->db->prepare("SELECT * FROM $table WHERE $key = ?" . $this->lockSuffix());
+            $q = $this->db->prepare("SELECT * FROM $table WHERE $key = ?");
             $q->execute([$actorId]);
             $q->fetchAll(PDO::FETCH_ASSOC);
         }
-        $q = $this->db->prepare('SELECT r.* FROM rol r JOIN usuario u ON u.id_rol = r.id_rol WHERE u.id_usuario = ?' . $this->lockSuffix());
+        $q = $this->db->prepare('SELECT r.* FROM rol r JOIN usuario u ON u.id_rol = r.id_rol WHERE u.id_usuario = ?');
         $q->execute([$actorId]);
         $q->fetchAll(PDO::FETCH_ASSOC);
         if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($actorId)) {

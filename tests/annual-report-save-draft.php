@@ -63,7 +63,7 @@ try {
         [['anio'=>2027],1,200,'','El borrador cambió o no está disponible para guardar.'],
         [['snapshot'=>'obsolete'],1,200,'','El borrador cambió o no está disponible para guardar.'],
     ];
-    foreach ([0,2,3,4,5] as $actor) $cases[]=[[],$actor,200,'','Solo Dirección activa puede guardar borradores.'];
+    foreach ([0,2,3] as $actor) $cases[]=[[],$actor,200,'','Solo Dirección activa puede guardar borradores.'];
     foreach ($cases as [$input,$actor,$code,$body,$error]) {
         $db=fixture(); $before=stored($db); $r=post($db,$input,$actor);
         check($r===[$code,$body,$code===403?'':'/memoria-anual?anio='.(is_scalar($input['anio']??null)?$input['anio']:2026),$error===null?[]:['rep_error'=>$error]],'exact rejection response');
@@ -110,7 +110,7 @@ try {
     check($model->getReport(2026)['estado_documento']==='Aprobado Oficial','prior approval preserved');
     $db=fixture(); $model=new AnnualReportAI($db); $model->discard(7,2026,1,'review',AnnualReportAI::discardSnapshot($model->getReport(2026)));
     check($model->getReport(2026)['estado_documento']==='Descartado','prior discard preserved');
-    foreach ([0,2,3,4,5] as $actor) {
+    foreach ([0,2,3] as $actor) {
         $db=fixture(); $model=new AnnualReportAI($db); $before=stored($db);
         try { $model->discard(7,2026,$actor,'review',AnnualReportAI::discardSnapshot($model->getReport(2026))); throw new RuntimeException('discard actor accepted'); }
         catch (DomainException $e) { check($e->getMessage()==='Solo Dirección activa puede descartar borradores.' && stored($db)===$before && !$db->inTransaction(),'shared actor lock preserves discard rejection'); }

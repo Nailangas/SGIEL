@@ -125,7 +125,7 @@ if ($isAdmin && class_exists('Database')) {
         </div>
 
         <!-- Alertas y Memoria -->
-        <?php $aiRoutes = ['/alertas', '/memoria-anual']; ?>
+        <?php $aiRoutes = ['/alertas', '/secretario-redactor', '/memoria-anual']; ?>
         <div class="nav-item<?= $isActiveGroup($aiRoutes) ? ' active' : '' ?>">
             <button type="button" class="nav-item-btn nav-subsystem-pill<?= $isActiveGroup($aiRoutes) ? ' active' : '' ?>" aria-expanded="false" aria-haspopup="true">
                 <i class="fa-solid fa-bell"></i> Alertas y Memoria <i class="fa-solid fa-chevron-down"></i>
@@ -134,7 +134,7 @@ if ($isAdmin && class_exists('Database')) {
                 <a href="<?= escape(BASE_PATH) ?>/alertas"<?= $dropdownAttrs('/alertas', '', true) ?>><i class="fa-solid fa-triangle-exclamation"></i> Bandeja de Alertas</a>
                 <a href="<?= escape(BASE_PATH) ?>/alertas/aptos-vencidos"<?= $dropdownAttrs('/alertas/aptos-vencidos') ?>><i class="fa-solid fa-file-medical"></i> Aptos Médicos Vencidos</a>
                 <a href="<?= escape(BASE_PATH) ?>/alertas/asistencia-incompleta"<?= $dropdownAttrs('/alertas/asistencia-incompleta') ?>><i class="fa-solid fa-clipboard-question"></i> Asistencia Incompleta</a>
-                <a href="<?= escape(BASE_PATH) ?>/memoria-anual"<?= $dropdownAttrs('/memoria-anual') ?>><i class="fa-solid fa-book-open"></i> Secretario Redactor AI</a>
+                <a href="<?= escape(BASE_PATH) ?>/secretario-redactor"<?= $dropdownAttrs('/secretario-redactor') ?>><i class="fa-solid fa-book-open"></i> Secretario Redactor IA</a>
             </div>
         </div>
     <?php endif; ?>

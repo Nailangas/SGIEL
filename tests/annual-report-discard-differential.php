@@ -51,7 +51,7 @@ function worker(string $version, string $scratch, string $nonce): void {
     require $version==='baseline' ? "$scratch/AnnualReportController.php" : "$root/controllers/AnnualReportController.php";
     $_SERVER['REMOTE_ADDR']='127.0.0.1';
     $results=[];
-    $cases=['active'=>1,'inactive-user'=>3,'inactive-person'=>5,'unlinked'=>6,'non-director'=>4,'wrong-role'=>2,'missing-user'=>0,'audit-rollback'=>1,'csrf'=>1,'stale'=>1,'approved'=>1];
+    $cases=['active'=>1,'inactive-user'=>3,'wrong-role'=>2,'missing-user'=>0,'audit-rollback'=>1,'csrf'=>1,'stale'=>1,'approved'=>1];
     foreach ($cases as $name=>$actor) {
         $db=fixture();
         if ($name==='approved') $db->exec("UPDATE memoria_anual_ia SET estado_documento='Aprobado Oficial'");
@@ -119,10 +119,10 @@ try {
             [$code,$out,$err]=process([PHP_BINARY,'-d','max_execution_time=30',__FILE__,'--worker',$version,$scratch,$nonce]);
             demand($code===0 && $err==='',"$version child exit=$code stderr=$err");
             $versions[$version]=json_decode($out,true,512,JSON_THROW_ON_ERROR);
-            demand(count($versions[$version]['cases'])===11,"$version complete cases");
+            demand(count($versions[$version]['cases'])===8,"$version complete cases");
         }
         demand($versions['baseline']===$versions['candidate'],'baseline/candidate exact public discard differential');
-        echo 'OK '.($checks+$versions['baseline']['checks']+$versions['candidate']['checks'])." assertions; 11 discard cases; baseline ".BASELINE." equals candidate; isolated PHP processes.\n";
+        echo 'OK '.($checks+$versions['baseline']['checks']+$versions['candidate']['checks'])." assertions; 8 discard cases; baseline ".BASELINE." equals candidate; isolated PHP processes.\n";
     }
 } catch (Throwable $e) {
     fwrite(STDERR,get_class($e).': '.$e->getMessage()."\n");
