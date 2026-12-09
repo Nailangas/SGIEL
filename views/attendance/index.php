@@ -1,9 +1,11 @@
 <?php
 $pageHeading = 'Control y Toma de Asistencia Diaria';
+$extraStylesheet = '/public/attendance-ui.css';
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 ?>
 
+    <div class="attendance-ui">
     <?php if ($error !== ''): ?>
         <p role="alert"><?= escape($error) ?></p>
     <?php endif; ?>
@@ -30,7 +32,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             Seleccione un turno y una salita para ver su matrícula. Guardar asistencia requiere una custodia activa previamente asignada por Dirección.
         </p>
 
-        <form method="get" action="<?= escape(BASE_PATH) ?>/asistencia" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: end; margin-bottom: 1.25rem; background: var(--surface); border: 1px solid var(--border); padding: 1rem 1.25rem; border-radius: var(--radius-lg);">
+        <form class="attendance-filters" method="get" action="<?= escape(BASE_PATH) ?>/asistencia" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: end; margin-bottom: 1.25rem; background: var(--surface); border: 1px solid var(--border); padding: 1rem 1.25rem; border-radius: var(--radius-lg);">
             <label for="attendance-shift" style="margin: 0; font-weight: 700;">Turno
                 <select id="attendance-shift" name="turno" class="form-control" style="margin: 0.3rem 0 0;" onchange="this.form.elements.id_espacio.disabled = true; this.form.submit();">
                     <?php foreach (['Manana' => 'Mañana', 'Tarde' => 'Tarde'] as $value => $label): ?>
@@ -50,7 +52,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             <button type="submit" class="btn btn-secondary" style="margin: 0; width: 100%; height: 42px;">Ver grilla</button>
         </form>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+        <div class="attendance-spaces" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
             <?php foreach ($spacesOverview as $sp): ?>
                 <?php $isSelected = ($selectedSpaceId ?? null) === (int)$sp['id_espacio']; ?>
                 <div style="background: var(--surface); border: 2px solid <?= $isSelected ? 'var(--primary)' : 'var(--border)' ?>; border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; box-shadow: <?= $isSelected ? 'var(--shadow-lg)' : 'var(--shadow)' ?>; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s ease;">
@@ -172,7 +174,7 @@ require dirname(__DIR__) . '/layout/nav.php';
         <?php endif; ?>
 
             <div class="sgiel-table-wrap">
-            <table>
+            <table class="attendance-roster">
                 <thead>
                     <tr>
                         <th>Infante</th>
@@ -184,14 +186,14 @@ require dirname(__DIR__) . '/layout/nav.php';
                 <tbody>
                     <?php foreach ($infants as $inf): ?>
                         <tr>
-                            <td>
+                            <td data-label="Infante">
                                 <strong><?= escape($inf['apellido'] . ', ' . $inf['nombre']) ?></strong>
                                 <?php if (!empty($inf['id_infante'])): ?>
                                     <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$inf['id_infante'] ?>" style="margin-left: 0.4rem; font-size: 0.76rem; color: var(--primary); font-weight: 700; text-decoration: underline;">Legajo</a>
                                 <?php endif; ?>
                             </td>
-                            <td><?= escape($inf['dni']) ?></td>
-                            <td>
+                            <td data-label="DNI"><?= escape($inf['dni']) ?></td>
+                            <td data-label="Alertas Médicas">
                                 <?php if (!empty($inf['alergias'])): ?>
                                     <?php foreach ($inf['alergias'] as $al): ?>
                                         <span class="badge badge-danger" style="margin: 2px;">
@@ -202,7 +204,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                                     <span style="color: var(--text-muted); font-size: 0.85em;">Sin restricciones</span>
                                 <?php endif; ?>
                             </td>
-                            <td>
+                            <td data-label="Presentismo">
                                 <?php if (!$canSubmitAttendance): ?>
                                     <?= escape($inf['estado_presentismo'] ?? 'Sin registrar') ?>
                                 <?php else: ?>
@@ -276,4 +278,5 @@ require dirname(__DIR__) . '/layout/nav.php';
     </section>
     <?php endif; ?>
 
+</div>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

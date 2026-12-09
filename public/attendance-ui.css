@@ -1,0 +1,21 @@
+.attendance-ui { min-width: 0; overflow-wrap: anywhere; }
+.attendance-ui *, .attendance-ui *::before, .attendance-ui *::after { box-sizing: border-box; }
+.attendance-ui button, .attendance-ui select, .attendance-ui a.btn,
+.attendance-ui label:has(input[type="radio"]) { min-height: 44px; }
+.attendance-ui label:has(input[type="radio"]) { padding: 0.4rem 0.25rem; }
+.attendance-ui :is(a, button, select, input):focus-visible { outline: 3px solid #315fbd; outline-offset: 2px; }
+.attendance-ui .attendance-spaces { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)) !important; }
+.attendance-ui .attendance-spaces > div { min-width: 0; }
+.attendance-ui .attendance-spaces > div > div > div:first-child { flex-wrap: wrap; gap: 0.4rem; }
+.attendance-ui .btn { white-space: normal; height: auto !important; }
+.attendance-ui .attendance-roster .badge { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 768px) {
+  .attendance-ui .attendance-filters { grid-template-columns: minmax(0, 1fr) !important; }
+  .attendance-ui .phone-shell { padding: 1rem !important; }
+  .attendance-ui .attendance-roster, .attendance-ui .attendance-roster tbody,
+  .attendance-ui .attendance-roster tr, .attendance-ui .attendance-roster td { display: block; width: 100%; }
+  .attendance-ui .attendance-roster thead { display: none; }
+  .attendance-ui .attendance-roster tr { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 1rem; }
+  .attendance-ui .attendance-roster td { border: 0; white-space: normal; overflow-wrap: anywhere; }
+  .attendance-ui .attendance-roster td::before { content: attr(data-label); display: block; font-weight: 700; }
+}
