@@ -1,5 +1,9 @@
 # Evidencia de planificación: adjuntos protegidos
 
+## Actualización local de migraciones
+
+El reporte humano externo indica aplicación local de 041–046; la auditoría posterior de metadatos del responsable pasó con operador. Solo se cierra ese prerrequisito local, incluidos 041–044; las afirmaciones inferiores de migraciones sin aplicar describen cortes anteriores, no el estado local actual. No acredita aceptación completa, despliegue ni aprobación nativa. Respaldo, límites y fallos previos: [preflight local](local-migration-preflight.md). 025 y 039 no se verificaron en este alcance.
+
 Estado: T1/T2 implementados y verificados localmente; T3 parcial y T4 parcial por cobertura independiente. Verificación y entrega bloqueadas; migraciones sin aplicar en DB real y sin despliegue verificado. Sin envío a IA.
 
 La nueva política administrativa está aplicada a informes y la guarda de evidencia está alineada. La integración PDF no demuestra paridad clínica; S1 de paridad no está completo. La evidencia y sus límites figuran en `docs/evidencias/admin-role-parity.md`.

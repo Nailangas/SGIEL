@@ -1,6 +1,13 @@
 # Continuidad — corte S71
 
-## Checkpoint local de migraciones — más reciente
+## Checkpoint local de migraciones — verificación posterior
+
+- Según el reporte humano externo de Antigravity, 041–046 se aplicaron localmente con configuración privada de operador dedicado, DML mínimo para la aplicación y respaldo previo restaurado aisladamente. La restauración no se repitió ni se verificó independientemente aquí.
+- El responsable verificó independientemente los hashes de los respaldos privados ignorados: previo 485358 bytes, SHA-256 `73e56f4aca28a8f2abee6e3623dc6d67be044fc1e547fa6a1d320ce5ab1cd359`; posterior 496840 bytes, SHA-256 `5f66d44fc43c928540b8c0012865868a45c61c0c07e6f8abb94eada5c36ba14d`. No se leen ni publican sus contenidos.
+- Auditoría posterior de metadatos del responsable: 041–046 PASS con operador; solo queda cerrado ese prerrequisito local, no la funcionalidad completa, aceptación global ni aprobación nativa. Detalles, diferencias de visibilidad y fallos anteriores en [preflight local](evidencias/local-migration-preflight.md). 025 y 039 no se verificaron en este alcance; no inventar historial ni repetir migraciones.
+- Sin escrituras DB durante esta verificación, prueba independiente de GRANT/ACL, push ni cambio del estado nativo terminal `f59`; preservar los cuatro archivos clínicos dirty.
+
+## Checkpoint local de migraciones — histórico anterior
 
 - Migraciones locales aún no aplicadas y sin respaldo válido: dos intentos de `mysqldump` terminaron con exit 2; la causa raíz no está determinada. Los archivos parciales son privados e ignorados: no abrirlos, listar su contenido ni incluirlos en Git. No repetir automáticamente el respaldo sin reparar el problema.
 - La inspección de solo lectura encontró 42 tablas, 359 columnas y 106 índices; ledger ausente, 025 presente y 041–046 ausentes. El trigger 039 no visible no implica ausencia. Los indicadores aproximados de privilegios no constituyen prueba completa de privilegios efectivos. Detalles y límites en [preflight local](evidencias/local-migration-preflight.md).

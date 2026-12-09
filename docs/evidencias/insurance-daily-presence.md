@@ -1,5 +1,9 @@
 # Checkpoint UX: seguros y presencia diaria
 
+## Actualización local de migraciones
+
+El reporte humano externo indica aplicación local de 041–046; la auditoría posterior de metadatos del responsable pasó con operador. Solo se cierra ese prerrequisito local, incluidos 045–046; los estados anteriores «sin aplicar» son históricos. No acredita aceptación completa de S1/T5, despliegue ni aprobación nativa. Respaldo, límites y fallos previos: [preflight local](local-migration-preflight.md). 025 y 039 no se verificaron en este alcance.
+
 ## Fuente oficial pendiente — solicitud preparada, no enviada
 
 El explorador público `mxeuo94d` realizó hasta tres consultas sobre erratas sin localizar el anexo completo. Identificó el canal público oficial del Departamento Boletín, pero no verificó correo ni teléfono; no se inventa destinatario de contacto. La investigación S1/T1 sigue parcial y no establece aplicación institucional.
