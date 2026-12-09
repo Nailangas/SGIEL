@@ -1,6 +1,12 @@
 # Continuidad — corte S71
 
-## Checkpoint T7/S4 — rechazo de kiosco y revisión bloqueada
+## Continuación T7/S4 — revisión resuelta
+
+- Tras «continua», el padre informa revisión del mismo `b440203` sobre `ea6efe4`, worktree limpio y contexto reducido a [evidencia kiosco](evidencias/kiosk-safe-rejection.md): CLOSED, acknowledge-approved `review-d44e6159a4b85be5`, autoridad consumida `sha256:fd30fa80bcba873763897a8de2e0f733c8c59564e415bfb71500bff7c618d3cb`; resilience/readability/reliability aprobadas sin corrección bloqueante. Se cierra solo la unidad de rechazo neutral, no T7 global.
+- Advisories `R3-status-branch-coverage` y `R3-uncaught-contract-coverage`: trabajo posterior separado, sin rerun ni afirmación de cobertura adicional. RED/GREEN y los 7 checks del padre e independiente son históricos, no reejecutados. No se acredita HTTP frontal, navegador, MySQL ni offline.
+- Se preserva debajo el preflight sobredimensionado anterior y su STOP; no se reescribe la historia de autoridad. `f59` y cuatro archivos clínicos dirty siguen sin cambios; `047048` externo no verificado. Sin push/PR; commit documental a cargo del padre.
+
+## Checkpoint histórico T7/S4 — revisión bloqueada en preflight
 
 - Solicitud humana literal: «entonces, continua con las tareas sin pausa». Candidato `b440203a5de454f334a6b34769e261cf7612913e` sobre base `ea6efe4bf8e45fb5232fb7c6d7f788867182e9e0`; `047048` es commit concurrente externo, no aplicado ni verificado por el padre. El alcance de mensajería de fallo y rollback fue probado, no la aceptación funcional global.
 - Writer RED exit 255 → GREEN 7; spot padre 7 exit 0; verificador independiente `mxfj75nj7` PASS, stderr vacío. Helper inicial con base inválida: 0 probes; corregido con ID completo. Fixture CLI del controlador público y SQLite, no HTTP real, front controller, navegador, MySQL ni transporte de resultado incierto tras commit. Mensajes exactos, preservación 400 y detalles en [evidencia kiosco](evidencias/kiosk-safe-rejection.md); contingencia manual vigente, offline diferido BM-038.

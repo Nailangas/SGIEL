@@ -1,6 +1,14 @@
 # T7/S4 — rechazo de fichaje ante fallo de auditoría
 
-## Checkpoint del candidato y revisión
+## Revisión resuelta — continuación «continua»
+
+El padre informa que, tras la instrucción humana explícita «continua», `gentle_review_run` revisó el mismo candidato `b440203a5de454f334a6b34769e261cf7612913e` sobre `ea6efe4bf8e45fb5232fb7c6d7f788867182e9e0`, en worktree limpio y con este documento existente como contexto reducido, no la feature completa. Resultado CLOSED, acknowledge-approved `review-d44e6159a4b85be5`; autoridad consumida, `consumed_revision` `sha256:fd30fa80bcba873763897a8de2e0f733c8c59564e415bfb71500bff7c618d3cb`. Las tres lentes resilience, readability y reliability aprobaron sin corrección bloqueante. Se cierra solo la unidad de rechazo neutral, no T7 global.
+
+Advisories atribuidos a la revisión, para trabajo posterior separado y sin rerun: `R3-status-branch-coverage` señala cobertura de 400 y 503, no de 403, 409, 422 ni jornada cerrada en `controllers/KioskController.php:506–509`; `R3-uncaught-contract-coverage` señala que en `controllers/KioskController.php:203` solo se verificó el fallo de auditoría, no otros `Throwable`. No son nuevos requisitos ni prueba de esas ramas.
+
+Los resultados RED/GREEN y las dos verificaciones de 7 checks abajo son históricos comunicados, no repetidos aquí. No se acredita front controller, HTTP real, navegador, MySQL, offline ni aceptación global. El estado terminal original `f59` y los cuatro archivos clínicos dirty permanecen sin cambios; la aprobación no concede push/PR. `047048` es externo y no fue verificado por el padre.
+
+## Checkpoint histórico del candidato y preflight anterior
 
 El padre informa candidato `b440203a5de454f334a6b34769e261cf7612913e` sobre base `ea6efe4bf8e45fb5232fb7c6d7f788867182e9e0`. El commit concurrente `047048` es externo; el padre no lo aplicó ni verificó. El alcance acotado de mensajes de fallo y rollback está demostrado por la fixture, no la aceptación funcional global. Writer: RED exit 255 → GREEN 7 checks; spot del padre: 7 checks, exit 0. Verificador independiente `mxfj75nj7`: PASS, stderr vacío; su helper inicial usó base inválida y produjo 0 probes, luego se corrigió con el ID completo. Estos resultados son comunicados, no reejecutados en este checkpoint.
 
@@ -10,7 +18,7 @@ Prueba `php tests/kiosk-safe-rejection.php`: 7 checks, 0 fallos, exit 0. Fixture
 
 El catch de `punch()` responde 503 con el mensaje exacto **«No se pudo confirmar el fichaje. Consultá al responsable antes de volver a intentar.»**; no atribuye el fallo a correo ni asegura que nunca se guardó. El test CLI exige cuerpo exacto y stderr vacío, además del snapshot y éxito posterior. RED: exit 255 por el mensaje anterior; GREEN histórico: exit 0, 5 checks. El catch también cubre otros fallos `Throwable`, no solo el de auditoría probado; la verificación independiente posterior indicada arriba mantiene los límites de la fixture. El resultado sigue **parcial**, no aceptación completa de S4.
 
-La continuación corrige solo el detalle HTML 503 a **«El resultado del fichaje es incierto. Consultá al responsable antes de volver a intentar.»**. La prueba compara la página completa y estado/snapshot: RED exit 255 con el detalle anterior, GREEN exit 0 con 7 checks. También preserva la página y rechazo 400; las ramas 403, 409 y 422 mantienen su selección anterior, incluida la específica para jornada cerrada. El catch compartido conserva riesgo ítem 3; verificación independiente comunicada arriba, sin aprobación de revisión nativa.
+La continuación corrige solo el detalle HTML 503 a **«El resultado del fichaje es incierto. Consultá al responsable antes de volver a intentar.»**. La prueba compara la página completa y estado/snapshot: RED exit 255 con el detalle anterior, GREEN exit 0 con 7 checks. También preserva la página y rechazo 400; las ramas 403, 409 y 422 mantienen su selección anterior, incluida la específica para jornada cerrada. El catch compartido conserva riesgo ítem 3; verificación independiente comunicada arriba; en ese corte aún no había aprobación de revisión nativa.
 
 Inspección estática: `public/kiosk-ui.js` no intercepta el envío con `fetch` ni convierte el 503 en éxito; el formulario actual visible usa otras rutas, por lo que esta prueba no demuestra que el mensaje de `punch()` sea visible en esa UI.
 
