@@ -12,9 +12,56 @@ final class InsuranceIncidentController
         $status=match(true) { $e instanceof LengthException=>400, $e instanceof OutOfBoundsException=>404, $e instanceof UnexpectedValueException=>403, default=>503 };
         http_response_code($status); echo $status===503 ? 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.' : escape($e->getMessage());
     }
-    private function show(int $policy,int $actor,array $input=[],string $error=''): void {
-        $incidents=$this->model->list($policy,$actor);
-        renderView('insurance/incidents',compact('policy','incidents','input','error'));
+    private function show(int $policy, int $actor, array $input = [], string $error = ''): void
+    {
+        $allIncidents = $this->model->list($policy, $actor);
+        $policyInfo = $this->model->policySummary($policy, $actor);
+
+        $rawKind = $_GET['kind'] ?? '';
+        $filterKind = is_string($rawKind) && in_array($rawKind, ['incidente', 'reclamo', 'administrativo'], true) ? $rawKind : '';
+        $rawQuery = $_GET['q'] ?? '';
+        $filterQuery = is_string($rawQuery) ? trim($rawQuery) : '';
+
+        $counts = [
+            'total' => count($allIncidents),
+            'incidente' => 0,
+            'reclamo' => 0,
+            'administrativo' => 0,
+        ];
+        foreach ($allIncidents as $row) {
+            $k = (string)($row['kind'] ?? '');
+            if (isset($counts[$k])) {
+                $counts[$k]++;
+            }
+        }
+
+        $incidents = array_values(array_filter($allIncidents, static function (array $row) use ($filterKind, $filterQuery): bool {
+            if ($filterKind !== '' && ($row['kind'] ?? '') !== $filterKind) {
+                return false;
+            }
+            if ($filterQuery !== '') {
+                $haystack = strtolower(
+                    (string)($row['title'] ?? '') . ' ' .
+                    (string)($row['description'] ?? '') . ' ' .
+                    (string)($row['claim_reference'] ?? '')
+                );
+                if (!str_contains($haystack, strtolower($filterQuery))) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+
+        renderView('insurance/incidents', compact(
+            'policy',
+            'policyInfo',
+            'incidents',
+            'counts',
+            'filterKind',
+            'filterQuery',
+            'input',
+            'error'
+        ));
     }
     public function list(array $user): void {
         try { $this->show($this->policy(),(int)$user['id_usuario']); } catch(Throwable $e) { $this->fail($e); }

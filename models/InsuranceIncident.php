@@ -22,6 +22,27 @@ final class InsuranceIncident
         return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Devuelve metadatos resumidos de la póliza si están disponibles en el esquema activo.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function policySummary(int $policy, int $actor): ?array
+    {
+        $this->authorize($policy, $actor);
+        try {
+            $q = $this->db->prepare(
+                'SELECT id_poliza, numero_poliza, compania_aseguradora, tipo_cobertura, fecha_vigencia_desde, fecha_vencimiento, estado_poliza
+                 FROM poliza_seguro WHERE id_poliza = ?'
+            );
+            $q->execute([$policy]);
+            $row = $q->fetch(PDO::FETCH_ASSOC);
+            return is_array($row) ? $row : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
     public function create(int $policy, array $data, int $actor): int
     {
         $this->db->beginTransaction();
