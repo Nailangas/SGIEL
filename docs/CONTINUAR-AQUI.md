@@ -1,6 +1,13 @@
 # Continuidad — corte S71
 
-## Auditoría integral y migraciones `041`–`048` — estado actual
+## Verificación local `047`–`048` — estado actual
+
+- Solicitud: «continua con las tareas». El responsable ejecutó `php storage/backups/verify-local-migrations-047-048.php --operator`: exit 0, todos los checks PASS, sobre el estado local asociado al commit externo `047048` y base `ea6efe4`. El ledger está presente: 8 filas `041`–`048` con checksums coincidentes con los archivos; la ausencia indicada más abajo es histórica.
+- Se verificaron columnas, PK, engine y collation de `047`; 24 índices nuevos de `048`, ausencia de `idx_report_attachment_epoch` y presencia de la identidad única de cobertura; 8 FKs (no las 6 estimadas previamente por el explorador), 2 CHECK enforced y definiciones `created_at`/`updated_at` de incidentes.
+- La primera invocación sin `--operator` salió 1 sin acceso DB. La auditoría inicial con operador solo falló en `updated_at`: MySQL devolvió `DEFAULT_GENERATED on update CURRENT_TIMESTAMP` en `EXTRA`, formato rechazado por el parser estricto. Una corrección acotada del parser tuvo RED y luego GREEN en 10 casos sin cargar secretos: normaliza mayúsculas, espacios y paréntesis opcionales, pero rechaza extras desconocidos y ausencia de update, default, nulabilidad o tipo requeridos. La auditoría final del responsable pasó.
+- Auditoría de solo lectura: sin escrituras SQL, repetición de migraciones ni consultas de registros de datos. No se obtuvo nueva prueba de respaldo/restauración para `048`; la restauración anterior fue atribuida a reporte externo, no repetida independientemente. No implica aceptación funcional global. Se preservan cuatro archivos clínicos dirty y el estado nativo `f59`; sin push/PR, commit documental del responsable. Las referencias inferiores a `047048` no verificado son históricas.
+
+## Auditoría integral y migraciones `041`–`048` — reporte anterior
 
 - **Base de datos local `sgiel` (MySQL 8.4.3):** migraciones `041`–`048` aplicadas con la cuenta operadora dedicada `sgiel_ops_local@localhost` (`config/operator.local.php`, ignorado por Git), ledger `schema_migrations` activo (`8` registros `041`–`048` con SHA-256), índices compuestos y FKs/CHECKs de auditoría aplicados, y respaldo post-auditoría verificado en `storage/backups/backup-20261209-024323-e3dda629f0d4431b3e48d8cd/dump.sql` (`501442` bytes, `tables=50`, `columns=401`, `triggers=22`). Ver [preflight y ejecución local](evidencias/local-migration-preflight.md).
 - **Limpieza de residuos:** eliminados el archivo accidental `nul` en raíz, los volcados parciales fallidos previos y `mysqldump-last.stderr` en `storage/backups/`. Se preservan los 4 archivos clínicos modificados y `.worktrees/` (worktrees activos de Git).
