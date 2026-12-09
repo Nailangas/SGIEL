@@ -200,7 +200,7 @@ final class KioskController
             $this->punchError(422, $e->getMessage());
             return;
         } catch (Throwable) {
-            $this->punchError(503, 'No se pudo enviar el código de verificación por correo en este momento.');
+            $this->punchError(503, 'No se pudo confirmar el fichaje. Consultá al responsable antes de volver a intentar.');
             return;
         }
         redirectTo('/fichaje');
@@ -503,9 +503,11 @@ final class KioskController
             renderView('kiosk/status', [
                 'statusHeading' => 'Estado del fichaje',
                 'statusMessage' => $message,
-                'statusDetail' => $message === 'Su jornada ya está cerrada.'
-                    ? 'Ya existe una jornada finalizada para hoy. No se permite una segunda entrada el mismo día. Si necesitás ayuda, consultá a Dirección.'
-                    : 'No se pudo registrar el fichaje. Revisá los datos o consultá a Dirección si necesitás ayuda.',
+                'statusDetail' => $code === 503
+                    ? 'El resultado del fichaje es incierto. Consultá al responsable antes de volver a intentar.'
+                    : ($message === 'Su jornada ya está cerrada.'
+                        ? 'Ya existe una jornada finalizada para hoy. No se permite una segunda entrada el mismo día. Si necesitás ayuda, consultá a Dirección.'
+                        : 'No se pudo registrar el fichaje. Revisá los datos o consultá a Dirección si necesitás ayuda.'),
                 'statusPunchReturn' => true,
             ]);
             return;
