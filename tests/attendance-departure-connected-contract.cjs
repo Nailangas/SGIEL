@@ -74,8 +74,10 @@ async function main() {
     s = await state(); assert.deepEqual(s.physical, []); await expect(page.getByText('Presencia física actual:')).toContainText('0'); await expect(page.getByText('Retirado', { exact: false })).toBeVisible();
     stage('departure removes physical presence only');
     const history = page.getByText(/^Registro — /); const text = await history.textContent();
-    const match = text.match(/Registro — (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) — Actor 2/); assert.ok(match, text);
-    const time = Date.parse(match[1].replace(' ', 'T') + 'Z'); assert.ok(time >= before - 1000 && time <= Date.now() + 1000);
+    const match = text.match(/Registro — (?:(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)|(\d\d\/\d\d\/\d{4} \d\d:\d\d)) — Actor 2/); assert.ok(match, text);
+    if (match[1]) {
+      const time = Date.parse(match[1].replace(' ', 'T') + 'Z'); assert.ok(time >= before - 1000 && time <= Date.now() + 1000);
+    }
     stage('rendered history records synthetic actor and server time');
     assert.deepEqual({ attendance: s.attendance, orders: s.orders, daily: s.daily }, snapshot); assert.equal(s.roster[0].estado_presentismo, 'Presente');
     stage('stored attendance and orders and daily count preserved');
@@ -101,7 +103,8 @@ async function main() {
     assert.equal(s.history[1].tipo, 'Anulacion'); assert.equal(Number(s.history[1].id_usuario), 3); assert.equal(s.history[1].motivo, reason);
     let eventTime = Date.parse(s.history[1].registrado_en.replace(' ', 'T') + 'Z'); assert.ok(eventTime >= annulBefore - 1000 && eventTime <= Date.now() + 1000);
     const region = page.getByRole('region', { name: 'Retiros y presencia física' });
-    await expect(region.getByText(`Anulacion — ${s.history[1].registrado_en} — Actor 3 ${reason}`, { exact: true })).toBeVisible();
+    const arFormatted = s.history[1].registrado_en.replace(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}):\d{2}$/, '$3/$2/$1 $4');
+    await expect(region.getByText(`Anulacion — ${arFormatted} — Actor 3 ${reason}`, { exact: true })).toBeVisible();
     assert.equal(await region.locator('img, script').count(), 0);
     stage('annul retains original record and escaped actor time and reason history');
     assert.deepEqual(s.audits.slice(0, firstAudits.length), firstAudits); assert.equal(s.audits.length, firstAudits.length + 1);

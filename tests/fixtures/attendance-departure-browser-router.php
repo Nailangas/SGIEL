@@ -15,7 +15,8 @@ $file=getenv('FIXTURE_DB');
 $initialize=!file_exists($file);
 $db=new PDO('sqlite:'.$file,null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 if ($initialize) {
-    $db->exec("CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,activo INTEGER);
+    $db->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT);
+    CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,activo INTEGER);
     CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY,id_usuario INTEGER,funcion_operativa TEXT,activo INTEGER);
     CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY,id_voluntario INTEGER);
     CREATE TABLE espacio_formativo(id_espacio INTEGER PRIMARY KEY,nombre_espacio TEXT,activo INTEGER);
@@ -30,11 +31,12 @@ if ($initialize) {
     CREATE TABLE retiro_infante(id_retiro INTEGER PRIMARY KEY AUTOINCREMENT,id_asistencia INTEGER,id_asignacion INTEGER,id_usuario INTEGER,registrado_en TEXT,activo INTEGER,UNIQUE(id_asistencia,activo));
     CREATE TABLE retiro_evento(id_evento INTEGER PRIMARY KEY AUTOINCREMENT,id_retiro INTEGER,id_usuario INTEGER,tipo TEXT,registrado_en TEXT,motivo TEXT);
     CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT);
-    INSERT INTO usuario VALUES(2,1); INSERT INTO personal_voluntario VALUES(2,2,'Auxiliar de Sala',1);
+    INSERT INTO rol VALUES(1,'SuperAdmin'),(2,'Personal Pedagogico');
+    INSERT INTO usuario VALUES(2,2,1); INSERT INTO personal_voluntario VALUES(2,2,'Auxiliar de Sala',1);
     INSERT INTO auxiliar_sala VALUES(2,2); INSERT INTO espacio_formativo VALUES(1,'Synthetic room',1);
     INSERT INTO infante VALUES(1,'11111111','Synthetic','Infant','Activo'); INSERT INTO matricula VALUES(1,1,1,'Vigente');
     INSERT INTO asignacion_sala_turno VALUES(1,2,1,date('now'),'Manana','Activa');
-    INSERT INTO usuario VALUES(3,1); INSERT INTO personal_voluntario VALUES(3,3,'Directora',1);");
+    INSERT INTO usuario VALUES(3,1,1); INSERT INTO personal_voluntario VALUES(3,3,'Directora',1);");
     $db->exec("ALTER TABLE personal_voluntario ADD COLUMN nombre TEXT; ALTER TABLE personal_voluntario ADD COLUMN apellido TEXT; ALTER TABLE personal_voluntario ADD COLUMN telefono_whatsapp TEXT;
     ALTER TABLE espacio_formativo ADD COLUMN tipo_espacio TEXT; ALTER TABLE espacio_formativo ADD COLUMN turno TEXT;
     ALTER TABLE espacio_formativo ADD COLUMN cupo_maximo INTEGER; ALTER TABLE espacio_formativo ADD COLUMN cupo_disponible INTEGER;

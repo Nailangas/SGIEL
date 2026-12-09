@@ -68,7 +68,7 @@ async function main() {
           check(result.root <= result.width && result.control, `${label} no root overflow and key control visible`, JSON.stringify(result));
         }
         await layout('dashboard', 'a[href*="/asistencia"]');
-        await page.locator('a[href*="/asistencia"]').first().click();
+        await page.locator('a[href*="/asistencia"]:visible').first().click();
         await page.waitForLoadState('load');
         check(new URL(page.url()).pathname === '/asistencia', 'dashboard to attendance');
         await layout('attendance', 'form[action$="/asistencia/guardar"] button[type=submit]');

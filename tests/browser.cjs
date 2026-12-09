@@ -11,7 +11,7 @@ const { chromium, expect } = require('@playwright/test');
     const base = 'http://127.0.0.1/SGIEL';
     for (const route of ['/configuracion', '/auditoria', '/admin']) {
       await page.goto(base + route);
-      await expect(page).toHaveURL(base + '/login');
+      await expect(page).toHaveURL(base + '/login?next=' + encodeURIComponent(route));
     }
     await expect(page.locator('input[name="username"]')).toBeVisible();
     await expect(page.locator('input[name="password"]')).toHaveAttribute('type', 'password');
