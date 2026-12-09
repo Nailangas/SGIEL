@@ -236,7 +236,13 @@ final class MedicalController
                 $idInfante
             );
             $_SESSION['med_success'] = 'Alergia alimentaria registrada y sincronizada con comedor.';
-            redirectTo('/infantes/medica?id=' . $idInfante);
+            $path = '/infantes/medica?id=' . $idInfante;
+            if (trim((string)($_SERVER['HTTP_ACCEPT'] ?? '')) === 'application/json') {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['redirect' => BASE_PATH . $path]);
+                return;
+            }
+            redirectTo($path);
         } catch (DomainException $e) {
             http_response_code(403);
             echo escape($e->getMessage());

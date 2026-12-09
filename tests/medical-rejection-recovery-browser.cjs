@@ -36,7 +36,10 @@ ob_start(); require $argv[2]; echo ob_get_clean();
       req.setEncoding('utf8'); req.on('data', chunk => { payload += chunk; });
       req.on('end', async () => {
         if (['pending', 'lifecycle'].includes(scenario)) { received(); await new Promise(resolve => { release = resolve; }); }
-        if (scenario === 'redirect') return send(303, 'text/plain', '', { location: '/saved' });
+        if (scenario === 'redirect') return send(200, 'application/json', JSON.stringify({ redirect: '/saved' }));
+        if (scenario === 'bad-json') return send(200, 'application/json', '{');
+        if (scenario === 'bad-schema') return send(200, 'application/json', JSON.stringify({ redirect: 1 }));
+        if (scenario === 'external') return send(200, 'application/json', JSON.stringify({ redirect: 'https://example.invalid/' }));
         const status = ['markup', 'pending', 'lifecycle'].includes(scenario) ? 409 : Number(scenario);
         send(status, 'text/plain; charset=utf-8', scenario === '409' ? 'Nivel de gravedad de alergia inválido.' : malicious);
       });
@@ -49,7 +52,7 @@ ob_start(); require $argv[2]; echo ob_get_clean();
   let browser;
   try {
     browser = await chromium.launch({ headless: true });
-    for (scenario of ['409', 'markup', '403', '500', 'network', '200', 'redirect', 'pending', 'lifecycle']) {
+    for (scenario of ['409', 'markup', '403', '500', 'network', '200', 'bad-json', 'bad-schema', 'external', 'redirect', 'pending', 'lifecycle']) {
       requests = []; payload = '';
       const page = await browser.newPage();
       let attemptedPosts = 0;
@@ -58,6 +61,7 @@ ob_start(); require $argv[2]; echo ob_get_clean();
         if (url.origin !== origin) return route.abort();
         if (url.pathname === '/infantes/medica/componente' && req.method() === 'POST') {
           attemptedPosts++;
+          assert.equal(req.headers().accept, 'application/json');
           if (scenario === 'network') return route.abort('failed');
         }
         return route.continue();
@@ -90,8 +94,7 @@ ob_start(); require $argv[2]; echo ob_get_clean();
       } else if (scenario === 'redirect') {
         await page.waitForURL(`${origin}/saved`, { timeout: 3000 });
         assert.deepEqual(requests.filter(r => ['/infantes/medica/componente', '/saved'].includes(r.path)), [
-          { method: 'POST', path: '/infantes/medica/componente', status: 303 },
-          { method: 'GET', path: '/saved', status: 200 },
+          { method: 'POST', path: '/infantes/medica/componente', status: 200 },
           { method: 'GET', path: '/saved', status: 200 },
         ]);
       } else {

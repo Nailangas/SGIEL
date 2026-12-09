@@ -65,7 +65,7 @@ register_shutdown_function(function () use (&$server, $tmp) {
 
 try {
     foreach (['models', 'controllers', 'views/medical', 'config', 'tests/fixtures', 'database'] as $d) mkdir("$tmp/$d", 0700, true);
-    foreach (['models/MedicalRecord.php', 'models/DirectorPolicy.php', 'controllers/MedicalController.php', 'views/medical/index.php', 'models/InfantAttendance.php', 'models/InfantMatriculation.php', 'models/InfantBirthDate.php', 'models/Dni.php'] as $f) copy("$root/$f", "$tmp/$f");
+    foreach (['models/MedicalRecord.php', 'models/DirectorPolicy.php', 'models/AdminAccessPolicy.php', 'controllers/MedicalController.php', 'views/medical/index.php', 'models/InfantAttendance.php', 'models/InfantMatriculation.php', 'models/InfantBirthDate.php', 'models/Dni.php'] as $f) copy("$root/$f", "$tmp/$f");
     copy("$root/database/schema.sql", "$tmp/database/schema.sql");
     copy("$root/tests/medical-clearance-fixture.php", "$tmp/router.php");
     copy("$root/tests/fixtures/medical-schema.sql", "$tmp/tests/fixtures/medical-schema.sql");
@@ -175,6 +175,18 @@ try {
     }
     check($auditFoodClean, 'audit entries strictly omit sensitive clinical allergen and diet text');
     $dbSnap = null;
+
+    [, $html] = request('GET', '/infantes/medica?id=1');
+    $csrf = extractCsrf($html);
+    $beforeAllergies = (int)$dbDirect->query('SELECT COUNT(*) FROM alergia_infante')->fetchColumn();
+    $beforeAudit = (int)$dbDirect->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn();
+    [$st, $body, $headers] = request('POST', '/infantes/medica/componente', array_merge($baseAllergy, ['csrf' => $csrf, 'alergeno_prohibido' => 'Fixture JSON']), ['Accept: application/json']);
+    check($st === 200 && count(array_filter($headers, fn($h) => stripos($h, 'Content-Type: application/json') === 0)) === 1 && !array_filter($headers, fn($h) => stripos($h, 'Location:') === 0) && json_decode($body, true) === ['redirect' => '/infantes/medica?id=1'], 'JSON success is direct 200 with server redirect and no Location');
+    [$st, $html] = request('GET', '/infantes/medica?id=1');
+    check($st === 200 && str_contains($html, 'Alergia alimentaria registrada y sincronizada con comedor.'), 'first visible GET renders success flash');
+    [$st, $html] = request('GET', '/infantes/medica?id=1');
+    check($st === 200 && !str_contains($html, 'Alergia alimentaria registrada y sincronizada con comedor.'), 'next GET does not repeat flash');
+    check((int)$dbDirect->query('SELECT COUNT(*) FROM alergia_infante')->fetchColumn() === $beforeAllergies + 1 && (int)$dbDirect->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn() === $beforeAudit + 1, 'JSON success saves one allergy and one audit');
 
     loginAs('auxiliar');
     [$status, $html] = request('GET', '/infantes/medica?id=1');

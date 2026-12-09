@@ -418,11 +418,14 @@ if ($hasLayout) {
                             var message = 'No se pudo guardar la alergia. Intentá nuevamente.';
                             try {
                                 var response = await fetch(form.action, {
-                                    method: 'POST', body: new FormData(form), credentials: 'same-origin'
+                                    method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { Accept: 'application/json' }
                                 });
-                                if (response.ok && response.redirected && new URL(response.url).origin === location.origin) {
-                                    location.assign(response.url);
-                                    return;
+                                if (response.status === 200 && !response.redirected && /^application\/json(?:\s*;|\s*$)/i.test(response.headers.get('content-type') || '')) {
+                                    var result = await response.json();
+                                    if (result && typeof result === 'object' && !Array.isArray(result) && typeof result.redirect === 'string' && result.redirect.trim()) {
+                                        var target = new URL(result.redirect, location.href);
+                                        if (target.origin === location.origin) { location.assign(target.href); return; }
+                                    }
                                 }
                                 if (response.status === 409) message = await response.text();
                             } catch (error) {
