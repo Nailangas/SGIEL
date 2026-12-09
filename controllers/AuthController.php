@@ -5,14 +5,17 @@ final class AuthController
 {
     public function __construct(private Usuario $users, private LogAuditoria $audit) {}
 
-    public function showLogin(string $error = ''): void
+    public function showLogin(string $error = '', string $next = ''): void
     {
-        renderView('auth/login', ['error' => $error]);
+        renderView('auth/login', ['error' => $error, 'next' => $next]);
     }
 
     public function login(): void
     {
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        $routes = require __DIR__ . '/../config/routes.php';
+        $rawNext = $_POST['next'] ?? $_SESSION['auth_intended_destination'] ?? '';
+        $dest = is_string($rawNext) ? validateProtectedGetDestination($rawNext, $routes) : null;
         $username = $_POST['username'] ?? '';
         $password = $_POST['password'] ?? '';
         $user = is_string($username) && strlen($username) <= 50 ? $this->users->byUsername(trim($username)) : null;
@@ -21,14 +24,20 @@ final class AuthController
         $verified = is_string($password) && strlen($password) <= 4096 && password_verify($password, $hash);
         if (!$user || !$verified || (int)$user['activo'] !== 1 || $user['role'] === null) {
             http_response_code(422);
-            $this->showLogin('Credenciales inválidas.');
+            $this->showLogin('Credenciales inválidas.', $dest ?? '');
             return;
         }
         $this->audit->record((int)$user['id_usuario'], 'Inicio de Sesion');
         session_regenerate_id(true);
         $_SESSION = ['user_id' => (int)$user['id_usuario'], 'csrf' => bin2hex(random_bytes(32)),
             'password_binding' => hash('sha256', $user['password_hash'])];
-        redirectTo((int)($user['debe_cambiar_password'] ?? 0) === 1 ? '/cambiar-contrasena' : '/');
+        if ((int)($user['debe_cambiar_password'] ?? 0) === 1) {
+            if ($dest !== null) {
+                $_SESSION['auth_intended_destination'] = $dest;
+            }
+            redirectTo('/cambiar-contrasena');
+        }
+        redirectTo($dest ?? '/');
     }
 
     public function changePassword(array $user, bool $save = false): void
@@ -58,9 +67,12 @@ final class AuthController
                     (int)$user['id_usuario'],
                     json_encode(['forzado' => $forced], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
                 );
+                $routes = require __DIR__ . '/../config/routes.php';
+                $rawNext = $_SESSION['auth_intended_destination'] ?? '';
+                $dest = is_string($rawNext) ? validateProtectedGetDestination($rawNext, $routes) : null;
                 session_regenerate_id(true);
                 $_SESSION = ['user_id' => (int)$user['id_usuario'], 'csrf' => bin2hex(random_bytes(32)), 'password_binding' => hash('sha256', $hash)];
-                redirectTo('/');
+                redirectTo($dest ?? '/');
             }
         }
         renderView('auth/change_password', ['error' => $error, 'forced' => $forced]);

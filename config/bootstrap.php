@@ -158,6 +158,42 @@ function validCsrf(): bool
         && hash_equals($_SESSION['csrf'], $_POST['csrf']);
 }
 
+function validateProtectedGetDestination(string $rawTarget, array $routes): ?string
+{
+    if ($rawTarget === '' || strlen($rawTarget) > 2048 || preg_match('/[\x00-\x1F\x7F\\\\]/', $rawTarget) === 1) {
+        return null;
+    }
+    if ($rawTarget[0] !== '/' || ($rawTarget[1] ?? '') === '/') {
+        return null;
+    }
+    $parts = parse_url($rawTarget);
+    if (!is_array($parts) || isset($parts['scheme']) || isset($parts['host']) || isset($parts['port']) || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
+        return null;
+    }
+    $path = rawurldecode((string)($parts['path'] ?? ''));
+    if ($path === '' || $path[0] !== '/' || ($path[1] ?? '') === '/') {
+        return null;
+    }
+    if (defined('BASE_PATH') && BASE_PATH !== '' && ($path === BASE_PATH || str_starts_with($path, BASE_PATH . '/'))) {
+        $path = substr($path, strlen(BASE_PATH)) ?: '/';
+    }
+    if ($path === '/index.php') {
+        $path = '/';
+    }
+    if (preg_match('#(?:^|/)\.\.?(?:/|$)#', $path) === 1) {
+        return null;
+    }
+    $matchPath = preg_match('#^/infantes/medica/[1-9][0-9]*$#', $path) === 1 ? '/infantes/medica' : $path;
+    if ($matchPath === '/cambiar-contrasena') {
+        return null;
+    }
+    $roles = $routes[$matchPath]['GET'][1] ?? null;
+    if (!is_array($roles) || $roles === []) {
+        return null;
+    }
+    return $path . (isset($parts['query']) && $parts['query'] !== '' ? '?' . $parts['query'] : '');
+}
+
 function redirectTo(string $path): never
 {
     while (ob_get_level() > 0) {

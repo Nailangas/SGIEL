@@ -35,6 +35,7 @@
 
 <form method="post" action="<?= escape(BASE_PATH) ?>/login" class="login-form">
 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+<?php if (!empty($next)): ?><input type="hidden" name="next" value="<?= escape((string)$next) ?>"><?php endif; ?>
 <label for="username" class="login-label"><i class="fa-solid fa-user mr-1" style="color: var(--primary);"></i> Usuario</label>
 <input id="username" name="username" maxlength="50" autocomplete="username" required placeholder="Ingrese su usuario" class="login-input">
 

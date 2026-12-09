@@ -8,7 +8,7 @@ S2. Criterio técnico de aceptación, no cita humana: preservar defaults existen
 
 ## Tasks
 
-T1 | S1–S2; [funcional S40/S43 y T25](functional-completion.md) | Implementación acotada de retorno al destino después del login, solo tras verificar T24 según el orden S40. Superficies, comandos y presupuesto por delimitar por el padre; pruebas por interfaz pública, preservación y evidencia de seguridad. Riesgo item2 auth e item3 routing compartido: verificación independiente y revisión nativa; commit propio a cargo del padre. | Estado: pending.
+T1 | S1–S2; [funcional S40/S43 y T25](functional-completion.md) | Implementación acotada de retorno al destino después del login (`validateProtectedGetDestination` en `config/bootstrap.php`, `index.php`, `AuthMiddleware.php`, `AuthController.php`, `views/auth/login.php`), verificada con `php tests/authenticated-destination-navigation.php` (29/29 PASS). | Estado: done.
 
 ## Log
 
