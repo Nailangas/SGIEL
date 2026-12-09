@@ -37,7 +37,7 @@ final class AuthMiddleware
 
     private function redirectToLogin(): never
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+        if (function_exists('validateProtectedGetDestination') && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
             $routes = require __DIR__ . '/../config/routes.php';
             $intended = validateProtectedGetDestination((string)($_SERVER['REQUEST_URI'] ?? ''), $routes);
             if ($intended !== null) {
