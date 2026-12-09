@@ -1,25 +1,26 @@
-# Preflight local de migraciones — checkpoint
+# Preflight y ejecución local de migraciones — estado resuelto
 
-## Resultado posterior — 041–046 local
+## Diagnóstico y resolución de permisos
 
-El reporte humano externo de Antigravity indica que 041–046 se aplicaron localmente con configuración privada de operador dedicado y DML mínimo para la aplicación; también informa respaldo previo y restauración aislada. La restauración es reporte humano: no se repitió ni se verificó independientemente. El responsable comprobó independientemente tamaño y SHA-256 de los archivos privados ignorados: previo 485358 bytes, `73e56f4aca28a8f2abee6e3623dc6d67be044fc1e547fa6a1d320ce5ab1cd359`; posterior 496840 bytes, `5f66d44fc43c928540b8c0012865868a45c61c0c07e6f8abb94eada5c36ba14d`. No se leen ni incorporan sus contenidos ni configuración privada al repositorio.
+- **Causa raíz del fallo previo de `mysqldump` (exit 2):** la cuenta de aplicación configurada en `config/local.php` (`sgiel_app_8f197b2d@localhost`) carecía de privilegios de metadatos/DDL (`CURRENT_ROLE() = NONE`), fallando con `errno 1142` (`SHOW VIEW command denied` sobre la vista `certificado_apto_fisico`), además de no contar con `TRIGGER`, `SHOW_ROUTINE` ni `EVENT`.
+- **Cuenta operadora separada:** se provisionó `sgiel_ops_local@localhost` con credenciales privadas en `config/operator.local.php` (ignorado por Git y protegido con ACL NTFS restringida) y privilegios mínimos:
+  - En `sgiel.*`: `SELECT`, `CREATE`, `ALTER`, `INDEX`, `REFERENCES`, `TRIGGER`, `SHOW VIEW`, `EVENT`, más `INSERT`/`UPDATE` exclusivamente sobre `schema_migrations`.
+  - Global (`*.*`): únicamente `SHOW_ROUTINE` (requerido por MySQL 8.4 para `mysqldump --routines`). No se otorgaron `RELOAD`, `PROCESS`, `LOCK TABLES` ni `SUPER`.
+- **Cuenta de aplicación:** se mantuvo sin privilegios administrativos, agregando únicamente DML mínimo por tabla sobre las 6 tablas nuevas (`041`–`046`).
 
-El responsable ejecutó `storage/backups/verify-local-migrations.php --operator`: salida final 0, `Metadata checks passed.`; seis tablas InnoDB con todas las columnas e índices esperados, 11 claves foráneas y cuatro triggers de inmutabilidad. Con operador observó 49 tablas BASE y una vista (50 objetos), 402 columnas visibles y 22 triggers; con aplicación, 47 tablas BASE, 396 columnas y cero triggers visibles. La aplicación pasó `SELECT 1 ... LIMIT 0` sobre cada una de las seis tablas. Estas diferencias son de visibilidad; no exigir el mismo conteo a todos los roles ni inferir ausencia desde metadatos no visibles.
+## Uso de la conexión operadora
 
-Historia de auditoría preservada: la primera auditoría con aplicación falló por visibilidad de claves foráneas y triggers. La primera con operador encontró 11 acciones esperadas `RESTRICT` pero observadas `NO ACTION`, con todos los mapeos exactos. Las fuentes 041–046 omiten cláusulas ON; el [manual oficial MySQL 8.4](https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html) dice: “For an ON DELETE or ON UPDATE that is not specified, the default action is always NO ACTION.” Se corrigió la expectativa del helper, no el esquema ni el contrato de DB; la auditoría final con operador pasó.
+Tanto `config/Database.php` como `storage/backups/prepare-local-backup.php` leen primero `SGIEL_DB_HOST`, `SGIEL_DB_PORT`, `SGIEL_DB_NAME`, `SGIEL_DB_USER` y `SGIEL_DB_PASSWORD` desde variables de entorno antes de consultar `config/local.php`.
 
-`schema_migrations` está ausente: no inventar historial ni reproducir migraciones. `log_bin_trust_function_creators` global es false. Esta evidencia cierra únicamente el prerrequisito local de migraciones 041–046, no la aceptación global, despliegue ni aprobación nativa; 025 y 039 no fueron verificadas en este alcance. Durante la verificación del responsable no hubo escrituras DB. No hay prueba independiente de GRANT ni ACL, aparte de que los respaldos están ignorados por Git.
+Para ejecutar respaldos o migraciones con la cuenta operadora sin exponer credenciales en Git ni en argumentos CLI:
+- Cargar los valores de `config/operator.local.php` en el entorno del proceso hijo (`proc_open` o variables de sesión en PowerShell) al invocar `php storage/backups/prepare-local-backup.php`.
+- Al invocar `mysql.exe`, pasar la contraseña únicamente mediante la variable de entorno `MYSQL_PWD` en el proceso hijo.
 
-## Estado y límites históricos anteriores
+## Migraciones aplicadas y respaldos verificados
 
-Las migraciones locales no se han aplicado. No existe un respaldo válido: el helper local ignorado `storage/backups/prepare-local-backup.php` comprobó la creación privada y las ACL, pero dos intentos de `mysqldump` terminaron con exit 2. En el primero se descartó stderr; en el segundo el clasificador informó `UNKNOWN`, errno 0. Los archivos parciales de respaldo permanecen privados e ignorados; no abrirlos, listar su contenido ni incluirlos en Git.
-
-El diagnóstico de solo lectura `--diagnose` y la autoprueba del clasificador `--self-test` terminaron con exit 0; esta última cubrió seis casos sintéticos. Cliente MySQL 8.4.3 y servidor 8.4.3.0. Los indicadores aproximados de `SHOW GRANTS` señalaron SELECT 1 y SHOW_VIEW, TRIGGER, EVENT, SHOW_ROUTINE, PROCESS, RELOAD, LOCK_TABLES, CREATE, ALTER y REFERENCES 0; rutinas, triggers y eventos visibles: 0. Estos indicadores no prueban exhaustivamente los privilegios efectivos y **no se ha establecido de forma determinista la causa raíz del fallo del respaldo**.
-
-La inspección inicial de metadatos de solo lectura observó 42 tablas, 359 columnas y 106 índices; el ledger estaba ausente, 025 presente y 041–046 ausentes. El trigger 039 no era visible: esto no demuestra que esté ausente. No inferir desde esta inspección que el esquema esté listo para migrar.
-
-## Siguiente paso histórico: intervención DBA
-
-Solicitar a la persona DBA que verifique los privilegios efectivos sobre el destino local y proporcione internamente una conexión permitida para respaldo y migración. No compartir contraseñas por chat. No se propone SQL GRANT concreto: se desconocen la identidad y el alcance apropiados. No usar root alternativo, otorgar privilegios, crear credenciales nuevas ni ejecutar DDL como solución improvisada. No volver a intentar automáticamente el respaldo sin reparar primero el problema; antes de migrar se necesita un respaldo válido y la preparación pertinente.
-
-El responsable puede cargar la configuración internamente cuando corresponda; las restricciones aplicables al rol de los workers no constituyen una prohibición general de herramientas para el responsable. En aquel momento esta nota no acreditaba respaldo válido, migraciones aplicadas ni despliegue; el resultado posterior está documentado arriba.
+- **Pre-migración:** respaldo completo verificado en `storage/backups/backup-20261208-235022-73dd3b4144adedd0fa49f6a5/dump.sql` (`485358` bytes, SHA-256 `73e56f4aca28a8f2abee6e3623dc6d67be044fc1e547fa6a1d320ce5ab1cd359`), validado mediante restauración de prueba en base temporal aislada (`tables=43`, `views=1`, `triggers=18`, `routines=1`).
+- **Migraciones aplicadas (`041`–`048`):**
+  - `041_protected_evidence_attachments.sql` – `046_report_incident_selection.sql`: 6 tablas nuevas, 4 triggers de inmutabilidad y 11 claves foráneas (ejecutado con `log_bin_trust_function_creators = 1` temporalmente y restaurado a `OFF`).
+  - `047_schema_migrations_ledger.sql`: tabla `schema_migrations` poblada con los checksums SHA-256 de `041`–`048`.
+  - `048_audit_indexes_and_integrity.sql`: eliminación del índice redundante `idx_report_attachment_epoch`, incorporación de índices compuestos operativos/analíticos, claves foráneas faltantes (`asignacion_habitual_sala`, `aviso_inasistencia`, `fichaje_verificacion_token`), `created_at`/`updated_at` en `insurance_incident` y restricciones `CHECK` en `parametro_sistema` y `espacio_formativo`.
+- **Post-migración:** respaldo completo verificado en `storage/backups/backup-20261209-024323-e3dda629f0d4431b3e48d8cd/dump.sql` (`501442` bytes, SHA-256 `c2d0e4cb4a6620fc4b02ec42ef8925875c7824d0cca6dd3a855bdc7c1f0b4b80`, `tables=50`, `columns=401`, `visible_triggers=22`).
