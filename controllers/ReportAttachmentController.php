@@ -23,6 +23,7 @@ final class ReportAttachmentController
     public function select(array $user): void
     {
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        $ids = [];
         try {
             $id=$this->id('id'); $ids=$_POST['direct_adjuntos'] ?? [];
             $reportToken=$_POST['direct_report_token'] ?? null; $selectionToken=$_POST['direct_selection_token'] ?? null;
@@ -32,7 +33,7 @@ final class ReportAttachmentController
         } catch (InvalidArgumentException|DomainException $e) {
             try {
                 http_response_code($e instanceof DomainException ? 409 : 422);
-                ($this->evidence ?? throw new LogicException())->page($this->id('id'),(int)$user['id_usuario'],null,null,is_array($ids ?? null) ? $ids : [],$e instanceof DomainException ? 'conflict' : 'invalid');
+                ($this->evidence ?? throw new LogicException())->page($this->id('id'),(int)$user['id_usuario'],null,null,is_array($ids) ? $ids : [],$e instanceof DomainException ? 'conflict' : 'invalid');
             } catch (Throwable $secondary) { $this->failure($secondary); }
         } catch (Throwable $e) { $this->failure($e); }
     }

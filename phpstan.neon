@@ -9,6 +9,8 @@ parameters:
     scanFiles:
         - config/bootstrap.php
         - config/Database.php
+    scanDirectories:
+        - lib
     ignoreErrors:
         - '#Constant BASE_PATH not found#'
     tmpDir: storage/phpstan

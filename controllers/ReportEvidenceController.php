@@ -49,6 +49,7 @@ final class ReportEvidenceController
     public function save(array $user): void
     {
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        $ids = [];
         try {
             $id=$this->id(); $ids=$_POST['adjuntos'] ?? [];
             $reportToken=$_POST['report_token'] ?? null; $selectionToken=$_POST['selection_token'] ?? null;
@@ -58,7 +59,7 @@ final class ReportEvidenceController
         } catch (InvalidArgumentException|DomainException $e) {
             try {
                 http_response_code($e instanceof DomainException ? 409 : 422);
-                $this->page($this->id(),(int)$user['id_usuario'],is_array($ids ?? null) ? $ids : [],$e instanceof DomainException ? 'conflict' : 'invalid');
+                $this->page($this->id(),(int)$user['id_usuario'],is_array($ids) ? $ids : [],$e instanceof DomainException ? 'conflict' : 'invalid');
             } catch (Throwable $secondary) { $this->failure($secondary); }
         } catch (Throwable $e) { $this->failure($e); }
     }

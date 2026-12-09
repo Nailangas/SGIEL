@@ -10,6 +10,7 @@ final class KioskController
     public function __construct(
         private KioskAttendance $model,
         private KioskTerminal $terminal,
+        /** @phpstan-ignore property.onlyWritten */
         private DirectorPolicy $directors,
         private ?Closure $mailFactory = null,
         private ?Closure $clock = null,

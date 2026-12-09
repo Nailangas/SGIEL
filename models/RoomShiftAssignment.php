@@ -334,6 +334,7 @@ final class RoomShiftAssignment
             $actor = $this->db->prepare('SELECT id_usuario FROM usuario WHERE id_usuario = ?' . ($mysql ? ' FOR UPDATE' : ''));
             $actor->execute([$directoraUserId]);
             $actor->fetchAll(PDO::FETCH_COLUMN);
+            /** @phpstan-ignore booleanNot.alwaysFalse */
             if (!(new AdminAccessPolicy($this->db))->actorCanAdmin($directoraUserId)) {
                 throw new DomainException('Solo la Directora activa puede modificar asignaciones habituales.');
             }

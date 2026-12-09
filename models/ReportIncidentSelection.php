@@ -15,6 +15,7 @@ final class ReportIncidentSelection
             if ($sqlite) $this->db->exec('COMMIT'); else $this->db->commit();
             return $result;
         } catch (Throwable $e) {
+            /** @phpstan-ignore elseif.alwaysFalse */
             if ($sqlite) $this->db->exec('ROLLBACK'); elseif ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }

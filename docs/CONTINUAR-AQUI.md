@@ -13,7 +13,7 @@
 - **Limpieza de residuos:** eliminados el archivo accidental `nul` en raíz, los volcados parciales fallidos previos y `mysqldump-last.stderr` en `storage/backups/`. Se preservan los 4 archivos clínicos modificados y `.worktrees/` (worktrees activos de Git).
 - **Estado de código y pruebas (solo lectura):**
   - `PHPUnit 11.5.58`: **22 tests / 144 assertions PASS** (exit 0).
-  - `PHPStan`: **29 errores** reportados (principalmente símbolos `ReportEvidenceContext` y `EvidenceUpload` no descubiertos por el análisis estático, además de 4 avisos menores en `KioskController`, `Report*Controller` y `RoomShiftAssignment`).
+  - `PHPStan`: **`[OK] No errors`** (resuelto agregando `lib` en `scanDirectories` de `phpstan.neon`, inicialización segura de `$ids = []` en controladores de reporte y anotaciones puntuales para transacciones/TOCTOU/compatibilidad de constructor).
   - Rutas declaradas en `config/routes.php`: **104 entradas** (**138** manejadores HTTP).
 
 ## Continuación T7/S4 — revisión resuelta
