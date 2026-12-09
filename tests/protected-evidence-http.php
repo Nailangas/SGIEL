@@ -75,18 +75,24 @@ try {
     rejected(fn()=>request('/seguros/adjuntos?id=99'),[404],'missing policy');
     rejected(fn()=>request('/seguros/adjuntos/descargar?id=2&adjunto='.$id),[404],'cross policy');
     rejected(fn()=>request('/seguros/adjuntos/descargar?id=1&adjunto=999'),[404],'missing attachment');
-    foreach ([0,2,3,4] as $actor) {
+    foreach ([0,2,3] as $actor) {
         rejected(fn()=>request('/seguros/adjuntos?id=1',$actor),[302,303,403],"actor $actor list denied");
         rejected(fn()=>upload('/seguros/adjuntos?id=1','e.pdf',$pdf,$actor),[302,303,403],"actor $actor upload denied");
         rejected(fn()=>request('/seguros/adjuntos/descargar?id=1&adjunto='.$id,$actor),[302,303,403],"actor $actor download denied");
     }
+    [$st4,,$html4]=request('/seguros/adjuntos?id=1',4);
+    check($st4===200 && str_contains($html4,'evidencia.pdf'), 'actor 4 list allowed');
+    [$st4d,,$bytes4]=request('/seguros/adjuntos/descargar?id=1&adjunto='.$id,4);
+    check($st4d===200 && $bytes4===$pdf, 'actor 4 download allowed');
+    [$st4u]=upload('/seguros/adjuntos?id=1','e4.pdf',$pdf,4);
+    check(in_array($st4u,[200,303],true), 'actor 4 upload allowed');
     rejected(fn()=>upload('/seguros/adjuntos?id=1','e.pdf',$pdf,1,'wrong'),[403],'invalid csrf');
     rejected(fn()=>upload('/seguros/adjuntos?id=1','e.pdf',str_repeat('x',5242881)),[422],'oversized upload');
     rejected(fn()=>upload('/seguros/adjuntos?id=1','e.pdf','<html>spoof</html>'),[422],'spoofed MIME');
     rejected(fn()=>upload('/seguros/adjuntos?id=1','..%2Fe.pdf',$pdf),[422],'traversal name');
     rejected(fn()=>upload('/seguros/adjuntos?id=1','e.pdf',$pdf,1,'fixture-csrf','archivo[]'),[422],'array upload');
     rejected(fn()=>upload('/seguros/adjuntos','e.pdf',$pdf),[400,404,422],'missing policy id');
-    for ($i=1;$i<10;$i++) { [$status]=upload('/seguros/adjuntos?id=1','e.pdf',$pdf); check(in_array($status,[200,303],true),"upload slot $i"); }
+    for ($i=2;$i<10;$i++) { [$status]=upload('/seguros/adjuntos?id=1','e.pdf',$pdf); check(in_array($status,[200,303],true),"upload slot $i"); }
     rejected(fn()=>upload('/seguros/adjuntos?id=1','e.pdf',$pdf),[422,409],'ten attachment limit');
     check(!str_contains(json_encode(snapshot()[1]),$pdf) && !str_contains(json_encode(snapshot()[1]),'evidencia.pdf'), 'audit contains neither contents nor filename');
     // Inspect the actual prepared list query, not merely the rendered response.
