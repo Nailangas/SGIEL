@@ -1,5 +1,12 @@
 # Continuidad — corte S71
 
+## Checkpoint T7/S4 — rechazo de kiosco y revisión bloqueada
+
+- Solicitud humana literal: «entonces, continua con las tareas sin pausa». Candidato `b440203a5de454f334a6b34769e261cf7612913e` sobre base `ea6efe4bf8e45fb5232fb7c6d7f788867182e9e0`; `047048` es commit concurrente externo, no aplicado ni verificado por el padre. El alcance de mensajería de fallo y rollback fue probado, no la aceptación funcional global.
+- Writer RED exit 255 → GREEN 7; spot padre 7 exit 0; verificador independiente `mxfj75nj7` PASS, stderr vacío. Helper inicial con base inválida: 0 probes; corregido con ID completo. Fixture CLI del controlador público y SQLite, no HTTP real, front controller, navegador, MySQL ni transporte de resultado incierto tras commit. Mensajes exactos, preservación 400 y detalles en [evidencia kiosco](evidencias/kiosk-safe-rejection.md); contingencia manual vigente, offline diferido BM-038.
+- Revisión nativa en `.worktrees/kiosk-rejection-b440203`, solo commits desde la base, con contexto de toda la feature: preflight `lens_context_budget_exceeded`; candidato cabe pero solicitud sobredimensionada. Sin autoridad creada, `mutation_not_started`; pista `review-d44...` no es autoridad vinculada. STOP, `automatic_retry=false`: no reiniciar, recuperar ni resetear. Estado original `f59` y cuatro archivos clínicos dirty preservados; no push/PR. No reabrir 041–046 por el commit externo.
+- Solo documentación pasiva en este checkpoint; commit selectivo pendiente del padre. Sin lectura de configuración privada o DB ni nueva ejecución funcional.
+
 ## Checkpoint local de migraciones — verificación posterior
 
 - Según el reporte humano externo de Antigravity, 041–046 se aplicaron localmente con configuración privada de operador dedicado, DML mínimo para la aplicación y respaldo previo restaurado aisladamente. La restauración no se repitió ni se verificó independientemente aquí.
