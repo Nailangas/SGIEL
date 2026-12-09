@@ -94,7 +94,7 @@ try {
                 $r=accessHttp($port,$jar,'/login',['csrf'=>$csrf,'username'=>$name,'password'=>$pass]);
                 checkAccess($r['status']===422 && preg_match('/<p\b[^>]*role="alert"[^>]*>Credenciales inválidas\.<\/p>/', $r['body']) === 1 && !isset($r['headers']['location']) && accessCsrf($r)===$csrf,'invalid_login_contract');
                 checkAccess(accessState($db)===$before,'invalid_login_no_rows_or_counters');
-                accessRedirect(accessHttp($port,$jar,'/auditoria'),'/login');
+                accessRedirect(accessHttp($port,$jar,'/auditoria'),'/login?next=%2Fauditoria');
             }
             $login=static function(string $name) use($port,$password,$db): array {
                 $jar=[]; $r=accessHttp($port,$jar,'/login'); $old=$jar['id'];
@@ -146,7 +146,7 @@ try {
             checkAccess((int)$db->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()===count($before['log_auditoria'])+1,'single_logout_audit');
             $q=$db->prepare('SELECT COUNT(*) FROM access_fixture_session WHERE sid=?'); $q->execute([$old]);
             checkAccess(!$director && (int)$q->fetchColumn()===0,'logout_session_destroyed');
-            accessRedirect(accessHttp($port,$director,'/auditoria'),'/login');
+            accessRedirect(accessHttp($port,$director,'/auditoria'),'/login?next=%2Fauditoria');
             // Public CU56 reset of a different account: old target session denied next request.
             $director=$login('director'); $r=accessHttp($port,$director,'/personal/restablecer-cuenta?id=2');
             checkAccess($r['status']===200,'reset_public_form'); $before=accessState($db);
@@ -158,11 +158,11 @@ try {
             checkAccess((int)$db->query('SELECT COUNT(*) FROM log_auditoria')->fetchColumn()===count($before['log_auditoria'])+1,'single_reset_audit');
             $audits=json_encode($db->query('SELECT * FROM log_auditoria')->fetchAll(PDO::FETCH_ASSOC));
             checkAccess(!str_contains($audits,$temporary[1]) && !str_contains($audits,$hash) && !str_contains($audits,$password) && !str_contains($r['body'],$target['password_hash']),'reset_credential_nondisclosure');
-            $before=accessState($db); accessRedirect(accessHttp($port,$aux,'/auditoria'),'/login');
+            $before=accessState($db); accessRedirect(accessHttp($port,$aux,'/auditoria'),'/login?next=%2Fauditoria');
             checkAccess(!$aux && accessState($db)===$before,'old_target_session_revoked_no_writes');
             $revoked=$login('revoked'); accessAudit($db,5,'Inicio de Sesion');
             $db->exec('UPDATE usuario SET activo=0 WHERE id_usuario=5'); // External deactivation simulation only.
-            $before=accessState($db); accessRedirect(accessHttp($port,$revoked,'/auditoria'),'/login');
+            $before=accessState($db); accessRedirect(accessHttp($port,$revoked,'/auditoria'),'/login?next=%2Fauditoria');
             checkAccess(!$revoked && accessState($db)===$before,'external_inactive_session_revoked');
         } catch (Throwable $failure) {
             echo 'PROBE_FAILURE phase='.$phase.' class='.get_class($failure)."\n";

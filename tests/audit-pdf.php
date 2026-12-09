@@ -63,7 +63,7 @@ try {
     foreach(['per_page=','per_page=5','per_page=11','per_page=010','per_page=%2020','per_page=101','per_page[]=20','per_page[x]=20','pagina=0','pagina=1000001','desde=2026-02-30','desde=2026-02-02&hasta=2026-01-01','accion[]=bad'] as $invalid){
         foreach(['/auditoria?','/auditoria/pdf?'] as $path){[$s,$b]=auditHttp($port,$path.$invalid);auditCheck($s===400 && $b==='Filtros de auditoría inválidos.' && auditState($db)===$before,'invalid immutable '.$path.$invalid);}
     }
-    foreach(['guest'=>303,'aux'=>403,'inactive'=>303] as $who=>$expected){[$s,$b,$h]=auditHttp($port,'/auditoria/pdf',$who);auditCheck($s===$expected && ($expected===403?$b==='Acceso denegado.':($b==='' && $h['location']==='/login')) && auditState($db)===$before,'export authorization '.$who);}
+    foreach(['guest'=>303,'aux'=>403,'inactive'=>303] as $who=>$expected){[$s,$b,$h]=auditHttp($port,'/auditoria/pdf',$who);auditCheck($s===$expected && ($expected===403?$b==='Acceso denegado.':($b==='' && $h['location']==='/login?next='.rawurlencode('/auditoria/pdf'))) && auditState($db)===$before,'export authorization '.$who);}
     [$s,$b,$h]=auditHttp($port,'/auditoria/pdf','director','POST');auditCheck($s===405 && $b==='Método no permitido.' && $h['allow']==='GET','export GET only');
     [$s,$pdf,$headers]=auditHttp($port,'/auditoria/pdf?'.http_build_query($filters+['per_page'=>10,'pagina'=>3]));
     auditCheck($s===200 && str_starts_with($pdf,'%PDF-') && $headers['content-type']==='application/pdf' && $headers['content-disposition']==='attachment; filename="auditoria.pdf"','PDF signature type filename');
