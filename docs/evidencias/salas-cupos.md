@@ -1,5 +1,8 @@
 # T32 / S64 — Salas y Cupos
 
+## Fixture de navegación — verificación acotada T3/S1
+Autorización humana: «Corregir fixture y comprobar una vez»: «Solo tests/space-capacity.php: aportar el actor y DB sintéticos que exige el permiso actual, conservar las aserciones y ejecutar una vez. Sin cambiar permisos ni producto.» RED informado por el responsable (job 5): exit 1, CHECKS 51 FAILURES 1, FAIL navigation SuperAdmin; los otros 50 PASS. Tras corregir únicamente el fixture con SQLite en memoria y actor activo validado por AdminAccessPolicy real, `php -l tests/space-capacity.php` pasó y la única ejecución autorizada `php tests/space-capacity.php` terminó exit 0, CHECKS 51 FAILURES 0; los 51 controles PASS, incluidas ambas navegaciones. La herramienta presenta stdout/stderr combinados; no mostró diagnósticos, sin separación independiente de stderr. PHPUnit job 6 informado por el responsable: 20 tests, 138 assertions PASS; teléfono 8 PASS informado, no reejecutados. Alcance sintético aislado, sin cambios de permisos/producto ni PASS integrado global.
+
 Implementación candidata acotada, no cierre CU21/MVP. Navegación SuperAdmin: **Salas y Cupos**, `/salas` GET/POST; alias `/salas/alta` conserva controlador, guardas y redirect303 legado. `index.php` ya despacha `spaceList`/`spaceSave`, sin cambios necesarios.
 
 ## Uso y contrato

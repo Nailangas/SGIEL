@@ -1,5 +1,26 @@
 # M1: integración HTTP de acceso y auditoría sobre MySQL propio
 
+## Checkpoint paterno sobre `9a9c083`
+
+El padre comprobó en Windows PDO_MYSQL, binario `file` y storage válido no symlink; ejecutó una sola vez, sin cambios, `php -d max_execution_time=30 tests/access-module-acceptance.php` (background job 1, 12 s): **exit 0, CHECKS=135, FAILURES=0**. El log fuente es `C:/Users/naila/AppData/Local/Temp/gpmOIcYp/gentle-jobs-tY2zva/job-1.log`.
+
+```text
+OWNED_ROOT_CREATED yes
+OWNED_IDENTITY yes
+HTTP_SERVER_CHANNELS stdout_bytes=0 stderr_bytes=3623
+HTTP_OWNED_STOPPED yes
+OWNED_PROCESS_STOPPED yes
+LOG init.stdout captured_redacted
+LOG init.stderr captured_redacted
+LOG server.stdout captured_redacted
+LOG server.stderr captured_redacted
+LOG server.log captured_redacted
+OWNED_CLEANUP yes
+PASS access_module CHECKS=135 FAILURES=0
+```
+
+Prueba pública HTTP acotada contra el dispatcher real: las aserciones existentes cubren rechazo CSRF inválido con preservación de sesión y datos, y logout válido con destrucción de sesión y auditoría. No es nueva verificación independiente ni cierre universal de S2, autenticación o aceptación global. Las correcciones históricas de fixture **2/2 siguen consumidas**, sin modificación ni rerun de fixture; el caso distinto de SQLite malformado en temporal del SO **10/12, sin retry** no es esta factory. PDF 2024 conserva causa de extracción desconocida y sin rerun; PDF-01 es histórico separado con presupuesto agotado. El preflight nativo detenido por contexto de lens sin autoridad sigue sin resolver. Sin DB real, migraciones, secretos, red externa, publicación ni commit en esta actualización documental.
+
 ## Resultado y atribución
 
 Autor/escritor: **135 comprobaciones PASS, 0 fallos**, mediante HTTP loopback al dispatcher `index.php` real, `AuthController`, `AuthMiddleware`, `Usuario` y `LogAuditoria`, sobre MySQL Community **8.4.3** nuevo, aislado y propiedad de `NativeMysqlFactory`. Evidencia de autoverificación, no ejecución independiente ni aceptación visual/navegador. T1/S1,S3,S4 parcialmente cubiertas; no cierre completo M1 ni cambio del maestro. S2 conserva las decisiones/canales existentes; S5 histórico no se amplía: esta unidad tiene autorización delimitada posterior del padre.

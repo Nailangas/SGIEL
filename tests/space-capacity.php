@@ -130,8 +130,12 @@ check(callSpace($d,$edit)===[200,'UNEXPECTED LogicException',''] && $d->inTransa
 $d->rollBack();
 $routes=require dirname(__DIR__).'/config/routes.php';
 check(isset($routes['/salas']) && $routes['/salas']===$routes['/salas/alta'],'route alias same GET POST policy');
+// Navigation resolves the active actor through the real administrative policy.
+final class Database { public static function getConexion(): PDO { return $GLOBALS['navDb']; } }
+$navDb=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$navDb->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT); CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,activo INTEGER); INSERT INTO rol VALUES(1,'SuperAdmin'),(2,'Personal Pedagogico'); INSERT INTO usuario VALUES(1,1,1),(2,2,1)");
 foreach (['SuperAdmin','Personal Pedagogico'] as $role) {
-    $user=['role'=>$role]; ob_start(); require dirname(__DIR__).'/views/layout/nav.php'; $html=ob_get_clean();
+    $user=['role'=>$role,'activo'=>1,'id_usuario'=>$role==='SuperAdmin'?1:2]; ob_start(); require dirname(__DIR__).'/views/layout/nav.php'; $html=ob_get_clean();
     check(str_contains($html,'href="/salas"')===($role==='SuperAdmin') && ($role!=='SuperAdmin'||str_contains($html,'Salas y Cupos')),'navigation '.$role);
 }
 echo "CHECKS $checks FAILURES $fails\n"; exit($fails?1:0);
