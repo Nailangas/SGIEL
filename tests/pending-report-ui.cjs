@@ -104,6 +104,13 @@ function exif(date) {
         await notes.fill('Edición manual');
         check(await notes.inputValue() === 'Edición manual', 'sin API se puede editar manualmente');
       } else {
+        await page.evaluate(() => mockRecognition.onresult({resultIndex:0, results:[Object.assign([{transcript:'frase sensible privada'}], {isFinal:false})]}));
+        check((await page.locator('#voice-trace').inputValue()).includes('result count=1 final=false') && !(await page.locator('#voice-trace').inputValue()).includes('frase sensible privada'), 'diagnóstico registra resultado sin transcripción');
+        await page.evaluate(() => { mockRecognition.onsoundstart(); mockRecognition.onsoundend(); mockRecognition.onaudioend(); mockRecognition.onnomatch(); });
+        check(await page.evaluate(() => ['startattempt','start','soundstart','soundend','audioend','nomatch'].every(x => document.querySelector('#voice-trace').value.includes(x))), 'diagnóstico registra secuencia de eventos');
+        await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', {value:{writeText:()=>Promise.reject(new Error('denied'))}, configurable:true}); });
+        await page.locator('#voice-trace-details summary').click(); await page.locator('#voice-copy').click();
+        check((await page.locator('#voice-copy-status').innerText()).includes('manualmente') && await page.evaluate(() => document.activeElement.id === 'voice-trace'), 'copia denegada selecciona texto');
         await page.evaluate(() => mockRecognition.onresult({resultIndex:0, results:[Object.assign([{transcript:'avance'}], {isFinal:false})]}));
         check((await page.locator('#voice-interim').innerText()).includes('avance'), 'resultado interino visible antes del final');
         check(await page.evaluate(() => mockRecognition.lang === 'es-AR' && mockRecognition.continuous === true && mockRecognition.interimResults === true && mockRecognition.starts === 1), 'inicio configura reconocimiento es-AR continuo');
@@ -125,9 +132,11 @@ function exif(date) {
         await button.click();
         await page.evaluate(() => { window.oldRec = mockRecognition; oldRec.onerror({error:'network'}); });
         check((await page.locator('#voice-status').innerText()).includes('red') && await button.isEnabled(), 'error de red permite reintento');
+        check(await page.locator('#voice-trace-details').evaluate(e => e.open) && (await page.locator('#voice-trace').inputValue()).includes('error code=network'), 'error abre diagnóstico con código exacto');
         await button.click();
         await page.evaluate(() => oldRec.onend());
         check(await page.evaluate(() => window._sgielVoiceActive), 'onend tardío no cancela reintento');
+        check(!(await page.locator('#voice-trace').inputValue()).includes('code=network'), 'reintento inicia nueva traza');
         await page.evaluate(() => mockRecognition.onaudiostart());
         check((await page.locator('#voice-status').innerText()).includes('Audio'), 'audio iniciado visible');
         await page.evaluate(() => mockRecognition.onspeechstart());
@@ -136,6 +145,9 @@ function exif(date) {
         check((await page.locator('#voice-status').innerText()).includes('Procesando'), 'procesamiento visible');
         await page.evaluate(() => mockRecognition.onend());
         check((await page.locator('#voice-status').innerText()).includes('sin texto'), 'fin sin resultado no declara éxito');
+        check((await page.locator('#voice-trace').inputValue()).includes('end') && await page.locator('#voice-trace-details').evaluate(e => e.open), 'fin sin resultado conserva y abre traza');
+        await button.click(); await page.evaluate(() => { for (let i=0;i<70;i++) mockRecognition.onsoundstart(); });
+        check((await page.locator('#voice-trace').inputValue()).split('\n').filter(x => /\+\d+ms /.test(x)).length === 60, 'traza limitada a 60 eventos'); await button.click();
         await button.click(); await page.evaluate(() => mockRecognition.onerror({error:'no-speech'}));
         check((await page.locator('#voice-status').innerText()).includes('No se detectó voz') && await button.isEnabled(), 'sin voz permite reintento');
         await button.click();
@@ -145,6 +157,7 @@ function exif(date) {
         await page.evaluate(() => stoppedRec.result('fantasma'));
         check(await notes.inputValue() === 'Manual después del error final', 'resultado tardío tras detener se ignora');
         await page.clock.install();
+        await page.clock.pauseAt(await page.evaluate(() => Date.now()));
         await page.evaluate(() => { window.silentStart = true; });
         await button.click();
         await page.evaluate(() => { window.timedOutRec = mockRecognition; });

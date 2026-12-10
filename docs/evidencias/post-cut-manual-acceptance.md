@@ -6,7 +6,13 @@ Estado: **pendiente**. La sonda automatizada y sus capturas sintéticas no son a
 
 La aceptación humana previa **falló**: en Chrome no se visualizó transcripción ni explicación; en Brave se informó `No se pudo usar el micrófono (network).` y no se pudo reintentar. No se determinó una causa de seguridad ni el origen del fallo remoto de Brave.
 
-La prueba automatizada de la vista PHP real con eventos sintéticos pasa 43 comprobaciones, incluidas vista interina y recuperación ante errores; no utiliza micrófono ni prueba el servicio remoto. **NECESITA NUEVA PRUEBA HUMANA con micrófono físico** después del cambio; no declarar aceptación hasta observarla. Registrar mensajes y diagnóstico de origen/contexto seguro sin datos sensibles.
+La persona confirmó después que en Chrome «funciona genial»: **PASS humano con micrófono físico**, sin reconocimiento simulado. T4 queda **REABIERTO** para el navegador requerido: «uso Brave por defecto, asi que me serviria que funcione ahi. en chrome ya funciona». No implica aceptación visual integral.
+
+**Compatibilidad observada:** en Brave con es-AR, permiso `granted` y contexto seguro, se registró `network` después de audio a +250 ms; el servicio de reconocimiento y la causa son desconocidos. Brave quedó no disponible en ese intento; no se afirma que esté reparado, que Internet estuviera caído, que los permisos estuvieran bloqueados ni que Chrome sea la única opción universal. El registro literal está en la tarea post-cut.
+
+La prueba previa del diagnóstico registró 50 PASS sintéticos, sin audio ni palabras pronunciadas. No prueba el servicio remoto ni su tratamiento de privacidad o transcripciones. Los cambios nuevos del diagnóstico están sin commit y aún no están en el remoto `9b9c943`. El responsable guardará un commit local ahora; no push hasta verificar toda la funcionalidad, incluido Brave.
+
+Próxima investigación: capacidades locales `SpeechRecognition.available`/`install`/`processLocally` y problema multilingüe es-ES/es-US dependiente de versión https://github.com/brave/brave-browser/issues/61674. La versión real de Brave es desconocida; no se promete soporte ni se autoriza descarga automática del modelo de 700 MB, cambio de flags o instalación de proveedor.
 
 ## Vista previa aislada para dictado
 

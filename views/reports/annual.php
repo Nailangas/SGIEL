@@ -293,6 +293,11 @@ if ($hasLayout) {
                 <p>El reconocimiento puede enviar audio o transcripciones al proveedor del navegador. Podés escribir o pegar notas.</p>
                 <p id="voice-status" role="status" aria-live="polite">Dictado inactivo.</p>
                 <p id="voice-interim" aria-live="polite"></p><p id="voice-diagnostic"></p>
+                <details id="voice-trace-details"><summary>Diagnóstico del dictado</summary>
+                    <p>Solo eventos y códigos, sin audio ni palabras. El servicio de reconocimiento y su ubicación son desconocidos.</p>
+                    <textarea id="voice-trace" readonly rows="9" style="width:100%" aria-label="Diagnóstico del dictado"></textarea>
+                    <button type="button" id="voice-copy">Copiar diagnóstico</button><span id="voice-copy-status" role="status"></span>
+                </details>
                 <textarea id="txt-notas-crudas" name="notas_crudas" rows="5" placeholder="Pegá o escribí aquí tu relato libre en notas sueltas sobre actividades de Semana 1 a 5, articulaciones con CAPS N° 23, INTA, NENI 2007, Escuela N° 809, tareas de desmalezamiento o resoluciones del período. Evitá ingresar nombres propios o DNI de infantes o tutores." style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.9rem; line-height: 1.5; background: var(--surface); color: var(--text); margin-bottom: 1rem;"><?= escape($savedNotes) ?></textarea>
 
                 <!-- Switches de Bloques Opcionales -->
@@ -636,6 +641,20 @@ window.syncReportDraftText = function(val, targetId) {
 
 window._sgielVoiceRec = null;
 window._sgielVoiceActive = false;
+(function() {
+    var output = document.getElementById('voice-trace'), details = document.getElementById('voice-trace-details');
+    if (!output || !details) return;
+    document.getElementById('voice-copy').addEventListener('click', async function() {
+        try {
+            if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error();
+            await navigator.clipboard.writeText(output.value);
+            document.getElementById('voice-copy-status').textContent = ' Copiado.';
+        } catch (e) {
+            output.focus(); output.select();
+            document.getElementById('voice-copy-status').textContent = ' Seleccionado: copiá el texto manualmente.';
+        }
+    });
+})();
 window.toggleVoiceDictation = function() {
     var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     var textarea = document.getElementById('txt-notas-crudas');
@@ -645,6 +664,9 @@ window.toggleVoiceDictation = function() {
 
     document.getElementById('voice-diagnostic').textContent = 'Reconocimiento ' + (SpeechRec ? 'disponible' : 'no disponible') + '. Contexto seguro: ' + (window.isSecureContext ? 'sí' : 'no') + '. Origen: ' + window.location.origin;
     if (!SpeechRec) {
+        var unavailable = document.getElementById('voice-trace');
+        unavailable.value = 'API disponible: no\nContexto seguro: ' + (window.isSecureContext ? 'sí' : 'no');
+        document.getElementById('voice-trace-details').open = true;
         document.getElementById('voice-status').textContent = 'Reconocimiento no disponible en este navegador. Podés escribir o pegar notas.';
         window.openVoiceHookModal();
         return;
@@ -661,11 +683,32 @@ window.toggleVoiceDictation = function() {
     }
     var rec = new SpeechRec(), finalIndexes = {}, gotFinal = false, timer;
     rec.lang = 'es-AR'; rec.continuous = true; rec.interimResults = true;
+    var traceOutput = document.getElementById('voice-trace'), traceDetails = document.getElementById('voice-trace-details');
+    var traceStart = Date.now(), events = [], permission = 'desconocido', sawResult = false;
+    window._sgielVoiceTrace = rec;
+    var local = 'processLocally' in rec ? String(rec.processLocally) : 'no soportado';
+    function renderTrace() {
+        traceOutput.value = 'API disponible: sí\nContexto seguro: ' + (window.isSecureContext ? 'sí' : 'no') +
+            '\nIdioma: ' + rec.lang + '\nprocessLocally efectivo: ' + local + '\nPermiso micrófono: ' + permission +
+            '\nServicio de reconocimiento: desconocido\n' + events.join('\n');
+    }
+    function trace(name, extra) {
+        if (window._sgielVoiceTrace !== rec) return;
+        events.push(new Date().toISOString() + ' +' + (Date.now() - traceStart) + 'ms ' + name + (extra ? ' ' + extra : ''));
+        if (events.length > 60) events.shift();
+        renderTrace();
+    }
+    if (navigator.permissions && navigator.permissions.query) {
+        try { navigator.permissions.query({name:'microphone'}).then(function(p) {
+            if (window._sgielVoiceTrace === rec) { permission = p.state; renderTrace(); }
+        }).catch(function() {}); } catch (e) {}
+    }
     window._sgielVoiceRec = rec; window._sgielVoiceActive = true;
     label.textContent = 'Detener dictado'; badge.textContent = 'Iniciando';
     status.textContent = 'Iniciando dictado; esperando al navegador o permiso de micrófono.';
     interim.textContent = '';
     function current() { return window._sgielVoiceRec === rec; }
+    renderTrace();
     function finish(message, abort) {
         if (!current()) return;
         clearTimeout(timer); window._sgielVoiceRec = null; window._sgielVoiceActive = false;
@@ -673,12 +716,19 @@ window.toggleVoiceDictation = function() {
         interim.textContent = ''; status.textContent = message;
         if (abort) { try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {} }
     }
-    rec.onstart = function() { if (current()) { clearTimeout(timer); badge.textContent = 'Grabando'; status.textContent = 'Escuchando; hablá cerca del micrófono.'; } };
-    rec.onaudiostart = function() { if (current()) status.textContent = 'Audio iniciado; esperando voz.'; };
-    rec.onspeechstart = function() { if (current()) status.textContent = 'Voz detectada; escuchando.'; };
-    rec.onspeechend = function() { if (current()) status.textContent = 'Procesando reconocimiento.'; };
+    rec.onstart = function() { trace('start'); if (current()) { clearTimeout(timer); badge.textContent = 'Grabando'; status.textContent = 'Escuchando; hablá cerca del micrófono.'; } };
+    rec.onaudiostart = function() { trace('audiostart'); if (current()) status.textContent = 'Audio iniciado; esperando voz.'; };
+    rec.onaudioend = function() { trace('audioend'); };
+    rec.onsoundstart = function() { trace('soundstart'); };
+    rec.onsoundend = function() { trace('soundend'); };
+    rec.onspeechstart = function() { trace('speechstart'); if (current()) status.textContent = 'Voz detectada; escuchando.'; };
+    rec.onspeechend = function() { trace('speechend'); if (current()) status.textContent = 'Procesando reconocimiento.'; };
+    rec.onnomatch = function() { trace('nomatch'); };
     rec.onresult = function(ev) {
         if (!current() || !textarea) return;
+        sawResult = true;
+        var flags = []; for (var j = 0; j < ev.results.length; j++) flags.push(!!ev.results[j].isFinal);
+        trace('result', 'count=' + ev.results.length + ' final=' + flags.join(','));
         var preview = '';
         for (var i = ev.resultIndex; i < ev.results.length; i++) {
             var result = ev.results[i], text = result[0].transcript;
@@ -691,14 +741,16 @@ window.toggleVoiceDictation = function() {
     };
     rec.onerror = function(ev) {
         var code = ev && ev.error || 'desconocido';
+        trace('error', 'code=' + code); if (current()) traceDetails.open = true;
         var message = code === 'network' ? 'Servicio de reconocimiento no disponible por red. Revisá la conexión o probá Chrome o Edge; podés escribir o reintentar.' :
             (code === 'not-allowed' || code === 'service-not-allowed') ? 'Permiso de micrófono o servicio denegado. Revisá los permisos del sitio en el navegador o escribí tus notas.' :
             code === 'no-speech' ? 'No se detectó voz. Podés reintentar o escribir.' : 'Error de reconocimiento (' + code + '). Podés reintentar o escribir.';
         finish(message, true);
     };
-    rec.onend = function() { finish(gotFinal ? 'Dictado finalizado. Podés reintentar o escribir.' : 'Dictado finalizado sin texto reconocido. Podés reintentar o escribir.', false); };
-    timer = setTimeout(function() { finish('No inició el reconocimiento. Revisá el permiso o reintentá; también podés escribir.', true); }, 10000);
-    try { rec.start(); } catch (e) { finish('No se pudo iniciar el reconocimiento. Podés reintentar o escribir.', true); }
+    rec.onend = function() { trace('end'); if (window._sgielVoiceTrace === rec && !sawResult) traceDetails.open = true; finish(gotFinal ? 'Dictado finalizado. Podés reintentar o escribir.' : 'Dictado finalizado sin texto reconocido. Podés reintentar o escribir.', false); };
+    timer = setTimeout(function() { trace('timeout'); traceDetails.open = true; finish('No inició el reconocimiento. Revisá el permiso o reintentá; también podés escribir.', true); }, 10000);
+    trace('startattempt');
+    try { rec.start(); } catch (e) { trace('start-exception'); traceDetails.open = true; finish('No se pudo iniciar el reconocimiento. Podés reintentar o escribir.', true); }
 };
 
 window.openVoiceHookModal = function() {
