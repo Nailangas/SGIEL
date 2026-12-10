@@ -53,6 +53,139 @@ $reportRouteBase = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secre
         <?php endif; ?>
     </section>
 
+    <?php
+    $imageWeeks = [1 => [], 2 => [], 3 => [], 4 => [], 5 => []];
+    $totalImages = 0;
+    foreach ($directAttachments as $direct) {
+        $mime = strtolower((string)($direct['mime'] ?? ''));
+        $fname = strtolower((string)($direct['filename'] ?? ''));
+        $isImg = in_array($mime, ['image/jpeg', 'image/jpg', 'image/png'], true) || (bool)preg_match('/\.(jpe?g|png)$/i', $fname);
+        if (!$isImg) {
+            continue;
+        }
+        $ts = strtotime((string)($direct['created_at'] ?? '')) ?: time();
+        $day = (int)date('j', $ts);
+        $week = min(5, max(1, (int)ceil($day / 7)));
+        $imageWeeks[$week][] = $direct;
+        ++$totalImages;
+    }
+    ?>
+    <section class="sgiel-card" style="margin-bottom: 1.25rem;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <h2 style="margin: 0; font-size: 1.1rem;">Galería Semanal EXIF (Semanas 1 a 5)</h2>
+            <span class="badge badge-info">Auto-agrupamiento por fecha EXIF / carga</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: .86rem; margin-top: 0;">Las imágenes JPG/PNG adjuntas al informe se agrupan automáticamente por semana del mes (Semanas 1–5) leyendo el metadato EXIF <code>DateTimeOriginal</code> cuando está disponible.</p>
+        <?php if ($totalImages === 0): ?>
+            <p style="color: var(--text-muted); font-size: .86rem; margin: 0;">Todavía no hay imágenes JPG/PNG adjuntas en este informe.</p>
+        <?php else: ?>
+            <div id="sgiel-exif-gallery" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 0.85rem;">
+                <?php for ($w = 1; $w <= 5; $w++): ?>
+                    <div class="exif-week-col" data-week="<?= $w ?>" style="border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem; background: var(--bg);">
+                        <div style="font-weight: 800; font-size: 0.84rem; color: var(--primary); margin-bottom: 0.55rem; display: flex; justify-content: space-between;">
+                            <span>Semana <?= $w ?></span>
+                            <span class="exif-week-count" style="color: var(--text-muted); font-weight: 600;"><?= count($imageWeeks[$w]) ?></span>
+                        </div>
+                        <div class="exif-week-items" style="display: flex; flex-direction: column; gap: 0.55rem;">
+                            <?php foreach ($imageWeeks[$w] as $img): $imgUrl = BASE_PATH . $reportRouteBase . '/evidencias/descargar?id=' . (int)$id . '&adjunto=' . (int)$img['id']; ?>
+                                <figure class="exif-photo-card" data-img-url="<?= escape($imgUrl) ?>" data-mime="<?= escape((string)($img['mime'] ?? '')) ?>" style="margin: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface);">
+                                    <a href="<?= escape($imgUrl) ?>" target="_blank" rel="noopener">
+                                        <img src="<?= escape($imgUrl) ?>" alt="<?= escape($img['filename']) ?>" loading="lazy" style="width: 100%; height: 105px; object-fit: cover; display: block;">
+                                    </a>
+                                    <figcaption style="padding: 0.4rem 0.5rem; font-size: 0.74rem; color: var(--text); line-height: 1.35;">
+                                        <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><?= escape($img['filename']) ?></div>
+                                        <div class="exif-meta-line" style="color: var(--text-muted); margin-top: 0.15rem;">Fecha subida: <?= escape(substr((string)$img['created_at'], 0, 10)) ?></div>
+                                    </figcaption>
+                                </figure>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endfor; ?>
+            </div>
+            <script>
+            (function() {
+                function parseExifDate(buffer) {
+                    var view = new DataView(buffer);
+                    if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) return null;
+                    var offset = 2;
+                    while (offset + 4 < view.byteLength) {
+                        var marker = view.getUint16(offset, false);
+                        offset += 2;
+                        if (marker === 0xFFE1) {
+                            if (view.getUint32(offset + 2, false) !== 0x45786966) return null;
+                            var tiff = offset + 8;
+                            var little = view.getUint16(tiff, false) === 0x4949;
+                            var ifd0 = tiff + view.getUint32(tiff + 4, little);
+                            var readAscii = function(off, len) {
+                                var s = '';
+                                for (var i = 0; i < len - 1 && off + i < view.byteLength; i++) {
+                                    var c = view.getUint8(off + i);
+                                    if (c === 0) break;
+                                    s += String.fromCharCode(c);
+                                }
+                                return s;
+                            };
+                            var scanIfd = function(dirOff) {
+                                if (dirOff + 2 > view.byteLength) return { date: null, exifIfd: null };
+                                var count = view.getUint16(dirOff, little), foundDate = null, exifIfd = null;
+                                for (var i = 0; i < count; i++) {
+                                    var e = dirOff + 2 + i * 12;
+                                    if (e + 12 > view.byteLength) break;
+                                    var tag = view.getUint16(e, little);
+                                    var cnt = view.getUint32(e + 4, little);
+                                    var valOff = cnt > 4 ? (tiff + view.getUint32(e + 8, little)) : (e + 8);
+                                    if (tag === 0x8769) exifIfd = tiff + view.getUint32(e + 8, little);
+                                    if ((tag === 0x9003 || tag === 0x0132) && !foundDate) foundDate = readAscii(valOff, cnt);
+                                }
+                                return { date: foundDate, exifIfd: exifIfd };
+                            };
+                            var r0 = scanIfd(ifd0);
+                            var dt = r0.exifIfd ? (scanIfd(r0.exifIfd).date || r0.date) : r0.date;
+                            return dt && /^\d{4}:\d{2}:\d{2}/.test(dt) ? dt : null;
+                        } else if ((marker & 0xFF00) !== 0xFF00) {
+                            break;
+                        } else {
+                            offset += view.getUint16(offset, false);
+                        }
+                    }
+                    return null;
+                }
+                function refreshCounts() {
+                    document.querySelectorAll('#sgiel-exif-gallery .exif-week-col').forEach(function(col) {
+                        var c = col.querySelectorAll('.exif-photo-card').length;
+                        var badge = col.querySelector('.exif-week-count');
+                        if (badge) badge.textContent = String(c);
+                    });
+                }
+                document.querySelectorAll('#sgiel-exif-gallery .exif-photo-card').forEach(function(card) {
+                    var mime = (card.getAttribute('data-mime') || '').toLowerCase();
+                    var url = card.getAttribute('data-img-url') || '';
+                    if (!url || (mime && mime.indexOf('jpeg') === -1 && mime.indexOf('jpg') === -1)) return;
+                    fetch(url, { credentials: 'same-origin' })
+                        .then(function(r) { return r.ok ? r.arrayBuffer() : null; })
+                        .then(function(buf) {
+                            if (!buf) return;
+                            var exifDt = parseExifDate(buf);
+                            if (!exifDt) return;
+                            var iso = exifDt.slice(0, 10).replace(/:/g, '-');
+                            var day = parseInt(iso.slice(8, 10), 10);
+                            if (!day || day < 1 || day > 31) return;
+                            var week = Math.min(5, Math.max(1, Math.ceil(day / 7)));
+                            var meta = card.querySelector('.exif-meta-line');
+                            if (meta) meta.textContent = 'EXIF: ' + iso;
+                            var target = document.querySelector('#sgiel-exif-gallery .exif-week-col[data-week="' + week + '"] .exif-week-items');
+                            if (target && card.parentElement !== target) {
+                                target.appendChild(card);
+                                refreshCounts();
+                            }
+                        })
+                        .catch(function() {});
+                });
+            })();
+            </script>
+        <?php endif; ?>
+    </section>
+
     <section class="sgiel-card">
         <h2 style="margin-top: 0; font-size: 1.1rem;">Adjuntos de pólizas de seguro</h2>
         <?php if ($editable): ?>

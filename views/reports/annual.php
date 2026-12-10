@@ -285,9 +285,9 @@ if ($hasLayout) {
                     <label class="annual-main" for="txt-notas-crudas" style="font-weight: 800; font-size: 0.9rem; color: var(--text); margin: 0;">
                         Notas Crudas / Relato Libre del Período (Semanas 1 a 5 o hitos institucionales):
                     </label>
-                    <button class="" type="button" onclick="window.openVoiceHookModal()" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; font-size: 0.78rem; font-weight: 700; border-radius: 6px; border: 1.5px solid #cbd5e1; background: var(--surface-alt); color: var(--text); cursor: pointer;">
-                        <i class="fa-solid fa-microphone" style="color: #4A235A;"></i> Dictar por voz (Micrófono)
-                        <span class="annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 9999px;">Fase 2</span>
+                    <button id="btn-voice-dictation" class="" type="button" onclick="window.toggleVoiceDictation()" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; font-size: 0.78rem; font-weight: 700; border-radius: 6px; border: 1.5px solid #cbd5e1; background: var(--surface-alt); color: var(--text); cursor: pointer;">
+                        <i class="fa-solid fa-microphone" style="color: #4A235A;"></i> <span id="voice-btn-label">Dictar por voz (Micrófono)</span>
+                        <span id="voice-btn-badge" class="annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 9999px;">es-AR</span>
                     </button>
                 </div>
                 <textarea id="txt-notas-crudas" name="notas_crudas" rows="5" placeholder="Pegá o escribí aquí tu relato libre en notas sueltas sobre actividades de Semana 1 a 5, articulaciones con CAPS N° 23, INTA, NENI 2007, Escuela N° 809, tareas de desmalezamiento o resoluciones del período. Evitá ingresar nombres propios o DNI de infantes o tutores." style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.9rem; line-height: 1.5; background: var(--surface); color: var(--text); margin-bottom: 1rem;"><?= escape($savedNotes) ?></textarea>
@@ -325,9 +325,14 @@ if ($hasLayout) {
                                 <span class="annual-main" style="font-size: 0.8rem; font-weight: 800; color: var(--text);">
                                     <i class="fa-solid fa-images text-sky-600 mr-1"></i> Evidencia Fotográfica Semanal (Auto-agrupamiento por Fecha EXIF)
                                 </span>
-                                <span class="badge badge-info">Escalabilidad Nivel 2 - Lista para activar</span>
+                                <span class="badge badge-success">Activo (Semanas 1–5)</span>
                             </div>
-                            <p class="annual-help" style="margin: 0; font-size: 0.76rem; color: var(--text-muted); line-height: 1.45;">En Fase 2 clasificará automáticamente fotografías de actividades por fecha EXIF (Semanas 1 a 5) sin almacenar rostros identificables.</p>
+                            <p class="annual-help" style="margin: 0; font-size: 0.76rem; color: var(--text-muted); line-height: 1.45;">
+                                Clasifica automáticamente imágenes adjuntas por fecha EXIF <code>DateTimeOriginal</code> o fecha de carga (Semanas 1 a 5).
+                                <?php if ($report && !empty($report['id_memoria'])): ?>
+                                    <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias?id=<?= (int)$report['id_memoria'] ?>" style="font-weight: 700; color: var(--primary); text-decoration: underline;">Abrir Galería Semanal EXIF</a>
+                                <?php endif; ?>
+                            </p>
                         </div>
                     </div>
                 </details>
@@ -568,12 +573,12 @@ if ($hasLayout) {
         </summary>
         <div class="annual-help" style="padding-top: 0.9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.85rem; font-size: 0.82rem; color: var(--text-muted);">
             <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
-                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-microphone text-purple-600 mr-1"></i> Dictado por Voz es-AR</strong>
-                Web Speech API conectado directamente al campo Notas Crudas (Fase 2).
+                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-microphone text-purple-600 mr-1"></i> Dictado por Voz es-AR (Activo)</strong>
+                Web Speech API conectado directamente al campo Notas Crudas.
             </div>
             <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
-                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-camera text-sky-600 mr-1"></i> Galería Semanal EXIF</strong>
-                Auto-agrupamiento de evidencia fotográfica por Semana 1–5 según metadato EXIF.
+                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-camera text-sky-600 mr-1"></i> Galería Semanal EXIF (Activo)</strong>
+                Auto-agrupamiento de evidencia fotográfica por Semana 1–5 según metadato EXIF en Evidencias.
             </div>
             <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
                 <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-network-wired text-emerald-700 mr-1"></i> Proveedor IA Híbrido</strong>
@@ -626,18 +631,91 @@ window.syncReportDraftText = function(val, targetId) {
     }
 };
 
+window._sgielVoiceRec = null;
+window._sgielVoiceActive = false;
+window.toggleVoiceDictation = function() {
+    var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var textarea = document.getElementById('txt-notas-crudas');
+    var btn = document.getElementById('btn-voice-dictation');
+    var label = document.getElementById('voice-btn-label');
+    var badge = document.getElementById('voice-btn-badge');
+
+    if (!SpeechRec) {
+        window.openVoiceHookModal();
+        return;
+    }
+
+    if (window._sgielVoiceActive && window._sgielVoiceRec) {
+        window._sgielVoiceRec.stop();
+        return;
+    }
+
+    var rec = new SpeechRec();
+    rec.lang = 'es-AR';
+    rec.continuous = true;
+    rec.interimResults = false;
+
+    var setUi = function(active) {
+        window._sgielVoiceActive = active;
+        if (label) label.textContent = active ? 'Detener dictado' : 'Dictar por voz (Micrófono)';
+        if (badge) {
+            badge.textContent = active ? 'Grabando' : 'es-AR';
+            badge.style.background = active ? '#fee2e2' : '#ede9fe';
+            badge.style.color = active ? '#991b1b' : '#5b21b6';
+        }
+        if (btn) btn.style.borderColor = active ? '#dc2626' : '#cbd5e1';
+    };
+
+    rec.onstart = function() {
+        setUi(true);
+        if (typeof window.showToast === 'function') {
+            window.showToast('Dictado por voz es-AR iniciado. Hablá claro cerca del micrófono.', 'info');
+        }
+    };
+    rec.onresult = function(ev) {
+        if (!textarea) return;
+        var chunk = '';
+        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+            if (ev.results[i].isFinal) {
+                chunk += ev.results[i][0].transcript + ' ';
+            }
+        }
+        chunk = chunk.trim();
+        if (chunk) {
+            textarea.value = textarea.value ? (textarea.value.replace(/\s+$/, '') + ' ' + chunk) : chunk;
+        }
+    };
+    rec.onerror = function(ev) {
+        setUi(false);
+        if (typeof window.showToast === 'function') {
+            window.showToast('No se pudo usar el micrófono (' + (ev && ev.error ? ev.error : 'error') + ').', 'warning');
+        }
+    };
+    rec.onend = function() {
+        setUi(false);
+    };
+
+    window._sgielVoiceRec = rec;
+    try {
+        rec.start();
+    } catch (e) {
+        setUi(false);
+        window.openVoiceHookModal();
+    }
+};
+
 window.openVoiceHookModal = function() {
     if (window.SGIELModal && typeof window.SGIELModal.open === 'function') {
         window.SGIELModal.open({
-            title: 'Dictado por voz (Micrófono) — Fase 2',
-            subtitle: 'Secretario Administrativo Institucional S.G.I.E.L. · Nivel 2',
-            badge: 'Fase 2',
+            title: 'Dictado por voz (Micrófono) — es-AR',
+            subtitle: 'Secretario Administrativo Institucional S.G.I.E.L. · Web Speech API',
+            badge: 'es-AR',
             size: 'md',
-            bodyHtml: '<p style="margin-top:0;line-height:1.55;">En la <strong>Fase 2</strong>, este control activará el reconocimiento de voz local <code>es-AR</code> (Web Speech API) para transcribir dictados directamente dentro de <strong>Notas Crudas / Relato Libre del Período</strong> sin enviar audio con datos personales a terceros.</p><p style="margin-bottom:0;font-size:0.85rem;color:var(--text-muted);">Actualmente podés escribir o pegar tus notas directamente en el cuadro de texto.</p>',
+            bodyHtml: '<p style="margin-top:0;line-height:1.55;">Tu navegador actual no expone <code>SpeechRecognition</code> o el permiso de micrófono fue bloqueado. En Chrome o Edge podés usar el dictado <code>es-AR</code> directamente dentro de <strong>Notas Crudas / Relato Libre del Período</strong>.</p><p style="margin-bottom:0;font-size:0.85rem;color:var(--text-muted);">También podés escribir o pegar tus notas directamente en el cuadro de texto.</p>',
             footerHtml: '<button type="button" class="btn btn-primary" data-sgiel-modal-close style="margin:0;background:#1E4D2B;color:#ffffff;padding:0.5rem 1rem;">Entendido</button>'
         });
     } else if (typeof window.showToast === 'function') {
-        window.showToast('Dictado por voz es-AR disponible en Fase 2 (Nivel 2).', 'info');
+        window.showToast('Tu navegador no soporta Web Speech API (es-AR).', 'info');
     }
 };
 
