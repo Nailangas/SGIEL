@@ -1,8 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Parent-run only: the copied factory owns the only server and connection.
-const MYSQL_BINARY = 'C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqld.exe';
+// Parent-run only: the copied factory owns the only server and uses its fixed binary.
 function requireCheck(bool $ok, string $message): void {
     if (!$ok) throw new RuntimeException($message);
 }
@@ -91,10 +90,17 @@ function removeOwnedTree(string $root): void {
     requireCheck(rmdir($root), 'temp root cleanup');
 }
 
+$usage = "Usage: php tests/pending-seed-contract.php [--prepare-only]\n";
+$prepareOnly = count($argv) === 2 && $argv[1] === '--prepare-only';
+if (count($argv) !== 1 && !$prepareOnly) { fwrite(STDERR, $usage); exit(2); }
 $root = null; $ownedRoot = false; $failure = null;
 try {
-    $prepareOnly = count($argv) === 2 && $argv[1] === '--prepare-only';
-    requireCheck($prepareOnly || (count($argv) === 2 && $argv[1] === '--mysqld=' . MYSQL_BINARY), 'expected --prepare-only or --mysqld=' . MYSQL_BINARY);
+    if ($prepareOnly) {
+        $p = proc_open([PHP_BINARY, __FILE__, '--mysqld=ignored'], [['pipe','r'],['pipe','w'],['pipe','w']], $pipes, null, null, ['bypass_shell'=>true]);
+        requireCheck(is_resource($p), 'argument regression spawn'); fclose($pipes[0]);
+        $out = stream_get_contents($pipes[1]); $err = stream_get_contents($pipes[2]); fclose($pipes[1]); fclose($pipes[2]); $code = proc_close($p);
+        requireCheck($code === 2 && $out === '' && $err === $usage, 'unsupported mysqld option must be rejected');
+    }
     $source = dirname(__DIR__);
     $root = rtrim(sys_get_temp_dir(), '/\\') . '/sgiel-f1-' . bin2hex(random_bytes(16));
     requireCheck(mkdir($root, 0700), 'temp root');

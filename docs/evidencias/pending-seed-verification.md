@@ -22,6 +22,8 @@ El CLI F1 y su parser de secciones no son el importador narrativo `GhibliManifes
 
 ## Fixture aislado: intento 14 y preparación
 
+El comando funcional pendiente es `php tests/pending-seed-contract.php` sin argumentos; la fábrica usa su binario fijo y no admite selección mediante `--mysqld`. El modo sin base es `php tests/pending-seed-contract.php --prepare-only`.
+
 El intento 14 ejecutado por el coordinador confirmó identidad del servidor propio, detención y limpieza, pero el CLI terminó con código 255: faltaba `models/PersonnelWebCredentials.php`, requerido por `models/PersonnelRegistration.php:4`. La copia de dependencias era incompleta; esta falla cerrada no demuestra un defecto de la aplicación ni un resultado exitoso del seed. No se afirma GREEN.
 
 El fixture ahora copia recursivamente los `require_once` públicos alcanzables desde F1 y la fábrica, sin copiar `config/local.php` real ni `storage`; genera su propia configuración y comprueba las escrituras sintéticas. `--prepare-only` verifica el cierre y carga el bootstrap copiado sin iniciar MySQL. Las secciones opcionales de retiros, avisos, reportes, incidencias y alertas están vacías en el dataset mínimo: sus bucles no consultan tablas, por lo que esta prueba no verifica esas familias. El intento 15 del coordinador terminó con código 0 y `PASS synthetic F1 CLI counts and LIQ-01`; informó que el servidor propio se detuvo y se limpió. Solo cubrió un voluntario, cinco jornadas y LIQ-01; las demás familias estaban vacías. El fixture ampliado agrega secciones sintéticas y comprobaciones de valores y relaciones; su ejecución MySQL queda pendiente del coordinador y no se afirma que pase.
