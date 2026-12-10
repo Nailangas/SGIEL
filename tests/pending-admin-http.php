@@ -57,13 +57,15 @@ INSERT INTO parametro_sistema VALUES(1,24);
 CREATE TABLE espacio_formativo(id_espacio INTEGER PRIMARY KEY,cupo_disponible INTEGER,nombre_espacio TEXT,tipo_espacio TEXT,turno TEXT,cupo_maximo INTEGER,activo INTEGER);
 INSERT INTO espacio_formativo VALUES(1,2,'Sala Uno','Sala','Manana',10,1),(2,2,'Sala Otra','Sala','Manana',10,1);
 CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY,id_voluntario INTEGER);
-INSERT INTO auxiliar_sala VALUES(1,3);
+INSERT INTO auxiliar_sala VALUES(1,3),(2,1);
 CREATE TABLE asignacion_sala_turno(id_asignacion INTEGER PRIMARY KEY,id_espacio INTEGER,id_auxiliar INTEGER,fecha_asignacion TEXT,turno TEXT,estado_cobertura TEXT);
-INSERT INTO asignacion_sala_turno VALUES(1,1,1,date('now','localtime'),'Manana','Activa');
+INSERT INTO asignacion_sala_turno VALUES(1,1,1,date('now','localtime'),'Manana','Activa'),(2,2,2,date('now','localtime'),'Manana','Activa');
 CREATE TABLE infante(id_infante INTEGER PRIMARY KEY,dni TEXT,nombre TEXT,apellido TEXT,estado_expediente TEXT);
 INSERT INTO infante VALUES(1,'dni<script>','Nombre<script>','Prueba','Activo'),(2,'otro-dni','OtraPersona','Lejana','Activo');
 CREATE TABLE asistencia_infante(id_asistencia INTEGER PRIMARY KEY,id_matricula INTEGER,fecha TEXT,estado_presentismo TEXT,hora_registro TEXT,id_asignacion_custodia INTEGER);
-INSERT INTO asistencia_infante VALUES(1,1,'2020-01-01','Presente','08:00',1),(2,2,'2020-01-02','Presente','08:00',1);
+INSERT INTO asistencia_infante VALUES(1,1,'2020-01-01','Presente','08:00',1),(2,2,'2020-01-02','Presente','08:00',1),(3,2,date('now','localtime'),'Presente','08:00',2);
+CREATE TABLE asistencia_evento(id_evento INTEGER PRIMARY KEY,id_asistencia INTEGER,id_usuario INTEGER,fecha TEXT,hora_registro TEXT,estado_presentismo TEXT,id_asignacion INTEGER,id_auxiliar INTEGER,id_espacio INTEGER,fecha_asignacion TEXT,turno TEXT,estado_cobertura TEXT);
+CREATE TABLE orden_comedor(id_orden INTEGER PRIMARY KEY,fecha TEXT,turno TEXT,total_presentes INTEGER,raciones_estandar INTEGER,raciones_especiales_alergia INTEGER,detalle_alertas_nominales TEXT,generado_en TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE retiro_infante(id_retiro INTEGER PRIMARY KEY,id_asistencia INTEGER,registrado_en TEXT,activo INTEGER);
 INSERT INTO retiro_infante VALUES(1,1,'2020-01-01 09:00:00',1),(2,2,'2020-01-02 09:00:00',1);
 CREATE TABLE retiro_evento(id_evento INTEGER PRIMARY KEY,id_retiro INTEGER,motivo TEXT,tipo TEXT,id_usuario INTEGER,registrado_en TEXT);
@@ -129,9 +131,17 @@ SQL);
     $before=state(); $r=request('/asistencia?fecha_retiros=2020-01-01',$ped);
     check($r[0]===200 && str_contains($r[2],'Nombre&lt;script&gt;') && str_contains($r[2],'motivo&lt;script&gt;') && !str_contains($r[2],'Nombre<script>') && !str_contains($r[2],'motivo<script>') && !str_contains($r[2],'OtraPersona') && state()===$before,'attendance dated history escaped and filtered');
     $before=state(); $r=request('/asistencia?fecha_retiros=2020-01-02',$ped); check($r[0]===200 && str_contains($r[2],'OtraPersona') && !str_contains($r[2],'motivo&lt;script&gt;') && state()===$before,'attendance second date filter');
-    $before=state(); $r=request('/asistencia',$ped); check($r[0]===200 && str_contains($r[2],'OtraPersona') && str_contains($r[2],'Sala Otra') && state()===$before,'attendance current global history contract');
+    $before=state(); $r=request('/asistencia?id_espacio=2&turno=Manana',$ped); check($r[0]===200 && str_contains($r[2],'OtraPersona') && str_contains($r[2],'Planilla de Asistencia: Sala Otra') && state()===$before,'pedagogical cross-room current roster');
+    $before=state(); $r=request('/asistencia?id_espacio=2&turno=Manana',$ped); check($r[0]===200 && !str_contains($r[2],'/asistencia/guardar') && !str_contains($r[2],'/asistencia/retiro"') && str_contains($r[2],'/infantes/legajo?id=2') && state()===$before,'cross-room read-only forms and navigation');
+    stable('cross-room attendance rejected','/asistencia/guardar',$ped,['csrf'=>$ped['csrf'],'id_asignacion'=>1,'asistencia'=>[2=>'Presente']],[409,'','Matrícula fuera de la sala asignada.']);
+    $before=state(); $r=request('/asistencia',$ped); check($r[0]===200 && str_contains($r[2],'OtraPersona') && str_contains($r[2],'Sala Otra') && str_contains($r[2],'id_espacio=2') && state()===$before,'attendance current global history contract');
     $before=state(); $r=request('/asistencia',$director); check($r[0]===200 && str_contains($r[2],'OtraPersona') && state()===$before,'director attendance current global history contract');
     foreach ([$inactive,$guest] as $client) { $before=state(); $r=request('/asistencia',$client); check(in_array($r[0],[403,303],true) && !str_contains($r[2],'OtraPersona') && state()===$before,'attendance rejected role unchanged'); }
+    foreach (['SuperAdmin'=>&$admin,'Directora'=>&$director,'Personal Pedagogico'=>&$ped] as $role=>&$client) {
+        $before=state(); $r=request('/asistencia?id_espacio=2&turno=Manana&fecha_retiros=2020-01-02',$client);
+        check($r[0]===200 && str_contains($r[2],'OtraPersona') && str_contains($r[2],'Sala Otra') && str_contains($r[2],'otro motivo') && state()===$before, $role.' global roster and dated withdrawal history');
+    } unset($client);
+    stable('cross-room withdrawal rejected','/asistencia/retiro',$ped,['csrf'=>$ped['csrf'],'id_asistencia'=>'3','id_asignacion'=>'2'],[409,'','Acceso denegado.']);
     $expire='/infantes/espera/vencer';
     foreach ([null,'invalid',['bad']] as $token) { $post=[]; if ($token!==null) $post['csrf']=$token; stable('expiry CSRF',$expire,$admin,$post,[403,'','Solicitud inválida.']); }
     stable('expiry pedagogical role',$expire,$ped,['csrf'=>$ped['csrf']],[403,'','Acceso denegado.']);
@@ -146,6 +156,19 @@ SQL);
     foreach ($expected['sqlite_sequence'] as &$seq) if ($seq['name']==='log_auditoria') $seq['seq']=4; unset($seq);
     check($r===[303,'/infantes/espera',''] && $after===$expected,'expiry changes only expired offer with one audit');
     stable('expiry no-op',$expire,$admin,['csrf'=>$admin['csrf']],[303,'/infantes/espera','']);
+    $before=state(); $r=request('/asistencia/guardar',$ped,['csrf'=>$ped['csrf'],'id_asignacion'=>1,'asistencia'=>[1=>'Presente']]); $after=state();
+    $today=date('Y-m-d'); $time=$after['asistencia_infante'][3]['hora_registro'] ?? '';
+    $generated=$after['orden_comedor'][0]['generado_en'] ?? '';
+    $expected=$before;
+    $expected['asistencia_infante'][]=['id_asistencia'=>4,'id_matricula'=>1,'fecha'=>$today,'estado_presentismo'=>'Presente','hora_registro'=>$time,'id_asignacion_custodia'=>1];
+    $expected['asistencia_evento'][]=['id_evento'=>1,'id_asistencia'=>4,'id_usuario'=>3,'fecha'=>$today,'hora_registro'=>$time,'estado_presentismo'=>'Presente','id_asignacion'=>1,'id_auxiliar'=>1,'id_espacio'=>1,'fecha_asignacion'=>$today,'turno'=>'Manana','estado_cobertura'=>'Activa'];
+    $expected['orden_comedor'][]=['id_orden'=>1,'fecha'=>$today,'turno'=>'Manana','total_presentes'=>2,'raciones_estandar'=>2,'raciones_especiales_alergia'=>0,'detalle_alertas_nominales'=>'[]','generado_en'=>$generated];
+    $order=['id_orden'=>1,'fecha'=>$today,'turno'=>'Manana','total_presentes'=>2,'raciones_estandar'=>2,'raciones_especiales'=>0];
+    $expected['log_auditoria'][]=['id_log'=>5,'id_usuario'=>3,'accion'=>'Emitir Orden Comedor','tabla_afectada'=>'orden_comedor','id_registro_afectado'=>1,'detalle_cambio'=>json_encode($order,JSON_UNESCAPED_UNICODE),'ip_origen'=>'127.0.0.1'];
+    $detail=['salita'=>'Sala Uno','turno'=>'Manana','asistencias_cargadas'=>1,'eventos'=>[['id_asistencia'=>4,'id_evento'=>1]],'orden_comedor'=>$order];
+    $expected['log_auditoria'][]=['id_log'=>6,'id_usuario'=>3,'accion'=>'Tomar Asistencia','tabla_afectada'=>'asistencia_infante','id_registro_afectado'=>1,'detalle_cambio'=>json_encode($detail,JSON_UNESCAPED_UNICODE),'ip_origen'=>'127.0.0.1'];
+    foreach ($expected['sqlite_sequence'] as &$seq) if ($seq['name']==='log_auditoria') $seq['seq']=6; unset($seq);
+    check($r===[303,'/asistencia',''] && preg_match('/^\d{2}:\d{2}:\d{2}$/D',$time)===1 && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D',$generated)===1 && $after===$expected,'pedagogical own-room attendance exact redirect, event, order, audits and unchanged remainder');
 } catch (Throwable $e) { check(false,get_class($e) . ': ' . $e->getMessage()); }
 finally {
     $stopped=true;

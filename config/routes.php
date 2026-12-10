@@ -52,7 +52,7 @@ return [
     '/infantes/ficha-pdf' => ['GET' => ['infantFichaPdf', ['SuperAdmin', 'Personal Pedagogico']]],
     '/infantes/observaciones' => ['GET' => ['observationList', ['SuperAdmin', 'Personal Pedagogico']], 'POST' => ['observationCreate', ['SuperAdmin', 'Personal Pedagogico']]],
     '/infantes/editar' => ['GET' => ['infantEdit', ['SuperAdmin']], 'POST' => ['infantUpdate', ['SuperAdmin']]],
-    '/infantes/custodia' => ['GET' => ['infantCustody', ['SuperAdmin']]],
+    '/infantes/custodia' => ['GET' => ['infantCustody', ['SuperAdmin', 'Personal Pedagogico']]],
     '/asistencia' => ['GET' => ['attendanceForm', ['SuperAdmin', 'Personal Pedagogico']]],
     '/asistencia/guardar' => ['POST' => ['attendanceSubmit', ['SuperAdmin', 'Personal Pedagogico']]],
     '/asistencia/retiro' => ['POST' => ['attendanceDeparture', ['SuperAdmin', 'Personal Pedagogico']]],

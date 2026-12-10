@@ -284,10 +284,10 @@ unset($_SESSION['flash_success']);
                         <td style="white-space: nowrap;">
                             <div class="infant-row-actions">
                                 <button type="button" class="btn btn-primary btn-infant-quick" title="Ver ficha rápida del infante" aria-label="Ver ficha rápida del infante" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"><i class="fa-solid fa-eye mr-1" aria-hidden="true"></i> Ficha</button>
+                                <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= $idInf ?>" class="btn btn-secondary" title="Consultar historial de custodia" aria-label="Consultar historial de custodia"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></a>
                                 <?php if ($canManageInfants ?? false): ?>
                                     <a href="<?= escape(BASE_PATH) ?>/infantes/medica/<?= $idInf ?>" class="btn btn-secondary" title="Abrir ficha médica infantil" aria-label="Abrir ficha médica infantil"><i class="fa-solid fa-notes-medical" aria-hidden="true"></i></a>
                                     <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= $idInf ?>" class="btn btn-secondary" title="Editar expediente del infante" aria-label="Editar expediente del infante"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>
-                                    <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= $idInf ?>" class="btn btn-secondary" title="Consultar historial de custodia" aria-label="Consultar historial de custodia"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></a>
                                     <button type="button" class="btn btn-secondary btn-infant-state" title="<?= $row['estado_expediente'] === 'Baja Logica' ? 'Reactivar expediente' : 'Dar de baja lógica' ?>" aria-label="<?= $row['estado_expediente'] === 'Baja Logica' ? 'Reactivar expediente' : 'Dar de baja lógica' ?>" data-quick-infant="<?= escape(json_encode($infantQuick, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"><i class="fa-solid <?= $row['estado_expediente'] === 'Baja Logica' ? 'fa-rotate-left' : 'fa-ban' ?>" aria-hidden="true"></i></button>
                                 <?php endif; ?>
                             </div>

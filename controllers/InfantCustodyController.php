@@ -7,8 +7,8 @@ final class InfantCustodyController
 
     public function show(array $user): void
     {
-        if (!$this->model->canAdmin((int) $user['id_usuario'])) {
-            http_response_code(403); echo 'Solo la Directora activa puede consultar custodia.'; return;
+        if ((int)($user['activo'] ?? 0) !== 1 || !in_array($user['role'] ?? null, ['SuperAdmin', 'Personal Pedagogico'], true)) {
+            http_response_code(403); echo 'Acceso denegado.'; return;
         }
         $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $date = $_GET['fecha'] ?? '';

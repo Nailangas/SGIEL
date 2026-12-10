@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Complete static public manifest. No bootstrap, vendor, private config or original runtime.
-$manifest = ['models/InfantCustody.php', 'models/AssignmentHistory.php', 'models/Usuario.php',
+$manifest = ['models/InfantCustody.php', 'models/AssignmentHistory.php', 'models/AdminAccessPolicy.php', 'models/Usuario.php',
     'middleware/AuthMiddleware.php', 'controllers/InfantCustodyController.php',
     'config/routes.php', 'views/layout/particles.php', 'views/infants/custody.php',
     'tests/fixtures/infant-custody-history-router.php'];
@@ -33,7 +33,7 @@ function consult(string $query, int $actor = 1): array {
     $after = state(); $audit = array_pop($after['log_auditoria']);
     check(count($after['log_auditoria']) === count($before['log_auditoria']) && $after === $before,
         'consulta preserva todas las filas y contadores salvo una auditoría');
-    $expected = ['id_log'=>count($before['log_auditoria'])+1, 'id_usuario'=>1, 'accion'=>'Consultar Custodia',
+    $expected = ['id_log'=>count($before['log_auditoria'])+1, 'id_usuario'=>$actor, 'accion'=>'Consultar Custodia',
         'tabla_afectada'=>'infante', 'id_registro_afectado'=>1,
         'detalle_cambio'=>json_encode(['fecha'=>substr($query,6,10),'turno'=>substr($query,23)], JSON_UNESCAPED_UNICODE), 'ip_origen'=>'127.0.0.1'];
     check($audit === $expected, 'auditoría exacta Consultar Custodia');
@@ -65,8 +65,8 @@ try {
     CREATE TABLE jornada(id_jornada INTEGER PRIMARY KEY,id_voluntario INTEGER,fecha TEXT,hora_entrada TEXT,hora_salida TEXT,estado_jornada TEXT);
     CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT);
     CREATE TABLE ficha_medica(id_ficha INTEGER PRIMARY KEY,diagnostico TEXT);";
-    $seed = "INSERT INTO rol VALUES(1,'SuperAdmin'),(2,'Personal Pedagogico');
-    INSERT INTO usuario VALUES(1,1,'synthetic-binding',1),(2,1,'synthetic-binding',1),(3,2,'synthetic-binding',1),(4,1,'synthetic-binding',0);
+    $seed = "INSERT INTO rol VALUES(1,'SuperAdmin'),(2,'Personal Pedagogico'),(3,'Directora');
+    INSERT INTO usuario VALUES(1,1,'synthetic-binding',1),(2,1,'synthetic-binding',1),(3,2,'synthetic-binding',1),(4,1,'synthetic-binding',0),(5,3,'synthetic-binding',1);
     INSERT INTO personal_voluntario VALUES(1,1,'Dora','Directora','111','Directora',1),(2,2,'Ana<script>','Actual','222','Auxiliar de Sala',1);
     INSERT INTO auxiliar_sala VALUES(1,2); INSERT INTO espacio_formativo VALUES(1,'Sala <img>');
     INSERT INTO infante VALUES(1,'Nina','<script>'); INSERT INTO matricula VALUES(1,1,1,2024,'2024-01-01');
@@ -107,10 +107,14 @@ try {
     check(str_contains($body,'Historia no disponible') && !str_contains($body,'Versión 1') && !str_contains($body,'08:01:02'), 'legado sin eventos no significa que nunca ocurrió');
     $body = consult('fecha=2024-05-02&turno=Manana')[2];
     check(str_contains($body,'Asignación: No consta') && !str_contains($body,'Versión 1'), 'PRESERVE fecha sin asignación');
+    foreach ([2,3,5] as $actor) {
+        $body = consult('fecha=2024-05-01&turno=Manana', $actor)[2];
+        check(str_contains($body,'Sala &lt;img&gt;') && str_contains($body,'Presente') && str_contains($body,'Evento #1'), 'actor '.$actor.' consulta global de sala y eventos');
+    }
     foreach ([['id=1&fecha=2024-02-30&turno=Manana',1,422,'Datos de consulta inválidos.'],
         ['id=1&fecha=2024-05-01&turno=Otro',1,422,'Datos de consulta inválidos.'],
         ['id=0',1,422,'Datos de consulta inválidos.'], ['id=999&fecha=2024-05-01&turno=Manana',1,404,'Infante no encontrado.'],
-        ['id=1',2,403,'Solo la Directora activa puede consultar custodia.'], ['id=1',3,403,'Acceso denegado.']] as [$query,$actor,$code,$text]) {
+        ] as [$query,$actor,$code,$text]) {
         $before = state(); $r = request('/infantes/custodia?fixture_user=' . $actor . '&' . $query);
         check($r[0] === $code && $r[2] === $text && ($r[1]['content-type']??'') === 'text/html; charset=UTF-8' && !isset($r[1]['location']) && state() === $before, 'rechazo exacto sin cambios: ' . $code . ' ' . $query . ' actor ' . $actor);
     }

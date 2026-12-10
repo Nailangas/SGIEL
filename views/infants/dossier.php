@@ -50,6 +50,7 @@ if ($hasLayout) {
         <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Padrón de Infantes</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes/ficha-pdf?id=<?= (int)$d['id_infante'] ?>" data-pdf-modal data-pdf-title="Ficha Individual — <?= escape($d['apellido'] . ', ' . $d['nombre']) ?>" data-pdf-scope="Ficha oficial completada con los datos del infante y su tutor responsable." class="btn btn-pdf"><i class="fa-solid fa-file-pdf mr-1"></i> Ficha PDF</a>
         <a href="<?= escape(BASE_PATH) ?>/infantes/observaciones?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-book-open mr-1"></i> Observaciones pedagógicas</a>
+        <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-shield-halved mr-1"></i> Historial de custodia</a>
         <?php if ($userRole === 'SuperAdmin'): ?>
             <a href="<?= escape(BASE_PATH) ?>/infantes/medica?id=<?= (int)$d['id_infante'] ?>" class="btn btn-accent"><i class="fa-solid fa-notes-medical mr-1"></i> Ficha Médica y Vacunas</a>
         <?php else: ?>
@@ -60,7 +61,6 @@ if ($hasLayout) {
         <div class="dossier-btn-group">
             <?php if ($userRole === 'SuperAdmin'): ?>
                 <a href="<?= escape(BASE_PATH) ?>/infantes/editar?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-pen-to-square mr-1"></i> Editar infante</a>
-                <a href="<?= escape(BASE_PATH) ?>/infantes/custodia?id=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-shield-halved mr-1"></i> Historial de custodia</a>
                 <a href="<?= escape(BASE_PATH) ?>/infantes/matricular?id_infante=<?= (int)$d['id_infante'] ?>" class="btn btn-secondary"><i class="fa-solid fa-id-card mr-1"></i> Matricular</a>
                 <?php if (($d['estado_expediente'] ?? '') === 'Baja Logica'): ?>
                     <a href="<?= escape(BASE_PATH) ?>/infantes/lote?dni=<?= urlencode((string)$d['dni']) ?>&amp;estado=Baja+Logica" class="btn btn-primary" style="background-color: #1E4D2B; color: #ffffff;"><i class="fa-solid fa-rotate-left mr-1"></i> Reactivar expediente</a>

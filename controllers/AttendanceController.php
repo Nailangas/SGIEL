@@ -11,11 +11,17 @@ final class AttendanceController
         $spaceId = filter_input(INPUT_GET, 'id_espacio', FILTER_VALIDATE_INT) ?: null;
         $shift = $_GET['turno'] ?? null;
         $today = date('Y-m-d');
+        if ($role === 'Personal Pedagogico') {
+            $actor = $this->db->prepare("SELECT 1 FROM personal_voluntario WHERE id_usuario = ? AND activo = 1 AND funcion_operativa = 'Auxiliar de Sala'");
+            $actor->execute([(int)$user['id_usuario']]);
+            if (!$actor->fetchColumn()) { AuthMiddleware::renderAccessDenied(); return; }
+        }
 
         $spacesOverview = [];
         $selectedSpace = null;
         $custody = null;
-        if ($role === 'SuperAdmin') {
+        $admin = in_array($role, ['SuperAdmin', 'Directora'], true);
+        if ($admin || ($role === 'Personal Pedagogico' && $spaceId !== null)) {
             if ($shift !== null && !in_array($shift, ['Manana', 'Tarde'], true)) {
                 http_response_code(400);
                 echo 'Turno inválido.';
@@ -42,18 +48,22 @@ final class AttendanceController
                 $spaceId = (int)$selectedSpace['id_espacio'];
                 $shift = $selectedSpace['turno'];
                 // Reading the roster must never create auxiliary or custody records.
-                $custody = $this->model->getActiveCustody((int)$user['id_usuario'], $role, $spaceId, $shift);
+                $custody = $this->model->getActiveCustody((int)$user['id_usuario'], $admin ? 'SuperAdmin' : $role, $spaceId, $shift);
+                if (!$admin && $custody && ((int)$custody['id_espacio'] !== $spaceId || $custody['turno'] !== $shift)) $custody = null;
             }
         } else {
             $custody = $this->model->getActiveCustody((int)$user['id_usuario'], $role, $spaceId, is_string($shift) ? $shift : null);
             if ($custody && (($spaceId !== null && (int)$custody['id_espacio'] !== $spaceId) || ($shift !== null && $custody['turno'] !== $shift))) $custody = null;
         }
 
-        if (!$custody && $role !== 'SuperAdmin') {
+        if (!$custody && !$admin && !$selectedSpace) {
             AuthMiddleware::renderAccessDenied('Usted no posee una salita asignada por la Dirección en el turno actual.');
             return;
         }
 
+        if ($role === 'Personal Pedagogico' && !$spacesOverview) {
+            $spacesOverview = $this->model->allSpacesOverview($today);
+        }
         $rosterSpace = $selectedSpace ?? $custody;
         $infants = $rosterSpace ? $this->model->rollCall((int)$rosterSpace['id_espacio']) : [];
 
@@ -73,7 +83,8 @@ final class AttendanceController
             'selectedSpaceId' => $spaceId,
             'selectedShift' => $shift,
             'rosterSpace' => $rosterSpace,
-            'userRole' => $role,
+            'userRole' => $admin ? 'SuperAdmin' : $role,
+            'readOnlyOtherRoom' => !$admin && $selectedSpace !== null && !$custody,
             'error' => $error,
             'success' => $success,
             'departure' => $this->departureView($user, $custody, $rosterSpace, $infants),
@@ -110,7 +121,7 @@ final class AttendanceController
     private function departureView(array $user, ?array $custody, ?array $space, array $infants): array
     {
         $result=['available'=>false,'rows'=>[]];
-        if (!$space || !$custody || !empty($user['preview_role']) || (int)($user['activo'] ?? 0)!==1) return $result;
+        if (!$space || !empty($user['preview_role']) || (int)($user['activo'] ?? 0)!==1) return $result;
         require_once __DIR__ . '/../models/AdminAccessPolicy.php';
         $admin=(new AdminAccessPolicy($this->db))->actorCanAdmin((int)$user['id_usuario']);
         $person=false;
@@ -118,9 +129,11 @@ final class AttendanceController
             $actor=$this->db->prepare("SELECT p.id_voluntario FROM personal_voluntario p JOIN usuario u ON u.id_usuario=p.id_usuario WHERE p.id_usuario=? AND p.activo=1 AND u.activo=1 AND p.funcion_operativa='Auxiliar de Sala'");
             $actor->execute([(int)$user['id_usuario']]); $person=$actor->fetch(PDO::FETCH_ASSOC);
             if (!$person) return $result;
-            $owner=$this->db->prepare('SELECT 1 FROM auxiliar_sala WHERE id_auxiliar=? AND id_voluntario=?');
-            $owner->execute([(int)$custody['id_auxiliar'],(int)$person['id_voluntario']]);
-            if (!$owner->fetchColumn()) return $result;
+            if ($custody) {
+                $owner=$this->db->prepare('SELECT 1 FROM auxiliar_sala WHERE id_auxiliar=? AND id_voluntario=?');
+                $owner->execute([(int)$custody['id_auxiliar'],(int)$person['id_voluntario']]);
+                if (!$owner->fetchColumn()) return $result;
+            }
         }
         try {
             require_once __DIR__ . '/../models/InfantDeparture.php';
@@ -132,10 +145,9 @@ final class AttendanceController
             foreach ($infants as $infant) {
                 $id=(int)($infant['id_asistencia'] ?? 0); if (!$id) continue;
                 $q->execute([$id,date('Y-m-d')]); $attendance=$q->fetch(PDO::FETCH_ASSOC); if (!$attendance) continue;
-                if (!$admin && (int)$attendance['id_asignacion_custodia']!==(int)$custody['id_asignacion']) continue;
                 $history->execute([$id]); $items=$history->fetchAll(PDO::FETCH_ASSOC); $active=false;
                 foreach ($items as &$item) { $events->execute([(int)$item['id_retiro']]); $item['eventos']=$events->fetchAll(PDO::FETCH_ASSOC); if ($item['activo']!==null) $active=true; } unset($item);
-                $rows[$id]=['present'=>in_array($id,$present,true),'can_register'=>!$active && (int)$attendance['id_asignacion_custodia']===(int)$custody['id_asignacion'],'history'=>$items];
+                $rows[$id]=['present'=>in_array($id,$present,true),'can_register'=>$custody && !$active && (int)$attendance['id_asignacion_custodia']===(int)$custody['id_asignacion'],'history'=>$items];
             }
             return ['available'=>true,'count'=>count(array_filter($rows,fn($r)=>$r['present'])),'director'=>$admin,'rows'=>$rows];
         } catch (PDOException $error) {
@@ -157,7 +169,7 @@ final class AttendanceController
         }
 
         if (!$idCustodia) {
-            if (($user['role'] ?? '') !== 'SuperAdmin' || !empty($user['preview_role']) || (int)($user['activo'] ?? 0) !== 1) {
+            if (!in_array(($user['role'] ?? ''), ['SuperAdmin', 'Directora'], true) || !empty($user['preview_role']) || (int)($user['activo'] ?? 0) !== 1) {
                 http_response_code(400); echo 'Datos incompletos.'; return;
             }
             $spaceId = filter_var($_POST['id_espacio'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -177,7 +189,8 @@ final class AttendanceController
         }
 
         try {
-            $orden = $this->model->saveAttendance($idCustodia, $asistencias, (int)$user['id_usuario'], (string)$user['role']);
+            $effectiveRole = in_array($user['role'], ['SuperAdmin', 'Directora'], true) ? 'SuperAdmin' : (string)$user['role'];
+            $orden = $this->model->saveAttendance($idCustodia, $asistencias, (int)$user['id_usuario'], $effectiveRole);
             $_SESSION['att_success'] = ($user['role'] ?? '') === 'SuperAdmin'
                 ? "¡Asistencia guardada exitosamente! Se notificó a cocina: {$orden['total_presentes']} presentes ({$orden['raciones_estandar']} menús comunes, {$orden['raciones_especiales']} menús especiales)."
                 : 'Asistencia de la sala registrada.';

@@ -22,6 +22,13 @@ require dirname(__DIR__) . '/layout/nav.php';
         <?php endif; ?>
     </div>
 
+    <?php if (!empty($spacesOverview) && ($userRole ?? '') !== 'SuperAdmin'): ?>
+    <nav aria-label="Consultar otras salas">
+        <?php foreach ($spacesOverview as $space): ?>
+            <a href="<?= escape(BASE_PATH) ?>/asistencia?id_espacio=<?= (int)$space['id_espacio'] ?>&amp;turno=<?= escape($space['turno']) ?>"><?= escape($space['nombre_espacio']) ?> — <?= escape($space['turno']) ?></a>
+        <?php endforeach; ?>
+    </nav>
+    <?php endif; ?>
     <?php if (!empty($spacesOverview) && ($userRole ?? '') === 'SuperAdmin'): ?>
     <section style="margin-bottom: 2rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
@@ -120,7 +127,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                 <span class="badge badge-purple" style="font-size: 0.78rem;">
                     Turno <?= escape($rosterSpace['turno'] === 'Manana' ? 'Mañana' : $rosterSpace['turno']) ?>
                 </span>
-                <?php if ($custody): ?>
+                <?php if ($custody || !empty($rosterSpace['asignacion'])): ?>
                     <span class="badge badge-success" style="font-size: 0.78rem;"><i class="fa-solid fa-shield-check mr-1"></i> Custodia Cubierta</span>
                 <?php else: ?>
                     <span class="badge-alert" style="font-size: 0.78rem;"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Sala Descubierta</span>
@@ -140,6 +147,8 @@ require dirname(__DIR__) . '/layout/nav.php';
                 <?php elseif (($userRole ?? '') === 'SuperAdmin'): ?>
                     &bull; <strong>Sin custodia asignada (Descubierta)</strong> — Modo Dirección: podés tomar asistencia directamente o
                     <a href="<?= escape(BASE_PATH . '/asignaciones?fecha=' . date('Y-m-d') . '&turno=' . urlencode((string)$rosterSpace['turno'])) ?>" style="font-weight: 700; color: var(--primary); text-decoration: underline;">asignar auxiliar</a>.
+                <?php elseif (!empty($rosterSpace['asignacion'])): ?>
+                    &bull; <strong>Custodia a cargo:</strong> <?= escape($rosterSpace['asignacion']['apellido'] . ', ' . $rosterSpace['asignacion']['nombre']) ?> — Solo consulta.
                 <?php else: ?>
                     &bull; <strong>Sin custodia asignada:</strong> Solo consulta. Dirección debe asignar una custodia antes de guardar asistencia.
                 <?php endif; ?>
@@ -179,7 +188,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                     <tr>
                         <th>Infante</th>
                         <th>DNI</th>
-                        <th>Alertas Médicas</th>
+                        <?php if (empty($readOnlyOtherRoom)): ?><th>Alertas Médicas</th><?php endif; ?>
                         <th>Presentismo</th>
                     </tr>
                 </thead>
@@ -193,7 +202,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                                 <?php endif; ?>
                             </td>
                             <td data-label="DNI"><?= escape($inf['dni']) ?></td>
-                            <td data-label="Alertas Médicas">
+                            <?php if (empty($readOnlyOtherRoom)): ?><td data-label="Alertas Médicas">
                                 <?php if (!empty($inf['alergias'])): ?>
                                     <?php foreach ($inf['alergias'] as $al): ?>
                                         <span class="badge badge-danger" style="margin: 2px;">
@@ -203,7 +212,7 @@ require dirname(__DIR__) . '/layout/nav.php';
                                 <?php else: ?>
                                     <span style="color: var(--text-muted); font-size: 0.85em;">Sin restricciones</span>
                                 <?php endif; ?>
-                            </td>
+                            </td><?php endif; ?>
                             <td data-label="Presentismo">
                                 <?php if (!$canSubmitAttendance): ?>
                                     <?= escape($inf['estado_presentismo'] ?? 'Sin registrar') ?>
