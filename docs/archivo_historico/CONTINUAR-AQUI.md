@@ -1,8 +1,11 @@
 # Continuidad — corte S71
 
-- Verificación completada dentro del alcance documentado; T5 publicada en `origin/feat/functional-completion` en `78353126963ba20f0f0b839cfe7833a81652e2cb` (job 20 exit 0, árbol limpio y sincronizado; sin force).
-- Los checkpoints pendientes inferiores son históricos y quedan supersedidos para este corte; no se declara aceptación global.
-- Se mantienen los advisories y límites: sin acreditar micrófono físico, instalación de cron, privacidad por sala ni prueba fuerte de EXIF; sin DB real ni repetir checks únicos.
+- [Seguimiento post-cut vigente](../../odd/tasks/post-cut-acceptance.md): HEAD `c78627097b0a7b79b567b6e2d65c9db02e9928df`; T6 técnicamente listo, no aceptación global. T4 bloqueada por retest humano de micrófono y T5 por recorrido visual humano; checkpoints inferiores históricos donde difieran.
+- `7d1962e`: visibilidad HTTP 53 y custodia 45 PASS independientes; `review-643c6a946422f05b` CLOSED ACK. R3 exclusión de Directora refutado por normalización, sin fix.
+- `377c66ed`: cron 27 stub PASS independientes, `review-37bd7bb69ca0b708` CLOSED ACK; advisory informativo R4: falla de consulta tratada como ausencia, sin `/F` como guarda segura de sobrescritura. Tarea real `SGIEL-Cron-Nocturno` instalada por elección humana «Instalar deshabilitada, sin ejecutar cron», State Disabled, Enabled false, PHP 8.5.12, Interactive/Limited actual; nunca ejecutada ni DB tocada.
+- `c786270`: estados/interim, timeout y retry de dictado 43 PASS; assess medium, reviewDue=false, independiente no requerido. Descargas reales 8 hashes y antiguo interceptor 10 hashes refutan advisory previo; agrupación EXIF PASS. Seis viewports escritorio/móvil y smoke GET/POST PASS no sustituyen aceptación humana.
+- Micrófono humano FALLÓ antes del fix: Chrome vacío y Brave `network`; retest humano pendiente, sin atribuir causa ni afirmar aceptación. Preview vivo job 22 `http://127.0.0.1:62568/sgiel/memoria-anual`, fuente fresca no-store, ASR real sin fake; POST 405 solo sintético.
+- Tres commits nuevos locales, aún sin push; publicación técnica autorizada a cargo del responsable por separado, con validaciones humanas pendientes. Corte publicado anterior completo solo en su alcance. No repetir PDF único, migración ni espacio.
 
 ## Retoma vigente — corte congelado hasta d023375
 
