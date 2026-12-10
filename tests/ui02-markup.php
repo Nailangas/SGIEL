@@ -20,7 +20,33 @@ function ui02Render(string $state = 'mixed', string $fecha = '2026-01-05', strin
     if ($state === 'empty') $salitas = [];
     ob_start(); require __DIR__ . '/../views/assignments/index.php'; return (string)ob_get_clean();
 }
+// Canonical hashes of the rendered shared header terminal and navigation scripts
+// for this fixture's BASE_PATH and SuperAdmin role. Review changes to these explicitly.
+function ui02ScriptsApproved(string $html): bool {
+    $dom = new DOMDocument();
+    if (!@$dom->loadHTML('<?xml encoding="UTF-8">' . $html)) return false;
+    $q = new DOMXPath($dom);
+    if ($q->query('//main//script')->length !== 0) return false;
+    $expected = [
+        'src:/sgiel/public/theme.js',
+        'src:/sgiel/public/sgiel-ui.js',
+        'sha256:4b60f83d13c0ae937f742e0960b97cf6423a56dc8cd5e3b4a7a8a356164483d5',
+        'sha256:aa1efb00292edc9c0e635b16af2a22c68dc05d3b1388b8acb7083c8650375cf0',
+    ];
+    $actual = [];
+    foreach ($q->query('//script') as $script) {
+        if ($script->hasAttribute('src')) {
+            if (trim($script->textContent) !== '') return false;
+            $actual[] = 'src:' . $script->getAttribute('src');
+        } else {
+            $actual[] = 'sha256:' . hash('sha256', $script->textContent);
+        }
+    }
+    sort($actual); sort($expected);
+    return $actual === $expected;
+}
 if (($argv[1] ?? '') === '--render') { echo ui02Render($argv[2] ?? 'mixed', $argv[3] ?? '2026-01-05', $argv[4] ?? 'Manana'); exit; }
+if (($argv[1] ?? '') === '--check-scripts') exit(ui02ScriptsApproved(stream_get_contents(STDIN)) ? 0 : 1);
 $checks = 0; $failures = 0;
 function check(bool $ok, string $label): void { global $checks,$failures; ++$checks; if (!$ok) ++$failures; echo ($ok ? 'PASS ' : 'FAIL ') . $label . "\n"; }
 foreach (['mixed','covered','empty','noaux','error','success','long'] as $state) {
@@ -39,7 +65,7 @@ foreach (['mixed','covered','empty','noaux','error','success','long'] as $state)
             && $q->query('.//input[@type="checkbox" and @name="forzar" and @value="1" and not(@checked)]', $form)->length === 1, "$state row $i availability/force preserved");
     }
     check(!str_contains($html, '<seguro>') && !str_contains($html, '<segura>') && !str_contains($html, '<correcta>'), "$state escaped content");
-    check($q->query('//main//script[not(@src="/sgiel/public/theme.js") and not(@src="/sgiel/public/sgiel-ui.js")]')->length === 0 && !str_contains($html, 'tiempo real'), "$state no new script/live claim");
+    check(ui02ScriptsApproved($html) && !str_contains($html, 'tiempo real'), "$state only approved shared scripts and no live claim");
     if ($state === 'empty') check(str_contains($html, 'No hay salas'), 'explicit empty board');
     if ($state === 'noaux') check(str_contains($html, 'No hay auxiliares'), 'explicit empty availability');
 }
