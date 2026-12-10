@@ -1,5 +1,9 @@
 # Continuidad — corte S71
 
+- Verificación completada dentro del alcance documentado; T5 publicada en `origin/feat/functional-completion` en `78353126963ba20f0f0b839cfe7833a81652e2cb` (job 20 exit 0, árbol limpio y sincronizado; sin force).
+- Los checkpoints pendientes inferiores son históricos y quedan supersedidos para este corte; no se declara aceptación global.
+- Se mantienen los advisories y límites: sin acreditar micrófono físico, instalación de cron, privacidad por sala ni prueba fuerte de EXIF; sin DB real ni repetir checks únicos.
+
 ## Retoma vigente — corte congelado hasta d023375
 
 - El humano confirmó «Pauso mis cambios; verificá hasta d023375». HEAD limpio observado y `ls-remote` de `refs/heads/feat/functional-completion` coincidieron en `d023375fab3d40b8c57ee7e01ab8314ef628af99`. Publicación externa, no realizada ni verificada funcionalmente por nosotros; no implica aceptación global.
