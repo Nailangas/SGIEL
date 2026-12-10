@@ -290,6 +290,9 @@ if ($hasLayout) {
                         <span id="voice-btn-badge" class="annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 9999px;">es-AR</span>
                     </button>
                 </div>
+                <p>El reconocimiento puede enviar audio o transcripciones al proveedor del navegador. Podés escribir o pegar notas.</p>
+                <p id="voice-status" role="status" aria-live="polite">Dictado inactivo.</p>
+                <p id="voice-interim" aria-live="polite"></p><p id="voice-diagnostic"></p>
                 <textarea id="txt-notas-crudas" name="notas_crudas" rows="5" placeholder="Pegá o escribí aquí tu relato libre en notas sueltas sobre actividades de Semana 1 a 5, articulaciones con CAPS N° 23, INTA, NENI 2007, Escuela N° 809, tareas de desmalezamiento o resoluciones del período. Evitá ingresar nombres propios o DNI de infantes o tutores." style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.9rem; line-height: 1.5; background: var(--surface); color: var(--text); margin-bottom: 1rem;"><?= escape($savedNotes) ?></textarea>
 
                 <!-- Switches de Bloques Opcionales -->
@@ -640,68 +643,62 @@ window.toggleVoiceDictation = function() {
     var label = document.getElementById('voice-btn-label');
     var badge = document.getElementById('voice-btn-badge');
 
+    document.getElementById('voice-diagnostic').textContent = 'Reconocimiento ' + (SpeechRec ? 'disponible' : 'no disponible') + '. Contexto seguro: ' + (window.isSecureContext ? 'sí' : 'no') + '. Origen: ' + window.location.origin;
     if (!SpeechRec) {
+        document.getElementById('voice-status').textContent = 'Reconocimiento no disponible en este navegador. Podés escribir o pegar notas.';
         window.openVoiceHookModal();
         return;
     }
 
+    var status = document.getElementById('voice-status'), interim = document.getElementById('voice-interim');
     if (window._sgielVoiceActive && window._sgielVoiceRec) {
-        window._sgielVoiceRec.stop();
+        var previous = window._sgielVoiceRec;
+        window._sgielVoiceRec = null; window._sgielVoiceActive = false;
+        label.textContent = 'Dictar por voz (Micrófono)'; badge.textContent = 'es-AR';
+        interim.textContent = ''; status.textContent = 'Dictado detenido. Podés reintentar o escribir.';
+        try { previous.abort ? previous.abort() : previous.stop(); } catch (e) {}
         return;
     }
-
-    var rec = new SpeechRec();
-    rec.lang = 'es-AR';
-    rec.continuous = true;
-    rec.interimResults = false;
-
-    var setUi = function(active) {
-        window._sgielVoiceActive = active;
-        if (label) label.textContent = active ? 'Detener dictado' : 'Dictar por voz (Micrófono)';
-        if (badge) {
-            badge.textContent = active ? 'Grabando' : 'es-AR';
-            badge.style.background = active ? '#fee2e2' : '#ede9fe';
-            badge.style.color = active ? '#991b1b' : '#5b21b6';
-        }
-        if (btn) btn.style.borderColor = active ? '#dc2626' : '#cbd5e1';
-    };
-
-    rec.onstart = function() {
-        setUi(true);
-        if (typeof window.showToast === 'function') {
-            window.showToast('Dictado por voz es-AR iniciado. Hablá claro cerca del micrófono.', 'info');
-        }
-    };
+    var rec = new SpeechRec(), finalIndexes = {}, gotFinal = false, timer;
+    rec.lang = 'es-AR'; rec.continuous = true; rec.interimResults = true;
+    window._sgielVoiceRec = rec; window._sgielVoiceActive = true;
+    label.textContent = 'Detener dictado'; badge.textContent = 'Iniciando';
+    status.textContent = 'Iniciando dictado; esperando al navegador o permiso de micrófono.';
+    interim.textContent = '';
+    function current() { return window._sgielVoiceRec === rec; }
+    function finish(message, abort) {
+        if (!current()) return;
+        clearTimeout(timer); window._sgielVoiceRec = null; window._sgielVoiceActive = false;
+        label.textContent = 'Dictar por voz (Micrófono)'; badge.textContent = 'es-AR';
+        interim.textContent = ''; status.textContent = message;
+        if (abort) { try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {} }
+    }
+    rec.onstart = function() { if (current()) { clearTimeout(timer); badge.textContent = 'Grabando'; status.textContent = 'Escuchando; hablá cerca del micrófono.'; } };
+    rec.onaudiostart = function() { if (current()) status.textContent = 'Audio iniciado; esperando voz.'; };
+    rec.onspeechstart = function() { if (current()) status.textContent = 'Voz detectada; escuchando.'; };
+    rec.onspeechend = function() { if (current()) status.textContent = 'Procesando reconocimiento.'; };
     rec.onresult = function(ev) {
-        if (!textarea) return;
-        var chunk = '';
+        if (!current() || !textarea) return;
+        var preview = '';
         for (var i = ev.resultIndex; i < ev.results.length; i++) {
-            if (ev.results[i].isFinal) {
-                chunk += ev.results[i][0].transcript + ' ';
-            }
+            var result = ev.results[i], text = result[0].transcript;
+            if (result.isFinal && !finalIndexes[i]) {
+                finalIndexes[i] = true; gotFinal = true;
+                textarea.value = textarea.value ? textarea.value.replace(/\s+$/, '') + ' ' + text.trim() : text.trim();
+            } else if (!result.isFinal) preview += text;
         }
-        chunk = chunk.trim();
-        if (chunk) {
-            textarea.value = textarea.value ? (textarea.value.replace(/\s+$/, '') + ' ' + chunk) : chunk;
-        }
+        interim.textContent = preview ? 'Vista previa: ' + preview : '';
     };
     rec.onerror = function(ev) {
-        setUi(false);
-        if (typeof window.showToast === 'function') {
-            window.showToast('No se pudo usar el micrófono (' + (ev && ev.error ? ev.error : 'error') + ').', 'warning');
-        }
+        var code = ev && ev.error || 'desconocido';
+        var message = code === 'network' ? 'Servicio de reconocimiento no disponible por red. Revisá la conexión o probá Chrome o Edge; podés escribir o reintentar.' :
+            (code === 'not-allowed' || code === 'service-not-allowed') ? 'Permiso de micrófono o servicio denegado. Revisá los permisos del sitio en el navegador o escribí tus notas.' :
+            code === 'no-speech' ? 'No se detectó voz. Podés reintentar o escribir.' : 'Error de reconocimiento (' + code + '). Podés reintentar o escribir.';
+        finish(message, true);
     };
-    rec.onend = function() {
-        setUi(false);
-    };
-
-    window._sgielVoiceRec = rec;
-    try {
-        rec.start();
-    } catch (e) {
-        setUi(false);
-        window.openVoiceHookModal();
-    }
+    rec.onend = function() { finish(gotFinal ? 'Dictado finalizado. Podés reintentar o escribir.' : 'Dictado finalizado sin texto reconocido. Podés reintentar o escribir.', false); };
+    timer = setTimeout(function() { finish('No inició el reconocimiento. Revisá el permiso o reintentá; también podés escribir.', true); }, 10000);
+    try { rec.start(); } catch (e) { finish('No se pudo iniciar el reconocimiento. Podés reintentar o escribir.', true); }
 };
 
 window.openVoiceHookModal = function() {
@@ -711,7 +708,7 @@ window.openVoiceHookModal = function() {
             subtitle: 'Secretario Administrativo Institucional S.G.I.E.L. · Web Speech API',
             badge: 'es-AR',
             size: 'md',
-            bodyHtml: '<p style="margin-top:0;line-height:1.55;">Tu navegador actual no expone <code>SpeechRecognition</code> o el permiso de micrófono fue bloqueado. En Chrome o Edge podés usar el dictado <code>es-AR</code> directamente dentro de <strong>Notas Crudas / Relato Libre del Período</strong>.</p><p style="margin-bottom:0;font-size:0.85rem;color:var(--text-muted);">También podés escribir o pegar tus notas directamente en el cuadro de texto.</p>',
+            bodyHtml: '<p style="margin-top:0;line-height:1.55;">Tu navegador actual no expone <code>SpeechRecognition</code>. En Chrome o Edge podés usar el dictado <code>es-AR</code> directamente dentro de <strong>Notas Crudas / Relato Libre del Período</strong>.</p><p style="margin-bottom:0;font-size:0.85rem;color:var(--text-muted);">También podés escribir o pegar tus notas directamente en el cuadro de texto.</p>',
             footerHtml: '<button type="button" class="btn btn-primary" data-sgiel-modal-close style="margin:0;background:#1E4D2B;color:#ffffff;padding:0.5rem 1rem;">Entendido</button>'
         });
     } else if (typeof window.showToast === 'function') {

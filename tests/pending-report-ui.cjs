@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(root, 'storage', 'playwright-browsers');
@@ -76,10 +77,10 @@ function exif(date) {
         delete window.SpeechRecognition; delete window.webkitSpeechRecognition;
         if (supported) {
           window.SpeechRecognition = class {
-            constructor() { window.mockRecognition = this; this.starts = 0; this.stops = 0; }
-            start() { this.starts++; this.onstart(); }
+            constructor() { window.mockRecognition = this; this.starts = 0; this.stops = 0; this.results = []; }
+            start() { this.starts++; if (!window.silentStart) this.onstart(); }
             stop() { this.stops++; this.onend(); }
-            result(text) { this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal: true })] }); }
+            result(text) { const i = this.results.length; this.results.push(Object.assign([{ transcript: text }], { isFinal: true })); this.onresult({ resultIndex: i, results: this.results }); }
             error() { this.onerror({ error: 'not-allowed' }); }
           };
         }
@@ -103,7 +104,9 @@ function exif(date) {
         await notes.fill('Edición manual');
         check(await notes.inputValue() === 'Edición manual', 'sin API se puede editar manualmente');
       } else {
-        check(await page.evaluate(() => mockRecognition.lang === 'es-AR' && mockRecognition.continuous === true && mockRecognition.interimResults === false && mockRecognition.starts === 1), 'inicio configura reconocimiento es-AR continuo');
+        await page.evaluate(() => mockRecognition.onresult({resultIndex:0, results:[Object.assign([{transcript:'avance'}], {isFinal:false})]}));
+        check((await page.locator('#voice-interim').innerText()).includes('avance'), 'resultado interino visible antes del final');
+        check(await page.evaluate(() => mockRecognition.lang === 'es-AR' && mockRecognition.continuous === true && mockRecognition.interimResults === true && mockRecognition.starts === 1), 'inicio configura reconocimiento es-AR continuo');
         check((await page.locator('#voice-btn-label').innerText()) === 'Detener dictado' && (await page.locator('#voice-btn-badge').innerText()) === 'Grabando', 'inicio muestra estado de grabación');
         await page.evaluate(() => mockRecognition.result('texto dictado'));
         check(await notes.inputValue() === 'Notas previas texto dictado', 'dictado se agrega a las notas existentes');
@@ -116,8 +119,47 @@ function exif(date) {
         await button.click();
         await page.evaluate(() => mockRecognition.error());
         check(await page.evaluate(() => !window._sgielVoiceActive) && (await page.locator('#voice-btn-label').innerText()) === 'Dictar por voz (Micrófono)' && (await page.locator('#voice-btn-badge').innerText()) === 'es-AR', 'error restaura estado inactivo');
+        check((await page.locator('#voice-status').innerText()).includes('denegado'), 'permiso denegado explicado');
         await notes.fill('Manual después del error');
         check(await notes.inputValue() === 'Manual después del error', 'edición manual tras error');
+        await button.click();
+        await page.evaluate(() => { window.oldRec = mockRecognition; oldRec.onerror({error:'network'}); });
+        check((await page.locator('#voice-status').innerText()).includes('red') && await button.isEnabled(), 'error de red permite reintento');
+        await button.click();
+        await page.evaluate(() => oldRec.onend());
+        check(await page.evaluate(() => window._sgielVoiceActive), 'onend tardío no cancela reintento');
+        await page.evaluate(() => mockRecognition.onaudiostart());
+        check((await page.locator('#voice-status').innerText()).includes('Audio'), 'audio iniciado visible');
+        await page.evaluate(() => mockRecognition.onspeechstart());
+        check((await page.locator('#voice-status').innerText()).includes('Voz detectada'), 'voz detectada visible');
+        await page.evaluate(() => mockRecognition.onspeechend());
+        check((await page.locator('#voice-status').innerText()).includes('Procesando'), 'procesamiento visible');
+        await page.evaluate(() => mockRecognition.onend());
+        check((await page.locator('#voice-status').innerText()).includes('sin texto'), 'fin sin resultado no declara éxito');
+        await button.click(); await page.evaluate(() => mockRecognition.onerror({error:'no-speech'}));
+        check((await page.locator('#voice-status').innerText()).includes('No se detectó voz') && await button.isEnabled(), 'sin voz permite reintento');
+        await button.click();
+        await page.evaluate(() => { window.stoppedRec = mockRecognition; mockRecognition.result('final'); mockRecognition.onresult({resultIndex:0, results:mockRecognition.results}); });
+        check(await notes.inputValue() === 'Manual después del error final', 'resultado final duplicado no se agrega');
+        await button.click();
+        await page.evaluate(() => stoppedRec.result('fantasma'));
+        check(await notes.inputValue() === 'Manual después del error final', 'resultado tardío tras detener se ignora');
+        await page.clock.install();
+        await page.evaluate(() => { window.silentStart = true; });
+        await button.click();
+        await page.evaluate(() => { window.timedOutRec = mockRecognition; });
+        check((await page.locator('#voice-status').innerText()).includes('Iniciando') && (await page.locator('#voice-btn-label').innerText()) === 'Detener dictado', 'inicio sin eventos muestra espera y permite detener');
+        await page.clock.fastForward(9999);
+        check(await page.evaluate(() => window._sgielVoiceActive), 'inicio espera antes del límite');
+        await page.clock.fastForward(1);
+        check((await page.locator('#voice-status').innerText()).includes('No inició el reconocimiento') && await button.isEnabled() && (await page.locator('#voice-btn-label').innerText()) === 'Dictar por voz (Micrófono)' && (await page.locator('#voice-btn-badge').innerText()) === 'es-AR' && await page.evaluate(() => !window._sgielVoiceActive && timedOutRec.stops === 1), 'timeout cancela y habilita reintento con mensaje');
+        await page.evaluate(() => timedOutRec.result('tardío'));
+        check(await notes.inputValue() === 'Manual después del error final' && posts.length === 0, 'resultado tras timeout no agrega texto ni envía POST');
+        await page.evaluate(() => { window.silentStart = false; });
+        await button.click();
+        await page.evaluate(() => mockRecognition.result('reintento'));
+        check(await page.evaluate(() => mockRecognition !== timedOutRec && window._sgielVoiceActive) && await notes.inputValue() === 'Manual después del error final reintento', 'nueva instancia acepta resultado tras timeout');
+        await button.click();
       }
       check(posts.length === 0, 'dictado y edición no envían POST');
       await context.close();
@@ -127,7 +169,7 @@ function exif(date) {
     assert.equal(rendered.stderr, '', `evidence render warnings: ${rendered.stderr}`);
     const context = await browser.newContext({ serviceWorkers: 'block' });
     context.setDefaultTimeout(2000);
-    const posts = [], requests = [], errors = [];
+    const posts = [], requests = [], errors = [], servedDownloads = [];
     await context.route('**/*', route => {
       const req = route.request(), url = new URL(req.url()); requests.push(req.url());
       if (req.method() === 'POST') posts.push(req.url());
@@ -137,13 +179,20 @@ function exif(date) {
       if (url.pathname === '/sgiel/memoria-anual/evidencias/descargar' && url.searchParams.get('id') === '42') {
         const id = url.searchParams.get('adjunto');
         const payloads = {'1':exif('2026:01:22 12:00:00'),'2':Buffer.from('not a jpeg'),'3':Buffer.from([0xff,0xd8,0xff,0xe1,0,20,0x45,0x78,0x69,0x66,0,0]),'4':exif('<img onerror=alert(1)>'),'5':exif('2026:01:08 12:00:00')};
-        if (payloads[id]) return route.fulfill({contentType:'image/jpeg',body:payloads[id]});
+        if (payloads[id]) {
+          servedDownloads.push({ id, sha256: createHash('sha256').update(payloads[id]).digest('hex') });
+          return route.fulfill({contentType:'image/jpeg',body:payloads[id]});
+        }
       }
       return route.abort();
     });
     const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
     await page.goto('http://fixture.invalid/sgiel/memoria-anual/evidencias');
     await page.waitForFunction(() => document.querySelectorAll('.exif-meta-line')[0] && [...document.querySelectorAll('.exif-meta-line')].filter(x => x.textContent.startsWith('EXIF:')).length === 2);
+    await page.waitForFunction(() => [...document.querySelectorAll('.exif-meta-line')].filter(x => x.textContent.startsWith('EXIF:')).length === 2);
+    const expectedPayloads = {'1':exif('2026:01:22 12:00:00'),'2':Buffer.from('not a jpeg'),'3':Buffer.from([0xff,0xd8,0xff,0xe1,0,20,0x45,0x78,0x69,0x66,0,0]),'4':exif('<img onerror=alert(1)>'),'5':exif('2026:01:08 12:00:00')};
+    check(Object.keys(expectedPayloads).every(id => servedDownloads.some(entry => entry.id === id && entry.sha256 === createHash('sha256').update(expectedPayloads[id]).digest('hex'))), 'interceptor sirve los cinco adjuntos con SHA-256 esperado');
+    console.log('SERVED DOWNLOADS ' + JSON.stringify(servedDownloads));
     const card = id => page.locator(`.exif-photo-card[data-img-url$="adjunto=${id}"]`);
     check(await page.locator('.exif-week-col').count() === 5 && JSON.stringify(await page.locator('.exif-week-count').allTextContents()) === JSON.stringify(['3','1','0','1','0']), 'galería agrupa EXIF y conserva fecha de carga');
     check(await card(1).locator('.exif-meta-line').innerText() === 'EXIF: 2026-01-22' && await card(5).locator('.exif-meta-line').innerText() === 'EXIF: 2026-01-08', 'leyendas muestran fecha EXIF');
