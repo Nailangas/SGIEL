@@ -183,11 +183,18 @@ final class InfantController
         }
         require_once __DIR__ . '/../models/CronAutomations.php';
         try {
+            $this->db->beginTransaction();
             $expired = (new CronAutomations($this->db))->expireWaitlistVacancies();
+            if ($expired > 0) {
+                $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
+                $audit->execute([(int)$user['id_usuario'], 'Vencer Vacantes', 'lista_espera', 0, json_encode(['vacantes_expiradas' => $expired], JSON_THROW_ON_ERROR), $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);
+            }
+            $this->db->commit();
             $_SESSION['waitlist_success'] = $expired > 0
                 ? "Se procesaron {$expired} vacante(s) FIFO vencida(s) y se promovió la cola."
                 : 'No hay vacantes notificadas vencidas para procesar.';
         } catch (Throwable) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
             $_SESSION['waitlist_error'] = 'No se pudieron procesar los vencimientos FIFO.';
         }
         redirectTo('/infantes/espera');

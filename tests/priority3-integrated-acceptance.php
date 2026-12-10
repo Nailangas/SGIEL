@@ -30,8 +30,19 @@ function state(): array {
     return json_decode($r[2], true, 512, JSON_THROW_ON_ERROR);
 }
 function stable(string $label, string $path, array &$client, ?array $post, array $expected): void {
-    $before = state(); $r = request($path, $client, $post);
-    check($r === $expected && state() === $before, $label . ' exact status/location/body; all rows/audit/sequences unchanged');
+    $before = state(); $r = request($path, $client, $post); $after = state();
+    $ok = $r === $expected && $after === $before;
+    check($ok, $label . ' exact status/location/body; all rows/audit/sequences unchanged');
+    if (!$ok) {
+        echo 'DIAGNOSTIC response=' . json_encode($r, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+            . ' expected=' . json_encode($expected, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+        foreach (array_unique(array_merge(array_keys($before), array_keys($after))) as $key) {
+            if (($before[$key] ?? null) !== ($after[$key] ?? null)) {
+                echo 'DIAGNOSTIC state ' . $key . ' before=' . json_encode($before[$key] ?? null, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+                    . ' after=' . json_encode($after[$key] ?? null, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+            }
+        }
+    }
 }
 function login(int $actor): array {
     $client = []; $r = request('/login', $client);
@@ -52,10 +63,14 @@ function readPage(string $path, array &$client, array $needles, string $label): 
     foreach ($needles as $needle) $ok = $ok && str_contains($r[2], $needle);
     check($ok, $label . ' real view expected content and zero stored writes'); return $r[2];
 }
+if (count($argv) !== 1 && $argv !== [$argv[0], '--no-pdf']) {
+    fwrite(STDERR, "Usage: php tests/priority3-integrated-acceptance.php [--no-pdf]\n");
+    exit(2);
+}
 $dir = sys_get_temp_dir() . '/sgiel-priority3-' . bin2hex(random_bytes(8));
 $process = null; $db = null; $pipes = []; $address = '';
 try {
-    if (count($argv) !== 1) throw new InvalidArgumentException('Usage: php tests/priority3-integrated-acceptance.php');
+    if (count($argv) === 2) echo "SKIPPED PDF (budget; no PDF cases in this bundle)\n";
     if (!mkdir($dir, 0700)) throw new RuntimeException('Cannot create isolated store.');
     $db = new PDO('sqlite:' . $dir . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $db->exec(<<<'SQL'
@@ -138,11 +153,12 @@ SQL);
         readPage($path . '?id=1',$director,[htmlspecialchars($post['nombre'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')],$action . ' persisted escaped view');
         $invalid = $table==='infante' ? [['dni'=>'00444444'],['fecha_nacimiento'=>'2021-02-29'],['id_tutor'=>'999'],['nombre'=>['bad']]] : [['dni'=>'00222222'],['telefono_whatsapp'=>'bad'],['nombre'=>''],['nombre'=>['bad']]];
         foreach ($invalid as $i=>$override) {
+            $before = state();
             $r = request($path,$director,array_replace($post,$override));
             if ($table === 'tutor_responsable') {
-                check($r[0]===422 && $r[1]==='' && str_contains($r[2],'Datos inválidos o DNI ya registrado. Revisá los campos.'),$action . ' validation ' . $i . ' exact status/location/body; all rows/audit/sequences unchanged');
+                check($r[0]===422 && $r[1]==='' && str_contains($r[2],'Datos inválidos o DNI ya registrado. Revisá los campos.') && state()===$before,$action . ' validation ' . $i . ' status, error and all rows/audit/sequences unchanged');
             } else {
-                check($r===[422,'','Datos inválidos o DNI ya registrado. Revisá los campos.'],$action . ' validation ' . $i . ' exact status/location/body; all rows/audit/sequences unchanged');
+                check($r===[422,'','Datos inválidos o DNI ya registrado. Revisá los campos.'] && state()===$before,$action . ' validation ' . $i . ' exact status/location/body; all rows/audit/sequences unchanged');
             }
         }
         foreach ([null,'wrong',['bad']] as $i=>$token) { $bad=$post; unset($bad['csrf']); if ($token!==null) $bad['csrf']=$token; stable($action . ' CSRF ' . $i,$path,$director,$bad,[403,'','Solicitud inválida.']); }
@@ -151,6 +167,17 @@ SQL);
             stable($action . ' POST identifier',$path,$director,array_replace($post,['id'=>$id]),[$code,'',$body]);
         }
         stable($action . ' audit rollback',$path,$director,array_replace($post,['nombre'=>'ROLLBACK_SENTINEL']),[503,'','Servicio temporalmente no disponible. Intentá nuevamente más tarde.']);
+        // Infant editing uses the active account role; tutor editing also requires an active director volunteer.
+        foreach (['admin','inactive'] as $actor) {
+            if ($table === 'infante') {
+                $actorHtml = readPage($path . '?id=1',${$actor},[htmlspecialchars($post['nombre'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')],$action . ' active director account ' . $actor);
+                if (!preg_match('/name="csrf" value="([^"]+)"/', $actorHtml, $actorCsrf)) throw new RuntimeException('Actor edit CSRF unavailable.');
+                stable($action . ' active director no-op ' . $actor,$path,${$actor},array_replace($post,['csrf'=>$actorCsrf[1]]),[303,$redirect,'']);
+            } else {
+                stable($action . ' ' . $actor . ' GET',$path . '?id=1',${$actor},null,[403,'','Solo la Directora activa puede modificar tutores.']);
+                stable($action . ' ' . $actor . ' POST',$path,${$actor},$post,[403,'','Solo la Directora activa puede modificar tutores.']);
+            }
+        }
         foreach (['guest','aux'] as $actor) {
             $expectedGet = $actor==='guest' ? [303,'/login?next=' . rawurlencode($path . '?id=1'),''] : [403,'','Acceso denegado.'];
             $expectedPost = $actor==='guest' ? [303,'/login',''] : [403,'','Acceso denegado.'];
@@ -165,6 +192,7 @@ SQL);
         preg_match('~<tbody>(.*?)</tbody>~s',$html,$rows);
         check(isset($rows[1]) && substr_count($rows[1],'<tr>')===1 && !preg_match('/CLINICAL_|RESOLVED_SENTINEL|Renewed|NoEnrollment|NoCertificate|Inactive|Sibling/', $html),'only eligible pending row; neutral content, no diagnosis or clinical free text');
         readPage($path,$director,[$rows[1] ?? 'MISSING'],'repeat read neither acknowledges alerts nor generates/modifies attendance');
+        foreach (['admin','inactive'] as $actor) readPage($path,${$actor},[$rows[1] ?? 'MISSING'],'active director alert listing ' . $actor);
         foreach (['guest','aux'] as $actor) stable('alert denial ' . $actor,$path,${$actor},null,$actor==='guest'?[303,'/login?next=' . rawurlencode($path),'']:[403,'','Acceso denegado.']);
     }
     // EBY listing only: real public route/controller/model/view; no insurance writes or generation.
