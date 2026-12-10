@@ -1,0 +1,5 @@
+# Presentación posterior al corte: política de micrófono
+
+La prueba `tests/microphone-policy.php` ejecuta una copia aislada y actual de `index.php`, rutas y middleware de autenticación reales, con SQLite sintético y un controlador anual sustituido por un centinela HTTP 200. Verifica ambas rutas anuales, rechazos y otras cabeceras; no verifica el HTML real del informe ni el funcionamiento físico del micrófono. Las pruebas de interfaz reales existentes son evidencia separada y no sustituyen aceptación humana.
+
+La ejecución inicial observó 26 de 28 comprobaciones aprobadas: ambas rutas autorizadas devolvían `microphone=()`, pero la expectativa de permitir el alias `/secretario-redactor` era incorrecta, no una regresión de producción. Corregida esa expectativa, el RED fue 27/28: solo falló la política de `GET /memoria-anual` autorizado. La excepción se aplica únicamente tras autenticación exitosa para esa ruta y método; el alias conserva `microphone=()`. Los datos y contadores sintéticos permanecieron sin cambios. No se consultó la base ni la configuración local reales.
