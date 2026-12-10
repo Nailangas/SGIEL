@@ -51,6 +51,10 @@ if ($returnTo === 'liquidacion') {
             <label for="jornada-search" style="font-weight: 700; font-size: 0.9rem; color: var(--text);">Buscar por DNI, nombre o apellido <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre regularización de jornadas"></i><span class="sgiel-tooltip-content">Indicá la hora real de salida para regularizar o anulá la marca si fue un error. Requiere justificación auditada.</span></span></label>
             <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.35rem; align-items: center;">
                 <input id="jornada-search" type="search" name="q" value="<?= escape($search) ?>" placeholder="Ingresá DNI, nombre o apellido..." style="flex: 1; min-width: 220px; margin: 0; border-radius: 10px;">
+                <?php if ($returnTo !== 'liquidacion'): ?>
+                    <input type="date" name="desde" value="<?= escape($returnDesde) ?>" aria-label="Desde" title="Fecha desde" style="width: auto; margin: 0; border-radius: 10px;">
+                    <input type="date" name="hasta" value="<?= escape($returnHasta) ?>" aria-label="Hasta" title="Fecha hasta" style="width: auto; margin: 0; border-radius: 10px;">
+                <?php endif; ?>
                 <button type="submit" class="btn btn-primary" style="background-color: var(--primary); border-radius: 12px;"><i class="fa-solid fa-magnifying-glass mr-1"></i> Buscar</button>
                 <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas<?= $returnTo === 'liquidacion' ? '?' . escape(http_build_query(array_filter(['return_to' => 'liquidacion', 'voluntario_id' => $returnVolunteerId ?: null, 'desde' => $returnDesde, 'hasta' => $returnHasta], static fn($v) => $v !== null && $v !== ''))) : '' ?>" class="btn btn-secondary" style="border-radius: 12px;">Ver todas</a>
             </div>

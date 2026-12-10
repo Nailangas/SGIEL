@@ -75,14 +75,14 @@ if ($hasLayout) {
     </div>
 
     <?php if ($error !== ''): ?>
-        <p class="" role="alert" style="color: #b91c1c; background: #fef2f2; border-left: 4px solid #ef4444; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; margin-bottom: 1.25rem;"><?= escape($error) ?></p>
+        <p class="alert alert-danger" role="alert" style="margin-bottom: 1.25rem;"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p class="<?= $usedFallbackNotice ? 'alert-warning annual-warning' : 'alert-success' ?>" style="color: <?= $usedFallbackNotice ? '#92400e' : '#15803d' ?>; background: <?= $usedFallbackNotice ? '#fffbeb' : '#f0fdf4' ?>; border-left: 4px solid <?= $usedFallbackNotice ? '#d97706' : '#1E4D2B' ?>; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; margin-bottom: 1.25rem;"><?= escape($success) ?></p>
+        <p class="alert <?= $usedFallbackNotice ? 'alert-warning annual-warning' : 'alert-success' ?>" role="status" style="margin-bottom: 1.25rem;"><?= escape($success) ?></p>
     <?php endif; ?>
 
     <!-- Selector de Ciclo, Plantilla Legal y Período -->
-    <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow-sm); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;">
+    <div class="sgiel-card" style="border-top: 5px solid var(--primary); margin-bottom: 1.5rem;">
         <form method="get" action="<?= escape(BASE_PATH . $reportRouteBase) ?>" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
             <label class="annual-main" style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
                 Ciclo / Año Institucional:
@@ -211,11 +211,11 @@ if ($hasLayout) {
 
     <!-- Checklist Legal Preventivo (No bloqueante) -->
     <?php if (!empty($checklistWarnings)): ?>
-        <div class="annual-warning" style="background: #fffbeb; border: 1.5px solid #fcd34d; border-left: 5px solid #d97706; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
-            <div class="" style="font-weight: 800; color: #92400e; font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.45rem;">
+        <div class="annual-warning" style="background: rgba(245, 158, 11, 0.12); border: 1.5px solid rgba(245, 158, 11, 0.45); border-left: 5px solid #d97706; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
+            <div class="annual-main" style="font-weight: 800; font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.45rem;">
                 <i class="fa-solid fa-triangle-exclamation"></i> Checklist Legal Preventivo (Verificaciones Previas No Bloqueantes)
             </div>
-            <ul class="" style="margin: 0; padding-left: 1.25rem; font-size: 0.86rem; color: #78350f; display: flex; flex-direction: column; gap: 0.35rem;">
+            <ul class="annual-help" style="margin: 0; padding-left: 1.25rem; font-size: 0.86rem; display: flex; flex-direction: column; gap: 0.35rem;">
                 <?php foreach ($checklistWarnings as $warn): ?>
                     <li><strong><?= escape($warn['title']) ?>:</strong> <?= escape($warn['message']) ?></li>
                 <?php endforeach; ?>
@@ -382,9 +382,9 @@ if ($hasLayout) {
             <?php endif; ?>
         </section>
         <?php endif; ?>
-        <div class="annual-surface" style="background: #ffffff; border-radius: 10px; border: 1px solid #e2e8f0; border-top: 5px solid #1E4D2B; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 1.5rem 1.75rem; margin-bottom: 1.75rem;">
+        <div class="sgiel-card annual-surface" style="border-top: 5px solid var(--primary); margin-bottom: 1.75rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
-                <h2 class="annual-main" style="color: #1E4D2B; font-size: 1.2rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                <h2 class="annual-main" style="color: var(--primary); font-size: 1.2rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fa-solid fa-signature"></i> Documento Institucional y Revisión Humana
                 </h2>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
@@ -398,12 +398,12 @@ if ($hasLayout) {
             </div>
 
             <?php if ($report['estado_documento'] === 'Descartado'): ?>
-                <div class="" style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1.25rem; margin-bottom: 1.5rem; color: #991b1b;">
+                <div class="alert alert-danger" style="padding: 1.25rem; margin-bottom: 1.5rem;">
                     <p style="margin-top: 0; font-weight: 700;">Descartado el <span data-iso="<?= escape((string)$report['fecha_hora_descarte']) ?>" title="<?= escape((string)$report['fecha_hora_descarte']) ?>"><?= escape(format_datetime_ar((string)$report['fecha_hora_descarte'])) ?></span> por el usuario responsable #<?= (int)$report['descartado_por_directora'] ?>.</p>
                     <p style="margin-bottom: 0.5rem;"><strong>Motivo:</strong> <?= escape((string)$report['motivo_descarte']) ?></p>
-                    <p class="" style="font-size: 0.85rem; color: #b91c1c; margin-bottom: 0;">El documento se conserva como registro histórico. No puede regenerarse ni aprobarse.</p>
+                    <p style="font-size: 0.85rem; margin-bottom: 0;">El documento se conserva como registro histórico. No puede regenerarse ni aprobarse.</p>
                 </div>
-                <div class="annual-main annual-surface" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1.75rem; font-family: Georgia, serif; line-height: 1.7; white-space: pre-wrap; color: #334155;"><?= escape($draftTextValue) ?></div>
+                <div class="annual-main annual-surface" style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 1.75rem; font-family: Georgia, serif; line-height: 1.7; white-space: pre-wrap; color: var(--text);"><?= escape($draftTextValue) ?></div>
 
             <?php elseif ($report['estado_documento'] !== 'Aprobado Oficial'): ?>
                 <!-- Formulario auxiliar sincronizado para Guardar Borrador sin duplicar el editor -->
@@ -475,8 +475,8 @@ if ($hasLayout) {
 
             <?php else: ?>
                 <!-- Estado Aprobado Oficial: Bloquea edición directa y habilita salida oficial + Reabrir documento aprobado -->
-                <div class="annual-surface" style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem;">
-                    <div class="" style="color: #14532d; font-size: 0.9rem; font-weight: 600;">
+                <div class="alert alert-success annual-surface" style="margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem;">
+                    <div class="annual-main" style="font-size: 0.9rem; font-weight: 600;">
                         <i class="fa-solid fa-check-double"></i> Aprobado oficialmente el
                         <span data-iso="<?= escape((string)$report['fecha_hora_aprobacion']) ?>" title="<?= escape((string)$report['fecha_hora_aprobacion']) ?>"><?= escape(format_datetime_ar((string)$report['fecha_hora_aprobacion'])) ?></span>
                         con revisión humana declarada. La edición directa está bloqueada hasta reapertura auditada.

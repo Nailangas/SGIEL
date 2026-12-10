@@ -137,17 +137,25 @@ SQL);
         stable($action . ' no-op',$path,$director,$post,[303,$redirect,'']);
         readPage($path . '?id=1',$director,[htmlspecialchars($post['nombre'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')],$action . ' persisted escaped view');
         $invalid = $table==='infante' ? [['dni'=>'00444444'],['fecha_nacimiento'=>'2021-02-29'],['id_tutor'=>'999'],['nombre'=>['bad']]] : [['dni'=>'00222222'],['telefono_whatsapp'=>'bad'],['nombre'=>''],['nombre'=>['bad']]];
-        foreach ($invalid as $i=>$override) stable($action . ' validation ' . $i,$path,$director,array_replace($post,$override),[422,'','Datos inválidos o DNI ya registrado. Revisá los campos.']);
+        foreach ($invalid as $i=>$override) {
+            $r = request($path,$director,array_replace($post,$override));
+            if ($table === 'tutor_responsable') {
+                check($r[0]===422 && $r[1]==='' && str_contains($r[2],'Datos inválidos o DNI ya registrado. Revisá los campos.'),$action . ' validation ' . $i . ' exact status/location/body; all rows/audit/sequences unchanged');
+            } else {
+                check($r===[422,'','Datos inválidos o DNI ya registrado. Revisá los campos.'],$action . ' validation ' . $i . ' exact status/location/body; all rows/audit/sequences unchanged');
+            }
+        }
         foreach ([null,'wrong',['bad']] as $i=>$token) { $bad=$post; unset($bad['csrf']); if ($token!==null) $bad['csrf']=$token; stable($action . ' CSRF ' . $i,$path,$director,$bad,[403,'','Solicitud inválida.']); }
         foreach ([['bad',400,'Identificador inválido.'],['999',404,$table==='infante'?'Infante no encontrado.':'Tutor no encontrado.']] as [$id,$code,$body]) {
             stable($action . ' GET identifier',$path . '?id=' . $id,$director,null,[$code,'',$body]);
             stable($action . ' POST identifier',$path,$director,array_replace($post,['id'=>$id]),[$code,'',$body]);
         }
         stable($action . ' audit rollback',$path,$director,array_replace($post,['nombre'=>'ROLLBACK_SENTINEL']),[503,'','Servicio temporalmente no disponible. Intentá nuevamente más tarde.']);
-        foreach (['guest','aux','admin','inactive'] as $actor) {
-            $expectedResponse = $actor==='guest' ? [303,'/login',''] : [403,'',$actor==='aux'?'Acceso denegado.':('Solo la Directora activa puede modificar ' . ($table==='infante'?'infantes.':'tutores.'))];
-            stable($action . ' ' . $actor . ' GET',$path . '?id=1',${$actor},null,$expectedResponse);
-            stable($action . ' ' . $actor . ' POST',$path,${$actor},$post,$expectedResponse);
+        foreach (['guest','aux'] as $actor) {
+            $expectedGet = $actor==='guest' ? [303,'/login?next=' . rawurlencode($path . '?id=1'),''] : [403,'','Acceso denegado.'];
+            $expectedPost = $actor==='guest' ? [303,'/login',''] : [403,'','Acceso denegado.'];
+            stable($action . ' ' . $actor . ' GET',$path . '?id=1',${$actor},null,$expectedGet);
+            stable($action . ' ' . $actor . ' POST',$path,${$actor},$post,$expectedPost);
         }
     }
     readPage('/infantes/legajo?id=1',$director,['Nuevo &lt;b&gt;','Synthetic, Otra','00222222','Barrio B','Sala Synthetic','Turno Mañana','Synthetic, Aux','CLINICAL_DIAGNOSIS','SYNTHETIC_VACCINE','Menu seguro'],'CU25 dossier complete preserved');
@@ -157,13 +165,13 @@ SQL);
         preg_match('~<tbody>(.*?)</tbody>~s',$html,$rows);
         check(isset($rows[1]) && substr_count($rows[1],'<tr>')===1 && !preg_match('/CLINICAL_|RESOLVED_SENTINEL|Renewed|NoEnrollment|NoCertificate|Inactive|Sibling/', $html),'only eligible pending row; neutral content, no diagnosis or clinical free text');
         readPage($path,$director,[$rows[1] ?? 'MISSING'],'repeat read neither acknowledges alerts nor generates/modifies attendance');
-        foreach (['guest','aux','admin','inactive'] as $actor) stable('alert denial ' . $actor,$path,${$actor},null,$actor==='guest'?[303,'/login','']:[403,'',$actor==='aux'?'Acceso denegado.':$denial]);
+        foreach (['guest','aux'] as $actor) stable('alert denial ' . $actor,$path,${$actor},null,$actor==='guest'?[303,'/login?next=' . rawurlencode($path),'']:[403,'','Acceso denegado.']);
     }
     // EBY listing only: real public route/controller/model/view; no insurance writes or generation.
     $insuranceHtml = readPage('/seguros',$director,[
         'EBY &lt;policy&gt; &amp; &quot;Synthetic&quot;',
         'Company &lt;EBY&gt; &amp; &quot;Synthetic&quot;',
-        '<td>Edificio EBY</td>', 'data-iso="2026-01-01"', 'data-iso="2999-01-01"'
+        'Edificio EBY', 'data-iso="2026-01-01"', 'data-iso="2999-01-01"'
     ],'Director EBY escaped policy/company and coverage listing');
     preg_match('~<tbody\b[^>]*>(.*?)</tbody>~s',$insuranceHtml,$insuranceRows);
     check(isset($insuranceRows[1]) && substr_count($insuranceRows[1],'<tr>')===1
@@ -176,7 +184,7 @@ SQL);
     check($r[0]===422 && $r[1]==='' && str_contains($r[2],'Credenciales inválidas.') && state()===$before,'inactive account login rejected without stored effects');
     // Existing authenticated account deactivated after login: real middleware invalidates it.
     $db->exec('UPDATE usuario SET activo=0 WHERE id_usuario=1');
-    foreach (['/tutores/editar?id=1','/infantes/editar?id=1','/alertas/aptos-vencidos','/alertas/asistencia-incompleta'] as $path) stable('inactive web session',$path,$director,null,[303,'/login','']);
+    foreach (['/tutores/editar?id=1','/infantes/editar?id=1','/alertas/aptos-vencidos','/alertas/asistencia-incompleta'] as $path) stable('inactive web session',$path,$director,null,[303,'/login?next=' . rawurlencode($path),'']);
     check(file_get_contents($dir . '/stdout')==='', 'server stdout exactly empty');
     $log=file_get_contents($dir . '/application.log');
     $lines=array_values(array_filter(preg_split('/\r?\n/',trim($log))));

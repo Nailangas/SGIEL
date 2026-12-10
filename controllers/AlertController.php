@@ -56,6 +56,29 @@ final class AlertController
         redirectTo('/alertas');
     }
 
+    public function resolveBatch(array $user): void
+    {
+        if (!validCsrf()) {
+            http_response_code(403);
+            echo 'Solicitud inválida.';
+            return;
+        }
+        $rawIds = $_POST['alert_ids'] ?? [];
+        if (!is_array($rawIds) || $rawIds === []) {
+            $_SESSION['alert_error'] = 'Seleccioná al menos una alerta pendiente para resolver en lote.';
+            redirectTo('/alertas');
+        }
+        try {
+            $count = $this->model->resolveBatch($rawIds, (int)$user['id_usuario']);
+            $_SESSION['alert_success'] = $count > 0
+                ? "Se marcaron {$count} alerta(s) como resueltas."
+                : 'Las alertas seleccionadas ya estaban resueltas.';
+        } catch (Throwable $e) {
+            $_SESSION['alert_error'] = 'No se pudieron resolver las alertas seleccionadas.';
+        }
+        redirectTo('/alertas');
+    }
+
     public function runControls(array $user): void
     {
         if (!validCsrf()) {

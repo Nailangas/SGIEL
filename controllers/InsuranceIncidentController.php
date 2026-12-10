@@ -78,4 +78,25 @@ final class InsuranceIncidentController
             redirectTo('/seguros/incidencias?id='.$policy);
         } catch(Throwable $e) { $this->fail($e); }
     }
+
+    public function updateStatus(array $user): void
+    {
+        if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
+        try {
+            $policy = $this->policy();
+            $actor = (int)$user['id_usuario'];
+            $incidentId = filter_input(INPUT_POST, 'incident_id', FILTER_VALIDATE_INT);
+            $status = is_string($_POST['status'] ?? null) ? trim($_POST['status']) : '';
+            if (!$incidentId || $incidentId <= 0) {
+                throw new InvalidArgumentException('Incidencia inválida.');
+            }
+            $this->model->updateStatus($policy, $incidentId, $status, $actor);
+            redirectTo('/seguros/incidencias?id=' . $policy);
+        } catch (InvalidArgumentException $e) {
+            http_response_code(422);
+            echo escape($e->getMessage());
+        } catch (Throwable $e) {
+            $this->fail($e);
+        }
+    }
 }

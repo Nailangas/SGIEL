@@ -1,9 +1,0 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Iniciar sesión — SGIEL</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
-<body><main><h1>SGIEL</h1><h2>Iniciar sesión</h2>
-<?php if ($error !== ''): ?><p role="alert"><?= escape($error) ?></p><?php endif; ?>
-<form method="post" action="<?= escape(BASE_PATH) ?>/login">
-<input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-<label for="username">Usuario</label><input id="username" name="username" maxlength="50" autocomplete="username" required>
-<label for="password">Contraseña</label><input id="password" type="password" name="password" maxlength="4096" autocomplete="current-password" required>
-<button type="submit">Ingresar</button></form></main></body></html>

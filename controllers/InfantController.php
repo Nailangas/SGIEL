@@ -169,6 +169,30 @@ final class InfantController
         }
     }
 
+    public function expireOffers(array $user): void
+    {
+        if (!(new AdminAccessPolicy($this->db))->actorCanAdmin((int)$user['id_usuario'])) {
+            http_response_code(403);
+            echo 'Acceso denegado.';
+            return;
+        }
+        if (!validCsrf()) {
+            http_response_code(403);
+            echo 'Solicitud inválida.';
+            return;
+        }
+        require_once __DIR__ . '/../models/CronAutomations.php';
+        try {
+            $expired = (new CronAutomations($this->db))->expireWaitlistVacancies();
+            $_SESSION['waitlist_success'] = $expired > 0
+                ? "Se procesaron {$expired} vacante(s) FIFO vencida(s) y se promovió la cola."
+                : 'No hay vacantes notificadas vencidas para procesar.';
+        } catch (Throwable) {
+            $_SESSION['waitlist_error'] = 'No se pudieron procesar los vencimientos FIFO.';
+        }
+        redirectTo('/infantes/espera');
+    }
+
     public function enqueue(array $user): void
     {
         if (!(new AdminAccessPolicy($this->db))->actorCanAdmin((int)$user['id_usuario'])) {

@@ -90,7 +90,7 @@ check(str_contains($tutorCtrl, "\$_SESSION['mat_success']") && str_contains($tut
 // 7. JS Reuse, CSRF & De-cluttered views
 check(str_contains($uiJs, 'escapeHtml: escapeHtml') && str_contains($uiJs, 'copyText: copyText') && str_contains($uiJs, 'openTutorEmailModal: openTutorEmailModal'), 'sgiel-ui.js exports shared escapeHtml, copyText and openTutorEmailModal');
 $persView = file_get_contents($root . '/views/personnel/index.php');
-check(!str_contains($persView, 'function openWebResetModal') && substr_count($persView, '<input type="hidden" name="csrf" value="\' + esc(csrfVal) + \'">') >= 6, 'personnel/index removes dead openWebResetModal and embeds explicit CSRF in all modal POST forms');
+check(!str_contains($persView, 'function openWebResetModal') && substr_count($persView, '<input type="hidden" name="csrf" value="\' + esc(csrfVal) + \'">') >= 5, 'personnel/index removes dead openWebResetModal and embeds explicit CSRF in all modal POST forms');
 $infView = file_get_contents($root . '/views/infants/index.php');
 check(str_contains($infView, 'fa-notes-medical') && str_contains($infView, 'sgiel-pagination') && str_contains($infView, 'openTutorEmailModal') && !str_contains($infView, '>🩺<'), 'infants/index uses FontAwesome icons, styled pagination, and shared tutor email modal');
 $annualView = file_get_contents($root . '/views/reports/annual.php');

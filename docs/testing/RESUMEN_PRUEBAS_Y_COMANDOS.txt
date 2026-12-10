@@ -1,0 +1,153 @@
+================================================================================
+S.G.I.E.L. — RESUMEN DE PRUEBAS EJECUTADAS, HERRAMIENTAS Y COMANDOS DE EJECUCIÓN
+Fecha de corte verificada: 2026-12-09
+================================================================================
+
+1. RESUMEN DE PRUEBAS EJECUTADAS Y VERIFICADAS (100% EN VERDE)
+--------------------------------------------------------------------------------
+A. Suite Orquestada Principal (tests/run-all.php):
+   - Total ejecutado: 30 suites | PASS: 30 | FAIL: 0 | CLEANUP: yes (59 s)
+   - Nivel Unitario / Contratos (20 suites):
+     1.  phone (0.08 s)
+     2.  dni-contract (0.33 s)
+     3.  database-contract (0.06 s)
+     4.  ghibli-manifest-contract (1.18 s)
+     5.  ghibli-local-import (2.17 s)
+     6.  ghibli-local-preflight (0.06 s)
+     7.  password-recovery-unit (1.57 s)
+     8.  password-minimum-contract (6.15 s)
+     9.  mail-transport-contract (0.08 s)
+     10. phpmailer-integration (0.08 s)
+     11. cron-mvp-acceptance (0.09 s)
+     12. kiosk-email-verification (0.31 s)
+     13. kiosk-temporary-pin (0.92 s)
+     14. ui01-markup (0.06 s)
+     15. ui02-markup (0.08 s)
+     16. frontend-buttons (0.06 s)
+     17. frontend-audit-remediation (0.06 s)
+     18. annual-report-nivel1 (0.23 s)
+     19. annual-report-save-draft (0.09 s)
+     20. annual-report-discard-diff (0.42 s)
+   - Nivel HTTP / Integración / E2E / PDF (10 suites):
+     21. e2e-autonomous-flow (3.51 s)        [Flujo E2E HTTP/PHP sobre SQLite aislado, sin navegador]
+     22. rbac-infants-clinical-http (2.17 s) [Integración RBAC y clínica]
+     23. access-module-acceptance (10.26 s)  [Aceptación módulo acceso]
+     24. settings-mvp-acceptance (1.35 s)    [Aceptación parámetros CAS]
+     25. priority3-integrated (4.57 s)       [Integración tutores/infantes/alertas/EBY]
+     26. pdf01-receipt (0.44 s)              [PDF liquidación]
+     27. audit-pdf (18.11 s)                 [PDF auditoría]
+     28. pdf-personnel-kitchen (1.90 s)      [PDF padrón y comedor]
+     29. annual-report-pdf (1.55 s)          [PDF Secretario Redactor]
+     30. apache-surface-security (0.23 s)    [Superficie de seguridad Apache]
+
+B. Suite Unitaria PHPUnit (phpunit.xml):
+   - PHPUnit 11.5.58 (PHP 8.3.36): 22 tests, 144 assertions — OK (100%).
+
+C. Análisis Estático (phpstan.neon):
+   - PHPStan Nivel 5: [OK] No errors (0 errores).
+
+D. Pruebas Específicas Adicionales Ejecutadas en Verde:
+   - Secretario Redactor IA (11/11):
+     * annual-report-discard.php
+     * annual-report-discard-differential.php
+     * annual-report-human-review.php
+     * annual-report-nivel1-contract.php
+     * annual-report-pdf-2024-diagnostic.php
+     * annual-report-pdf.php
+     * annual-report-policy-facts.php
+     * annual-report-reopening-compatibility.php
+     * annual-report-reopening-core-contract.php
+     * annual-report-reopening-http-contract.php
+     * annual-report-save-draft.php
+   - Contraste Visual Claro/Oscuro:
+     * annual-preview-visual-contract.php (6/6 PASS)
+   - Incidencias de Seguros y Selección en Informes:
+     * insurance-incident.php (PASS)
+     * insurance-incident-http.php (PASS)
+     * report-incident-selection.php (PASS)
+     * report-incident-selection-http.php (PASS)
+   - Dataset Maestro y Guardas de Semilla:
+     * seed-native-guards.php (28 checks PASS)
+     * mysql-seed-disposable.php --help (exit 0)
+
+E. Pruebas E2E en Navegador Real (Playwright Chromium):
+   - tests/e2e-browser-walkthrough.cjs (npm run test:e2e-browser):
+     * Abre Chromium headless real contra servidor PHP aislado + SQLite temporal.
+     * Inicia sesión como Directora (/login), recorre las 18 rutas principales del sistema
+       (/, /personal, /personal/alta, /asignaciones, /jornadas/inconclusas, /liquidacion,
+        /salas, /tutores/alta, /infantes, /infantes/espera, /asistencia, /comedor,
+        /seguros, /seguros/incidencias?id=1, /alertas, /secretario-redactor,
+        /configuracion, /auditoria) y verifica Dark Mode en /secretario-redactor y
+       /seguros/incidencias?id=1.
+     * Resultado verificado: PASS (18 rutas + Dark Mode, HTTP 200, 0 errores PHP/JS).
+   - tests/browser.cjs (npm run test:browser):
+     * Verifica redirecciones de invitado (/configuracion, /auditoria, /admin -> /login),
+       inputs de login, CSRF y flags de cookie SGIELSESSID contra Apache local.
+
+
+2. HERRAMIENTAS UTILIZADAS PARA PRUEBAS Y CALIDAD
+--------------------------------------------------------------------------------
+- PHP CLI (8.3.36 / 8.5.12 en Laragon): ejecución de suites unitarias, HTTP y lint (php -l).
+- PHPUnit 11.5.58 (vendor/phpunit/phpunit/phpunit): pruebas unitarias formales y cobertura.
+- PHPStan ^2.1 (vendor/phpstan/phpstan/phpstan, Nivel 5 en phpstan.neon): análisis estático de tipos y código muerto.
+- SQLite en memoria / temporal + Servidor PHP embebido (php -S 127.0.0.1:puerto): aislamiento de pruebas HTTP/E2E sin tocar la BD real.
+- Dompdf ^3.0: verificación de generación real de documentos PDF A4 (%PDF- ... %%EOF).
+- Playwright (@playwright/test 1.65.0) + Node.js: pruebas de navegador headless (package.json).
+- Apache 2.4 + MySQL 8.4 (Laragon): validación de rutas vivas y carga de dataset maestro (bin/seed-f1-ghibli40.php).
+
+
+3. COMANDOS PARA CORRER TODAS LAS PRUEBAS Y CHEQUEOS (WINDOWS / LARAGON)
+--------------------------------------------------------------------------------
+Nota: Si "php" o "composer" no están en tu PATH, usá la ruta de Laragon:
+      C:\laragon\bin\php\php-8.3.36-Win32-vs16-x64\php.exe
+
+[A] Suite completa (Unitarias + HTTP + Integración + E2E + PDF):
+    php tests/run-all.php
+
+[B] Flujo E2E HTTP/PHP individual (sin navegador, sobre SQLite temporal):
+    php tests/e2e-autonomous-flow.php
+
+[C] Suite integrada de módulos (Tutores, Infantes, Alertas, EBY):
+    php tests/priority3-integrated-acceptance.php
+
+[D] Pruebas Unitarias PHPUnit:
+    php vendor/phpunit/phpunit/phpunit --no-coverage
+
+[E] Análisis Estático PHPStan (Nivel 5):
+    php vendor/phpstan/phpstan/phpstan analyse --no-progress --memory-limit=256M
+    (o con Composer: composer analyse)
+
+[F] Pruebas de Navegador Real / E2E UI con Playwright (Chromium):
+    npm run test:e2e-browser   (recorrido autenticado por 18 rutas + Dark Mode, SQLite aislado)
+    npm run test:browser       (seguridad de invitado, login, CSRF y cookies contra Apache)
+    (o pruebas visuales específicas, ej.: node tests/annual-preview-visual-browser.cjs)
+
+[G] Pruebas del Secretario Redactor IA e Incidencias de Seguros:
+    php tests/annual-report-nivel1-contract.php
+    php tests/annual-report-save-draft.php
+    php tests/annual-report-discard.php
+    php tests/annual-report-reopening-core-contract.php
+    php tests/annual-report-reopening-http-contract.php
+    php tests/annual-preview-visual-contract.php
+    php tests/insurance-incident.php
+    php tests/insurance-incident-http.php
+    php tests/report-incident-selection.php
+    php tests/report-incident-selection-http.php
+
+[H] Carga idempotente del Dataset Maestro en MySQL local (sgiel):
+    php bin/seed-f1-ghibli40.php
+
+[I] Verificación de sintaxis PHP (Lint rápido):
+    php -l index.php
+    php -l config/routes.php
+
+
+4. PROMPT LISTO PARA PEDIRLE A UN AGENTE QUE EJECUTE TODO EL CICLO DE PRUEBAS
+--------------------------------------------------------------------------------
+"Ejecutá el ciclo completo de verificación de SGIEL sin modificar la base de datos productiva:
+1) Corré el análisis estático (PHPStan Nivel 5: `vendor/phpstan/phpstan/phpstan analyse --no-progress`).
+2) Corré las pruebas unitarias (`vendor/phpunit/phpunit/phpunit --no-coverage`).
+3) Corré la suite completa unitaria, HTTP, PDF y E2E (`php tests/run-all.php`).
+4) Corré las pruebas de navegador E2E reales en Chromium (`npm run test:e2e-browser` y `npm run test:browser`).
+Informame exactamente cuántos tests pasaron, cuántos fallaron y el detalle de cualquier error."
+================================================================================

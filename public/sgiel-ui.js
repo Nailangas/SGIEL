@@ -824,3 +824,28 @@
         modal: window.SGIELModal
     };
 })();
+
+
+document.addEventListener('DOMContentLoaded', function () {
+    var pills = document.querySelectorAll('.assignment-filter-pill');
+    var cards = document.querySelectorAll('.assignment-board .assignment-room');
+    var counter = document.getElementById('assignment-filter-counter');
+    var emptyMsg = document.getElementById('assignment-filter-empty');
+    var total = cards.length;
+    if (!pills.length || !cards.length) return;
+    pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+            var filter = pill.getAttribute('data-coverage-filter') || 'all';
+            pills.forEach(function (p) { p.classList.remove('is-active'); });
+            pill.classList.add('is-active');
+            var visible = 0;
+            cards.forEach(function (card) {
+                var show = filter === 'all' || card.getAttribute('data-coverage-status') === filter;
+                card.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            if (counter) counter.textContent = 'Mostrando ' + visible + ' de ' + total + ' salas';
+            if (emptyMsg) emptyMsg.style.display = visible === 0 ? 'block' : 'none';
+        });
+    });
+});

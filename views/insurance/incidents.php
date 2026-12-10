@@ -252,6 +252,18 @@ body.dark-mode .inc-alert-err, [data-theme="dark"] .inc-alert-err { color: #feca
                                     <?php endforeach; ?>
                                 </div>
                             <?php endif; ?>
+                            <form method="post" action="<?= escape(BASE_PATH . '/seguros/incidencias/estado?id=' . (int)$policy) ?>" style="display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .75rem; padding-top: .65rem; border-top: 1px dashed var(--border, #cbd5e1);">
+                                <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                                <input type="hidden" name="incident_id" value="<?= (int)$incident['id'] ?>">
+                                <label style="font-size: .8rem; font-weight: 600; color: var(--muted, #475569);">Estado:
+                                    <select name="status" style="margin-left: .35rem; padding: .3rem .5rem; border-radius: 6px; border: 1px solid var(--border, #cbd5e1); background: var(--surface, #fff); color: var(--text, #0f172a); font-size: .82rem;">
+                                        <?php foreach (['Registrada', 'En Seguimiento', 'Resuelta', 'Cerrada'] as $st): ?>
+                                            <option value="<?= escape($st) ?>" <?= ($incident['status'] ?? 'Registrada') === $st ? 'selected' : '' ?>><?= escape($st) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                                <button type="submit" class="btn btn-secondary" style="margin: 0; padding: .32rem .75rem; font-size: .8rem;">Actualizar estado</button>
+                            </form>
                         </article>
                     <?php endforeach; ?>
                 </div>

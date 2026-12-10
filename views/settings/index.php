@@ -340,6 +340,9 @@ if ($rawModel === '' || ($rawModel === 'llama3' && !array_key_exists('llama3', $
     <a href="<?= escape(BASE_PATH) ?>/configuracion" class="btn btn-secondary sgiel-settings-actions__cancel">
         Cancelar / Restablecer
     </a>
+    <a href="<?= escape(BASE_PATH) ?>/auditoria" class="btn btn-secondary">
+        <i class="fa-solid fa-clipboard-list mr-1" aria-hidden="true"></i> Ver historial de auditoría
+    </a>
 </div>
 </form>
 

@@ -6,9 +6,17 @@ require dirname(__DIR__) . '/layout/nav.php';
 
 <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
     <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="margin: 0;">&larr; Volver al padrón de infantes</a>
-    <button type="button" id="btn-open-waitlist-modal" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; font-weight: 700; border-radius: 10px;">
-        <i class="fa-solid fa-user-plus mr-1"></i> + Inscribir Aspirante FIFO
-    </button>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+        <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/espera/vencer" style="margin: 0;">
+            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+            <button type="submit" class="btn btn-secondary" style="margin: 0; font-weight: 700; border-radius: 10px;" title="Expira ofertas vencidas (> vacante_horas) y promueve al siguiente en cola FIFO">
+                <i class="fa-solid fa-clock-rotate-left mr-1"></i> Procesar vencimientos FIFO
+            </button>
+        </form>
+        <button type="button" id="btn-open-waitlist-modal" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; font-weight: 700; border-radius: 10px;">
+            <i class="fa-solid fa-user-plus mr-1"></i> + Inscribir Aspirante FIFO
+        </button>
+    </div>
 </div>
 
     <?php if ($error !== ''): ?>

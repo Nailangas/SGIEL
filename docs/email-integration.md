@@ -50,11 +50,11 @@ El bootstrap ahora integra `PasswordRecovery` con `MailTransport`. Los pasos de 
 Pruebas sintéticas enfocadas: `php tests/mail-transport-contract.php`, `php tests/password-recovery.php`, `php tests/password-recovery-http.php`. No acreditan SMTP activo, cuenta/base real, aceptación Laragon ni auditoría global.
 
 
-El responsable puede preparar los datos locales y, cuando decida autorizarlo, ejecutar **un diagnóstico CLI manual** con `scripts/test-mail.php`. PHPMailer 7.2.0 y el adaptador real están disponibles; **el agente no ha leído la configuración privada ni intentado SMTP**. El bootstrap sigue sin integrar correo y OTP no está implementado. Esta preparación no completa M1/T1 ni CU03.
+El responsable puede preparar los datos locales y, cuando decida autorizarlo, ejecutar **un diagnóstico CLI manual** con `bin/test-mail.php`. PHPMailer 7.2.0 y el adaptador real están disponibles; **el agente no ha leído la configuración privada ni intentado SMTP**. El bootstrap sigue sin integrar correo y OTP no está implementado. Esta preparación no completa M1/T1 ni CU03.
 
 ## Diagnóstico manual y preparación anterior
 
-La preparación anterior usaba el archivo privado heredado dentro del proyecto; queda sustituida por el procedimiento externo vigente. El diagnóstico CLI `scripts/test-mail.php` requiere `--send` y destinatario autorizado; `SUCCESS: Mail test submitted.` acredita aceptación del transporte, no recepción. El destinatario puede quedar en historial o argumentos del proceso; nunca introducir secretos en comandos. `php tests/mail-smoke-command.php` comprobó argumentos offline, no entrega real.
+La preparación anterior usaba el archivo privado heredado dentro del proyecto; queda sustituida por el procedimiento externo vigente. El diagnóstico CLI `bin/test-mail.php` requiere `--send` y destinatario autorizado; `SUCCESS: Mail test submitted.` acredita aceptación del transporte, no recepción. El destinatario puede quedar en historial o argumentos del proceso; nunca introducir secretos en comandos. `php tests/mail-smoke-command.php` comprobó argumentos offline, no entrega real.
 
 ## Estado preparatorio histórico: adaptador aislado, solo prueba offline
 

@@ -6,7 +6,7 @@ try{
     guard(is_file(__DIR__.'/../lib/Seed/NativeMysqlFactory.php'));
     require_once __DIR__.'/../lib/Seed/NativeMysqlFactory.php';
     guard(!(new ReflectionClass(NativeMysqlFactory::class))->getConstructor()->isPublic());
-    foreach([[],['--native'],['--native','--structural-only','--mysqld='.NativeMysqlFactory::BINARY],['--dsn=mysql:host=external'],['--port=3306'],['--env=PATH'],['--shutdown=123'],['--native','--mysqld=other'],['--native','--mysqld='.NativeMysqlFactory::BINARY,'--dataset=database/datos_prueba_ghibli_sgiel.txt']] as $args){
+    foreach([[],['--native'],['--native','--structural-only','--mysqld='.NativeMysqlFactory::BINARY],['--dsn=mysql:host=external'],['--port=3306'],['--env=PATH'],['--shutdown=123'],['--native','--mysqld=other'],['--native','--mysqld='.NativeMysqlFactory::BINARY,'--dataset=database/datos_prueba_sgiel.txt']] as $args){
         $p=proc_open([PHP_BINARY,__DIR__.'/mysql-seed-disposable.php',...$args],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes,null,null,['bypass_shell'=>true]);fclose($pipes[0]);$o=stream_get_contents($pipes[1]);$e=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$code=proc_close($p);
         if($args===[])guard($code===0&&$e===''&&str_contains($o,'NATIVE_PENDING'));else guard($code===1&&$o===''&&$e==="{\"error\":\"invalid_option\"}\n");
     }

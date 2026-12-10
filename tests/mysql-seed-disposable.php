@@ -15,7 +15,7 @@ try {
         require_once __DIR__.'/fixtures/mysql-seed-native-worker.php';
         try{NativeMysqlFactory::run('nativeSeedProof');}catch(Throwable){fwrite(STDERR,"{\"error\":\"native_failed\"}\n");exit(1);}exit(0);
     }
-    if($args===['--help']){echo "Usage: php tests/mysql-seed-disposable.php [--structural-only] [--diagnose] [--omit-waiting-list] [--dataset=database/datos_prueba_ghibli_sgiel.txt]\nDefault: structural only, no private input or database.\n--omit-waiting-list requires --dataset; explicit version policy keeps capacity and aspirant, emits no queue; FIFO proof pending.\nNative execution is not implemented.\n";exit(0);}
+    if($args===['--help']){echo "Usage: php tests/mysql-seed-disposable.php [--structural-only] [--diagnose] [--omit-waiting-list] [--dataset=database/datos_prueba_sgiel.txt]\nDefault: structural only, no private input or database.\n--omit-waiting-list requires --dataset; explicit version policy keeps capacity and aspirant, emits no queue; FIFO proof pending.\nNative execution is not implemented.\n";exit(0);}
     foreach ($args as $arg) if (!in_array($arg,['--structural-only','--diagnose','--omit-waiting-list','--dataset='.GhibliManifest::RUNTIME_PATH],true)) throw new InvalidArgumentException('invalid_option');
     $omitWaitingList=in_array('--omit-waiting-list',$args,true);
     if($omitWaitingList&&!in_array('--dataset='.GhibliManifest::RUNTIME_PATH,$args,true))throw new InvalidArgumentException('invalid_option');

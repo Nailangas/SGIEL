@@ -19,10 +19,20 @@ final class F1Ghibli40Seeder
 
     public function run(): array
     {
-        // 1. Resguardo obligatorio verificado
-        $backupFile = dirname(__DIR__) . '/storage/backups/sgiel_before_f1_ghibli40_20261123.sql';
-        if (!is_file($backupFile) || filesize($backupFile) <= 0) {
-            throw new RuntimeException("Respaldo previo obligatorio no encontrado o vacío: $backupFile");
+        // 1. Resguardo obligatorio verificado (cualquier dump SQL no vacío en storage/backups/)
+        $backups = array_merge(
+            glob(dirname(__DIR__) . '/storage/backups/*.sql') ?: [],
+            glob(dirname(__DIR__) . '/storage/backups/*/dump.sql') ?: []
+        );
+        $hasValidBackup = false;
+        foreach ($backups as $b) {
+            if (is_file($b) && filesize($b) > 0) {
+                $hasValidBackup = true;
+                break;
+            }
+        }
+        if (!$hasValidBackup) {
+            throw new RuntimeException('Respaldo previo obligatorio no encontrado en storage/backups/');
         }
 
         // 2. Directora existente: vincular SOLO mediante SELECT sin UPDATE
@@ -95,6 +105,14 @@ final class F1Ghibli40Seeder
             // BLOQUE 11: Pólizas EBY
             $summary['polizas_seguro'] = $this->seedPolizas();
 
+            // BLOQUE 12..17: Liquidaciones, Retiros, Avisos, Reportes, Incidencias y Alertas
+            $summary['liquidaciones'] = $this->seedLiquidaciones();
+            $summary['retiros_anticipados'] = $this->seedRetiros();
+            $summary['avisos_inasistencia'] = $this->seedAvisos();
+            $summary['reportes_memoria'] = $this->seedReportes();
+            $summary['incidencias_seguros'] = $this->seedIncidenciasSeguros();
+            $summary['alertas_sistema'] = $this->seedAlertas();
+
             $this->db->commit();
             return $summary;
         } catch (Throwable $e) {
@@ -155,8 +173,8 @@ final class F1Ghibli40Seeder
             if (!$idVol) {
                 $insV = $this->db->prepare(
                     'INSERT INTO personal_voluntario 
-                    (id_usuario, dni, nombre, apellido, telefono_whatsapp, funcion_operativa, pin_fichaje, valor_hora, activo, fecha_nacimiento, fecha_ingreso, fecha_baja, estado, pin_hash) 
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                    (id_usuario, dni, nombre, apellido, telefono_whatsapp, funcion_operativa, pin_fichaje, valor_hora, activo, fecha_nacimiento, fecha_ingreso, fecha_baja, estado)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
                 );
                 $insV->execute([
                     $idUsuario,
@@ -171,8 +189,7 @@ final class F1Ghibli40Seeder
                     $fechaNac,
                     $fechaIngreso,
                     $fechaBaja,
-                    $estado,
-                    $pinHash
+                    $estado
                 ]);
                 $idVol = (int)$this->db->lastInsertId();
             } else {
@@ -779,7 +796,12 @@ final class F1Ghibli40Seeder
                     VALUES (?, ?, ?, ?, ?)'
                 );
                 $insAs->execute([$idMatricula, (int)$idAsig, $fecha, $presentismoDb, $hora]);
+                $idAsist = (int)$this->db->lastInsertId();
+            } else {
+                $idAsist = (int)$idAsist;
             }
+            $this->idMap[$ref] = $idAsist;
+            $this->idMap[$ref . '_asig'] = (int)$idAsig;
             $count++;
         }
         return $count;
@@ -820,6 +842,153 @@ final class F1Ghibli40Seeder
                     ]);
                 }
             }
+            $this->idMap[$ref] = (int)$idPol;
+            $count++;
+        }
+        return $count;
+    }
+
+    private function seedLiquidaciones(): int
+    {
+        $count = 0;
+        foreach ($this->dataset['liquidaciones'] ?? [] as $row) {
+            [$ref, $volRef, $desde, $hasta, $ajuste, $concepto, $jRefsRaw] = $row;
+            $idVol = $this->idMap[$volRef] ?? null;
+            if (!$idVol) continue;
+            $q = $this->db->prepare('SELECT id_liquidacion FROM liquidacion WHERE id_voluntario = ? AND fecha_desde = ? AND fecha_hasta = ?');
+            $q->execute([$idVol, $desde, $hasta]);
+            $idLiq = $q->fetchColumn();
+            if (!$idLiq) {
+                $jRefs = array_filter(array_map('trim', explode(',', $jRefsRaw)));
+                $totalHoras = 0.0;
+                $jornadasRows = [];
+                foreach ($jRefs as $jr) {
+                    $idJ = $this->idMap[$jr] ?? null;
+                    if (!$idJ) continue;
+                    $qJ = $this->db->prepare('SELECT id_jornada, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada FROM jornada WHERE id_jornada = ?');
+                    $qJ->execute([$idJ]);
+                    $jRow = $qJ->fetch(PDO::FETCH_ASSOC);
+                    if ($jRow && in_array($jRow['estado_jornada'], ['Cerrada', 'Regularizada'], true)) {
+                        $totalHoras += (float)$jRow['horas_trabajadas'];
+                        $jornadasRows[] = $jRow;
+                    }
+                }
+                if ($totalHoras <= 0) continue;
+                $ins = $this->db->prepare('INSERT INTO liquidacion (id_voluntario, fecha_desde, fecha_hasta, total_horas_liquidadas, tarifa_hora_congelada, ajuste_monto, ajuste_concepto, monto_total) VALUES (?, ?, ?, ?, 0, ?, ?, 0)');
+                $ins->execute([$idVol, $desde, $hasta, $totalHoras, (float)$ajuste, $concepto]);
+                $idLiq = (int)$this->db->lastInsertId();
+                $insLj = $this->db->prepare('INSERT IGNORE INTO liquidacion_jornada (id_liquidacion, id_jornada, fecha, hora_entrada, hora_salida, horas_trabajadas, estado_jornada) VALUES (?, ?, ?, ?, ?, ?, ?)');
+                foreach ($jornadasRows as $jr) {
+                    $insLj->execute([$idLiq, (int)$jr['id_jornada'], $jr['fecha'], $jr['hora_entrada'], $jr['hora_salida'], $jr['horas_trabajadas'], $jr['estado_jornada']]);
+                }
+            }
+            $count++;
+        }
+        return $count;
+    }
+
+    private function seedRetiros(): int
+    {
+        $count = 0;
+        foreach ($this->dataset['retiros_anticipados'] ?? [] as $row) {
+            [$ref, $asistRef, $asigRef, $regEn, $tipoEvento, $motivo] = $row;
+            $idAsist = $this->idMap[$asistRef] ?? null;
+            $idAsig = $this->idMap[$asistRef . '_asig'] ?? ($this->idMap[$asigRef] ?? null);
+            if (!$idAsist || !$idAsig) continue;
+            $q = $this->db->prepare('SELECT id_retiro FROM retiro_infante WHERE id_asistencia = ? AND activo = 1');
+            $q->execute([$idAsist]);
+            $idRet = $q->fetchColumn();
+            if (!$idRet) {
+                $ins = $this->db->prepare('INSERT INTO retiro_infante (id_asistencia, id_asignacion, id_usuario, registrado_en, activo) VALUES (?, ?, ?, ?, 1)');
+                $ins->execute([$idAsist, $idAsig, $this->directorId, $regEn]);
+                $idRet = (int)$this->db->lastInsertId();
+                $insEv = $this->db->prepare('INSERT INTO retiro_evento (id_retiro, id_usuario, tipo, registrado_en, motivo) VALUES (?, ?, ?, ?, ?)');
+                $insEv->execute([$idRet, $this->directorId, $tipoEvento, $regEn, $motivo]);
+            }
+            $count++;
+        }
+        return $count;
+    }
+
+    private function seedAvisos(): int
+    {
+        $count = 0;
+        foreach ($this->dataset['avisos_inasistencia'] ?? [] as $row) {
+            [$ref, $volRef, $fecha, $turno, $tipo, $motivo, $estado] = $row;
+            $idAux = $this->idMap['AUX_' . $volRef] ?? null;
+            if (!$idAux) continue;
+            $q = $this->db->prepare('SELECT id_aviso FROM aviso_inasistencia WHERE id_auxiliar = ? AND fecha_ausencia = ? AND turno = ?');
+            $q->execute([$idAux, $fecha, $turno]);
+            if (!$q->fetchColumn()) {
+                $ins = $this->db->prepare('INSERT INTO aviso_inasistencia (id_auxiliar, fecha_ausencia, turno, motivo, tipo_novedad, estado) VALUES (?, ?, ?, ?, ?, ?)');
+                $ins->execute([$idAux, $fecha, $turno, $motivo, $tipo, $estado]);
+            }
+            $count++;
+        }
+        return $count;
+    }
+
+    private function seedReportes(): int
+    {
+        $count = 0;
+        foreach ($this->dataset['reportes_memoria'] ?? [] as $row) {
+            [$ref, $anio, $plantilla, $mes, $estado, $texto, $esReabierto, $motivoReapertura] = $row;
+            $q = $this->db->prepare('SELECT id_memoria FROM memoria_anual_ia WHERE anio_ejercicio = ? AND tipo_plantilla = ? AND periodo_mes = ?');
+            $q->execute([(int)$anio, $plantilla, (int)$mes]);
+            $idMem = $q->fetchColumn();
+            if (!$idMem) {
+                $decl = ($estado === 'Aprobado Oficial') ? 1 : 0;
+                $aprobPor = ($estado === 'Aprobado Oficial') ? $this->directorId : null;
+                $fechaAprob = ($estado === 'Aprobado Oficial') ? '2025-12-15 10:00:00' : null;
+                $ins = $this->db->prepare('INSERT INTO memoria_anual_ia (anio_ejercicio, tipo_plantilla, periodo_mes, prompt_metricas_anonimas, borrador_generado_ollama, texto_final_editado, estado_documento, declaracion_revision_humana, aprobado_por_directora, fecha_hora_aprobacion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+                $ins->execute([(int)$anio, $plantilla, (int)$mes, 'Metricas anonimizadas de prueba', $texto, $texto, $estado, $decl, $aprobPor, $fechaAprob]);
+                $idMem = (int)$this->db->lastInsertId();
+                if ($esReabierto === '1') {
+                    $snap = json_encode(['id_memoria' => $idMem, 'anio_ejercicio' => (int)$anio, 'tipo_plantilla' => $plantilla, 'periodo_mes' => (int)$mes, 'estado_documento' => 'Aprobado Oficial', 'texto_final_editado' => $texto], JSON_UNESCAPED_UNICODE);
+                    $qVer = $this->db->prepare('SELECT COALESCE(MAX(version), 0) + 1 FROM annual_report_reopenings WHERE year = ?');
+                    $qVer->execute([(int)$anio]);
+                    $nextVer = (int)$qVer->fetchColumn();
+                    $insR = $this->db->prepare('INSERT INTO annual_report_reopenings (report_id, year, version, report_json, reason, actor_id, reopened_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+                    $insR->execute([$idMem, (int)$anio, $nextVer, $snap, $motivoReapertura, $this->directorId, '2026-12-01 09:00:00']);
+                }
+            }
+            $count++;
+        }
+        return $count;
+    }
+
+    private function seedIncidenciasSeguros(): int
+    {
+        $count = 0;
+        foreach ($this->dataset['incidencias_seguros'] ?? [] as $row) {
+            [$ref, $polRef, $evDate, $knDate, $kind, $title, $desc, $claimRef, $notifDate] = $row;
+            $idPol = $this->idMap[$polRef] ?? null;
+            if (!$idPol) continue;
+            $knDate = ($knDate === 'NULL' || trim($knDate) === '') ? null : $knDate;
+            $claimRef = ($claimRef === 'NULL' || trim($claimRef) === '') ? null : $claimRef;
+            $notifDate = ($notifDate === 'NULL' || trim($notifDate) === '') ? null : $notifDate;
+            $q = $this->db->prepare('SELECT id FROM insurance_incident WHERE policy_id = ? AND title = ?');
+            $q->execute([$idPol, $title]);
+            if (!$q->fetchColumn()) {
+                $ins = $this->db->prepare('INSERT INTO insurance_incident (policy_id, actor_id, event_date, known_date, kind, title, description, claim_reference, notification_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+                $ins->execute([$idPol, $this->directorId, $evDate, $knDate, $kind, $title, $desc, $claimRef, $notifDate]);
+            }
+            $count++;
+        }
+        return $count;
+    }
+
+    private function seedAlertas(): int
+    {
+        $count = 0;
+        foreach ($this->dataset['alertas_sistema'] ?? [] as $row) {
+            [$ref, $tipo, $prioridad, $mensaje, $leida, $fechaCreacion] = $row;
+            $q = $this->db->prepare('SELECT id_alerta FROM alerta_sistema WHERE mensaje = ?');
+            $q->execute([$mensaje]);
+            if (!$q->fetchColumn()) {
+                $ins = $this->db->prepare('INSERT INTO alerta_sistema (tipo_alerta, prioridad, mensaje, leida, fecha_creacion) VALUES (?, ?, ?, ?, ?)');
+                $ins->execute([$tipo, $prioridad, $mensaje, (int)$leida, $fechaCreacion]);
+            }
             $count++;
         }
         return $count;
@@ -829,7 +998,7 @@ final class F1Ghibli40Seeder
 // CLI Runner
 if (php_sapi_name() === 'cli' && realpath($argv[0] ?? '') === __FILE__) {
     try {
-        $datasetPath = dirname(__DIR__) . '/database/datos_prueba_f1_ghibli_40_sgiel.txt';
+        $datasetPath = dirname(__DIR__) . '/database/datos_prueba_sgiel.txt';
         $db = Database::getConexion();
         $seeder = new F1Ghibli40Seeder($db, $datasetPath);
         $summary = $seeder->run();

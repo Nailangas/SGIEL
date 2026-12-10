@@ -41,7 +41,7 @@ try {
         $ctx=stream_context_create(['http'=>['method'=>$post===null?'GET':'POST','ignore_errors'=>true,'follow_location'=>0,'timeout'=>2,'header'=>"Cookie: $cookie\r\nContent-Type: application/x-www-form-urlencoded\r\n",'content'=>$post===null?'':http_build_query($post)]]);
         $body=@file_get_contents('http://'.$address.$path,false,$ctx);
         if ($body===false) throw new RuntimeException('HTTP transport failure at '.$path);
-        $headers=function_exists('http_get_last_response_headers')?http_get_last_response_headers():get_defined_vars()['http_response_header'];
+        $headers=function_exists('http_get_last_response_headers')?http_get_last_response_headers():($http_response_header ?? []);
         foreach($headers as $h) if(preg_match('/^Set-Cookie: (PHPSESSID=[^;]+)/i',$h,$m)) $cookie=$m[1];
         preg_match('/\s(\d{3})\s/',$headers[0],$m); return [(int)$m[1],$body,$headers];
     };

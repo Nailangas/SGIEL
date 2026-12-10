@@ -27,7 +27,7 @@ if ($hasLayout) {
     </nav>
 <?php }
 $turnoLabel = $turno === 'Manana' ? 'Mañana' : 'Tarde';
-$sinCobertura = count(array_filter($salitas, static fn($sala) => ($sala['estado_tablero'] ?? '') === 'uncovered' && (!$sala['asignacion'] || $sala['asignacion']['estado_cobertura'] !== 'Activa')));
+$sinCobertura = count(array_filter($salitas, static fn($sala) => (!$sala['asignacion'] || $sala['asignacion']['estado_cobertura'] !== 'Activa') && (($sala['estado_tablero'] ?? 'uncovered') === 'uncovered')));
 $temporalesHoy = count(array_filter($salitas, static fn($sala) => ($sala['estado_tablero'] ?? '') === 'temporal'));
 ?>
 <section class="assignments-ui" aria-label="Organización de salas y custodia">
@@ -70,7 +70,7 @@ $temporalesHoy = count(array_filter($salitas, static fn($sala) => ($sala['estado
     </div>
 
     <?php if ($sinCobertura > 0): ?>
-        <p class="assignment-alert" role="alert"><strong><?= $sinCobertura ?> sala(s) descubierta(s)</strong> para este turno. Podés cubrirlas <strong>solo por hoy</strong> o fijar una asignación habitual.</p>
+        <p class="assignment-alert" role="alert"><strong><?= $sinCobertura ?> sala(s) descubierta(s) (Requiere Suplente)</strong> para este turno. Podés cubrirlas <strong>solo por hoy</strong> o fijar una asignación habitual.</p>
     <?php else: ?>
         <p class="assignment-summary">
             <?= count($salitas) ?> sala(s) cubiertas<?= $temporalesHoy > 0 ? " ({$temporalesHoy} con cobertura temporal por hoy)" : ' según esquema habitual' ?>.
@@ -229,31 +229,6 @@ $temporalesHoy = count(array_filter($salitas, static fn($sala) => ($sala['estado
         No hay salas en esta categoría de cobertura.
     </p>
 </section>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    var pills = document.querySelectorAll('.assignment-filter-pill');
-    var cards = document.querySelectorAll('.assignment-board .assignment-room');
-    var counter = document.getElementById('assignment-filter-counter');
-    var emptyMsg = document.getElementById('assignment-filter-empty');
-    var total = cards.length;
-    if (!pills.length || !cards.length) return;
-    pills.forEach(function(pill) {
-        pill.addEventListener('click', function() {
-            var filter = pill.getAttribute('data-coverage-filter') || 'all';
-            pills.forEach(function(p) { p.classList.remove('is-active'); });
-            pill.classList.add('is-active');
-            var visible = 0;
-            cards.forEach(function(card) {
-                var show = filter === 'all' || card.getAttribute('data-coverage-status') === filter;
-                card.style.display = show ? '' : 'none';
-                if (show) visible++;
-            });
-            if (counter) counter.textContent = 'Mostrando ' + visible + ' de ' + total + ' salas';
-            if (emptyMsg) emptyMsg.style.display = visible === 0 ? 'block' : 'none';
-        });
-    });
-});
-</script>
 <?php if ($hasLayout): ?>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>
 <?php else: ?>

@@ -3,7 +3,8 @@
   "private": true,
   "description": "Local browser verification tools for SGIEL; not application runtime dependencies",
   "scripts": {
-    "test:browser": "node tests/browser.cjs"
+    "test:browser": "node tests/browser.cjs",
+    "test:e2e-browser": "node tests/e2e-browser-walkthrough.cjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0"

@@ -111,6 +111,27 @@ $moduleLink = static function (array $alert): ?array {
         <p style="margin: 0; font-size: 1rem; font-weight: 600;">No hay alertas en esta vista con los filtros seleccionados.</p>
     </div>
 <?php else: ?>
+    <?php $hasPendingInView = false; foreach ($alerts as $alCheck) { if ((int)$alCheck['leida'] === 0) { $hasPendingInView = true; break; } } ?>
+    <?php if ($hasPendingInView): ?>
+        <form id="alerts-batch-form" method="post" action="<?= escape(BASE_PATH) ?>/alertas/resolver-lote" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.9rem; padding: 0.75rem 1rem; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface);">
+            <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.86rem; font-weight: 600; color: var(--text); cursor: pointer;">
+                <input type="checkbox" id="alerts-select-all"> Seleccionar todas las pendientes visibles
+            </label>
+            <button type="submit" class="btn btn-secondary" style="margin: 0; font-size: 0.82rem; padding: 0.42rem 0.9rem; color: #16a34a; font-weight: 700;">
+                <i class="fa-solid fa-check-double mr-1"></i> Marcar seleccionadas como leídas
+            </button>
+        </form>
+        <script>
+        (function () {
+            var master = document.getElementById('alerts-select-all');
+            if (!master) return;
+            master.addEventListener('change', function () {
+                document.querySelectorAll('.alert-batch-check').forEach(function (cb) { cb.checked = master.checked; });
+            });
+        })();
+        </script>
+    <?php endif; ?>
     <div style="display: flex; flex-direction: column; gap: 0.85rem;">
         <?php foreach ($alerts as $a): ?>
             <?php
@@ -120,6 +141,9 @@ $moduleLink = static function (array $alert): ?array {
             <div style="background: var(--surface); border: 1.5px solid <?= $isResolved ? 'var(--border)' : 'rgba(225,29,72,0.3)' ?>; border-left: 5px solid <?= $a['prioridad'] === 'Critica' ? '#e11d48' : ($a['prioridad'] === 'Media' ? '#f59e0b' : '#3b82f6') ?>; border-radius: var(--radius-lg); padding: 1.15rem 1.35rem; box-shadow: var(--shadow); opacity: <?= $isResolved ? '0.75' : '1' ?>; transition: all 0.2s ease;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
                     <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                        <?php if (!$isResolved): ?>
+                            <input type="checkbox" class="alert-batch-check" form="alerts-batch-form" name="alert_ids[]" value="<?= (int)$a['id_alerta'] ?>" aria-label="Seleccionar alerta #<?= (int)$a['id_alerta'] ?>">
+                        <?php endif; ?>
                         <?= $priorityBadge($a['prioridad']) ?>
                         <strong style="font-size: 0.95rem; color: var(--text);"><?= escape($a['tipo_alerta']) ?></strong>
                         <?php if ($isResolved): ?>

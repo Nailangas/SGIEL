@@ -5,7 +5,7 @@ require_once __DIR__.'/SeedManifest.php';
 /** Private narrative format v1. No private values or source excerpts in diagnostics. */
 final class GhibliManifest
 {
-    public const RUNTIME_PATH='database/datos_prueba_ghibli_sgiel.txt';
+    public const RUNTIME_PATH='database/datos_prueba_sgiel.txt';
     private static function fail(string $field): never { throw new InvalidArgumentException('dataset_'.$field); }
     private static function norm(string $s): string { return mb_strtolower(trim($s," -*\t\r\n"),'UTF-8'); }
     private static function parts(string $line): array {

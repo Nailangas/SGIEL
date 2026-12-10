@@ -4,6 +4,8 @@ require_once __DIR__.'/AdminAccessPolicy.php';
 
 final class InsuranceIncident
 {
+    public const STATUSES = ['Registrada', 'En Seguimiento', 'Resuelta', 'Cerrada'];
+
     public function __construct(private PDO $db) {}
 
     private function authorize(int $policy, int $actor): void
@@ -75,6 +77,42 @@ final class InsuranceIncident
             return $id;
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function updateStatus(int $policy, int $incidentId, string $status, int $actor): void
+    {
+        if (!in_array($status, self::STATUSES, true)) {
+            throw new InvalidArgumentException('Estado de incidencia inválido.');
+        }
+        $this->db->beginTransaction();
+        try {
+            $this->authorize($policy, $actor);
+            $q = $this->db->prepare('SELECT status FROM insurance_incident WHERE id = ? AND policy_id = ?');
+            $q->execute([$incidentId, $policy]);
+            $prev = $q->fetchColumn();
+            if ($prev === false) {
+                throw new OutOfBoundsException('Incidencia no encontrada.');
+            }
+            if ($prev !== $status) {
+                $upd = $this->db->prepare('UPDATE insurance_incident SET status = ? WHERE id = ? AND policy_id = ?');
+                $upd->execute([$status, $incidentId, $policy]);
+                $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
+                $audit->execute([
+                    $actor,
+                    'Actualizar Estado Incidencia Seguro',
+                    'insurance_incident',
+                    $incidentId,
+                    json_encode(['policy_id' => $policy, 'before' => $prev, 'after' => $status], JSON_THROW_ON_ERROR),
+                    $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+                ]);
+            }
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $e;
         }
     }

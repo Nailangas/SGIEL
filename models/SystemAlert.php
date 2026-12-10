@@ -90,6 +90,54 @@ final class SystemAlert
         }
     }
 
+    /**
+     * Marca múltiples alertas pendientes como leídas en una transacción auditada.
+     *
+     * @param array<int|string> $alertIds
+     */
+    public function resolveBatch(array $alertIds, int $userId): int
+    {
+        $ids = [];
+        foreach ($alertIds as $id) {
+            if ((!is_int($id) && !is_string($id)) || filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+                throw new InvalidArgumentException('Identificador de alerta inválido.');
+            }
+            $ids[] = (int)$id;
+        }
+        $ids = array_values(array_unique($ids));
+        if ($ids === []) {
+            return 0;
+        }
+        $this->db->beginTransaction();
+        try {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = $this->db->prepare("UPDATE alerta_sistema SET leida = 1 WHERE leida = 0 AND id_alerta IN ($placeholders)");
+            $stmt->execute($ids);
+            $count = $stmt->rowCount();
+            if ($count > 0) {
+                $audit = $this->db->prepare(
+                    'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                     VALUES (?, ?, ?, ?, ?, ?)'
+                );
+                $audit->execute([
+                    $userId,
+                    'Resolver Alertas en Lote',
+                    'alerta_sistema',
+                    $ids[0],
+                    sprintf('Se marcaron %d alerta(s) como resueltas en lote (IDs: %s).', $count, implode(',', $ids)),
+                    $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+                ]);
+            }
+            $this->db->commit();
+            return $count;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function pendingCount(): int
     {
         return (int)$this->db->query('SELECT COUNT(*) FROM alerta_sistema WHERE leida = 0')->fetchColumn();

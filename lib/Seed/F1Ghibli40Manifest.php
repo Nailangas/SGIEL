@@ -4,7 +4,7 @@ declare(strict_types=1);
 final class F1Ghibli40Manifest
 {
     /**
-     * Parsea el archivo de datos determinísticos database/datos_prueba_f1_ghibli_40_sgiel.txt
+     * Parsea el archivo de datos determinísticos database/datos_prueba_sgiel.txt
      */
     public static function parseFile(string $filePath): array
     {
@@ -39,6 +39,12 @@ final class F1Ghibli40Manifest
             'estudios_cardiograma' => [],
             'asistencia_hoy' => [],
             'polizas_seguro_eby' => [],
+            'liquidaciones' => [],
+            'retiros_anticipados' => [],
+            'avisos_inasistencia' => [],
+            'reportes_memoria' => [],
+            'incidencias_seguros' => [],
+            'alertas_sistema' => [],
         ];
 
         foreach ($lines as $line) {

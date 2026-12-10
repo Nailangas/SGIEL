@@ -1,7 +1,0 @@
-{
-  "baseline": "c28ef12e3812bd6fe84cc1974523b3cd398c971e",
-  "patch": "odd/candidates/kiosk-duration.patch",
-  "changed_paths": ["models/ParametroSistema.php", "models/KioskTerminal.php", "views/settings/index.php", "database/migrations/010_kiosco_token_dias.sql", "docs/evidencias/duracion-kiosco.md", "tests/kiosk-token-parameters.php", "tests/kiosk-fixture.php", "tests/kiosk-fixture.sql", "tests/kiosk-terminal.php"],
-  "head_test_dependencies": ["config/bootstrap.php", "models/Usuario.php", "models/LogAuditoria.php", "models/DirectorPolicy.php", "models/KioskAttendance.php", "middleware/AuthMiddleware.php", "controllers/AuthController.php", "controllers/KioskController.php", "controllers/JornadaController.php", "views/auth/login.php", "views/kiosk/index.php", "views/kiosk/terminal.php", "views/jornadas/inconclusas.php"],
-  "notes": "Candidate mirror includes HEAD-only test dependencies. No production working-tree changes or migrations applied. Isolated HTTP enrollment and validation with an injected fixture clock plus public model settings save demonstrate the old token expires after two days while a newly enrolled 45-day token remains valid. The settings save is not exercised through HTTP."
-}

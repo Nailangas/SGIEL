@@ -1,0 +1,258 @@
+# ==============================================================================
+# S.G.I.E.L. - DATASET MAESTRO UNIFICADO DE PRUEBAS (3FN)
+# Cobertura Temporal: Pasado, Presente (2026-12-09) y Futuro
+# Nomenclatura Explícita: VOLUNTARIO 1..8, TUTOR 1..15, INFANTE 1..25, etc.
+# ==============================================================================
+
+[META]
+archivo = database/datos_prueba_sgiel.txt
+fecha_referencia = 2026-12-09
+ciclo_lectivo = 2026
+directora_existente_username = naila.lesiw
+politica_directora = SOLO_LECTURA_SELECT_SIN_UPDATE
+politica_fifo = ESTRICTA_CUPO_DISPONIBLE_CERO
+respaldo_previo_obligatorio = SI
+
+# ==============================================================================
+# BLOQUE 1: PERSONAL VOLUNTARIO (VOLUNTARIO 1 .. VOLUNTARIO 8)
+# ==============================================================================
+[PERSONAL_VOLUNTARIO]
+# id_ref | dni | apellido | nombre | fecha_nac | telefono_whatsapp | funcion | valor_hora | fecha_ingreso | estado | fecha_baja | pin | username | password_web | disponibilidad
+VOL-01 | 91000001 | Prueba | VOLUNTARIO 1 | 1994-03-15 | 5493764910001 | Auxiliar de Sala | 4200.00 | 2024-03-04 | Activo | NULL | 1001 | voluntario1 | 123456 | LUN-VIE:Manana
+VOL-02 | 91000002 | Prueba | VOLUNTARIO 2 | 1991-07-22 | 5493764910002 | Auxiliar de Sala | 4200.00 | 2024-04-01 | Activo | NULL | 1002 | voluntario2 | 123456 | LUN-VIE:Manana
+VOL-03 | 91000003 | Prueba | VOLUNTARIO 3 | 1996-11-05 | 5493764910003 | Auxiliar de Sala | 4000.00 | 2025-02-10 | Activo | NULL | 1003 | voluntario3 | 123456 | LUN-VIE:Tarde
+VOL-04 | 91000004 | Prueba | VOLUNTARIO 4 | 1998-01-19 | 5493764910004 | Auxiliar de Sala | 4000.00 | 2025-03-03 | Activo | NULL | 1004 | voluntario4 | 123456 | LUN-VIE:Tarde
+VOL-05 | 91000005 | Prueba | VOLUNTARIO 5 | 1989-09-12 | 5493764910005 | Gabinete Profesional | 4500.00 | 2024-06-01 | Activo | NULL | 1005 | voluntario5 | 123456 | MAR-JUE:Manana
+VOL-06 | 91000006 | Prueba | VOLUNTARIO 6 | 1993-05-30 | 5493764910006 | Auxiliar de Sala | 3900.00 | 2026-03-02 | Activo | NULL | 1006 | voluntario6 | 123456 | LUN-VIE:Manana,Tarde
+VOL-07 | 91000007 | Prueba | VOLUNTARIO 7 | 1983-12-08 | 5493764910007 | Cocina y Comedor | 3800.00 | 2024-03-04 | Activo | NULL | 1007 | NULL | NULL | LUN-VIE:Manana,Tarde
+VOL-08 | 91000008 | Prueba | VOLUNTARIO 8 | 1987-04-25 | 5493764910008 | Mantenimiento y Limpieza | 3500.00 | 2024-05-15 | Inactivo | 2026-11-15 | 1008 | NULL | NULL | NONE
+
+# ==============================================================================
+# BLOQUE 2: ESPACIOS FORMATIVOS (SALA DE PRUEBA 1 LLENA PARA FIFO)
+# ==============================================================================
+[ESPACIOS_FORMATIVOS]
+# id_ref | nombre | tipo_espacio | turno | cupo_maximo | cupo_disponible | ratio_ninos_aux | estado
+ESP-01 | SALA DE PRUEBA 1 | Salita Maternal | Manana | 10 | 0 | 5 | Activo
+ESP-02 | SALA DE PRUEBA 2 | Salita Maternal | Tarde | 10 | 4 | 5 | Activo
+ESP-03 | TALLER DE PRUEBA 1 | Taller Apoyo Escolar | Tarde | 8 | 2 | 8 | Activo
+
+# ==============================================================================
+# BLOQUE 3: CUSTODIA EX-ANTE (PASADO Y HOY 2026-12-09)
+# ==============================================================================
+[ASIGNACIONES_CUSTODIA]
+# id_ref | id_espacio | id_auxiliar | turno | tipo_designacion | fecha_desde | fecha_hasta | estado_cobertura
+ASG-01 | ESP-01 | VOL-01 | Manana | Titular | 2026-12-01 | 2026-12-12 | Cubierta
+ASG-02 | ESP-01 | VOL-02 | Manana | Suplente | 2026-12-01 | 2026-12-12 | Cubierta
+ASG-03 | ESP-02 | VOL-03 | Tarde | Titular | 2026-12-01 | 2026-12-12 | Cubierta
+ASG-04 | ESP-03 | VOL-04 | Tarde | Titular | 2026-12-01 | 2026-12-12 | Cubierta
+
+# ==============================================================================
+# BLOQUE 4: JORNADAS LABORALES (PASADO CERRADAS/INCONCLUSA + HOY ABIERTA)
+# ==============================================================================
+[JORNADAS_LABORALES]
+# id_ref | id_voluntario | fecha | hora_entrada | hora_salida | estado | observacion
+JOR-01 | VOL-01 | 2026-11-30 | 07:30:00 | 12:30:00 | Cerrada | Jornada semana pasada liquidada
+JOR-02 | VOL-01 | 2026-12-01 | 07:30:00 | 12:30:00 | Cerrada | Jornada semana pasada liquidada
+JOR-03 | VOL-01 | 2026-12-02 | 07:30:00 | 12:30:00 | Cerrada | Jornada semana pasada liquidada
+JOR-04 | VOL-01 | 2026-12-03 | 07:30:00 | 12:30:00 | Cerrada | Jornada semana pasada liquidada
+JOR-05 | VOL-01 | 2026-12-04 | 07:30:00 | 12:30:00 | Cerrada | Jornada semana pasada liquidada
+JOR-06 | VOL-03 | 2026-12-02 | 13:30:00 | 17:30:00 | Cerrada | Turno tarde cerrado
+JOR-07 | VOL-03 | 2026-12-03 | 13:30:00 | 17:30:00 | Cerrada | Turno tarde cerrado
+JOR-08 | VOL-03 | 2026-12-04 | 13:30:00 | NULL | Inconclusa | Jornada inconclusa de prueba para regularizar (CU-15/CU-16)
+JOR-09 | VOL-07 | 2026-12-02 | 08:00:00 | 14:00:00 | Cerrada | Comedor turno manana
+JOR-10 | VOL-07 | 2026-12-03 | 08:00:00 | 14:00:00 | Cerrada | Comedor turno manana
+JOR-11 | VOL-01 | 2026-12-09 | 07:30:00 | NULL | Abierta | Jornada abierta hoy 2026-12-09
+
+# ==============================================================================
+# BLOQUE 5: TUTORES RESPONSABLES EN 3FN (TUTOR 1 .. TUTOR 15)
+# ==============================================================================
+[TUTORES_RESPONSABLES]
+# id_ref | dni | apellido | nombre | parentesco | telefono_whatsapp | domicilio | email | observaciones
+TUT-01 | 92000001 | Familia 1 | TUTOR 1 | Madre | 5493764920001 | Barrio A-4 Mz 01 Casa 01 | tutor1@prueba.sgiel.local | Vinculado a 3 infantes (1:N)
+TUT-02 | 92000002 | Familia 2 | TUTOR 2 | Padre | 5493764920002 | Barrio A-4 Mz 02 Casa 02 | tutor2@prueba.sgiel.local | Vinculado a 2 infantes (1:N)
+TUT-03 | 92000003 | Familia 3 | TUTOR 3 | Madre | 5493764920003 | Barrio A-4 Mz 03 Casa 03 | tutor3@prueba.sgiel.local | Vinculado a 2 infantes (1:N)
+TUT-04 | 92000004 | Familia 4 | TUTOR 4 | Padre | 5493764920004 | Barrio A-4 Mz 04 Casa 04 | tutor4@prueba.sgiel.local | Vinculado a 2 infantes (1:N)
+TUT-05 | 92000005 | Familia 5 | TUTOR 5 | Madre | 5493764920005 | Barrio A-4 Mz 05 Casa 05 | tutor5@prueba.sgiel.local | Vinculado a 2 infantes (1:N)
+TUT-06 | 92000006 | Familia 6 | TUTOR 6 | Tutor Legal | 5493764920006 | Barrio A-4 Mz 06 Casa 06 | NULL | Guarda acreditada
+TUT-07 | 92000007 | Familia 7 | TUTOR 7 | Madre | 5493764920007 | Barrio A-4 Mz 07 Casa 07 | tutor7@prueba.sgiel.local | Sin observaciones
+TUT-08 | 92000008 | Familia 8 | TUTOR 8 | Padre | 5493764920008 | Barrio A-4 Mz 08 Casa 08 | NULL | Sin observaciones
+TUT-09 | 92000009 | Familia 9 | TUTOR 9 | Madre | 5493764920009 | Barrio A-4 Mz 09 Casa 09 | tutor9@prueba.sgiel.local | Sin observaciones
+TUT-10 | 92000010 | Familia 10 | TUTOR 10 | Padre | 5493764920010 | Barrio A-4 Mz 10 Casa 10 | NULL | Sin observaciones
+TUT-11 | 92000011 | Familia 11 | TUTOR 11 | Madre | 5493764920011 | Barrio A-4 Mz 11 Casa 11 | tutor11@prueba.sgiel.local | Tutor de ASPIRANTE FIFO 1
+TUT-12 | 92000012 | Familia 12 | TUTOR 12 | Padre | 5493764920012 | Barrio A-4 Mz 12 Casa 12 | tutor12@prueba.sgiel.local | Tutor de ASPIRANTE FIFO 2
+TUT-13 | 92000013 | Familia 13 | TUTOR 13 | Madre | 5493764920013 | Barrio A-4 Mz 13 Casa 13 | NULL | Tutor de ASPIRANTE FIFO 3
+TUT-14 | 92000014 | Familia 14 | TUTOR 14 | Padre | 5493764920014 | Barrio A-4 Mz 14 Casa 14 | tutor14@prueba.sgiel.local | Tutor de ASPIRANTE FIFO 4
+TUT-15 | 92000015 | Familia 15 | TUTOR 15 | Madre | 5493764920015 | Barrio A-4 Mz 15 Casa 15 | tutor15@prueba.sgiel.local | Tutor de ASPIRANTE FIFO 5
+
+# ==============================================================================
+# BLOQUE 6: INFANTES (INFANTE 1 .. INFANTE 25)
+# ==============================================================================
+[INFANTES]
+# id_ref | id_tutor | dni | apellido | nombre | fecha_nac | fecha_alta | estado | fecha_baja | motivo_baja | autorizados_retiro | obs_pedagogica
+INF-01 | TUT-01 | 93000001 | Prueba | INFANTE ALERGIA 1 | 2023-03-10 | 2025-03-01 | Activo | NULL | NULL | TUTOR 1 | Alergia severa TACC para prueba en comedor
+INF-02 | TUT-01 | 93000002 | Prueba | INFANTE ALERGIA 2 | 2022-07-14 | 2025-03-01 | Activo | NULL | NULL | TUTOR 1 | Alergia moderada lactosa para prueba en comedor
+INF-03 | TUT-01 | 93000003 | Prueba | INFANTE 3 | 2019-05-20 | 2024-03-04 | Activo | NULL | NULL | TUTOR 1 | Hermano 3 de TUTOR 1 (3FN 1:N)
+INF-04 | TUT-02 | 93000004 | Prueba | INFANTE 4 | 2023-06-11 | 2025-03-10 | Activo | NULL | NULL | TUTOR 2 | Retiro anticipado de prueba
+INF-05 | TUT-02 | 93000005 | Prueba | INFANTE 5 | 2022-09-02 | 2025-03-10 | Activo | NULL | NULL | TUTOR 2 | Hermano 2 de TUTOR 2
+INF-06 | TUT-03 | 93000006 | Prueba | INFANTE 6 | 2023-01-25 | 2026-03-02 | Activo | NULL | NULL | TUTOR 3 | Asistencia activa en SALA DE PRUEBA 1
+INF-07 | TUT-03 | 93000007 | Prueba | INFANTE 7 | 2020-04-18 | 2026-03-02 | Activo | NULL | NULL | TUTOR 3 | Hermano 2 de TUTOR 3 en taller tarde
+INF-08 | TUT-04 | 93000008 | Prueba | INFANTE 8 | 2023-08-09 | 2026-03-02 | Activo | NULL | NULL | TUTOR 4 | Asistencia activa
+INF-09 | TUT-04 | 93000009 | Prueba | INFANTE 9 | 2021-11-12 | 2026-03-02 | Activo | NULL | NULL | TUTOR 4 | Hermano 2 de TUTOR 4
+INF-10 | TUT-05 | 93000010 | Prueba | INFANTE 10 | 2023-04-03 | 2026-03-02 | Activo | NULL | NULL | TUTOR 5 | Asistencia activa
+INF-11 | TUT-05 | 93000011 | Prueba | INFANTE 11 | 2019-10-30 | 2026-03-02 | Activo | NULL | NULL | TUTOR 5 | Hermano 2 de TUTOR 5
+INF-12 | TUT-06 | 93000012 | Prueba | INFANTE 12 | 2022-12-15 | 2025-04-01 | Activo | NULL | NULL | TUTOR 6 | Apto fisico vencido para alerta
+INF-13 | TUT-07 | 93000013 | Prueba | INFANTE 13 | 2023-02-20 | 2026-03-02 | Activo | NULL | NULL | TUTOR 7 | Inasistencias reiteradas de prueba
+INF-14 | TUT-08 | 93000014 | Prueba | INFANTE 14 | 2022-05-07 | 2026-03-02 | Activo | NULL | NULL | TUTOR 8 | Seguimiento cardiologico
+INF-15 | TUT-09 | 93000015 | Prueba | INFANTE 15 | 2020-08-14 | 2026-03-02 | Activo | NULL | NULL | TUTOR 9 | Matricula tarde SALA DE PRUEBA 2
+INF-16 | TUT-10 | 93000016 | Prueba | INFANTE 16 | 2021-06-22 | 2026-03-02 | Activo | NULL | NULL | TUTOR 10 | Matricula tarde SALA DE PRUEBA 2
+INF-17 | TUT-06 | 93000017 | Prueba | INFANTE 17 | 2019-09-09 | 2026-03-02 | Activo | NULL | NULL | TUTOR 6 | Matricula taller tarde
+INF-18 | TUT-07 | 93000018 | Prueba | INFANTE 18 | 2020-01-17 | 2026-03-02 | Activo | NULL | NULL | TUTOR 7 | Matricula taller tarde
+INF-19 | TUT-08 | 93000019 | Prueba | INFANTE 19 | 2021-03-29 | 2024-03-04 | Inactivo por Borrado Logico | 2026-09-15 | Baja logica historica auditada (Ley 26.529) | TUTOR 8 | Baja logica historica auditada (Ley 26.529)
+INF-20 | TUT-09 | 93000020 | Prueba | INFANTE 20 | 2020-12-01 | 2024-03-04 | Inactivo por Borrado Logico | 2026-10-10 | Cambio de domicilio familiar | TUTOR 9 | Baja logica historica por cambio de domicilio
+INF-21 | TUT-11 | 93000021 | Prueba | ASPIRANTE FIFO 1 | 2023-05-11 | 2026-12-04 | Aspirante en Espera | NULL | NULL | TUTOR 11 | Postulante FIFO 1 con vacante notificada
+INF-22 | TUT-12 | 93000022 | Prueba | ASPIRANTE FIFO 2 | 2023-07-08 | 2026-12-08 | Aspirante en Espera | NULL | NULL | TUTOR 12 | Postulante FIFO 2 por vencer pronto
+INF-23 | TUT-13 | 93000023 | Prueba | ASPIRANTE FIFO 3 | 2023-09-19 | 2026-12-08 | Aspirante en Espera | NULL | NULL | TUTOR 13 | Postulante FIFO 3 en cola
+INF-24 | TUT-14 | 93000024 | Prueba | ASPIRANTE FIFO 4 | 2023-10-24 | 2026-12-09 | Aspirante en Espera | NULL | NULL | TUTOR 14 | Postulante FIFO 4 en cola
+INF-25 | TUT-15 | 93000025 | Prueba | ASPIRANTE FIFO 5 | 2023-11-30 | 2026-12-09 | Aspirante en Espera | NULL | NULL | TUTOR 15 | Postulante FIFO 5 en cola
+
+# ==============================================================================
+# BLOQUE 7: MATRICULAS (18 ACTIVAS + 2 INACTIVAS HISTORICAS)
+# ==============================================================================
+[MATRICULAS]
+# id_ref | id_infante | id_espacio | ciclo_lectivo | fecha_matriculacion | turno | estado_matricula | motivo_baja
+MAT-01 | INF-01 | ESP-01 | 2026 | 2026-03-02 | Manana | Activa | NULL
+MAT-02 | INF-02 | ESP-01 | 2026 | 2026-03-02 | Manana | Activa | NULL
+MAT-03 | INF-04 | ESP-01 | 2026 | 2026-03-02 | Manana | Activa | NULL
+MAT-04 | INF-05 | ESP-01 | 2026 | 2026-03-02 | Manana | Activa | NULL
+MAT-05 | INF-06 | ESP-01 | 2026 | 2026-03-02 | Manana | Activa | NULL
+MAT-06 | INF-08 | ESP-01 | 2026 | 2026-03-02 | Manana | Activa | NULL
+MAT-07 | INF-10 | ESP-01 | 2026 | 2026-03-02 | Manana | Activa | NULL
+MAT-08 | INF-12 | ESP-01 | 2026 | 2026-03-02 | Manana | Activa | NULL
+MAT-09 | INF-13 | ESP-01 | 2026 | 2026-03-02 | Manana | Activa | NULL
+MAT-10 | INF-14 | ESP-01 | 2026 | 2026-03-02 | Manana | Activa | NULL
+MAT-11 | INF-09 | ESP-02 | 2026 | 2026-03-02 | Tarde | Activa | NULL
+MAT-12 | INF-15 | ESP-02 | 2026 | 2026-03-02 | Tarde | Activa | NULL
+MAT-13 | INF-16 | ESP-02 | 2026 | 2026-03-02 | Tarde | Activa | NULL
+MAT-14 | INF-03 | ESP-03 | 2026 | 2026-03-02 | Tarde | Activa | NULL
+MAT-15 | INF-07 | ESP-03 | 2026 | 2026-03-02 | Tarde | Activa | NULL
+MAT-16 | INF-11 | ESP-03 | 2026 | 2026-03-02 | Tarde | Activa | NULL
+MAT-17 | INF-17 | ESP-03 | 2026 | 2026-03-02 | Tarde | Activa | NULL
+MAT-18 | INF-18 | ESP-03 | 2026 | 2026-03-02 | Tarde | Activa | NULL
+MAT-19 | INF-19 | ESP-02 | 2024 | 2024-03-04 | Tarde | Inactiva por Baja Logica | Baja logica historica (Ley 26.529)
+MAT-20 | INF-20 | ESP-03 | 2024 | 2024-03-04 | Tarde | Inactiva por Baja Logica | Cambio de domicilio familiar
+
+# ==============================================================================
+# BLOQUE 8: LISTA DE ESPERA FIFO (ASPIRANTE FIFO 1 .. ASPIRANTE FIFO 5)
+# ==============================================================================
+[LISTA_ESPERA_FIFO]
+# id_ref | id_infante | id_espacio | fecha_hora_solicitud | posicion_fila | fecha_hora_notificacion | fecha_hora_vencimiento | estado_solicitud
+ESP-FIFO-01 | INF-21 | ESP-01 | 2026-12-04 09:00:00 | 1 | 2026-12-09 09:00:00 | 2026-12-14 09:00:00 | Vacante Notificada
+ESP-FIFO-02 | INF-22 | ESP-01 | 2026-12-05 10:30:00 | 2 | 2026-12-05 11:00:00 | 2026-12-10 11:00:00 | Vacante Notificada
+ESP-FIFO-03 | INF-23 | ESP-01 | 2026-12-08 08:15:00 | 3 | NULL | NULL | En Espera
+ESP-FIFO-04 | INF-24 | ESP-01 | 2026-12-09 08:30:00 | 4 | NULL | NULL | En Espera
+ESP-FIFO-05 | INF-25 | ESP-01 | 2026-12-09 09:45:00 | 5 | NULL | NULL | En Espera
+
+# ==============================================================================
+# BLOQUE 9: SALUD CLINICA 3FN
+# ==============================================================================
+[FICHAS_MEDICAS]
+# id_ref | id_infante | grupo | rh | peso_kg | talla_cm | derivacion | fecha_actualizacion | obs_psicopedagogica_confidencial
+FM-01 | INF-01 | O | + | 14.50 | 95.00 | CAPS N 23 | 2026-03-10 | Alergia alimentaria severa TACC
+FM-02 | INF-02 | A | + | 16.20 | 102.00 | CAPS N 23 | 2026-03-10 | Alergia moderada a lactosa
+FM-03 | INF-04 | B | + | 15.00 | 98.00 | CAPS N 23 | 2026-04-01 | Controles al dia en CAPS 23
+FM-04 | INF-12 | O | - | 17.10 | 104.00 | Ninguna | 2025-03-01 | Apto fisico vencido para renovacion
+FM-05 | INF-14 | A | - | 16.80 | 103.00 | Escuela Especial N 45 | 2026-05-20 | Seguimiento cardiologico anual
+
+[ALERGIAS_INFANTE]
+# id_ref | id_ficha | alergeno | gravedad | menu_sustituto_obligatorio | protocolo_emergencia | activa
+ALG-01 | FM-01 | Gluten / TACC | Severa | Menu sin TACC certificado | Activar protocolo y contactar TUTOR 1 | 1
+ALG-02 | FM-02 | Lactosa | Moderada | Menu sin lactosa / bebida vegetal | Evitar lacteos y derivados | 1
+
+[VACUNAS_INFANTE]
+# id_ref | id_ficha | nombre_vacuna | dosis | estado | fecha_aplicacion | efector
+VAC-01 | FM-01 | Triple Viral | 1ra Dosis | Aplicada | 2024-04-10 | CAPS N 23
+VAC-02 | FM-03 | Antigripal | Anual 2026 | Aplicada | 2026-05-12 | CAPS N 23
+VAC-03 | FM-04 | Varicela | Refuerzo | Pendiente | NULL | CAPS N 23
+
+[CERTIFICADOS_APTO_FISICO]
+# id_ref | id_ficha | fecha_emision | fecha_vencimiento | resultado | medico_firmante
+APT-01 | FM-01 | 2026-03-01 | 2027-08-01 | Apto | Dra. Prueba Clinica (MP 1001)
+APT-02 | FM-03 | 2026-04-15 | 2027-11-15 | Apto | Dra. Prueba Clinica (MP 1001)
+APT-03 | FM-04 | 2025-03-01 | 2026-03-01 | Apto | Dra. Prueba Clinica (MP 1001)
+
+[ESTUDIOS_CARDIOGRAMA]
+# id_ref | id_ficha | fecha_estudio | resultado | medico_cardiologo | indicaciones_observaciones
+CAR-01 | FM-05 | 2026-05-20 | Requiere Seguimiento | Dr. Cardiologo Prueba (MP 2020) | Control ecocardiografico anual sin restriccion ludica
+
+# ==============================================================================
+# BLOQUE 10: ASISTENCIA HOY (2026-12-09) Y HISTORICA
+# ==============================================================================
+[ASISTENCIA_HOY]
+# id_ref | id_matricula | id_auxiliar | fecha | turno | hora_carga | condicion | observacion
+ASI-01 | MAT-01 | VOL-01 | 2026-12-09 | Manana | 08:00:00 | Presente | INFANTE ALERGIA 1 presente en comedor
+ASI-02 | MAT-02 | VOL-01 | 2026-12-09 | Manana | 08:02:00 | Presente | INFANTE ALERGIA 2 presente en comedor
+ASI-03 | MAT-03 | VOL-01 | 2026-12-09 | Manana | 08:04:00 | Presente | Presente hoy
+ASI-04 | MAT-04 | VOL-01 | 2026-12-09 | Manana | 08:05:00 | Presente | Presente hoy
+ASI-05 | MAT-05 | VOL-01 | 2026-12-09 | Manana | 08:06:00 | Presente | Presente hoy
+ASI-06 | MAT-09 | VOL-01 | 2026-12-09 | Manana | 08:10:00 | Ausente Injustificado | Cuarta ausencia consecutiva
+ASI-07 | MAT-11 | VOL-03 | 2026-12-09 | Tarde | 13:45:00 | Presente | Presente turno tarde
+ASI-08 | MAT-14 | VOL-04 | 2026-12-09 | Tarde | 13:50:00 | Presente | Presente taller tarde
+ASI-H01 | MAT-09 | VOL-01 | 2026-12-02 | Manana | 08:15:00 | Ausente Injustificado | Ausencia historica 1
+ASI-H02 | MAT-09 | VOL-01 | 2026-12-03 | Manana | 08:15:00 | Ausente Injustificado | Ausencia historica 2
+ASI-H03 | MAT-09 | VOL-01 | 2026-12-04 | Manana | 08:15:00 | Ausente Injustificado | Ausencia historica 3
+ASI-H04 | MAT-03 | VOL-01 | 2026-12-03 | Manana | 08:05:00 | Presente | Con RETIRO DE PRUEBA 1
+ASI-H05 | MAT-04 | VOL-01 | 2026-12-04 | Manana | 08:05:00 | Presente | Con RETIRO DE PRUEBA 2
+
+# ==============================================================================
+# BLOQUE 11: POLIZAS DE SEGURO EBY (FUTURO: POR VENCER Y VIGENTE)
+# ==============================================================================
+[POLIZAS_SEGURO_EBY]
+# id_ref | numero_poliza | tipo_cobertura | compania | fecha_inicio | fecha_vencimiento | estado
+POL-01 | POL-PRUEBA-001 | Edilicio EBY | Aseguradora Prueba 1 | 2025-12-18 | 2026-12-18 | Por Vencer
+POL-02 | POL-PRUEBA-002 | Responsabilidad Civil | Aseguradora Prueba 2 | 2026-06-30 | 2027-06-30 | Vigente
+
+# ==============================================================================
+# BLOQUE 12: LIQUIDACIONES EMITIDAS (TARIFA CONGELADA)
+# ==============================================================================
+[LIQUIDACIONES]
+# id_ref | id_voluntario | fecha_desde | fecha_hasta | ajuste_monto | ajuste_concepto | jornadas_refs
+LIQ-01 | VOL-01 | 2026-11-30 | 2026-12-04 | 1500.00 | Bono puntualidad prueba | JOR-01,JOR-02,JOR-03,JOR-04,JOR-05
+
+# ==============================================================================
+# BLOQUE 13: RETIROS ANTICIPADOS (RETIRO DE PRUEBA 1 y 2)
+# ==============================================================================
+[RETIROS_ANTICIPADOS]
+# id_ref | asistencia_ref | asignacion_ref | registrado_en | tipo_evento | motivo
+RET-01 | ASI-H04 | ASG-01 | 2026-12-03 10:45:00 | Registro | RETIRO DE PRUEBA 1: Retiro anticipado por turno medico
+RET-02 | ASI-H05 | ASG-01 | 2026-12-04 11:15:00 | Registro | RETIRO DE PRUEBA 2: Retiro anticipado autorizado por tutor
+
+# ==============================================================================
+# BLOQUE 14: AVISOS DE INASISTENCIA DE AUXILIARES
+# ==============================================================================
+[AVISOS_INASISTENCIA]
+# id_ref | id_voluntario | fecha_ausencia | turno | tipo_novedad | motivo | estado
+AVI-01 | VOL-02 | 2026-12-03 | Manana | Inasistencia Total | AVISO INASISTENCIA PRUEBA 1: Tramite personal con cobertura suplente | Vigente
+
+# ==============================================================================
+# BLOQUE 15: REPORTES / MEMORIAS IA Y REAPERTURAS (REPORTE DE PRUEBA 1 y 2)
+# ==============================================================================
+[REPORTES_MEMORIA]
+# id_ref | anio | tipo_plantilla | periodo_mes | estado | texto_final | es_reabierto | motivo_reapertura
+REP-01 | 2025 | eby_mensual_jardin | 11 | Aprobado Oficial | REPORTE DE PRUEBA 1: Informe mensual EBY aprobado oficialmente para pruebas de descarga PDF. | 0 | NULL
+REP-02 | 2025 | memoria_anual_dgpjrp | 0 | Borrador Preliminar | REPORTE DE PRUEBA 2: Memoria anual reabierta auditadamente para correccion de anexo estadistico. | 1 | Reapertura de prueba para actualizar cuadro ODS 2030
+
+# ==============================================================================
+# BLOQUE 16: INCIDENCIAS DE SEGUROS Y ALERTAS DEL SISTEMA (INCIDENCIA DE PRUEBA 1..5)
+# ==============================================================================
+[INCIDENCIAS_SEGUROS]
+# id_ref | poliza_ref | event_date | known_date | kind | title | description | claim_reference | notification_date
+INC-SEG-01 | POL-01 | 2026-12-01 | 2026-12-01 | incidente | INCIDENCIA DE PRUEBA 1: Filtracion menor en techo | Registro de prueba de filtracion edilicia sin denuncia ante aseguradora. | NULL | NULL
+INC-SEG-02 | POL-02 | 2026-12-05 | 2026-12-05 | administrativo | INCIDENCIA DE PRUEBA 2: Actualizacion de nomina | Nota administrativa de prueba para adjuntar en Secretario Redactor. | REF-PRUEBA-02 | 2026-12-06
+
+[ALERTAS_SISTEMA]
+# id_ref | tipo_alerta | prioridad | mensaje | leida | fecha_creacion
+ALE-01 | Vencimiento Seguro EBY | Critica | INCIDENCIA DE PRUEBA 1: POLIZA DE PRUEBA 1 proxima a vencer (2026-12-18). | 0 | 2026-12-09 08:00:00
+ALE-02 | Inasistencia Reiterada Infante | Media | INCIDENCIA DE PRUEBA 2: INFANTE 13 registra 4 ausencias consecutivas. | 0 | 2026-12-09 08:05:00
+ALE-03 | Apto Fisico Vencido | Critica | INCIDENCIA DE PRUEBA 3: INFANTE 12 posee apto fisico vencido desde 2026-03-01. | 0 | 2026-12-09 08:10:00
+ALE-04 | Sala Descubierta | Critica | INCIDENCIA DE PRUEBA 4: Sala de prueba requiere confirmacion de suplente. | 0 | 2026-12-09 08:15:00
+ALE-05 | Carga de asistencia incompleta | Baja | INCIDENCIA DE PRUEBA 5: Recordatorio preventivo de carga de asistencia turno tarde. | 0 | 2026-12-09 08:20:00

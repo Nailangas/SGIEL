@@ -278,5 +278,46 @@ require dirname(__DIR__) . '/layout/nav.php';
     </section>
     <?php endif; ?>
 
+<section aria-label="Historial de retiros anticipados" class="sgiel-card" style="margin-top: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.9rem;">
+        <h3 style="margin: 0; font-size: 1rem;"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Historial de Retiros Anticipados</h3>
+        <form method="get" action="<?= escape(BASE_PATH) ?>/asistencia" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0;">
+            <?php if (!empty($selectedSpaceId)): ?><input type="hidden" name="id_espacio" value="<?= (int)$selectedSpaceId ?>"><?php endif; ?>
+            <?php if (!empty($selectedShift)): ?><input type="hidden" name="turno" value="<?= escape((string)$selectedShift) ?>"><?php endif; ?>
+            <label style="font-size: 0.85rem; font-weight: 600; margin: 0;">Fecha:
+                <input type="date" name="fecha_retiros" value="<?= escape((string)($departureDate ?? '')) ?>" style="margin-left: 0.35rem; width: auto; display: inline-block; padding: 0.35rem 0.6rem;">
+            </label>
+            <button type="submit" class="btn btn-secondary" style="margin: 0; padding: 0.38rem 0.8rem; font-size: 0.82rem;">Filtrar</button>
+            <?php if (!empty($departureDate)): ?>
+                <a class="btn btn-secondary" href="<?= escape(BASE_PATH . '/asistencia' . (!empty($selectedSpaceId) ? '?id_espacio=' . (int)$selectedSpaceId : '')) ?>" style="margin: 0; padding: 0.38rem 0.8rem; font-size: 0.82rem;">Ver recientes</a>
+            <?php endif; ?>
+        </form>
+    </div>
+    <?php $histDep = $historicalDepartures ?? []; ?>
+    <?php if (empty($histDep)): ?>
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;">No hay retiros anticipados registrados<?= !empty($departureDate) ? ' para la fecha seleccionada' : '' ?>.</p>
+    <?php else: ?>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr><th>Fecha</th><th>Infante</th><th>Sala</th><th>Registrado</th><th>Estado</th><th>Motivo</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($histDep as $hd): ?>
+                        <tr>
+                            <td><?= escape(format_date_ar((string)$hd['fecha'])) ?></td>
+                            <td><strong><?= escape((string)$hd['apellido'] . ', ' . (string)$hd['nombre']) ?></strong></td>
+                            <td><?= escape((string)$hd['nombre_espacio']) ?></td>
+                            <td><?= escape(format_datetime_ar((string)$hd['registrado_en'])) ?></td>
+                            <td><?= $hd['activo'] === null ? 'Anulado' : 'Activo' ?></td>
+                            <td><?= escape((string)($hd['motivo'] ?? '—')) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
 </div>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

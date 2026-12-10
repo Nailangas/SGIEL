@@ -11,7 +11,7 @@ function smokeCheck(bool $ok, string $label): void
     echo ($ok ? 'PASS ' : 'FAIL ') . $label . "\n";
 }
 $root = dirname(__DIR__);
-$usage = "Usage: php scripts/test-mail.php --send --recipient=ADDRESS\n"
+$usage = "Usage: php bin/test-mail.php --send --recipient=ADDRESS\n"
     . "Manual SMTP test only; requires enabled=true in local configuration.\n"
     . "Options: --send (explicit delivery consent), --recipient=ADDRESS, --help\n";
 $cases = [
@@ -25,9 +25,9 @@ $cases = [
 ];
 try {
     foreach ($cases as $i => [$args, $expectedExit, $expectedOutput]) {
-        // OS/PHP sandbox: child can read scripts only, not config or vendor.
-        $command = array_merge([PHP_BINARY, '-n', '-d', 'open_basedir=' . $root . '/scripts',
-            '-d', 'display_errors=0', '-d', 'log_errors=0', $root . '/scripts/test-mail.php'], $args);
+        // OS/PHP sandbox: child can read bin only, not config or vendor.
+        $command = array_merge([PHP_BINARY, '-n', '-d', 'open_basedir=' . $root . '/bin',
+            '-d', 'display_errors=0', '-d', 'log_errors=0', $root . '/bin/test-mail.php'], $args);
         $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root);
         if (!is_resource($process)) {
             throw new RuntimeException();

@@ -55,11 +55,19 @@ final class JornadaController
             http_response_code(400); echo 'Búsqueda inválida.'; return;
         }
         $search = trim($search);
+        $ctx = $this->extractReturnContext($_GET);
         $inconclusas = $this->model->listInconclusive($search);
+        if ($ctx['return_to'] !== 'liquidacion' && ($ctx['desde'] !== '' || $ctx['hasta'] !== '')) {
+            $inconclusas = array_values(array_filter($inconclusas, static function (array $row) use ($ctx): bool {
+                $f = (string)($row['fecha'] ?? '');
+                if ($ctx['desde'] !== '' && $f < $ctx['desde']) return false;
+                if ($ctx['hasta'] !== '' && $f > $ctx['hasta']) return false;
+                return true;
+            }));
+        }
         $error = $_SESSION['jornada_error'] ?? '';
         $success = $_SESSION['jornada_success'] ?? '';
         unset($_SESSION['jornada_error'], $_SESSION['jornada_success']);
-        $ctx = $this->extractReturnContext($_GET);
 
         renderView('jornadas/inconclusas', [
             'inconclusas' => $inconclusas,

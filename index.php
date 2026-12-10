@@ -137,7 +137,7 @@ try {
     if ($action === 'attendanceHistory') { require_once __DIR__ . '/models/AdminAccessPolicy.php'; require_once __DIR__ . '/models/AttendanceHistory.php'; require_once __DIR__ . '/controllers/AttendanceHistoryController.php'; }
     if ($action === 'dailyPresence') { require_once __DIR__ . '/models/AdminAccessPolicy.php'; require_once __DIR__ . '/models/AttendanceHistory.php'; require_once __DIR__ . '/controllers/AttendanceHistoryController.php'; }
     if ($action === 'preventiveHealth') require_once __DIR__ . '/controllers/PreventiveHealthController.php';
-    if (in_array($action, ['insuranceIncidentList', 'insuranceIncidentCreate'], true)) { require_once __DIR__ . '/models/InsuranceIncident.php'; require_once __DIR__ . '/controllers/InsuranceIncidentController.php'; }
+    if (in_array($action, ['insuranceIncidentList', 'insuranceIncidentCreate', 'insuranceIncidentStatus'], true)) { require_once __DIR__ . '/models/InsuranceIncident.php'; require_once __DIR__ . '/controllers/InsuranceIncidentController.php'; }
     if (in_array($action, ['protectedEvidenceList', 'protectedEvidenceUpload', 'protectedEvidenceDownload'], true)) {
         require_once __DIR__ . '/models/ProtectedEvidence.php';
         require_once __DIR__ . '/controllers/ProtectedEvidenceController.php';
@@ -225,6 +225,7 @@ try {
         'medicalAddComponent' => (new MedicalController(new MedicalRecord($db)))->addComponent($user),
         'alertsInbox' => (new AlertController(new SystemAlert($db), $db))->index($user),
         'alertResolve' => (new AlertController(new SystemAlert($db), $db))->resolve($user),
+        'alertResolveBatch' => (new AlertController(new SystemAlert($db), $db))->resolveBatch($user),
         'alertRunControls' => (new AlertController(new SystemAlert($db), $db))->runControls($user),
         'expiredMedicalAlerts' => (new ExpiredMedicalAlertController(new ExpiredMedicalAlert($db)))->show($user),
         'roomAttendanceOmissionAlerts' => (new RoomAttendanceOmissionAlertController(new RoomAttendanceOmissionAlert($db)))->show($user),
@@ -233,6 +234,7 @@ try {
         'protectedEvidenceDownload' => (new ProtectedEvidenceController(new ProtectedEvidence($db)))->download($user),
         'insuranceIncidentList' => (new InsuranceIncidentController(new InsuranceIncident($db)))->list($user),
         'insuranceIncidentCreate' => (new InsuranceIncidentController(new InsuranceIncident($db)))->create($user),
+        'insuranceIncidentStatus' => (new InsuranceIncidentController(new InsuranceIncident($db)))->updateStatus($user),
         'insuranceList' => (new InsuranceController(new InsurancePolicy($db)))->list($user),
         'insuranceSave' => (new InsuranceController(new InsurancePolicy($db)))->save($user),
         'insuranceEdit' => (new InsuranceController(new InsurancePolicy($db)))->edit($user),
@@ -262,6 +264,7 @@ try {
         'infantWaitlist' => (new InfantController(new InfantRegistry($db), $db))->waitlist($user),
         'infantOfferAccept' => (new InfantController(new InfantRegistry($db), $db))->respondOffer($user, true),
         'infantOfferReject' => (new InfantController(new InfantRegistry($db), $db))->respondOffer($user, false),
+        'infantExpireOffers' => (new InfantController(new InfantRegistry($db), $db))->expireOffers($user),
         'infantEnqueue' => (new InfantController(new InfantRegistry($db), $db))->enqueue($user),
         'vacancyTokenForm' => (new InfantController(new InfantRegistry($db), $db))->vacancyTokenForm(),
         'vacancyTokenSubmit' => (new InfantController(new InfantRegistry($db), $db))->vacancyTokenSubmit(),

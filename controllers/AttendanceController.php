@@ -61,6 +61,11 @@ final class AttendanceController
         $success = $_SESSION['att_success'] ?? '';
         unset($_SESSION['att_error'], $_SESSION['att_success']);
 
+        $departureDate = is_string($_GET['fecha_retiros'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $_GET['fecha_retiros']) === 1
+            ? $_GET['fecha_retiros']
+            : '';
+        $historicalDepartures = $this->loadHistoricalDepartures($departureDate);
+
         renderView('attendance/index', [
             'custody' => $custody,
             'infants' => $infants,
@@ -72,7 +77,34 @@ final class AttendanceController
             'error' => $error,
             'success' => $success,
             'departure' => $this->departureView($user, $custody, $rosterSpace, $infants),
+            'departureDate' => $departureDate,
+            'historicalDepartures' => $historicalDepartures,
         ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function loadHistoricalDepartures(string $date): array
+    {
+        try {
+            $sql = 'SELECT r.id_retiro, r.registrado_en, r.activo, a.fecha, ef.nombre_espacio, i.dni, i.nombre, i.apellido,
+                           (SELECT re.motivo FROM retiro_evento re WHERE re.id_retiro = r.id_retiro ORDER BY re.id_evento DESC LIMIT 1) AS motivo
+                    FROM retiro_infante r
+                    JOIN asistencia_infante a ON a.id_asistencia = r.id_asistencia
+                    JOIN matricula m ON m.id_matricula = a.id_matricula
+                    JOIN infante i ON i.id_infante = m.id_infante
+                    JOIN espacio_formativo ef ON ef.id_espacio = m.id_espacio';
+            $params = [];
+            if ($date !== '') {
+                $sql .= ' WHERE a.fecha = ?';
+                $params[] = $date;
+            }
+            $sql .= ' ORDER BY r.registrado_en DESC, r.id_retiro DESC LIMIT 20';
+            $q = $this->db->prepare($sql);
+            $q->execute($params);
+            return $q->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable) {
+            return [];
+        }
     }
 
     private function departureView(array $user, ?array $custody, ?array $space, array $infants): array
