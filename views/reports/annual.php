@@ -290,7 +290,11 @@ if ($hasLayout) {
                         <span id="voice-btn-badge" class="annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 9999px;">es-AR</span>
                     </button>
                 </div>
-                <p>El reconocimiento puede enviar audio o transcripciones al proveedor del navegador. Podés escribir o pegar notas.</p>
+                <label>Modo de dictado: <select id="voice-mode"><option value="browser">Dictado del navegador</option><option value="local">Dictado local (en este equipo)</option></select></label>
+                <button type="button" id="voice-local-check">Comprobar español local</button>
+                <button type="button" id="voice-local-install" hidden>Solicitar descarga del modelo</button>
+                <p id="voice-local-status" role="status">Para usar dictado local, comprobá primero el español disponible.</p>
+                <p>El dictado del navegador puede enviar audio o transcripciones al proveedor del navegador. Podés escribir o pegar notas.</p>
                 <p id="voice-status" role="status" aria-live="polite">Dictado inactivo.</p>
                 <p id="voice-interim" aria-live="polite"></p><p id="voice-diagnostic"></p>
                 <details id="voice-trace-details"><summary>Diagnóstico del dictado</summary>
@@ -655,6 +659,58 @@ window._sgielVoiceActive = false;
         }
     });
 })();
+(function() {
+    var mode = document.getElementById('voice-mode'), check = document.getElementById('voice-local-check');
+    var install = document.getElementById('voice-local-install'), info = document.getElementById('voice-local-status');
+    var candidate = '', generation = 0;
+    window._sgielLocalLanguage = '';
+    function clear() { window._sgielLocalLanguage = ''; candidate = ''; install.hidden = true; }
+    mode.addEventListener('change', function() {
+        generation++; clear();
+        if (window._sgielVoiceActive) window.toggleVoiceDictation();
+        info.textContent = mode.value === 'local' ? 'Comprobá español local antes de iniciar.' : 'Dictado del navegador seleccionado.';
+    });
+    check.addEventListener('click', async function() {
+        var id = ++generation, SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        clear();
+        if (window._sgielVoiceActive) window.toggleVoiceDictation();
+        mode.value = 'local';
+        var instance;
+        try { if (SR) instance = new SR(); } catch (e) {}
+        var hasLocal = !!instance && 'processLocally' in instance;
+        var hasAvailable = !!SR && typeof SR.available === 'function';
+        var hasInstall = !!SR && typeof SR.install === 'function';
+        var diagnostic = ' available: ' + (hasAvailable ? 'sí' : 'no') + ', install: ' + (hasInstall ? 'sí' : 'no') + ', processLocally: ' + (hasLocal ? 'sí' : 'no') + '. Podés informar estas capacidades y la versión de tu navegador (por ejemplo Brave).';
+        if (!hasLocal || !hasAvailable) { info.textContent = 'El navegador no ofrece la comprobación de dictado local. Podés escribir manualmente.' + diagnostic; return; }
+        info.textContent = 'Comprobando español local…';
+        try {
+            var languages = ['es-AR', 'es-ES', 'es-US'], pending = '';
+            for (var i = 0; i < languages.length; i++) {
+                var lang = languages[i], result = await SR.available({langs:[lang], processLocally:true});
+                if (id !== generation) return;
+                if (result === 'available') { window._sgielLocalLanguage = lang; info.textContent = 'Dictado local preparado. Idioma: ' + lang + '. Iniciá con el botón de micrófono.'; return; }
+                if (!pending && (result === 'downloadable' || result === 'downloading')) pending = lang + ':' + result;
+            }
+            if (pending) {
+                var parts = pending.split(':'); candidate = parts[0];
+                info.textContent = 'Idioma ' + candidate + ': ' + (parts[1] === 'downloading' ? 'el modelo se está descargando; comprobá de nuevo al finalizar.' : 'necesita un modelo grande; el navegador puede solicitar consentimiento. La descarga puede rondar 700 MB, pero varía según navegador y modelo.') + (hasInstall ? '' : ' Este navegador no ofrece instalación mediante esta API.') + diagnostic;
+                install.hidden = parts[1] !== 'downloadable' || !hasInstall;
+            } else info.textContent = 'No hay modelo español local disponible. Podés escribir manualmente.' + diagnostic;
+        } catch (e) { if (id === generation) info.textContent = 'No se pudo comprobar español local. Reintentá o escribí manualmente.' + diagnostic; }
+    });
+    install.addEventListener('click', function() {
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition, lang = candidate, id = ++generation;
+        install.hidden = true; window._sgielLocalLanguage = '';
+        if (!lang || !SR || typeof SR.install !== 'function') return;
+        info.textContent = 'Solicitud enviada al navegador; esperá su diálogo y la descarga.';
+        try {
+            Promise.resolve(SR.install({langs:[lang], processLocally:true})).then(function(ok) {
+                if (id !== generation) return;
+                info.textContent = ok ? 'Solicitud completada. Comprobá español local nuevamente antes de iniciar.' : 'El modelo no se instaló. Podés reintentar la comprobación o escribir.';
+            }, function() { if (id === generation) info.textContent = 'Falló la solicitud del modelo. Podés reintentar la comprobación o escribir.'; });
+        } catch (e) { info.textContent = 'Falló la solicitud del modelo. Podés reintentar la comprobación o escribir.'; }
+    });
+})();
 window.toggleVoiceDictation = function() {
     var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     var textarea = document.getElementById('txt-notas-crudas');
@@ -681,8 +737,14 @@ window.toggleVoiceDictation = function() {
         try { previous.abort ? previous.abort() : previous.stop(); } catch (e) {}
         return;
     }
+    var localMode = document.getElementById('voice-mode').value === 'local';
+    if (localMode && !window._sgielLocalLanguage) { status.textContent = 'Comprobá español local antes de iniciar; podés escribir manualmente.'; return; }
     var rec = new SpeechRec(), finalIndexes = {}, gotFinal = false, timer;
-    rec.lang = 'es-AR'; rec.continuous = true; rec.interimResults = true;
+    if (localMode) {
+        try { if (!('processLocally' in rec)) throw new Error(); rec.processLocally = true; if (rec.processLocally !== true) throw new Error(); }
+        catch (e) { window._sgielLocalLanguage = ''; status.textContent = 'No se pudo activar el dictado local. Comprobá de nuevo o escribí.'; return; }
+    }
+    rec.lang = localMode ? window._sgielLocalLanguage : 'es-AR'; rec.continuous = true; rec.interimResults = true;
     var traceOutput = document.getElementById('voice-trace'), traceDetails = document.getElementById('voice-trace-details');
     var traceStart = Date.now(), events = [], permission = 'desconocido', sawResult = false;
     window._sgielVoiceTrace = rec;
@@ -742,7 +804,7 @@ window.toggleVoiceDictation = function() {
     rec.onerror = function(ev) {
         var code = ev && ev.error || 'desconocido';
         trace('error', 'code=' + code); if (current()) traceDetails.open = true;
-        var message = code === 'network' ? 'Servicio de reconocimiento no disponible por red. Revisá la conexión o probá Chrome o Edge; podés escribir o reintentar.' :
+        var message = localMode ? 'Falló el dictado local (' + code + '). Podés comprobar de nuevo o escribir; no se cambió al dictado del navegador.' : code === 'network' ? 'Servicio de reconocimiento no disponible por red. Revisá la conexión o probá Chrome o Edge; podés escribir o reintentar.' :
             (code === 'not-allowed' || code === 'service-not-allowed') ? 'Permiso de micrófono o servicio denegado. Revisá los permisos del sitio en el navegador o escribí tus notas.' :
             code === 'no-speech' ? 'No se detectó voz. Podés reintentar o escribir.' : 'Error de reconocimiento (' + code + '). Podés reintentar o escribir.';
         finish(message, true);

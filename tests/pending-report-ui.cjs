@@ -96,6 +96,7 @@ function exif(date) {
       const page = await context.newPage();
       await page.goto('http://fixture.invalid/sgiel/memoria-anual');
       const notes = page.locator('#txt-notas-crudas'), button = page.locator('#btn-voice-dictation');
+      check(await page.locator('#voice-local-check').count() === 1, 'control explícito de español local disponible');
       await notes.fill('Notas previas');
       await button.click();
       if (!supported) {
@@ -175,6 +176,68 @@ function exif(date) {
         await button.click();
       }
       check(posts.length === 0, 'dictado y edición no envían POST');
+      await context.close();
+    }
+    for (const scenario of ['ar', 'es', 'downloadable', 'denied', 'reject', 'downloading', 'unsupported', 'noinstall', 'checkreject']) {
+      const context = await browser.newContext({serviceWorkers:'block'});
+      context.setDefaultTimeout(2000);
+      await context.addInitScript(scenario => {
+        delete window.webkitSpeechRecognition;
+        window.calls = []; window.installCalls = []; window.starts = [];
+        class Recognition {
+          constructor() { this.processLocally = false; }
+          start() { window.activeRecognition = this; window.starts.push({lang:this.lang, local:this.processLocally}); this.onstart(); }
+          stop() { this.onend(); }
+        }
+        if (scenario !== 'unsupported') Recognition.available = async options => {
+          window.calls.push(options);
+          if (scenario === 'checkreject') throw Error('synthetic');
+          const lang = options.langs[0];
+          if (scenario === 'ar' && lang === 'es-AR' || scenario === 'es' && lang === 'es-ES') return 'available';
+          if (['downloadable','denied','reject','noinstall'].includes(scenario) && lang === 'es-AR') return 'downloadable';
+          if (scenario === 'downloading' && lang === 'es-AR') return 'downloading';
+          return 'unavailable';
+        };
+        if (scenario !== 'noinstall') Recognition.install = options => {
+          window.installCalls.push(options);
+          return scenario === 'reject' ? Promise.reject(Error('synthetic')) : Promise.resolve(scenario !== 'denied');
+        };
+        window.SpeechRecognition = Recognition;
+      }, scenario);
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin === 'http://fixture.invalid' && url.pathname === '/sgiel/memoria-anual') return route.fulfill({contentType:'text/html',body:html.stdout});
+        return route.abort();
+      });
+      const p = await context.newPage(); await p.goto('http://fixture.invalid/sgiel/memoria-anual');
+      await p.locator('#voice-local-check').click();
+      await p.waitForFunction(() => !document.querySelector('#voice-local-status').textContent.includes('Comprobando'));
+      const info = p.locator('#voice-local-status'), mic = p.locator('#btn-voice-dictation');
+      check(await p.locator('#voice-mode').inputValue() === 'local' && await p.evaluate(() => installCalls.length === 0), scenario + ': comprobación explícita sin instalación');
+      if (scenario === 'ar' || scenario === 'es') {
+        const lang = scenario === 'ar' ? 'es-AR' : 'es-ES';
+        check((await info.innerText()).includes(lang) && await p.evaluate(lang => calls.every(x => x.processLocally === true) && calls.at(-1).langs[0] === lang, lang), scenario + ': idioma preparado y consulta local');
+        await mic.click();
+        check(await p.evaluate(lang => starts.length === 1 && starts[0].lang === lang && starts[0].local === true, lang) && (await p.locator('#voice-trace').inputValue()).includes('processLocally efectivo: true'), scenario + ': inicio local y traza');
+        await p.evaluate(() => activeRecognition.onerror({error:'network'}));
+        check((await p.locator('#voice-status').innerText()).includes('no se cambió') && await p.evaluate(() => starts.length === 1 && !window._sgielVoiceActive), scenario + ': error local sin fallback');
+        await mic.click();
+        await p.locator('#voice-mode').selectOption('browser');
+        check(await p.evaluate(() => !window._sgielVoiceActive), scenario + ': cambio de modo detiene reconocimiento');
+      } else {
+        await mic.click();
+        check(await p.evaluate(() => starts.length === 0) && (await p.locator('#voice-status').innerText()).includes('Comprobá'), scenario + ': no inicia ni recurre a nube');
+        if (['downloadable','denied','reject'].includes(scenario)) {
+          check(await p.locator('#voice-local-install').isVisible() && (await info.innerText()).includes('700 MB'), scenario + ': aviso antes de solicitud');
+          await p.locator('#voice-local-install').click();
+          await p.waitForFunction(() => !document.querySelector('#voice-local-status').textContent.includes('Solicitud enviada'));
+          check(await p.evaluate(() => installCalls.length === 1 && installCalls[0].processLocally && installCalls[0].langs[0] === 'es-AR') && await p.evaluate(() => starts.length === 0), scenario + ': solo gesto explícito solicita modelo sin micrófono');
+          if (scenario === 'denied' || scenario === 'reject') {
+            check((await info.innerText()).includes(scenario === 'denied' ? 'no se instaló' : 'Falló') && await p.locator('#voice-local-check').isEnabled(), scenario + ': fallo visible y reintento');
+          }
+        } else check(await p.locator('#voice-local-install').isHidden(), scenario + ': sin botón de instalación');
+        if (scenario === 'unsupported' || scenario === 'noinstall') check((await info.innerText()).includes(scenario === 'unsupported' ? 'available: no' : 'install: no'), scenario + ': capacidades explícitas');
+      }
       await context.close();
     }
     const rendered = spawnSync('php', [], { cwd: root, input: evidenceFixture, encoding: 'utf8', timeout: 5000 });
