@@ -1,5 +1,12 @@
 # Continuidad — corte S71
 
+## Retoma vigente — corte congelado hasta d023375
+
+- El humano confirmó «Pauso mis cambios; verificá hasta d023375». HEAD limpio observado y `ls-remote` de `refs/heads/feat/functional-completion` coincidieron en `d023375fab3d40b8c57ee7e01ab8314ef628af99`. Publicación externa, no realizada ni verificada funcionalmente por nosotros; no implica aceptación global.
+- T0 reconciliada; T1 aislamiento del seed es la siguiente. T2 administración/privacidad, T3 UI y fase 2, T4 verificación independiente/nativa por unidad y T5 publicación de correcciones verificadas siguen pendientes. Detalle y restricciones en [tarea del corte](../../odd/tasks/pending-cut-verification.md).
+- `9a5ada9` limpió externamente `odd/tasks`; la tarea anterior era untracked y no recuperable con `git show`. `0cba692` añadió voz, galería e instalador cron sin prueba aquí; `d023375` ajustó una aserción EXIF, no acredita ejecución. Los checkpoints inferiores son históricos cuando difieren de esta retoma.
+- No repetir los checks únicos PDF 2024, PDF-01, cadena de migraciones ni Salas; sin DB real ni configuración privada, sin debilitar pruebas ni force push. El diagnóstico del trigger 039 y los límites de privacidad están en [evidencia del seed](../evidencias/pending-seed-verification.md).
+
 ## Retoma inmediata — corte actual, trabajo parcial
 
 | Unidad | Evidencia informada | Pendiente / artefactos |
@@ -201,3 +208,11 @@ Ante la solicitud «continua», la lectura visual de la nueva reglamentación es
 - Todos los archivos públicos no clínicos pendientes quedaron guardados localmente, parciales o sin revisar: respaldo, no entrega ni aceptación. Los checkpoints de 1047 y 2241 líneas son deliberadamente respaldo, no unidades listas para revisión.
 - Permanecen modificados y retenidos `controllers/MedicalController.php`, `tests/allergy.php`, `tests/medical-rejection-recovery-browser.cjs` y `views/medical/index.php`. Siguen sin seguimiento ni cambios `.worktrees/`, `nul` y 22 capturas PNG de auditoría de procedencia desconocida.
 - Sin base real, migraciones ni secretos. El reporte de defecto autorizado no se presentó porque `gh` no se encontró. En aquel corte no se pidió implementación nueva y se indicó detenerse tras la verificación documental; esa indicación es histórica, no autoridad para el checkpoint posterior.
+
+## Checkpoint T4 — corte pendiente
+
+- HEAD informado `61d23b8`; administración 45 PASS y 85 PASS, navegador 26 PASS y frontend 42 PASS.
+- F1 MySQL descartable PASS con apagado y limpieza propios; verificación independiente PASS.
+- Revisiones nativas `review-8b5f472a9f5e3441` y `review-dd4349c9b957fd74` cerradas y ACK consumido.
+- Advisory no bloqueante `R3-download-route-query-mismatch` limita la evidencia afirmada de galería/EXIF.
+- Commits nuevos aún sin push; publicación pendiente. Sin DB real, rerun de PDF ni instalación de cron.
