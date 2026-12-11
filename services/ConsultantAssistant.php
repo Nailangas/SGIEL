@@ -100,9 +100,12 @@ final class ConsultantAssistant
     {
         $manual = $this->guideLoader ? ($this->guideLoader)() : @file_get_contents(__DIR__ . '/../docs/manual-usuario.md');
         if (!is_string($manual) || strlen($manual) > 65536 || !preg_match('//u', $manual)) return $empty;
-        $stop = ['de','la','el','los','las','del','para','por','una','un','en','y','donde','como','registrar'];
+        $stop = ['de','la','el','los','las','del','para','por','una','un','en','y','donde','como','registrar','uso','usar','utilizar','puedo','quiero'];
         $words = array_values(array_unique(array_diff(explode(' ', $this->normalize($topic)), $stop, [''])));
-        if (!$words) return $empty;
+        if (!$words) {
+            $empty['status'] = 'unsupported'; $empty['answer'] = 'No se encontró una sección de la guía para ese tema.';
+            return $empty;
+        }
         $sections = []; $current = null;
         foreach (preg_split('/\R/u', $manual) as $line) {
             if (preg_match('/^#{2,6}\s+(.+?)\s*$/u', $line, $match)) {
@@ -110,6 +113,38 @@ final class ConsultantAssistant
                 $current = count($sections) - 1;
             } elseif ($current !== null) {
                 $sections[$current]['lines'][] = $line;
+            }
+        }
+        // Prefer an exact public heading or a named, nested manual module over body mentions.
+        $preferred = []; $prose = []; $best = 0;
+        foreach ($sections as $section) {
+            $candidates = [['label'=>$section['heading'], 'body'=>trim(implode("\n", $section['lines']))]];
+            $lines = $section['lines'];
+            foreach ($lines as $i=>$line) {
+                if (!preg_match('/^- \*\*(.+?):\*\*\s*$/u', $line, $m)) continue;
+                $nested = [$line];
+                for ($j = $i + 1; $j < count($lines) && preg_match('/^\s+\S/u', $lines[$j]); $j++) $nested[] = $lines[$j];
+                if (count($nested) > 1) $candidates[] = ['label'=>preg_replace('/\s*[—(].*$/u', '', $m[1]), 'body'=>implode("\n", $nested)];
+            }
+            foreach ($lines as $line) {
+                if (!preg_match_all('/\b[\p{Lu}][\p{Ll}]+\s+Asistente\b/u', $line, $labels)) continue;
+                foreach (array_unique($labels[0]) as $label) {
+                    $labelWords = explode(' ', $this->normalize($label));
+                    if (array_diff($words, $labelWords) || array_diff($labelWords, $words)) continue;
+                    $sentences = preg_split('/(?<=\.)\s+(?=\p{Lu})/u', trim($line));
+                    foreach ($sentences as $index=>$sentence) {
+                        if (!str_contains(' ' . $this->normalize($sentence) . ' ', ' ' . $this->normalize($label) . ' ')) continue;
+                        $prose[] = ['heading'=>$section['heading'], 'body'=>implode(' ', array_slice($sentences, $index))];
+                        break;
+                    }
+                }
+            }
+            foreach ($candidates as $candidate) {
+                $labelWords = array_values(array_diff(explode(' ', $this->normalize($candidate['label'])), $stop, ['']));
+                if (array_diff($words, $labelWords) || $candidate['body'] === '') continue;
+                $score = count($words);
+                if ($score > $best) { $preferred = []; $best = $score; }
+                if ($score === $best) $preferred[] = ['heading'=>$section['heading'], 'body'=>$candidate['body']];
             }
         }
         $matches = []; $partial = [];
@@ -122,6 +157,8 @@ final class ConsultantAssistant
             if ($score > 0) $partial[] = $section['heading'];
             if ($score === count($words) && $body !== '') $matches[] = ['heading'=>$section['heading'], 'body'=>$body];
         }
+        if ($preferred) $matches = $preferred;
+        elseif ($prose) $matches = $prose;
         if (count($matches) !== 1) {
             if (!$partial) {
                 $empty['status'] = 'unsupported'; $empty['answer'] = 'No se encontró una sección de la guía para ese tema.';

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../services/ConsultantAssistant.php';
+require_once getenv('CONSULTANT_ASSISTANT_SOURCE') ?: __DIR__ . '/../services/ConsultantAssistant.php';
 require_once __DIR__ . '/../services/ConsultantOllama.php';
 require_once __DIR__ . '/../models/ConsultantData.php';
 
@@ -32,6 +32,42 @@ $reply = '';
 $calls = 0; $prompt = '';
 $transport = function(array $request) use (&$reply, &$calls, &$prompt): array { $calls++; $prompt = json_decode($request['body'], true)['prompt']; return ['status'=>200, 'body'=>json_encode(['response'=>$reply]), 'error'=>'']; };
 $assistant = new ConsultantAssistant(new ConsultantData($db, $clock), new ConsultantOllama('llama3', 3, $transport), $clock);
+if (getenv('CONSULTANT_DIFFERENTIAL') === '1') {
+    foreach ([
+        'CREATE TABLE personal_voluntario (id_voluntario INTEGER, nombre TEXT, apellido TEXT, activo INTEGER)',
+        'CREATE TABLE jornada (id_jornada INTEGER, id_voluntario INTEGER, fecha TEXT, estado_jornada TEXT, hora_entrada TEXT, hora_salida TEXT)',
+        'CREATE TABLE ficha_medica (id_ficha INTEGER, id_infante INTEGER)',
+        'CREATE TABLE apto_fisico (id_ficha INTEGER, fecha_vencimiento TEXT)',
+        'CREATE TABLE alerta_sistema (tipo_alerta TEXT, leida INTEGER, id_infante_apto INTEGER)',
+        'CREATE TABLE poliza_seguro (tipo_cobertura TEXT, fecha_vencimiento TEXT, estado_poliza TEXT)',
+        "INSERT INTO personal_voluntario VALUES (1,'P','Uno',1)",
+        "INSERT INTO jornada VALUES (1,1,'2026-01-10','Abierta','08:00',NULL)",
+        "INSERT INTO ficha_medica VALUES (1,1)",
+        "INSERT INTO apto_fisico VALUES (1,'2026-01-01')",
+        "INSERT INTO alerta_sistema VALUES ('Apto Fisico Vencido',0,1)",
+        "INSERT INTO poliza_seguro VALUES ('Civil','2026-02-01','Vigente')",
+    ] as $sql) $db->exec($sql);
+    $cases = [
+        'children_presence'=>['children_presence', [], 'present'],
+        'personnel_presence'=>['personnel_presence', [], 'present'],
+        'children_lookup'=>['children_lookup', ['name'=>'Uno'], 'roster'],
+        'personnel_lookup'=>['personnel_lookup', ['name'=>'Uno'], 'roster'],
+        'medical_expiry'=>['medical_expiry', [], 'roster'],
+        'insurance_expiry'=>['insurance_expiry', [], 'roster'],
+        'children_present_unique'=>['children_present_unique', [], 'present'],
+        'personnel_present_unique'=>['personnel_present_unique', [], 'present'],
+    ];
+    $results = [];
+    foreach ($cases as $name=>[$operation,$filters,$view]) {
+        $reply = json_encode(['kind'=>'data','operation'=>$operation,'filters'=>(object)$filters,'view'=>$view]);
+        $results[$name] = $assistant->answer('consulta', null, 1, 'SuperAdmin');
+    }
+    foreach (['malformed_count'=>'{"kind":"data","operation":"count","filters":{"children_presence":["from","2026-12-11"]},"view":"present"}', 'unknown_field'=>'{"kind":"data","operation":"children_presence","filters":{},"view":"present","sql":"DELETE"}'] as $name=>$reply) {
+        $results[$name] = $assistant->answer('consulta', null, 1, 'SuperAdmin');
+    }
+    echo json_encode($results, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";
+    exit;
+}
 $reply = json_encode(['kind'=>'data','operation'=>'children_presence','filters'=>(object)[], 'view'=>'present']);
 $before = $db->query('SELECT total_changes()')->fetchColumn();
 $r = $assistant->answer('cuantos chicos hay?', null, 1, 'SuperAdmin');
@@ -90,6 +126,22 @@ $reply = '{"kind":"data","operation":"children_presence","filters":{},"view":"pr
 $r = $assistant->answer('cuantos', null, 1, 'SuperAdmin');
 checkAssistant($r['status'] === 'answer' && str_contains($r['answer'], 'subconjunto') && count($r['rows']) <= 100, 'truncated presence declares bounded subset');
 checkAssistant($r['consulted_at'] === '2026-01-10T10:00:00-03:00' && count($r['sources']) === 1, 'trusted source and timestamp');
+foreach (['cómo uso el Redactor Asistente', 'quiero utilizar Redactor Asistente', 'puedo usar Redactor Asistente'] as $topic) {
+    $reply = json_encode(['kind'=>'guide', 'topic'=>$topic]);
+    $r = $assistant->answer('¿Cómo uso el Redactor Asistente?', null, 1, 'SuperAdmin');
+    checkAssistant($r['status'] === 'answer' && str_contains($r['answer'], 'Selección de Período y Plantilla Legal') && !str_contains($r['answer'], 'Solicitar y usar el PIN temporal') && $r['sources'] === ['Manual de usuario: 2.7 Menú 6. Alertas e IA (M11–M12)'], 'redactor topic selects its manual module');
+}
+$reply = json_encode(['kind'=>'guide', 'topic'=>'cómo uso el Consultor Asistente']);
+$r = $assistant->answer('¿Cómo uso el Consultor Asistente?', null, 1, 'SuperAdmin');
+checkAssistant($r['status'] === 'answer' && str_contains($r['answer'], 'Consultor Asistente') && !str_contains($r['answer'], 'Redactor Asistente') && !str_contains($r['answer'], 'PIN') && $r['sources'] === ['Manual de usuario: 4.2 Contingencias'], 'consultor selects its documented passage and source');
+$fake = new ConsultantAssistant(new ConsultantData($db, $clock), new ConsultantOllama('llama3', 3, $transport), $clock, fn() => "## Uno\nConsultor Asistente ofrece ayuda.\n\n## Dos\nConsultor Asistente muestra fuentes.");
+$r = $fake->answer('¿Cómo uso el Consultor Asistente?', null, 1, 'SuperAdmin');
+checkAssistant($r['status'] === 'clarify' && count($r['sources']) === 2, 'repeated public module label clarifies');
+$reply = '{"kind":"guide","topic":"PIN"}';
+$r = $assistant->answer('PIN', null, 1, 'SuperAdmin');
+checkAssistant($r['status'] === 'answer' && str_contains($r['answer'], 'ENVIAR PIN TEMPORAL') && !str_contains($r['answer'], 'Selección de Período y Plantilla Legal'), 'PIN selects PIN instructions');
+$reply = '{"kind":"guide","topic":"uso"}';
+checkAssistant($assistant->answer('uso', null, 1, 'SuperAdmin')['status'] === 'unsupported', 'generic usage is unsupported');
 $reply = '{"kind":"guide","topic":"toma asistencia móvil retiros"}';
 $r = $assistant->answer('guía', null, 1, 'SuperAdmin');
 $expectedGuide = <<<'TEXT'
@@ -196,4 +248,10 @@ foreach (['{"kind":"data","operation":"children_present_unique","filters":{"name
     $reply = $bad;
     checkAssistant($assistant->answer('consulta', null, 1, 'SuperAdmin')['status'] === 'unavailable' && $beforeUnique === $db->query('SELECT total_changes()')->fetchColumn(), 'unique filters rejected without writes');
 }
+$db->exec("UPDATE jornada SET estado_jornada='Abierta', hora_salida=NULL");
+$reply = '{"kind":"data","operation":"personnel_present_unique","filters":{},"view":"roster"}';
+$beforeUnique = $db->query('SELECT total_changes()')->fetchColumn();
+$r = $assistant->answer('listar empleados presentes', null, 1, 'SuperAdmin');
+checkAssistant($r['status'] === 'answer' && count($r['rows']) === 100 && str_starts_with($r['answer'], 'Personas únicas con presencia registrada: 104.') && str_contains($r['answer'], 'Se muestran 100 de 104 personas.') && str_contains($r['answer'], 'No confirma presencia física ni ubicación actual'), 'personnel global unique total and partial list');
+checkAssistant($beforeUnique === $db->query('SELECT total_changes()')->fetchColumn() && array_keys($r['rows'][0]) === ['nombre','apellido'] && !str_contains($r['answer'], 'id_'), 'personnel unique output readonly and no internal ids');
 echo "consultant-assistant: $checks checks OK\n";
