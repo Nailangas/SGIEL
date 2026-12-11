@@ -451,6 +451,9 @@ $calendario = $calendario ?? [];
         padding: 0.72rem 1rem;
         margin-bottom: 1rem;
         box-shadow: var(--shadow-sm);
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
     }
     .dash-cal-head {
         display: flex;
@@ -496,6 +499,8 @@ $calendario = $calendario ?? [];
         display: flex;
         align-items: center;
         gap: 0.4rem;
+        min-width: 0;
+        max-width: 100%;
     }
     .dash-cal-arrow {
         width: 30px;

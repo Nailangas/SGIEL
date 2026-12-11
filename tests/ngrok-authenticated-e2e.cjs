@@ -14,7 +14,7 @@ const routes = [
   ['dashboard', '/', /Tablero de Control y Dirección/i],
   ['asistencia', '/asistencia', /Control y Toma de Asistencia Diaria/i],
   ['infantes', '/infantes', /infantes/i],
-  ['memoria', '/memoria-anual', /Secretario Redactor AI/i],
+  ['memoria', '/memoria-anual', /Secretario Redactor AI|Redactor Asistente/i],
   ['seguros', '/seguros', /Pólizas de Seguro Institucional/i],
   ['auditoria', '/auditoria', /Historial de Auditoría Inmutable/i],
 ];
