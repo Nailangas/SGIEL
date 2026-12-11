@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 let checks = 0;
 function check(value, name) { checks++; assert.ok(value, name); }
-function fixture(isMobile) {
+function fixture(isMobile, actualFetch) {
   const handlers = new Map(), calls = [], timers = new Map();
   let timerId=0;
   function setTimeoutFake(fn, delay) { const id=++timerId; timers.set(id,{fn,delay}); return id; }
@@ -21,7 +21,7 @@ function fixture(isMobile) {
   panel.querySelector=selector=>elements[selector];
   document={body:{style:{overflow:''}},activeElement:null,getElementById(id){return id==='consultant-panel'?panel:draft;},querySelectorAll(){return [launcher,nav];},addEventListener(type,fn){handlers.set(type,fn);},createElement:el};
   const window={matchMedia(){return {matches:isMobile};},addEventListener(type,fn){handlers.set(type,fn);}};
-  function fetch(url, options) { return new Promise((resolve,reject)=>calls.push({url,options,resolve,reject})); }
+  function fetch(url, options) { return actualFetch ? actualFetch(url, options) : new Promise((resolve,reject)=>calls.push({url,options,resolve,reject})); }
   const source=fs.readFileSync('public/consultant.js','utf8');
   vm.runInNewContext(source,{document,window,fetch,AbortController,URLSearchParams,TextEncoder,setTimeout:setTimeoutFake,clearTimeout:clearTimeoutFake});
   check(!/localStorage|sessionStorage|cookie/.test(source),'no persistence');
@@ -121,4 +121,5 @@ async function main() {
   check(x.draft.value==='consulta' && x.conversation.children.length===0,'unknown nonfinite rejected');
   console.log(`PASS ${checks}/${checks} checks`);
 }
-main().catch(error=>{console.error(error); process.exitCode=1;});
+if (require.main === module) main().catch(error=>{console.error(error); process.exitCode=1;});
+module.exports = { fixture };

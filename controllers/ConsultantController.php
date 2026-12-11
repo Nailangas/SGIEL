@@ -47,7 +47,8 @@ final class ConsultantController
                 $assistant = ($this->factory)($this->db);
             } else {
                 $settings = (new ParametroSistema($this->db))->current();
-                $assistant = new ConsultantAssistant(new ConsultantData($this->db), new ConsultantOllama((string)$settings['ia_modelo'], (int)$settings['ia_timeout_segundos']));
+                $timeout = min(120, max(1, (int)$settings['ia_timeout_segundos']));
+                $assistant = new ConsultantAssistant(new ConsultantData($this->db), new ConsultantOllama((string)$settings['ia_modelo'], $timeout));
             }
             $result = $assistant->answer($question, $context, $id, $role);
             http_response_code($result['status'] === 'unavailable' ? 503 : 200);

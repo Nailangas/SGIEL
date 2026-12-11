@@ -37,7 +37,20 @@ final class ConsultantOllama
         if ($prompt === '' || strlen($prompt) > 16384 || !preg_match('//u', $prompt)) {
             throw new InvalidArgumentException('Consulta inválida o demasiado extensa.');
         }
-        $body = json_encode(['model'=>$this->model, 'prompt'=>$prompt, 'format'=>'json', 'stream'=>false,
+        // Generation constraint only; ConsultantAssistant remains the authoritative validator.
+        $schema = [
+            'type'=>'object', 'additionalProperties'=>false, 'required'=>['kind'],
+            'properties'=>[
+                'kind'=>['type'=>'string', 'enum'=>['data','guide','clarify','unsupported']],
+                'operation'=>['type'=>'string', 'enum'=>['children_presence','personnel_presence','children_lookup','personnel_lookup','medical_expiry','insurance_expiry']],
+                'filters'=>['type'=>'object', 'additionalProperties'=>false, 'properties'=>[
+                    'name'=>['type'=>'string'], 'from'=>['type'=>'string'], 'to'=>['type'=>'string'], 'sala'=>['type'=>'integer'],
+                ]],
+                'view'=>['type'=>'string', 'enum'=>['present','roster']],
+                'topic'=>['type'=>'string'], 'question'=>['type'=>'string'],
+            ],
+        ];
+        $body = json_encode(['model'=>$this->model, 'prompt'=>$prompt, 'format'=>$schema, 'stream'=>false,
             'options'=>['temperature'=>0, 'num_ctx'=>4096, 'num_predict'=>1024]], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $request = ['url'=>self::URL, 'body'=>$body, 'timeout'=>$this->timeout,
             'connect_timeout'=>min(5, $this->timeout), 'max_response_bytes'=>self::MAX_RESPONSE,
@@ -91,7 +104,7 @@ final class ConsultantOllama
             return ['status'=>(int)curl_getinfo($ch, CURLINFO_HTTP_CODE), 'body'=>$body,
                 'error'=>($ok === false || $oversized) ? 'error' : ''];
         } finally {
-            curl_close($ch);
+            if (PHP_VERSION_ID < 80500) curl_close($ch);
         }
     }
 }

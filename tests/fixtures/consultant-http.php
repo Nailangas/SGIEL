@@ -30,6 +30,18 @@ register_shutdown_function(static function () use ($db, $stateFile): void {
     ], JSON_THROW_ON_ERROR));
 });
 
+// Extra records are only enabled for the integrated synthetic scenario.
+if (getenv('CONSULTANT_INTEGRATED') === '1') {
+    $db->exec("CREATE TABLE infante (id_infante INTEGER, nombre TEXT, apellido TEXT, estado_expediente TEXT);
+        CREATE TABLE espacio_formativo (id_espacio INTEGER, nombre_espacio TEXT);
+        CREATE TABLE matricula (id_matricula INTEGER, id_infante INTEGER, id_espacio INTEGER, estado_matricula TEXT);
+        CREATE TABLE asistencia_infante (id_asistencia INTEGER, id_matricula INTEGER, fecha TEXT, estado_presentismo TEXT, hora_registro TEXT);
+        CREATE TABLE retiro_infante (id_asistencia INTEGER, activo INTEGER);
+        INSERT INTO espacio_formativo VALUES (1,'Azul');
+        INSERT INTO infante VALUES (1,'Ana','Uno','Activo'),(2,'Ana','Dos','Activo');
+        INSERT INTO matricula VALUES (1,1,1,'Vigente'),(2,2,1,'Vigente');");
+}
+
 session_start();
 $_SESSION = ['csrf' => 'fixture-csrf'];
 $actor = (int)($_SERVER['HTTP_X_FIXTURE_ACTOR'] ?? 0);
@@ -62,7 +74,14 @@ $factory = static function (PDO $db): ConsultantAssistant {
         if (isset($_SERVER['HTTP_X_FIXTURE_UNAVAILABLE'])) {
             return ['status' => 500, 'body' => 'sensitive backend detail', 'error' => 'fixture failure'];
         }
-        return ['status' => 200, 'body' => json_encode(['response' => '{"kind":"unsupported"}']), 'error' => ''];
+        $scenario = getenv('CONSULTANT_INTEGRATED') === '1' ? ($_SERVER['HTTP_X_FIXTURE_SCENARIO'] ?? '') : '';
+        $intents = [
+            'data' => ['kind'=>'data','operation'=>'children_lookup','filters'=>['name'=>'Uno'],'view'=>'roster'],
+            'ambiguous' => ['kind'=>'data','operation'=>'children_lookup','filters'=>['name'=>'Ana'],'view'=>'roster'],
+            'guide' => ['kind'=>'guide','topic'=>'toma asistencia móvil retiros'],
+        ];
+        $intent = $intents[$scenario] ?? ['kind'=>'unsupported'];
+        return ['status' => 200, 'body' => json_encode(['response' => json_encode($intent)]), 'error' => ''];
     };
     return new ConsultantAssistant(new ConsultantData($db), new ConsultantOllama('fixture', 3, $transport));
 };
