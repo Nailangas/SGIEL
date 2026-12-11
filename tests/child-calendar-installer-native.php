@@ -31,14 +31,14 @@ try {
         IdempotentSeeder::native($owner); $db=$owner->connection();
         $q=$db->prepare('INSERT INTO usuario(id_rol,username,email,activo,creado_en,debe_cambiar_password,password_hash) VALUES(1,?,?,1,?,0,?)');
         $q->execute(['andrea.motte','synthetic-installer@example.invalid','2026-01-01 00:00:00',password_hash(bin2hex(random_bytes(24)),PASSWORD_DEFAULT)]);
-        $actor=(int)$db->lastInsertId(); $calendar=new ChildActivityCalendar($db); $audit=new LogAuditoria($db); $installer=new ChildCalendarInstaller($db);
+        $actor=(int)$db->lastInsertId(); $calendar=new ChildActivityCalendar($db); $audit=new LogAuditoria($db); $installer=new ChildCalendarInstaller($db,'andrea.motte');
         $before=installerSnapshot($calendar,$audit);
         installerCheck($installer->preflight($plan,$evidence)===['table'=>'present','schema'=>'verified','manifest_rows'=>636,'conflicts'=>0],'canonical preflight verified');
         installerCheck(installerSnapshot($calendar,$audit)===$before,'empty preflight unchanged');
         $row=ProvisionalChildCalendar::build($plan,$evidence)[0]; $calendar->create($actor,$row); $before=installerSnapshot($calendar,$audit);
         installerCheck($installer->preflight($plan,$evidence)===['table'=>'present','schema'=>'verified','manifest_rows'=>636,'conflicts'=>1],'conflict preflight');
         installerCheck(installerSnapshot($calendar,$audit)===$before,'conflict preflight unchanged');
-        $failed=false; try {(new ChildCalendarInstaller(new MalformedMetadataPDO($db)))->preflight($plan,$evidence);} catch(RuntimeException $e) {$failed=$e->getMessage()==='metadata_unavailable';}
+        $failed=false; try {(new ChildCalendarInstaller(new MalformedMetadataPDO($db),'andrea.motte'))->preflight($plan,$evidence);} catch(RuntimeException $e) {$failed=$e->getMessage()==='metadata_unavailable';}
         installerCheck($failed,'malformed metadata rejected'); installerCheck(installerSnapshot($calendar,$audit)===$before,'malformed preflight unchanged');
         foreach ([
             ['ADD UNIQUE KEY test_extra_unique (status)', 'DROP INDEX test_extra_unique', 'extra unique'],

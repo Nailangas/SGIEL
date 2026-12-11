@@ -21,11 +21,13 @@ try {
         IdempotentSeeder::native($owner); $db=$owner->connection();
         $q=$db->prepare('INSERT INTO usuario(id_rol,username,email,activo,creado_en,debe_cambiar_password,password_hash) VALUES(1,?,?,1,?,0,?)');
         $q->execute(['andrea.motte','synthetic-apply@example.invalid','2026-01-01 00:00:00',password_hash(bin2hex(random_bytes(24)),PASSWORD_DEFAULT)]);
-        $installer=new ChildCalendarInstaller($db); $calendar=new ChildActivityCalendar($db); $audit=new LogAuditoria($db);
+        $q->execute(['synthetic.operator','synthetic-operator@example.invalid','2026-01-01 00:00:00',password_hash(bin2hex(random_bytes(24)),PASSWORD_DEFAULT)]);
+        $installer=new ChildCalendarInstaller($db,'synthetic.operator'); $calendar=new ChildActivityCalendar($db); $audit=new LogAuditoria($db);
         $result=$installer->apply($plan,$evidence,$root.'/backup.json',$root.'/journal.jsonl');
         applyCheck(($result['status']??null)==='success' && ($result['committed']??null)===636,'apply all');
         $before=$calendar->list('1000-01-01','9999-12-31'); $logs=$audit->history(['entidad'=>'child_activity_calendar'],1,100);
         applyCheck(count($before)===636 && $logs['total']===636,'public rows and audits');
+        applyCheck(count(array_filter($logs['rows'],static fn($row)=>$row['username']==='synthetic.operator'))===count($logs['rows']),'audit actual operator');
         $backup=(new ChildCalendarBackup($db))->readValidated($root.'/backup.json');
         applyCheck($backup['table']==='present' && $backup['rows']===[],'backup before changes');
         $failed=false; try {$installer->apply($plan,$evidence,$root.'/second.json',$root.'/second.jsonl');} catch(Throwable $e) {$failed=true;}

@@ -5,6 +5,13 @@ require_once __DIR__.'/../lib/Seed/IdempotentSeeder.php';
 require_once __DIR__.'/../models/ChildActivityCalendar.php';
 $root=sys_get_temp_dir().'/child-failures-'.bin2hex(random_bytes(12)); $created=false; $error=null; $checks=0;
 function failureCheck(bool $ok,string $label):void { global $checks; ++$checks; if(!$ok) throw new RuntimeException($label); }
+final class FailingJournal {
+    public $context;
+    public function stream_open($path,$mode,$options,&$opened_path):bool { return true; }
+    public function stream_write($data):int { return 0; }
+    public function stream_flush():bool { return false; }
+    public function stream_close():void {}
+}
 function failureSnapshot(ChildActivityCalendar $calendar,LogAuditoria $audit):array { return [$calendar->list('1000-01-01','9999-12-31'),$audit->history(['entidad'=>'child_activity_calendar'],1,100)]; }
 function failureExpect(callable $action,string $expected):void {
     $actual=null; try {$action();} catch (Throwable $e) {$actual=$e->getMessage();}
@@ -22,7 +29,7 @@ try {
         IdempotentSeeder::native($owner); $db=$owner->connection();
         $q=$db->prepare('INSERT INTO usuario(id_rol,username,email,activo,creado_en,debe_cambiar_password,password_hash) VALUES(1,?,?,1,?,0,?)');
         $q->execute(['andrea.motte','synthetic-failures@example.invalid','2026-01-01 00:00:00',password_hash(bin2hex(random_bytes(24)),PASSWORD_DEFAULT)]);
-        $installer=new ChildCalendarInstaller($db); $calendar=new ChildActivityCalendar($db); $audit=new LogAuditoria($db);
+        $installer=new ChildCalendarInstaller($db,'andrea.motte'); $calendar=new ChildActivityCalendar($db); $audit=new LogAuditoria($db);
         $before=failureSnapshot($calendar,$audit);
         foreach(['ADD UNIQUE KEY test_extra_unique (status)','ADD CONSTRAINT test_extra_check CHECK (revision > 0)'] as $i=>$alter) {
             $db->exec('ALTER TABLE child_activity_calendar '.$alter);
@@ -45,24 +52,23 @@ try {
         $caught=null; try {$installer->apply($plan,$evidence,$root.'/partial-backup',$root.'/partial-journal');} catch(Throwable $e) {$caught=$e;}
         failureCheck($caught instanceof RuntimeException && $caught->getPrevious() instanceof PDOException,'partial error has database cause');
         $previous=$caught->getPrevious(); failureCheck((string)$previous->getCode()==='45000' && str_contains($previous->getMessage(),'injected calendar failure'),'injected error code and message');
+        failureCheck(failureSnapshot($calendar,$audit)===$before,'failed batch rolls back rows and audits');
         $lines=file($root.'/partial-journal',FILE_IGNORE_NEW_LINES); failureCheck(is_array($lines)&&count($lines)===3,'three journal entries');
-        $entries=array_map(static fn($line)=>json_decode($line,true,512,JSON_THROW_ON_ERROR),$lines);
-        $state=failureSnapshot($calendar,$audit); $ids=array_column($entries,'id');
-        failureCheck($entries===[['committed'=>1,'id'=>$ids[0]],['committed'=>2,'id'=>$ids[1]],['committed'=>3,'id'=>$ids[2]]],'journal sequence');
-        failureCheck($caught->getMessage()==='partial_apply committed=3 ids='.implode(',',$ids).' reason='.$previous->getMessage(),'exact partial result');
-        failureCheck(count($state[0])===3 && $state[1]['total']===3,'partial public counts');
-        $manifest=ProvisionalChildCalendar::build($plan,$evidence); $public=$state[0];
-        foreach($entries as $i=>$entry) {
-            $matching=array_values(array_filter($public,static fn($row)=>(int)$row['id']===$entry['id']));
-            failureCheck(count($matching)===1 && $matching[0]['activity_date']===$manifest[$i]['date'] && $matching[0]['activity']===$manifest[$i]['activity'] && $matching[0]['status']===$manifest[$i]['status'] && $matching[0]['label']===$manifest[$i]['label'] && $matching[0]['source']===$manifest[$i]['source'] && (bool)$matching[0]['provisional']===$manifest[$i]['provisional'] && substr((string)$matching[0]['start_time'],0,5)===(string)$manifest[$i]['start'] && substr((string)$matching[0]['end_time'],0,5)===(string)$manifest[$i]['end'],'journal public row '.$i);
-        }
+        $entries=array_map(static fn($line)=>json_decode($line,true,512,JSON_THROW_ON_ERROR),$lines); $ids=array_column($entries,'id');
+        failureCheck($entries===[['prepared'=>1,'id'=>$ids[0]],['prepared'=>2,'id'=>$ids[1]],['prepared'=>3,'id'=>$ids[2]]],'journal prepared sequence');
+        failureCheck($caught->getMessage()==='apply_aborted reason='.$previous->getMessage(),'exact aborted result');
         $db->exec('DROP TRIGGER test_calendar_failure');
+        failureCheck(stream_wrapper_register('failjournal',FailingJournal::class),'register failing journal');
+        $caught=null; try {$installer->apply($plan,$evidence,$root.'/failed-journal-backup','failjournal://journal');} catch(Throwable $e) {$caught=$e;}
+        failureCheck($caught instanceof RuntimeException && $caught->getMessage()==='apply_aborted reason=journal_write_failed','journal failure reported');
+        failureCheck(failureSnapshot($calendar,$audit)===$before,'journal failure rolls back rows and audits');
+        stream_wrapper_unregister('failjournal');
         // Factory-owned disposable table only; exercises the target 049 path, not the migration chain.
         $db->exec('DROP TABLE child_activity_calendar');
         $result=$installer->apply($plan,$evidence,$root.'/absent-backup',$root.'/absent-journal');
         failureCheck($result['status']==='success' && $result['committed']===636 && count($result['ids'])===636,'absent apply result');
         $after=failureSnapshot($calendar,$audit);
-        failureCheck(count($after[0])===636 && $after[1]['total']===639,'absent apply rows and audit baseline');
+        failureCheck(count($after[0])===636 && $after[1]['total']===636,'absent apply rows and audit baseline');
         failureCheck((new ChildCalendarBackup($db))->readValidated($root.'/absent-backup')['table']==='absent','absent backup');
         failureCheck(count(file($root.'/absent-journal',FILE_IGNORE_NEW_LINES))===636,'absent journal entries');
     });

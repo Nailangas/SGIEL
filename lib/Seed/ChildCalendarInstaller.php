@@ -9,7 +9,7 @@ require_once __DIR__.'/ChildCalendarBackup.php';
 /** Read-only preparation; this service cannot install or alter a table. */
 final class ChildCalendarInstaller
 {
-    public function __construct(private PDO $db) {}
+    public function __construct(private PDO $db, private string $operator = '') {}
 
     public function preflight(array $plan, array $evidence): array
     {
@@ -18,8 +18,8 @@ final class ChildCalendarInstaller
         }
         $rows = ProvisionalChildCalendar::build($plan, $evidence);
         if (count($rows) !== 636) throw new RuntimeException('invalid_manifest');
-        $actor = (new Usuario($this->db))->byUsername('andrea.motte');
-        if (!$actor || $actor['username'] !== 'andrea.motte' || (int)$actor['activo'] !== 1 || $actor['role'] !== 'SuperAdmin') {
+        $actor = (new Usuario($this->db))->byUsername($this->operator);
+        if (!$actor || $actor['username'] !== $this->operator || (int)$actor['activo'] !== 1 || $actor['role'] !== 'SuperAdmin') {
             throw new RuntimeException('actor_not_authorized');
         }
         try {
@@ -74,15 +74,28 @@ final class ChildCalendarInstaller
                 $check=$this->preflight($plan,$evidence);
                 if ($check['table']!=='present' || $check['conflicts']!==0) throw new RuntimeException('calendar_conflicts');
             }
-            $actor=(new Usuario($this->db))->byUsername('andrea.motte');
-            $calendar=new ChildActivityCalendar($this->db);
+            $this->db->beginTransaction();
+            $lock=$this->db->prepare('SELECT id_usuario FROM usuario WHERE username=? FOR UPDATE');
+            $lock->execute([$this->operator]); $lock->fetchAll();
+            $actor=(new Usuario($this->db))->byUsername($this->operator);
+            if (!$actor || $actor['username']!==$this->operator || (int)$actor['activo']!==1 || $actor['role']!=='SuperAdmin') throw new RuntimeException('actor_not_authorized');
+            $actorId=(int)$actor['id_usuario'];
+            $insert=$this->db->prepare('INSERT INTO child_activity_calendar(activity_date,activity,status,label,source,provisional,start_time,end_time,revision,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,1,?,?)');
+            $exists=$this->db->prepare('SELECT id FROM child_activity_calendar WHERE activity_date=? AND activity=?');
             foreach ($rows as $row) {
-                $ids[]=$calendar->create((int)$actor['id_usuario'],$row); ++$count;
-                $line=json_encode(['committed'=>$count,'id'=>end($ids)],JSON_THROW_ON_ERROR)."\n";
-                if (fwrite($journal,$line)!==strlen($line) || !fflush($journal)) throw new RuntimeException('journal_write_failed');
+                $values=[$row['date'],$row['activity'],$row['status'],$row['label'],$row['source'],(int)$row['provisional'],$row['start'],$row['end']];
+                $exists->execute([$values[0],$values[1]]); if ($exists->fetchColumn()!==false) throw new DomainException('already_exists');
+                $insert->execute([...$values,$actorId,$actorId]);
+                $id=(int)$this->db->lastInsertId(); $ids[]=$id; ++$count;
+                $audit->record($actorId,'Crear','child_activity_calendar',$id,json_encode(['after'=>$values],JSON_THROW_ON_ERROR));
+                $line=json_encode(['prepared'=>$count,'id'=>$id],JSON_THROW_ON_ERROR)."\n";
+                if (fwrite($journal,$line)!==strlen($line)) throw new RuntimeException('journal_write_failed');
             }
+            if (!fflush($journal) || !fsync($journal)) throw new RuntimeException('journal_write_failed');
+            $this->db->commit();
         } catch (Throwable $e) {
-            throw new RuntimeException('partial_apply committed='.$count.' ids='.implode(',',$ids).' reason='.$e->getMessage(),0,$e);
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw new RuntimeException('apply_aborted reason='.$e->getMessage(),0,$e);
         } finally { fclose($journal); }
         return ['status'=>'success','committed'=>$count,'ids'=>$ids];
     }
