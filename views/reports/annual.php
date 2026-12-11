@@ -603,8 +603,10 @@ if ($hasLayout) {
 <script>
 window.insertSelectedIncidents = function() {
     var editor = document.getElementById('txt-approve-final');
-    var summaries = document.getElementById('incident-summaries').textContent;
+    var summariesEl = document.getElementById('incident-summaries');
     var status = document.getElementById('incident-status');
+    if (!editor || !summariesEl || !status) return;
+    var summaries = summariesEl.textContent;
     var start = '--- INICIO INCIDENCIAS SELECCIONADAS ---';
     var end = '--- FIN INCIDENCIAS SELECCIONADAS ---';
     if (editor.value.includes(start) || editor.value.includes(end)) {
@@ -646,9 +648,9 @@ window.syncReportDraftText = function(val, targetId) {
 window._sgielVoiceRec = null;
 window._sgielVoiceActive = false;
 (function() {
-    var output = document.getElementById('voice-trace'), details = document.getElementById('voice-trace-details');
-    if (!output || !details) return;
-    document.getElementById('voice-copy').addEventListener('click', async function() {
+    var output = document.getElementById('voice-trace'), details = document.getElementById('voice-trace-details'), copyBtn = document.getElementById('voice-copy');
+    if (!output || !details || !copyBtn) return;
+    copyBtn.addEventListener('click', async function() {
         try {
             if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error();
             await navigator.clipboard.writeText(output.value);
@@ -662,8 +664,9 @@ window._sgielVoiceActive = false;
 (function() {
     var mode = document.getElementById('voice-mode'), check = document.getElementById('voice-local-check');
     var install = document.getElementById('voice-local-install'), info = document.getElementById('voice-local-status');
-    var candidate = '', generation = 0;
     window._sgielLocalLanguage = '';
+    if (!mode || !check || !install || !info) return;
+    var candidate = '', generation = 0;
     function clear() { window._sgielLocalLanguage = ''; candidate = ''; install.hidden = true; }
     mode.addEventListener('change', function() {
         generation++; clear();
