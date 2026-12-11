@@ -55,7 +55,7 @@ final class ReportEvidenceController
             $reportToken=$_POST['report_token'] ?? null; $selectionToken=$_POST['selection_token'] ?? null;
             if (!is_array($ids) || !is_string($reportToken) || !is_string($selectionToken)) throw new InvalidArgumentException('Selección inválida.');
             $this->model->save($id,(int)$user['id_usuario'],$ids,$reportToken,$selectionToken);
-            redirectTo('/memoria-anual/evidencias?id='.$id);
+            redirectTo((str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/redactor-asistente') ? '/redactor-asistente' : (str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual')).'/evidencias?id='.$id);
         } catch (InvalidArgumentException|DomainException $e) {
             try {
                 http_response_code($e instanceof DomainException ? 409 : 422);

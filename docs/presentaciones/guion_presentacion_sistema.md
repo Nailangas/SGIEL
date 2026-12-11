@@ -32,7 +32,7 @@
    - Contrastar la vista de la Directora en `/comedor` (raciones estándar vs. especiales por alergia, sin diagnósticos reservados) con la vista preventiva disociada del Auxiliar en `/salud-preventiva`.
 4. **Terminal de Fichaje y Liquidación (`/fichaje`, `/liquidacion`):**
    - Explicar el flujo de terminal autorizada (`dispositivo_fichaje`) con DNI + PIN temporal por correo (`fichaje_verificacion_token`) y el bloqueo automático de liquidación ante jornadas inconclusas (`CU-15` → `CU-16`).
-5. **Secretario Administrativo IA Nivel 1 (`/memoria-anual`):**
+5. **Redactor Asistente Nivel 1 (`/redactor-asistente`):**
    - Generar un borrador institucional con notas crudas y Glosario Barrio A-4, destacando **cero PII** hacia Ollama, fallback determinístico offline y aprobación con declaración humana obligatoria (*Human-in-the-loop*, `CU-43`).
 
 ---

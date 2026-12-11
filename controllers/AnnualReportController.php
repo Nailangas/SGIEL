@@ -11,9 +11,9 @@ final class AnnualReportController
 
     private function buildRedirectUrl(int $year, string $templateKey, int $month): string
     {
-        $base = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor')
-            ? '/secretario-redactor'
-            : '/memoria-anual';
+        $base = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/redactor-asistente')
+            ? '/redactor-asistente'
+            : (str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual');
         if ($templateKey === 'memoria_anual_dgpjrp' && $month === 0) {
             return $base . '?anio=' . $year;
         }

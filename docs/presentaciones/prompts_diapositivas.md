@@ -19,7 +19,7 @@ Estructura obligatoria:
 6. Cadena de Custodia Ex-Ante y Terminal de Fichaje: Asignación previa -> toma de asistencia -> retiros auditados -> kiosco con PIN temporal y liquidación congelada.
 7. Expediente Clínico 3FN y Tablero Bromatológico: 5 entidades médicas normalizadas + separación estricta entre /comedor (Dirección) y /salud-preventiva (Auxiliar).
 8. Pólizas EBY y Alertas Preventivas No Punitivas: Versionado inmutable de pólizas, adjuntos probatorios y alertas con enlace WhatsApp directo.
-9. Secretario Administrativo IA Local (Nivel 1): 6 plantillas oficiales EBY/DGPJRP, Glosario Barrio A-4, cero PII hacia Ollama local, fallback offline y validación humana obligatoria.
+9. Redactor Asistente (Nivel 1): 6 plantillas oficiales EBY/DGPJRP, Glosario Barrio A-4, cero PII hacia Ollama local, fallback offline y validación humana obligatoria.
 10. Diseño UI/UX y Accesibilidad: Tema Dual Claro/Oscuro, vistas responsive, previsualización A4.
 11. Aseguramiento de Calidad y Auditoría: 48 suites de prueba, PHPUnit 11, Playwright, PHPStan Nivel 5 y trazabilidad 100% Requisitos-Análisis-Diseño.
 12. Conclusiones y Evolución (Fase 2): Impacto institucional y próximos pasos (dictado es-AR, galería EXIF, cola asíncrona).

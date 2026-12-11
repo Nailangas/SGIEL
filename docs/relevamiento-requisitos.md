@@ -91,8 +91,8 @@ classDiagram
 - **M11: Motor de Alertas Preventivas y WhatsApp Directo**
   - *Casos de Uso:* CU38 (Alerta por seguro por vencer), CU39 (Alerta por inasistencias reiteradas según `faltas_limite`), CU51 (Alerta por omisión de asistencia de sala).
   - *Reglas Críticas:* Notificaciones no punitivas con generación de enlace WhatsApp (`https://wa.me/...`); bandeja centralizada `/alertas` con filtros y resolución auditada por CSRF.
-- **M12: Dashboards Estadísticos Parametrizables y Secretario Administrativo Institucional IA Local (Nivel 1)**
-  - *Casos de Uso:* CU42 (Generar borrador institucional con IA local y plantillas legales), CU43 (Aprobar documento oficial con supervisión humana), CU44 (Descargar documento oficial en PDF A4 foliado), CU53 (Revisar y editar borrador), CU54 (Descartar borrador justificado), más reapertura auditada T11 (`/memoria-anual/reabrir`).
+- **M12: Dashboards Estadísticos Parametrizables y Redactor Asistente (Nivel 1)**
+  - *Casos de Uso:* CU42 (Generar borrador institucional con IA local y plantillas legales), CU43 (Aprobar documento oficial con supervisión humana), CU44 (Descargar documento oficial en PDF A4 foliado), CU53 (Revisar y editar borrador), CU54 (Descartar borrador justificado), más reapertura auditada T11 (`/redactor-asistente/reabrir`).
   - *Reglas Críticas:*
     1. Dashboards estadísticos parametrizables con gráficos SVG nativos offline (afluencia, cupos, raciones y horas de voluntariado).
     2. **6 Plantillas Legales Oficiales** (migración `034`): informes mensuales EBY Jardín Maternal *"Rayito de Luz"* y Cooperación Mutua (desmalezamiento y limpieza, desglose Semanas 1–5); Memoria Anual Institucional DGPJRP Misiones / EBY con apartado obligatorio de **ODS Agenda 2030 (Disposición N° 664/2022)**; Acta de Convocatoria del Consejo, Circular de Notificación y Acta de Reunión Anual Especial conforme al **Art. 9° de la Disposición N° 25/2025 DGPJRP Misiones** (plazos de 15 días hábiles previos/posteriores mediante Portal Web a distancia).

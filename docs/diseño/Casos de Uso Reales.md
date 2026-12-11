@@ -18,7 +18,7 @@
 
 | Rol / Contexto | Menús / Secciones | Rutas Principales (`config/routes.php`) |
 | :--- | :--- | :--- |
-| **Directora (`SuperAdmin`)** | Inicio, Personal y Custodia, Infantes y Matrículas, Comedor, Seguros EBY, Alertas, Secretario IA, Administración | `/`, `/personal`, `/disponibilidad` (solo lectura/tablero), `/asignaciones`, `/jornadas/historial`, `/jornadas/inconclusas`, `/presencias`, `/liquidacion`, `/salas`, `/tutores/alta`, `/infantes`, `/infantes/alta`, `/infantes/matricular`, `/infantes/espera`, `/infantes/lote`, `/asistencia`, `/comedor`, `/seguros`, `/alertas`, `/memoria-anual`, `/configuracion`, `/auditoria`, `/terminal` |
+| **Directora (`SuperAdmin`)** | Inicio, Personal y Custodia, Infantes y Matrículas, Comedor, Seguros EBY, Alertas, Redactor Asistente, Administración | `/`, `/personal`, `/disponibilidad` (solo lectura/tablero), `/asignaciones`, `/jornadas/historial`, `/jornadas/inconclusas`, `/presencias`, `/liquidacion`, `/salas`, `/tutores/alta`, `/infantes`, `/infantes/alta`, `/infantes/matricular`, `/infantes/espera`, `/infantes/lote`, `/asistencia`, `/comedor`, `/seguros`, `/alertas`, `/redactor-asistente`, `/configuracion`, `/auditoria`, `/terminal` |
 | **Auxiliar de Sala (`Personal Pedagogico`)** | Inicio, Mi Disponibilidad y Ausencias, Infantes y Asistencia, Salud Preventiva, Terminal | `/`, `/disponibilidad`, `/ausencias`, `/infantes`, `/infantes/espera`, `/infantes/lote`, `/infantes/baja`, `/infantes/legajo`, `/infantes/observaciones`, `/asistencia`, `/salud-preventiva`, `/terminal`, `/cambiar-contrasena` |
 | **Personal Voluntario (Kiosco)** | Terminal Táctil de Fichaje | `/fichaje`, `/fichaje/solicitar-codigo`, `/fichaje/fichar-con-codigo`, `/fichaje/verificar`, `/fichaje/confirmar-celular` |
 | **Tutor Responsable (Externo)** | Respuesta a Vacante FIFO | `/vacante/responder` (token público temporal) |
@@ -139,12 +139,12 @@
 | **CU-39** | `GET /alertas`, `POST /alertas/ejecutar` | `views/alerts/index.php` | Tarjetas de `Inasistencia Reiterada Infante` con botón `[btnWhatsAppTutor]` (`enlace_whatsapp_uri`) | `[btnMarcarResuelta]` |
 | **CU-51** | `GET /alertas/asistencia-incompleta` | `views/alerts/room-attendance-omissions.php` | Lista de salas con `Carga de asistencia incompleta` (`id_espacio_alerta`, `fecha_alerta`, `turno_alerta`) | `[btnMarcarResuelta]` |
 
-### MOD-F-12: Dashboards Estadísticos y Secretario IA Local (Nivel 1)
+### MOD-F-12: Dashboards Estadísticos y Redactor Asistente (Nivel 1)
 
 | CU | Ruta(s) HTTP | Vista Real | Componentes UI y Campos SQL | Acciones / Botones |
 | :--- | :--- | :--- | :--- | :--- |
-| **CU-42** | `GET /memoria-anual`, `POST /memoria-anual/generar` | `views/reports/annual.php` | `[inputAnio]`, `[selectPlantilla]` (6 plantillas), `[selectMes]`, `[textareaNotasCrudas]`, `[chkIncluirDdjj]`, `[chkIncluirCuadros]`, Checklist Legal Preventivo | `[btnGenerarBorradorIA]` |
-| **CU-43** | `POST /memoria-anual/aprobar` | `views/reports/annual.php` | `[chkDeclaracionHumana]` (`declaracion_revision_humana = 1`) | `[btnAprobarOficial]` |
-| **CU-44** | `GET /memoria-anual/pdf`, `GET /memoria-anual/version/pdf` | `views/reports/annual.php` | Vista previa A4 blanca (`#FFFFFF`/`#111827`) y descarga foliada con anexos (`evidence.php`, `incidents.php`) | `[btnDescargarPdfOficial]` |
-| **CU-53** | `POST /memoria-anual/guardar` | `views/reports/annual.php` | `[textareaTextoFinal]` (`texto_final_editado`), modal reapertura `/memoria-anual/reabrir` | `[btnGuardarBorrador]`, `[btnReabrirAuditado]` |
-| **CU-54** | `POST /memoria-anual/descartar` | `views/reports/annual.php` | `[inputMotivoDescarte]` (`motivo_descarte`) en modal de confirmación | `[btnConfirmarDescarte]` |
+| **CU-42** | `GET /redactor-asistente`, `POST /redactor-asistente/generar` | `views/reports/annual.php` | `[inputAnio]`, `[selectPlantilla]` (6 plantillas), `[selectMes]`, `[textareaNotasCrudas]`, `[chkIncluirDdjj]`, `[chkIncluirCuadros]`, Checklist Legal Preventivo | `[btnGenerarBorradorIA]` |
+| **CU-43** | `POST /redactor-asistente/aprobar` | `views/reports/annual.php` | `[chkDeclaracionHumana]` (`declaracion_revision_humana = 1`) | `[btnAprobarOficial]` |
+| **CU-44** | `GET /redactor-asistente/pdf`, `GET /redactor-asistente/version/pdf` | `views/reports/annual.php` | Vista previa A4 blanca (`#FFFFFF`/`#111827`) y descarga foliada con anexos (`evidence.php`, `incidents.php`) | `[btnDescargarPdfOficial]` |
+| **CU-53** | `POST /redactor-asistente/guardar` | `views/reports/annual.php` | `[textareaTextoFinal]` (`texto_final_editado`), modal reapertura `/redactor-asistente/reabrir` | `[btnGuardarBorrador]`, `[btnReabrirAuditado]` |
+| **CU-54** | `POST /redactor-asistente/descartar` | `views/reports/annual.php` | `[inputMotivoDescarte]` (`motivo_descarte`) en modal de confirmación | `[btnConfirmarDescarte]` |

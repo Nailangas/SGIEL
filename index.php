@@ -118,7 +118,7 @@ try {
     $preview = new RolePreview(new DirectorPolicy($db));
     $auth = new AuthController($users, new LogAuditoria($db));
     $user = $roles ? (new AuthMiddleware($users, $preview))->requireUser($roles, in_array($action, ['changePassword', 'changePasswordSave', 'logout'], true)) : null;
-    if ($user && $path === '/memoria-anual' && $method === 'GET') {
+    if ($user && in_array($path, ['/memoria-anual', '/secretario-redactor', '/redactor-asistente'], true) && $method === 'GET') {
         header('Permissions-Policy: geolocation=(), camera=(), microphone=(self), payment=()');
     }
     if ($user) {

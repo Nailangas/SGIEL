@@ -1,0 +1,27 @@
+{
+  "title": "Asistencia Inteligente",
+  "brief": "Tres alternativas de consulta lateral sin abandonar el trabajo; datos ficticios.",
+  "artboards": [
+    {
+      "file": "01-panel-superpuesto.html",
+      "title": "Panel superpuesto",
+      "tradeoff": "Conserva el ancho de trabajo; cubre parte del contenido.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-panel-acoplado.html",
+      "title": "Panel acoplado",
+      "tradeoff": "Permite consultar y trabajar a la vez; reduce el ancho disponible.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-lanzador-compacto.html",
+      "title": "Lanzador expandible",
+      "tradeoff": "Interrumpe menos cuando está cerrado; muestra menos conversación.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

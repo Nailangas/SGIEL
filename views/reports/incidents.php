@@ -6,7 +6,7 @@ require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 
 $editable = $snapshot['status'] === 'Borrador Preliminar';
-$reportRouteBase = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual';
+$reportRouteBase = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/redactor-asistente') ? '/redactor-asistente' : (str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual');
 ?>
 <style>
 .rinc-shell { max-width: 1060px; margin: 0 auto; padding: 1.5rem 1.25rem 2.5rem; }

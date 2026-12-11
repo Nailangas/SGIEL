@@ -29,7 +29,7 @@ final class ReportAttachmentController
             $reportToken=$_POST['direct_report_token'] ?? null; $selectionToken=$_POST['direct_selection_token'] ?? null;
             if (!is_array($ids) || !is_string($reportToken) || !is_string($selectionToken)) throw new InvalidArgumentException('Selección inválida.');
             $this->model->saveSelection($id,(int)$user['id_usuario'],$ids,$reportToken,$selectionToken);
-            redirectTo('/memoria-anual/evidencias?id='.$id);
+            redirectTo((str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/redactor-asistente') ? '/redactor-asistente' : (str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual')).'/evidencias?id='.$id);
         } catch (InvalidArgumentException|DomainException $e) {
             try {
                 http_response_code($e instanceof DomainException ? 409 : 422);
@@ -54,7 +54,7 @@ final class ReportAttachmentController
             $bytes=file_get_contents($file['tmp_name']);
             if (!is_string($bytes) || strlen($bytes)!==$file['size']) throw new InvalidArgumentException('Archivo inválido.');
             $this->model->store($id,(int)$user['id_usuario'],$file['name'],$bytes,$token);
-            redirectTo('/memoria-anual/evidencias?id='.$id);
+            redirectTo((str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/redactor-asistente') ? '/redactor-asistente' : (str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual')).'/evidencias?id='.$id);
         } catch (DomainException $e) {
             http_response_code(409);
             echo 'El informe cambió o no es editable. Archivo: '.escape($file['name']).'. Volvé a seleccionar el archivo antes de intentar nuevamente.';
