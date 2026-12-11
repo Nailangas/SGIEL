@@ -28,31 +28,6 @@ if ($hasLayout) {
 <?php } ?>
 
 <style>
-.annual-step-badge {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 1.65rem; height: 1.65rem; border-radius: 9999px;
-    background: var(--primary); color: #ffffff; font-size: 0.82rem; font-weight: 800; flex-shrink: 0;
-}
-[data-theme="dark"] .annual-step-badge, body.dark-mode .annual-step-badge {
-    background: var(--accent); color: #0f172a;
-}
-.annual-grid-form {
-    display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: end;
-}
-@media (min-width: 720px) {
-    .annual-grid-form { grid-template-columns: 150px 1fr 180px auto; }
-    .annual-span-2 { grid-column: span 2; }
-}
-.annual-voice-box {
-    background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;
-    padding: 0.75rem 0.95rem; margin-bottom: 0.85rem;
-}
-.annual-voice-row {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
-}
-.annual-voice-controls {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem;
-}
 @media print {
     body * { visibility: hidden !important; }
     #sgiel-a4-print-sheet, #sgiel-a4-print-sheet * { visibility: visible !important; }
@@ -107,7 +82,7 @@ if ($hasLayout) {
     <?php endif; ?>
 
     <!-- Paso 1: Selector de Ciclo, Plantilla Legal y Período -->
-    <div class="sgiel-card" style="border-top: 5px solid var(--primary); margin-bottom: 1.5rem;">
+    <div class="sgiel-card sgiel-card--accent-top" style="margin-bottom: 1.5rem;">
         <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem;">
             <span class="annual-step-badge">1</span>
             <h2 class="annual-main" style="margin: 0; font-size: 1.08rem; font-weight: 800; color: var(--primary);">Elegí el Período y Plantilla Institucional</h2>
@@ -262,7 +237,7 @@ if ($hasLayout) {
             ? ((int)$report['incluir_cuadros_estadisticos'] === 1)
             : false;
     ?>
-        <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); box-shadow: var(--shadow-sm); padding: 1.5rem 1.75rem; margin-bottom: 1.75rem;">
+        <div class="sgiel-card sgiel-card--accent-top" style="padding: 1.5rem 1.75rem; margin-bottom: 1.75rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
                 <h2 class="annual-main" style="color: var(--primary); font-size: 1.15rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.6rem;">
                     <span class="annual-step-badge">2</span>
@@ -460,8 +435,8 @@ if ($hasLayout) {
             <p id="incident-status" role="status" class="annual-help" style="margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--text-muted);"><?= !empty($incidentUnavailable) ? 'Incidencias no disponibles' : (empty($incidentSummaries) ? 'No hay incidencias seleccionadas' : '') ?></p>
         </section>
         <?php endif; ?>
-        <div class="sgiel-card annual-surface" style="border-top: 5px solid var(--primary); margin-bottom: 1.75rem;">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+        <div class="sgiel-card sgiel-card--accent-top annual-surface" style="margin-bottom: 1.75rem;">
+            <div class="sgiel-toolbar">
                 <h2 class="annual-main" style="color: var(--primary); font-size: 1.15rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.6rem;">
                     <span class="annual-step-badge">3</span>
                     <span>Documento Institucional y Revisión Humana</span>

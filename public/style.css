@@ -4659,6 +4659,60 @@ body.login-shell main.login-card.login-card--wide {
   }
 }
 
+/* Redactor Asistente: flujo por pasos, grilla responsiva y panel de dictado */
+.annual-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+:is(html.dark, body.dark-mode, [data-theme="dark"]) .annual-step-badge {
+  background: var(--accent);
+  color: #0f172a;
+}
+.annual-grid-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  align-items: end;
+}
+@media (min-width: 720px) {
+  .annual-grid-form {
+    grid-template-columns: 150px 1fr 180px auto;
+  }
+  .annual-span-2 {
+    grid-column: span 2;
+  }
+}
+.annual-voice-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.95rem;
+  margin-bottom: 0.85rem;
+}
+.annual-voice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.annual-voice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
 
 
 
