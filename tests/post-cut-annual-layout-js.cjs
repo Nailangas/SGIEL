@@ -58,7 +58,7 @@ const server = http.createServer((req, res) => {
       const response = await page.goto(`${origin}/SGIEL/memoria-anual`, {waitUntil:'load'});
       await page.waitForTimeout(1000);
       const heading = await page.locator('.page-module-title').innerText();
-      const ok = response && response.status() === 200 && /Secretario Redactor AI/i.test(heading);
+      const ok = response && response.status() === 200 && /Secretario Redactor AI|Redactor Asistente/i.test(heading);
       console.log(`SYNTHETIC ${label} status=${response ? response.status() : 'none'} heading=${!!ok} page_errors=${pageErrors} blocked_requests=${blocked} http_failures=${resourceFailures}`);
       if (!ok || resourceFailures) failed = true;
       await context.close();

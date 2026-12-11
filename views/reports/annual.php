@@ -13,21 +13,46 @@ $activeIaModel = $activeIaModel ?? '';
 $ollamaStatus = $ollamaStatus ?? ['online' => false, 'installed' => [], 'models' => [], 'error' => ''];
 $usedFallbackNotice = $usedFallbackNotice ?? false;
 $periodLabel = AnnualReportAI::formatPeriodLabel((int)$year, $templateKey, $month);
-$reportRouteBase = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual';
+$reportRouteBase = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/redactor-asistente') ? '/redactor-asistente' : (str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual');
 
 $hasLayout = is_file(dirname(__DIR__) . '/layout/header.php');
 if ($hasLayout) {
-    $pageHeading = 'Secretario Redactor AI';
+    $pageHeading = 'Redactor Asistente';
     require dirname(__DIR__) . '/layout/header.php';
     require dirname(__DIR__) . '/layout/nav.php';
 } else { ?>
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Secretario Redactor AI — S.G.I.E.L.</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Redactor Asistente — S.G.I.E.L.</title><link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css"></head>
 <body style="background: #F8F9FA; min-height: 100vh; margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;"><main style="max-width: 1100px; margin: 2rem auto; padding: 0 1rem;">
-<h1 style="color: #1E4D2B; font-weight: 800; font-size: 1.6rem; margin-top: 0; margin-bottom: 0.5rem;">Secretario Redactor AI <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Secretario Redactor AI"></i><span class="sgiel-tooltip-content">Genera borradores con Ollama local (o fallback offline) usando métricas anonimizadas de toda la base de datos (Ley N° 25.326). Requiere revisión humana antes de exportar PDF oficial.</span></span></h1><a href="<?= escape(BASE_PATH) ?>/" style="color: #4A235A; text-decoration: none; font-weight: 600; font-size: 0.9rem;">&larr; Volver al Inicio</a>
+<h1 style="color: #1E4D2B; font-weight: 800; font-size: 1.6rem; margin-top: 0; margin-bottom: 0.5rem;">Redactor Asistente <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Redactor Asistente"></i><span class="sgiel-tooltip-content">Genera borradores con Ollama local (o fallback offline) usando métricas anonimizadas de toda la base de datos (Ley N° 25.326). Requiere revisión humana antes de exportar PDF oficial.</span></span></h1><a href="<?= escape(BASE_PATH) ?>/" style="color: #4A235A; text-decoration: none; font-weight: 600; font-size: 0.9rem;">&larr; Volver al Inicio</a>
 <?php } ?>
 
 <style>
+.annual-step-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.65rem; height: 1.65rem; border-radius: 9999px;
+    background: var(--primary); color: #ffffff; font-size: 0.82rem; font-weight: 800; flex-shrink: 0;
+}
+[data-theme="dark"] .annual-step-badge, body.dark-mode .annual-step-badge {
+    background: var(--accent); color: #0f172a;
+}
+.annual-grid-form {
+    display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: end;
+}
+@media (min-width: 720px) {
+    .annual-grid-form { grid-template-columns: 150px 1fr 180px auto; }
+    .annual-span-2 { grid-column: span 2; }
+}
+.annual-voice-box {
+    background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.75rem 0.95rem; margin-bottom: 0.85rem;
+}
+.annual-voice-row {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+}
+.annual-voice-controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem;
+}
 @media print {
     body * { visibility: hidden !important; }
     #sgiel-a4-print-sheet, #sgiel-a4-print-sheet * { visibility: visible !important; }
@@ -52,7 +77,7 @@ if ($hasLayout) {
         <div style="display: flex; align-items: center; gap: 0.65rem;">
             <i class="fa-solid fa-shield-halved text-amber-300" style="color: #fde047; font-size: 1.15rem;"></i>
             <div>
-                <div style="font-weight: 800; font-size: 0.95rem;">Secretario Redactor AI — Nivel 1 Activo</div>
+                <div style="font-weight: 800; font-size: 0.95rem;">Redactor Asistente — Nivel 1 Activo</div>
                 <div class="" style="font-size: 0.78rem; color: rgba(255,255,255,0.88);">Informes EBY, Memorias Anuales, Actas y Circulares DGPJRP · Privacidad estricta Ley N° 25.326 (sin PII)</div>
             </div>
         </div>
@@ -81,16 +106,20 @@ if ($hasLayout) {
         <p class="alert <?= $usedFallbackNotice ? 'alert-warning annual-warning' : 'alert-success' ?>" role="status" style="margin-bottom: 1.25rem;"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <!-- Selector de Ciclo, Plantilla Legal y Período -->
+    <!-- Paso 1: Selector de Ciclo, Plantilla Legal y Período -->
     <div class="sgiel-card" style="border-top: 5px solid var(--primary); margin-bottom: 1.5rem;">
-        <form method="get" action="<?= escape(BASE_PATH . $reportRouteBase) ?>" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
+        <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem;">
+            <span class="annual-step-badge">1</span>
+            <h2 class="annual-main" style="margin: 0; font-size: 1.08rem; font-weight: 800; color: var(--primary);">Elegí el Período y Plantilla Institucional</h2>
+        </div>
+        <form method="get" action="<?= escape(BASE_PATH . $reportRouteBase) ?>" class="annual-grid-form">
             <label class="annual-main" style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
-                Ciclo / Año Institucional:
+                Ciclo / Año:
                 <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
             </label>
-            <label class="annual-main" style="margin: 0; grid-column: span 2; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
-                Plantilla Legal Oficial (6 Tipos Institucionales):
-                <select id="sel-plantilla-nav" name="plantilla" onchange="window.toggleMonthSelector(this)" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text);">
+            <label class="annual-main" style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
+                Plantilla Legal Oficial (6 Tipos):
+                <select id="sel-plantilla-nav" name="plantilla" onchange="window.toggleMonthSelector(this)" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text); max-width: 100%;">
                     <?php foreach ($templatesCatalog as $tplKey => $tplInfo): ?>
                         <option value="<?= escape($tplKey) ?>"
                                 data-periodicidad="<?= escape($tplInfo['periodicidad']) ?>"
@@ -158,23 +187,23 @@ if ($hasLayout) {
 
     <!-- Indicadores KPI Horizontales -->
     <div style="margin-bottom: 1.5rem;">
-        <h2 class="annual-main" style="color: #1E4D2B; font-size: 1.15rem; font-weight: 800; margin-top: 0; margin-bottom: 0.85rem; display: flex; align-items: center; gap: 0.5rem;">
+        <h2 class="annual-main" style="color: var(--primary); font-size: 1.12rem; font-weight: 800; margin-top: 0; margin-bottom: 0.85rem; display: flex; align-items: center; gap: 0.5rem;">
             <i class="fa-solid fa-chart-line text-emerald-600"></i> Métricas Cuantitativas Anónimas (<?= escape($periodLabel) ?>)
         </h2>
         <div class="metrics-bar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
-            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; padding: 1.1rem; box-shadow: var(--shadow-sm);">
+            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); padding: 1.1rem; box-shadow: var(--shadow-sm);">
                 <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;"><i class="annual-help fa-solid fa-children text-green-600"></i> NIÑOS ATENDIDOS</div>
-                <div class="annual-main metric-val" style="font-size: 1.75rem; font-weight: 900; color: #1E4D2B; margin-top: 0.4rem;"><?= (int)$metrics['infantes_matriculados'] ?></div>
+                <div class="annual-main metric-val" style="font-size: 1.75rem; font-weight: 900; color: var(--primary); margin-top: 0.4rem;"><?= (int)$metrics['infantes_matriculados'] ?></div>
                 <div class="annual-help" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">Matrículas del ciclo <?= (int)$year ?></div>
             </div>
-            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid #4A235A; padding: 1.1rem; box-shadow: var(--shadow-sm);">
+            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid var(--accent); padding: 1.1rem; box-shadow: var(--shadow-sm);">
                 <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;"><i class="annual-help fa-solid fa-clock text-purple-600"></i> HORAS VOLUNTARIADO</div>
-                <div class="annual-main metric-val" style="font-size: 1.75rem; font-weight: 900; color: #4A235A; margin-top: 0.4rem;"><?= number_format((float)$metrics['horas_voluntarias'], 1) ?> hs</div>
+                <div class="annual-main metric-val" style="font-size: 1.75rem; font-weight: 900; color: var(--accent); margin-top: 0.4rem;"><?= number_format((float)$metrics['horas_voluntarias'], 1) ?> hs</div>
                 <div class="annual-help" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">Jornadas computadas en el período</div>
             </div>
-            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid #1E4D2B; padding: 1.1rem; box-shadow: var(--shadow-sm);">
+            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); padding: 1.1rem; box-shadow: var(--shadow-sm);">
                 <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;"><i class="annual-help fa-solid fa-utensils text-green-600"></i> RACIONES COMEDOR</div>
-                <div class="annual-main metric-val" style="font-size: 1.75rem; font-weight: 900; color: #1E4D2B; margin-top: 0.4rem;"><?= (int)$metrics['raciones_comedor'] ?></div>
+                <div class="annual-main metric-val" style="font-size: 1.75rem; font-weight: 900; color: var(--primary); margin-top: 0.4rem;"><?= (int)$metrics['raciones_comedor'] ?></div>
                 <div class="annual-help" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">Almuerzos servidos</div>
             </div>
             <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid #d97706; padding: 1.1rem; box-shadow: var(--shadow-sm);">
@@ -233,10 +262,11 @@ if ($hasLayout) {
             ? ((int)$report['incluir_cuadros_estadisticos'] === 1)
             : false;
     ?>
-        <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid #1E4D2B; box-shadow: var(--shadow-sm); padding: 1.5rem 1.75rem; margin-bottom: 1.75rem;">
+        <div style="background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); border-top: 5px solid var(--primary); box-shadow: var(--shadow-sm); padding: 1.5rem 1.75rem; margin-bottom: 1.75rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
-                <h2 class="annual-main" style="color: var(--primary); font-size: 1.18rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> Redacción Asistida con IA Local — <?= escape($templateMeta['short_label']) ?>
+                <h2 class="annual-main" style="color: var(--primary); font-size: 1.15rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.6rem;">
+                    <span class="annual-step-badge">2</span>
+                    <span>Redacción Asistida con IA Local — <?= escape($templateMeta['short_label']) ?></span>
                 </h2>
                 <span class="annual-badge" style="font-size: 0.78rem; font-weight: 700; color: #4A235A; background: #f3e8ff; border: 1px solid #d8b4fe; padding: 0.22rem 0.65rem; border-radius: 9999px;">
                     Período: <?= escape($periodLabel) ?>
@@ -251,7 +281,7 @@ if ($hasLayout) {
 
                 <?php if ($templateMeta['needs_meeting']): ?>
                     <div style="background: var(--surface-alt); border: 1.5px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.15rem;">
-                        <div class="annual-main" style="font-weight: 800; color: #4A235A; font-size: 0.9rem; margin-bottom: 0.65rem;">
+                        <div class="annual-main" style="font-weight: 800; color: var(--accent); font-size: 0.9rem; margin-bottom: 0.65rem;">
                             <i class="fa-solid fa-gavel"></i> Datos Normativos de Reunión DGPJRP Misiones (Art. 9°, Disposición N° 25/2025)
                         </div>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; margin-bottom: 0.85rem;">
@@ -263,7 +293,7 @@ if ($hasLayout) {
                                 Horario:
                                 <input type="time" name="reunion_hora" value="<?= escape((string)($complementary['reunion_hora'] ?? '18:00')) ?>" style="padding: 0.45rem 0.65rem; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);">
                             </label>
-                            <label style="margin: 0; grid-column: span 2; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; font-weight: 700;">
+                            <label class="annual-span-2" style="margin: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; font-weight: 700;">
                                 Sede / Lugar / Modalidad:
                                 <input type="text" name="reunion_lugar" value="<?= escape((string)($complementary['reunion_lugar'] ?? 'Sede Social Barrio A-4, Posadas, Misiones')) ?>" style="padding: 0.45rem 0.65rem; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);">
                             </label>
@@ -281,27 +311,45 @@ if ($hasLayout) {
                     </div>
                 <?php endif; ?>
 
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem;">
-                    <label class="annual-main" for="txt-notas-crudas" style="font-weight: 800; font-size: 0.9rem; color: var(--text); margin: 0;">
-                        Notas Crudas / Relato Libre del Período (Semanas 1 a 5 o hitos institucionales):
-                    </label>
-                    <button id="btn-voice-dictation" class="" type="button" onclick="window.toggleVoiceDictation()" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; font-size: 0.78rem; font-weight: 700; border-radius: 6px; border: 1.5px solid #cbd5e1; background: var(--surface-alt); color: var(--text); cursor: pointer;">
-                        <i class="fa-solid fa-microphone" style="color: #4A235A;"></i> <span id="voice-btn-label">Dictar por voz (Micrófono)</span>
-                        <span id="voice-btn-badge" class="annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 9999px;">es-AR</span>
-                    </button>
+                <div class="annual-voice-box">
+                    <div class="annual-voice-row">
+                        <label class="annual-main" for="txt-notas-crudas" style="font-weight: 800; font-size: 0.92rem; color: var(--text); margin: 0;">
+                            Notas Crudas / Relato Libre del Período
+                        </label>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            <span id="voice-status" role="status" aria-live="polite" class="annual-help" style="font-size: 0.78rem; color: var(--text-muted);">Dictado inactivo.</span>
+                            <button id="btn-voice-dictation" class="btn btn-secondary" type="button" onclick="window.toggleVoiceDictation()" style="margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.85rem; font-size: 0.8rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                                <i class="fa-solid fa-microphone" style="color: var(--accent);"></i> <span id="voice-btn-label">Dictar por voz (Micrófono)</span>
+                                <span id="voice-btn-badge" class="annual-badge" style="background: #ede9fe; color: #5b21b6; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 9999px;">es-AR</span>
+                            </button>
+                        </div>
+                    </div>
+                    <p id="voice-interim" aria-live="polite" style="margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--accent); font-style: italic;"></p>
+                    <details style="margin-top: 0.55rem; font-size: 0.8rem; color: var(--text-muted);">
+                        <summary style="cursor: pointer; font-weight: 700; color: var(--primary);">Opciones de dictado por voz y diagnóstico</summary>
+                        <div class="annual-voice-controls">
+                            <label style="margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--text);">
+                                Modo:
+                                <select id="voice-mode" style="margin: 0; padding: 0.32rem 0.55rem; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.8rem;">
+                                    <option value="browser">Dictado del navegador</option>
+                                    <option value="local">Dictado local (en este equipo)</option>
+                                </select>
+                            </label>
+                            <button type="button" id="voice-local-check" class="btn btn-secondary" style="margin: 0; padding: 0.35rem 0.7rem; font-size: 0.78rem; border-radius: 6px;">Comprobar español local</button>
+                            <button type="button" id="voice-local-install" class="btn btn-secondary" style="margin: 0; padding: 0.35rem 0.7rem; font-size: 0.78rem; border-radius: 6px;" hidden>Solicitar descarga del modelo</button>
+                        </div>
+                        <p id="voice-local-status" role="status" style="margin: 0.45rem 0 0.25rem; font-size: 0.78rem;">Para usar dictado local, comprobá primero el español disponible.</p>
+                        <p style="margin: 0.2rem 0; font-size: 0.76rem;">El dictado del navegador puede enviar audio o transcripciones al proveedor del navegador. También podés escribir o pegar notas.</p>
+                        <p id="voice-diagnostic" style="margin: 0.2rem 0 0.45rem; font-size: 0.76rem;"></p>
+                        <details id="voice-trace-details" style="margin-top: 0.35rem;">
+                            <summary style="cursor: pointer; font-weight: 600;">Diagnóstico técnico del dictado</summary>
+                            <p style="margin: 0.3rem 0; font-size: 0.74rem;">Solo eventos y códigos, sin audio ni palabras. El servicio de reconocimiento y su ubicación son desconocidos.</p>
+                            <textarea id="voice-trace" readonly rows="6" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-family: monospace; font-size: 0.76rem;" aria-label="Diagnóstico del dictado"></textarea>
+                            <button type="button" id="voice-copy" class="btn btn-secondary" style="margin-top: 0.35rem; padding: 0.3rem 0.65rem; font-size: 0.76rem; border-radius: 6px;">Copiar diagnóstico</button>
+                            <span id="voice-copy-status" role="status" style="font-size: 0.76rem; margin-left: 0.35rem;"></span>
+                        </details>
+                    </details>
                 </div>
-                <label>Modo de dictado: <select id="voice-mode"><option value="browser">Dictado del navegador</option><option value="local">Dictado local (en este equipo)</option></select></label>
-                <button type="button" id="voice-local-check">Comprobar español local</button>
-                <button type="button" id="voice-local-install" hidden>Solicitar descarga del modelo</button>
-                <p id="voice-local-status" role="status">Para usar dictado local, comprobá primero el español disponible.</p>
-                <p>El dictado del navegador puede enviar audio o transcripciones al proveedor del navegador. Podés escribir o pegar notas.</p>
-                <p id="voice-status" role="status" aria-live="polite">Dictado inactivo.</p>
-                <p id="voice-interim" aria-live="polite"></p><p id="voice-diagnostic"></p>
-                <details id="voice-trace-details"><summary>Diagnóstico del dictado</summary>
-                    <p>Solo eventos y códigos, sin audio ni palabras. El servicio de reconocimiento y su ubicación son desconocidos.</p>
-                    <textarea id="voice-trace" readonly rows="9" style="width:100%" aria-label="Diagnóstico del dictado"></textarea>
-                    <button type="button" id="voice-copy">Copiar diagnóstico</button><span id="voice-copy-status" role="status"></span>
-                </details>
                 <textarea id="txt-notas-crudas" name="notas_crudas" rows="5" placeholder="Pegá o escribí aquí tu relato libre en notas sueltas sobre actividades de Semana 1 a 5, articulaciones con CAPS N° 23, INTA, NENI 2007, Escuela N° 809, tareas de desmalezamiento o resoluciones del período. Evitá ingresar nombres propios o DNI de infantes o tutores." style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.9rem; line-height: 1.5; background: var(--surface); color: var(--text); margin-bottom: 1rem;"><?= escape($savedNotes) ?></textarea>
 
                 <!-- Switches de Bloques Opcionales -->
@@ -387,22 +435,36 @@ if ($hasLayout) {
         $pdfDownloadUrl = BASE_PATH . $reportRouteBase . '/pdf?id=' . (int)$report['id_memoria'] . '&anio=' . (int)$year . '&plantilla=' . urlencode($templateKey) . '&mes=' . (int)$month;
     ?>
     <?php if ((int)($report['id_memoria'] ?? 0) > 0): ?>
-        <p><a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias?id=<?= (int)$report['id_memoria'] ?>">Evidencias</a> · <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/incidencias?id=<?= (int)$report['id_memoria'] ?>">Incidencias de seguros</a></p>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem;">
+            <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias?id=<?= (int)$report['id_memoria'] ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
+                <i class="fa-solid fa-images text-sky-600"></i> Evidencias y Adjuntos
+            </a>
+            <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/incidencias?id=<?= (int)$report['id_memoria'] ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
+                <i class="fa-solid fa-shield-halved text-purple-600"></i> Incidencias de seguros
+            </a>
+        </div>
     <?php endif; ?>
         <?php if (in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)): ?>
-        <section aria-label="Incidencias seleccionadas">
-            <h2>Incidencias seleccionadas</h2>
-            <div id="incident-summaries" style="white-space: pre-wrap;"><?= escape(implode("\n", $incidentSummaries ?? [])) ?></div>
-            <p id="incident-status" role="status"><?= !empty($incidentUnavailable) ? 'Incidencias no disponibles' : (empty($incidentSummaries) ? 'No hay incidencias seleccionadas' : '') ?></p>
-            <?php if ($report['estado_documento'] === 'Borrador Preliminar' && empty($incidentUnavailable)): ?>
-                <button id="incident-insert" type="button" onclick="window.insertSelectedIncidents()">Incorporar incidencias seleccionadas</button>
-            <?php endif; ?>
+        <section aria-label="Incidencias seleccionadas" class="sgiel-card annual-surface" style="margin-bottom: 1.25rem; padding: 1rem 1.25rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.45rem;">
+                <h2 class="annual-main" style="margin: 0; font-size: 0.98rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 0.45rem;">
+                    <i class="fa-solid fa-file-shield"></i> Incidencias seleccionadas
+                </h2>
+                <?php if ($report['estado_documento'] === 'Borrador Preliminar' && empty($incidentUnavailable)): ?>
+                    <button id="incident-insert" type="button" class="btn btn-secondary" onclick="window.insertSelectedIncidents()" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.8rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                        <i class="fa-solid fa-plus"></i> Incorporar incidencias seleccionadas
+                    </button>
+                <?php endif; ?>
+            </div>
+            <div id="incident-summaries" class="annual-main" style="white-space: pre-wrap; font-size: 0.86rem; color: var(--text);"><?= escape(implode("\n", $incidentSummaries ?? [])) ?></div>
+            <p id="incident-status" role="status" class="annual-help" style="margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--text-muted);"><?= !empty($incidentUnavailable) ? 'Incidencias no disponibles' : (empty($incidentSummaries) ? 'No hay incidencias seleccionadas' : '') ?></p>
         </section>
         <?php endif; ?>
         <div class="sgiel-card annual-surface" style="border-top: 5px solid var(--primary); margin-bottom: 1.75rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
-                <h2 class="annual-main" style="color: var(--primary); font-size: 1.2rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
-                    <i class="fa-solid fa-signature"></i> Documento Institucional y Revisión Humana
+                <h2 class="annual-main" style="color: var(--primary); font-size: 1.15rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.6rem;">
+                    <span class="annual-step-badge">3</span>
+                    <span>Documento Institucional y Revisión Humana</span>
                 </h2>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                     <?php if ((int)($report['generado_fallback'] ?? 0) === 1): ?>
@@ -471,8 +533,11 @@ if ($hasLayout) {
 
                 <!-- Descartar Borrador (CU-54) -->
                 <?php if ($report['estado_documento'] === 'Borrador Preliminar' && $canDiscard): ?>
-                    <div style="background: var(--surface-alt); border: 1.5px solid var(--border); border-radius: 6px; padding: 1.15rem;">
-                        <form method="post" action="<?= escape(BASE_PATH . $reportRouteBase) ?>/descartar">
+                    <details style="background: var(--surface-alt); border: 1.5px solid var(--border); border-radius: 8px; padding: 0.85rem 1.15rem;">
+                        <summary class="annual-main" style="cursor: pointer; font-weight: 700; font-size: 0.86rem; color: var(--danger);">
+                            <i class="fa-solid fa-trash-can"></i> Opciones de descarte del borrador
+                        </summary>
+                        <form method="post" action="<?= escape(BASE_PATH . $reportRouteBase) ?>/descartar" style="margin-top: 0.85rem;">
                             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                             <input type="hidden" name="anio" value="<?= (int)$year ?>">
                             <input type="hidden" name="id_memoria" value="<?= (int)$report['id_memoria'] ?>">
@@ -487,7 +552,7 @@ if ($hasLayout) {
                                 <i class="fa-solid fa-trash-can"></i> Descartar Borrador
                             </button>
                         </form>
-                    </div>
+                    </details>
                 <?php endif; ?>
 
             <?php else: ?>
