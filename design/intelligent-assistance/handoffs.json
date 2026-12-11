@@ -3,12 +3,13 @@
   "chosen": "03-lanzador-compacto.html",
   "handoffs": {
     "03-lanzador-compacto.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-11T18:36:28.844Z",
       "startedAt": "2026-12-11T18:36:31.984Z",
-      "implementedAt": null,
-      "note": "Mapping the compact launcher onto SGIEL's PHP templates, existing design tokens and SuperAdmin authorization. No simulated answers will be presented as live data."
+      "implementedAt": "2026-12-11T18:53:28.887Z",
+      "note": "Compact launcher integrated in shared PHP layout for effective SuperAdmin/Directora only. Toggle, discreet close, transient draft and pagehide reset verified; 267 fixture checks, 71 PHP view syntax checks and localhost asset/login HTTP 200. UI only: Ollama/live-data backend pending. No browser visual acceptance performed.",
+      "previewUrl": "http://localhost/SGIEL/"
     }
   }
 }
