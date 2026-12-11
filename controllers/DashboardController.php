@@ -253,7 +253,8 @@ final class DashboardController
             ],
         ];
 
-        $calendario = $this->calendarStripEvents();
+        $calendarInstallationPending = false;
+        $calendario = $this->calendarStripEvents($calendarInstallationPending);
 
         renderView('dashboard/index', [
             'user' => $user,
@@ -267,6 +268,7 @@ final class DashboardController
             'dashboard1' => $dashboard1,
             'dashboard2' => $dashboard2,
             'calendario' => $calendario,
+            'calendarInstallationPending' => $calendarInstallationPending,
         ]);
     }
 
@@ -275,7 +277,7 @@ final class DashboardController
      *
      * @return list<array<string, mixed>>
      */
-    private function calendarStripEvents(): array
+    private function calendarStripEvents(bool &$installationPending): array
     {
         $today = new DateTimeImmutable('today');
         $start = $today->modify('-3 days');
@@ -295,6 +297,7 @@ final class DashboardController
                 'is_today' => $d == $today,
                 'birthdays' => [],
                 'expiries' => [],
+                'child_activities' => [],
             ];
         }
 
@@ -396,6 +399,19 @@ final class DashboardController
                 }
             }
         } catch (Throwable) {}
+
+        require_once __DIR__ . '/../models/ChildActivityCalendar.php';
+        try {
+            foreach ((new ChildActivityCalendar($this->db))->list($startStr, $endStr) as $entry) {
+                $days[$entry['activity_date']]['child_activities'][] = $entry;
+            }
+        } catch (PDOException $e) {
+            $driver = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME);
+            $missing = ($driver === 'mysql' && ($e->errorInfo[0] ?? '') === '42S02' && (int)($e->errorInfo[1] ?? 0) === 1146)
+                || ($driver === 'sqlite' && str_contains($e->getMessage(), 'no such table: child_activity_calendar'));
+            if (!$missing) throw $e;
+            $installationPending = true;
+        }
 
         return array_values($days);
     }

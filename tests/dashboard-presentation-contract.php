@@ -17,6 +17,17 @@ if (($argv[1] ?? '') === '--render') {
     });
     define('BASE_PATH', '/fixture');
     function escape($value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+    // Match config/bootstrap.php without loading its application dependencies.
+    if (!function_exists('format_date_ar')) {
+        function format_date_ar(?string $date): string {
+            if ($date === null || trim($date) === '' || $date === '0000-00-00') return '-';
+            $t = trim($date);
+            if (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $t)) return $t;
+            if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $t, $m)) return $m[3] . '/' . $m[2] . '/' . $m[1];
+            $ts = strtotime($t);
+            return $ts !== false ? date('d/m/Y', $ts) : $t;
+        }
+    }
     $admin = true; $user = ['role' => 'SuperAdmin'];
     $filtros = ['desde' => '2024-01-02', 'hasta' => '2024-01-31', 'turno' => 'Todos'];
     $kpis = ['infantes_activos' => 11, 'espera_fifo' => 7, 'personal_activo' => 3, 'raciones_periodo' => $est + $esp, 'alertas_pendientes' => 2, 'jornadas_inconclusas' => 4, 'polizas_vigentes' => 1];
@@ -84,6 +95,7 @@ function text(DOMXPath $xp, string $query): string {
 foreach ([[0, 0, 0, 0], [4, 0, 100, 0], [0, 4, 0, 100], [3, 1, 75, 25]] as [$est, $esp, $pctEst, $pctEsp]) {
     $xp = xpath(render($view, $est, $esp));
     $case = "$est/$esp";
+    check(str_contains($xp->document->textContent, '02/01/2024') && str_contains($xp->document->textContent, '31/01/2024'), "$case formatted date range");
     check(text($xp, "//*[contains(@class,'kpi-card-title') and normalize-space(.)='Espera FIFO']") === 'Espera FIFO', "$case FIFO label");
     check($xp->query("//*[contains(text(),'Espera FIFO (120h)')]")->length === 0, "$case no fixed FIFO duration");
     check($xp->query("//a[contains(@class,'kpi-card') and @href='/fixture/infantes/espera']")->length === 1, "$case FIFO KPI card clickable");

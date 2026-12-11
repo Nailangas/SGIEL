@@ -907,6 +907,10 @@ $calendario = $calendario ?? [];
             <span class="dash-cal-legend__item"><span class="dash-cal-legend__dot dash-cal-legend__dot--exp"></span> Vencimientos</span>
         </div>
     </div>
+    <?php if (!empty($calendarInstallationPending)): ?>
+        <p>Calendario infantil pendiente de instalación</p>
+    <?php endif; ?>
+    <p><a href="<?= escape(BASE_PATH) ?>/calendario-infantil">Calendario infantil · Ver y editar</a></p>
     <div class="dash-cal-strip-wrap">
         <button type="button" id="dash-cal-prev" class="dash-cal-arrow" aria-label="Desplazar calendario a días anteriores">&#8249;</button>
         <div id="dash-cal-track" class="dash-cal-track" role="region" aria-label="Tira de días">
@@ -940,6 +944,12 @@ $calendario = $calendario ?? [];
         </div>
         <button type="button" id="dash-cal-next" class="dash-cal-arrow" aria-label="Desplazar calendario a próximos días">&#8250;</button>
     </div>
+    <?php foreach ($calendario as $day): foreach (($day['child_activities'] ?? []) as $activity):
+        $kinds = ['school' => 'Escolar', 'daycare' => 'Guardería', 'workshop' => 'Taller'];
+        $statuses = ['open' => 'Abierta', 'closed' => 'Cerrada', 'pending' => 'Pendiente'];
+    ?>
+        <p>Actividad infantil · <?= escape((string)$day['date_ar']) ?> · <?= escape($kinds[$activity['activity']] ?? (string)$activity['activity']) ?> · <?= escape($statuses[$activity['status']] ?? (string)$activity['status']) ?> · <?= escape((string)$activity['label']) ?> · <?= escape((string)$activity['source']) ?><?= !empty($activity['provisional']) ? ' · Provisional' : '' ?><?php if (!empty($activity['start_time']) && !empty($activity['end_time'])): ?> · <?= escape(substr((string)$activity['start_time'], 0, 5)) ?>–<?= escape(substr((string)$activity['end_time'], 0, 5)) ?><?php endif; ?></p>
+    <?php endforeach; endforeach; ?>
 </section>
 <?php endif; ?>
 
