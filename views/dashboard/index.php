@@ -90,7 +90,7 @@ $calendario = $calendario ?? [];
     /* KPI Cards Grid */
     .kpi-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
         gap: 0.85rem;
         margin-bottom: 1.1rem;
     }
@@ -906,16 +906,18 @@ $calendario = $calendario ?? [];
         <h2 id="calendar-strip-title" class="dash-cal-title">
             <i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Agenda y Cumpleaños de la Fundación
         </h2>
-        <div class="dash-cal-legend" aria-label="Referencias del calendario">
-            <span class="dash-cal-legend__item"><span class="dash-cal-legend__dot dash-cal-legend__dot--today"></span> Hoy</span>
-            <span class="dash-cal-legend__item"><span class="dash-cal-legend__dot dash-cal-legend__dot--bday"></span> Cumpleaños</span>
-            <span class="dash-cal-legend__item"><span class="dash-cal-legend__dot dash-cal-legend__dot--exp"></span> Vencimientos</span>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+            <div class="dash-cal-legend" aria-label="Referencias del calendario">
+                <span class="dash-cal-legend__item"><span class="dash-cal-legend__dot dash-cal-legend__dot--today"></span> Hoy</span>
+                <span class="dash-cal-legend__item"><span class="dash-cal-legend__dot dash-cal-legend__dot--bday"></span> Cumpleaños</span>
+                <span class="dash-cal-legend__item"><span class="dash-cal-legend__dot dash-cal-legend__dot--exp"></span> Vencimientos</span>
+            </div>
+            <a href="<?= escape(BASE_PATH) ?>/calendario-infantil" class="dash-quick-pill"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Calendario infantil · Ver y editar</a>
         </div>
     </div>
     <?php if (!empty($calendarInstallationPending)): ?>
-        <p>Calendario infantil pendiente de instalación</p>
+        <p class="sgiel-callout sgiel-callout--warning" style="margin: 0 0 0.65rem; font-size: 0.82rem;">Calendario infantil pendiente de instalación</p>
     <?php endif; ?>
-    <p><a href="<?= escape(BASE_PATH) ?>/calendario-infantil">Calendario infantil · Ver y editar</a></p>
     <div class="dash-cal-strip-wrap">
         <button type="button" id="dash-cal-prev" class="dash-cal-arrow" aria-label="Desplazar calendario a días anteriores">&#8249;</button>
         <div id="dash-cal-track" class="dash-cal-track" role="region" aria-label="Tira de días">
@@ -949,12 +951,26 @@ $calendario = $calendario ?? [];
         </div>
         <button type="button" id="dash-cal-next" class="dash-cal-arrow" aria-label="Desplazar calendario a próximos días">&#8250;</button>
     </div>
-    <?php foreach ($calendario as $day): foreach (($day['child_activities'] ?? []) as $activity):
+    <?php
+    $childActivitiesCount = 0;
+    foreach ($calendario as $day) {
+        $childActivitiesCount += count($day['child_activities'] ?? []);
+    }
+    if ($childActivitiesCount > 0):
         $kinds = ['school' => 'Escolar', 'daycare' => 'Guardería', 'workshop' => 'Taller'];
         $statuses = ['open' => 'Abierta', 'closed' => 'Cerrada', 'pending' => 'Pendiente'];
     ?>
-        <p>Actividad infantil · <?= escape((string)$day['date_ar']) ?> · <?= escape($kinds[$activity['activity']] ?? (string)$activity['activity']) ?> · <?= escape($statuses[$activity['status']] ?? (string)$activity['status']) ?> · <?= escape((string)$activity['label']) ?> · <?= escape((string)$activity['source']) ?><?= !empty($activity['provisional']) ? ' · Provisional' : '' ?><?php if (!empty($activity['start_time']) && !empty($activity['end_time'])): ?> · <?= escape(substr((string)$activity['start_time'], 0, 5)) ?>–<?= escape(substr((string)$activity['end_time'], 0, 5)) ?><?php endif; ?></p>
-    <?php endforeach; endforeach; ?>
+    <details style="margin-top: 0.65rem; border-top: 1px dashed var(--border); padding-top: 0.55rem;">
+        <summary style="cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--primary);">
+            Ver detalle de actividades infantiles del período (<?= $childActivitiesCount ?>)
+        </summary>
+        <div style="margin-top: 0.5rem; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.78rem; color: var(--text-muted);">
+            <?php foreach ($calendario as $day): foreach (($day['child_activities'] ?? []) as $activity): ?>
+                <p style="margin: 0;">Actividad infantil · <?= escape((string)$day['date_ar']) ?> · <?= escape($kinds[$activity['activity']] ?? (string)$activity['activity']) ?> · <?= escape($statuses[$activity['status']] ?? (string)$activity['status']) ?> · <?= escape((string)$activity['label']) ?> · <?= escape((string)$activity['source']) ?><?= !empty($activity['provisional']) ? ' · Provisional' : '' ?><?php if (!empty($activity['start_time']) && !empty($activity['end_time'])): ?> · <?= escape(substr((string)$activity['start_time'], 0, 5)) ?>–<?= escape(substr((string)$activity['end_time'], 0, 5)) ?><?php endif; ?></p>
+            <?php endforeach; endforeach; ?>
+        </div>
+    </details>
+    <?php endif; ?>
 </section>
 <?php endif; ?>
 

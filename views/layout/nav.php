@@ -193,5 +193,5 @@ if ($isAdmin && class_exists('Database')) {
     });
 })();
 </script>
-<?php if ($showConsultant): require __DIR__ . '/consultant.php'; endif; ?>
 <main id="main-content" style="position: relative; z-index: 10;">
+<?php if ($showConsultant): require __DIR__ . '/consultant.php'; endif; ?>
