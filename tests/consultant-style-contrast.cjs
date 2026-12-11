@@ -32,6 +32,12 @@ function check(label, fg, bg, min) {
   console.log(`${label}: ${fg} / ${bg} = ${ratio.toFixed(2)}:1`);
   assert.ok(ratio >= min, `${label} must be >= ${min}:1`);
 }
+// The visual fixture loads style.css before consultant.css; source text sits on a message.
+const source = rule(css, '.consultant__message .consultant__source');
+const message = rule(css, '.consultant__message');
+for (const [name, tokens] of [['light', light], ['dark', dark]]) {
+  check(`${name} message source`, resolve(source.color, tokens), resolve(message.background, tokens), 4.5);
+}
 const submit = rule(css, '.consultant__compose button');
 const hover = rule(css, '.consultant__compose button:hover:not(:disabled)');
 // Global dark submit and .btn-accent declarations are !important and win the cascade.
