@@ -1,5 +1,7 @@
 <?php
 return [
+    '/calendario-infantil' => ['GET' => ['childCalendar', ['SuperAdmin', 'Personal Pedagogico']]],
+    '/calendario-infantil/guardar' => ['POST' => ['childCalendarSave', ['SuperAdmin']]],
     '/salud-preventiva' => ['GET' => ['preventiveHealth', ['Personal Pedagogico']]],
     '/vista-rol' => ['POST' => ['rolePreview', ['SuperAdmin', 'Personal Pedagogico']]],
     '/terminal' => ['GET' => ['terminalShow', ['SuperAdmin', 'Personal Pedagogico']], 'POST' => ['terminalEnable', ['SuperAdmin', 'Personal Pedagogico']]],

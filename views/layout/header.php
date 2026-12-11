@@ -73,6 +73,9 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
 
             <div class="header-utilities no-print">
                 <div class="header-utilities__quick">
+                    <?php if (in_array($u['role'] ?? '', ['SuperAdmin', 'Personal Pedagogico'], true) && empty($u['preview_role'])): ?>
+                    <a class="institutional-header__btn" href="<?= escape(BASE_PATH) ?>/calendario-infantil">Calendario infantil</a>
+                    <?php endif; ?>
                     <?php if (($u['role'] ?? '') === 'SuperAdmin' && (!array_key_exists('can_preview_role', $u) || !empty($u['can_preview_role']))): ?>
                     <a href="<?= escape(BASE_PATH) ?>/terminal" id="header-terminal-btn" class="institutional-header__btn institutional-header__btn--terminal" title="Abrir terminal de fichaje o gestionar terminales habilitadas">
                         <i class="fa-solid fa-desktop" aria-hidden="true"></i> Terminal

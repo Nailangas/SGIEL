@@ -127,6 +127,7 @@ try {
         $user['can_preview_role'] = $preview->eligible($real);
     }
     $GLOBALS['sgiel_effective_user'] = $user;
+    if (in_array($action, ['childCalendar', 'childCalendarSave'], true)) require_once __DIR__ . '/controllers/ChildActivityCalendarController.php';
     if (in_array($action, ['infantBatch','infantBatchSave'], true)) {
         require_once __DIR__ . '/models/InfantBatch.php';
         require_once __DIR__ . '/controllers/InfantBatchController.php';
@@ -170,6 +171,8 @@ try {
         'personnelWebReset' => (new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db), new AdminAccessPolicy($db)))->handle($user),
         'personnelWebResetSave' => (new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db), new AdminAccessPolicy($db)))->handle($user, true),
         'dashboard' => (new DashboardController($db))->show($user),
+        'childCalendar' => (new ChildActivityCalendarController(new ChildActivityCalendar($db)))->handle($user),
+        'childCalendarSave' => (new ChildActivityCalendarController(new ChildActivityCalendar($db)))->handle($user, true),
         'availability' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user),
         'availabilitySave' => (new AvailabilityController(new AuxiliaryAvailability($db)))->handle($user,true),
         'absenceNotice' => (new NoticeOfAbsenceController(new NoticeOfAbsence($db)))->handle($user),
