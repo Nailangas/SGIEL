@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "seed_id": "garden_period_synthetic",
+  "as_of": "2027-03-31",
+  "director_id": 2,
+  "families": {
+    "usuario": [
+      {"key":"sept", "id_rol":"Personal Pedagogico", "username":"garden_synthetic_sept", "email":"garden_sept@example.invalid", "activo":1, "creado_en":"2026-09-02 08:00:00", "debe_cambiar_password":1},
+      {"key":"march", "id_rol":"Personal Pedagogico", "username":"garden_synthetic_march", "email":"garden_march@example.invalid", "activo":1, "creado_en":"2027-03-02 08:00:00", "debe_cambiar_password":1}
+    ],
+    "personal_voluntario": [],
+    "auxiliar_sala": [],
+    "espacio_formativo": [{"key":"room", "nombre_espacio":"Synthetic room", "tipo_espacio":"Salita Maternal", "turno":"Manana", "cupo_maximo":2, "cupo_disponible":0, "ratio_recomendado_auxiliar":10, "activo":1}],
+    "tutor_responsable": [{"key":"guardian", "dni":"90000101", "nombre":"Synthetic", "apellido":"Guardian", "parentesco":"Responsable", "telefono_whatsapp":"0000000000", "domicilio_barrio":"Synthetic"}],
+    "infante": [
+      {"key":"child1", "id_tutor":"guardian", "dni":"90000102", "nombre":"Synthetic", "apellido":"ChildOne", "fecha_nacimiento":"2020-01-01", "escuela_contra_turno":null, "estado_expediente":"Activo"},
+      {"key":"child2", "id_tutor":"guardian", "dni":"90000103", "nombre":"Synthetic", "apellido":"ChildTwo", "fecha_nacimiento":"2020-01-01", "escuela_contra_turno":null, "estado_expediente":"Activo"}
+    ],
+    "matricula": [
+      {"key":"enrollment1", "id_infante":"child1", "id_espacio":"room", "ciclo_lectivo":2026, "fecha_alta":"2026-09-02", "estado_matricula":"Vigente", "motivo_baja":null},
+      {"key":"enrollment2", "id_infante":"child2", "id_espacio":"room", "ciclo_lectivo":2027, "fecha_alta":"2027-03-02", "estado_matricula":"Vigente", "motivo_baja":null}
+    ],
+    "lista_espera": [],
+    "ficha_medica": [],
+    "vacuna_infante": [],
+    "alergia_infante": [],
+    "estudio_cardiograma": [],
+    "asignacion_sala_turno": [],
+    "asignacion_custodia_version": [],
+    "asistencia_infante": [],
+    "orden_comedor": [],
+    "jornada": [],
+    "poliza_seguro": []
+  },
+  "secrets": {"passwords":{"sept":"synthetic-only-sept", "march":"synthetic-only-march"}, "pins":{}}
+}
