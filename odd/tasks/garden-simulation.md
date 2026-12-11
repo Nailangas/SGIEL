@@ -1,0 +1,42 @@
+# Garden simulation
+Baseline: pending · Tracking and planning only; no login, database access, source implementation, or real execution has been performed for this artifact.
+
+## Specs
+
+- S1: «aprovecha para completar todas las tablas vacias y actualizar el estado del jardin,desde Septiembre hasta Marzo, si es posible.» Structured period: «Septiembre 2026 a marzo 2027»; load: «ambos»; final report: «Situación del jardín al cierre de marzo».
+- S2: «pero no toques al usuario mio:nailalesiw»; later correction: «mi usuario es naila.lesiw , por las dudas te corrijo». The latest canonical protected user is `naila.lesiw`; also protect the historical spelling `nailalesiw`.
+- S3: «verifica cuales son los periodos lectivos que corresponden abrir ciertas aulas, talleres, ten en cuenta los feriados argentinos. en el sistema hay un calendario, se puede vincular con el calendario argentino? por los feriados y dias NO laborales etc». Jurisdiction: Posadas, Misiones. Calendar integration is a request for a proposal, not authorization to build a feature.
+- S4: «enrealidad, el jardin respeta los periodos escolares, pero en el receso habilitan las guarderias y talleres».
+- S5: «La dirección decide caso por caso».
+- S6: «Para Posadas, propongo este cronograma sólo simulado: guardería de receso del 21/12/2026 al 26/02/2027, lunes a viernes de 08:00 a 12:00; talleres recreativos martes y jueves de 09:00 a 11:00, con grupos y responsables distintos de la guardería; excluir feriados y dejar sin generar asistencia en fechas no laborables o asuetos pendientes de decisión. Retomar actividad escolar el 01/03/2027. No es un cronograma oficial y todavía no se cargará en la base.» Selection: «Aprobar como base de la simulación». 
+
+## Tasks
+
+All tasks and commit routes are pending; the orchestrator owns decisions and commits.
+
+- **T1 — Inventory and calendar sources** · S1, S2, S3, S4, S5, S6 · Pending. Route: authorized live read-only aggregate inventory and known calendar sources; respect protected users and assess local holiday applicability without assuming blanket closure. Commit: pending.
+- **T2 — Disposable simulation plan** · S1, S2, S3, S4, S5, S6 · Pending. Route: plan and simulate with existing seeds in disposable state, without overwriting existing or sensitive associated data; keep undecided non-working dates without generated attendance. Commit: pending.
+- **T3 — Functional and security validation** · S1, S2, S3, S4, S5, S6 · Pending. Route: functional and idempotence tests with independent security-risk assessment; retain protections and case-by-case decisions. Commit: pending.
+- **T4 — Controlled real application** · S1, S2, S3, S4, S5, S6 · Pending. Route: only after a validated backup route and protections, and the required authorization; simulation approval alone does not authorize applying it. Commit: pending.
+- **T5 — E2E and report** · S1, S2, S3, S4, S5, S6 · Pending. Route: end-to-end verification and the requested closing report; no publication until acceptance. Commit: pending.
+
+## Log
+
+- **Current child calendar cross-reference:** `odd/tasks/editable-calendar.md` T1–T3 are independently verified in unit/functional scope; T4 real load is blocked by a preflight operation denial (SQLSTATE 42000, driver 1142), with no exact statement or table identified. Human selection: «Lo reviso con quien administra la base». No retry or changes to permissions, grants or credentials. This does not complete broader garden seed data, the September–March state, annual JavaScript E2E or mobile E2E. The earlier ledger 42000 remains unexplained and was not retried.
+
+- **Offline calendar semantics clarification:** The candidate classification `weekend_no_activity` applies only to infant activity in the offline candidate; it does not mean the whole institution is closed or prohibit volunteer or personnel activity on weekends or holidays. Existing candidate counts and pending status are unchanged.
+
+- **T2 calendar update:** The incomplete offline fixture adds 12 October and 23 November 2026 as law-derived national holiday dates under articles 1 and 6 of [Law 27,399](https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto), not as a verified official year-specific publication. Friday 20 November transfers to Monday 23 November and remains pending review itself. The 212 dates now classify as 9 simulation-policy closures, 143 pending review and 60 weekends. Local Misiones dates 11 September, 21 September, 2 November, 9 November and 30 November remain unresolved and are not loaded as closures. The ledger SQLSTATE `42000` remains unexplained, with no privilege assumption or SQL retry. No API import, database or live authentication access, or OS changes are authorized by this update. T2 remains pending.
+
+- **T2 offline daily calendar candidate:** A pure 212-date classification covers the period without database access or generated operational records: 7 simulation-policy holiday closures, 145 pending calendar review, 60 weekends without activities. The curated holiday evidence is incomplete; Carnaval and Good Friday dates are calculated, not a complete official calendar. Pending direction dates remain without attendance. Times and separation are declarations only; no institutional closure, capacity, staffing, protected-real-user preservation, business-entity generation or live closing state is established. Parent job 28 spot check: true. T2 remains pending; candidate review remains parent-owned.
+
+- **T2 bounded native seed proof:** The disposable test passed 34 checks with eight synthetic rows, first creation and second-run no-op, synthetic director preservation and invalid-manifest rejection without public snapshot or counter changes. Factory-owned process and temporary root reported cleanup. Two selected enrollment dates do not constitute a full-period simulation; holiday applicability, protected real users and case-by-case operation are not proven. T2 remains partial and pending.
+
+- **T2 partial offline planning:** The inert closed-shape validator and fixture cover the approved simulation base only; no disposable simulation or live application has occurred. Holiday review and eligibility remain incomplete; staffing and group separation are declarations, not verified assignments. T2 remains pending.
+- **Partial inventory:** Retained aggregate counts are 92 children, 84 enrollments, 1301 attendance records and 17 spaces; other reported tables were empty. The ledger query returned SQLSTATE `42000`, cause unknown; stop and do not retry. Inventory remains incomplete.
+
+- **L1 — Continuity and security:** Original request's non-sensitive portion: «aprovecha para completar todas las tablas vacias y actualizar el estado del jardin,desde Septiembre hasta Marzo, si es posible.» A credential was explicitly redacted as a security exception and must never be persisted. Later corrections and selections are recorded verbatim in S1–S6; the latest user correction supersedes the earlier spelling, while both spellings remain protected. The selected proposal approves only a simulation base.
+- **Known source observations:** `DashboardController` displays the current agenda only. `SpaceRegistry` inactivation releases enrollment and must not be used for seasonal closure. No institutional calendar is present; the requested integration remains a proposal, not an authorized implementation. The active cron runs at 00:15; do not touch it. Existing one-shot PDF, migrations, and extra space checks are exhausted; do not repeat them.
+- **2026 calendar:** [National school calendar 2026](https://www.argentina.gob.ar/capital-humano/educacion/calendario-escolar-2026): 2 March start, 13–24 July winter recess, 18 December general end. This does not establish the last teaching day of every workshop.
+- **2027 calendar:** [CGE Misiones resolution announcement](https://www.cgepm.gov.ar:8887/prensa/?p=24508) and [resolution PDF](https://www.cgepm.gov.ar:8887/prensa/wp-content/uploads/2026/12/Res8053_2026-1.pdf): school activity starts 1 March 2027. Do not copy the PDF extraction typo referring to 29 February 2028.
+- **Holidays:** [Law 27,399](https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto); [Resolution 164, 7 December 2026 non-working day](https://www.argentina.gob.ar/normativa/nacional/norma-421799/texto). Exact applicability of local holidays is unknown; future holidays have not all been checked. Do not infer blanket closure or generate attendance for non-working days or administrative leave pending a decision.
