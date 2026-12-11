@@ -151,4 +151,4 @@ tests/          Pruebas y fixtures
 
 SGIEL es un proyecto académico de carácter **propietario**. No se concede una licencia de código abierto ni autorización general para redistribuirlo. Consultar el [aviso de licencia](LICENSE.md). Las bibliotecas de terceros conservan sus respectivas licencias.
 
-**Asistencia Inteligente:** Redactor Asistente está disponible; Consultor Asistente está planificado y aún no está disponible. Las rutas `/secretario-redactor` y `/memoria-anual` permanecen como alias compatibles.
+**Asistencia Inteligente:** Redactor Asistente está disponible. La interfaz de Consultor Asistente está disponible para Dirección, pero su conexión con datos y Ollama está pendiente y no ofrece respuestas en vivo. Cerrar el panel conserva el borrador durante la página; salir, recargar o cerrar la pestaña lo borra. Las rutas `/secretario-redactor` y `/memoria-anual` permanecen como alias compatibles.

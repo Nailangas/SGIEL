@@ -24,6 +24,7 @@ $pageTitle = $title ?? (isset($pageHeading) && trim((string)$pageHeading) !== ''
     ? trim((string)$pageHeading) . ' — S.G.I.E.L.'
     : 'S.G.I.E.L. — Sistema de Gestión Integral');
 
+$showConsultant = $u && in_array($u['role'] ?? '', ['SuperAdmin', 'Directora'], true) && empty($u['preview_role']);
 $realRole = $u['real_role'] ?? ($u['role'] ?? '');
 $isAuxPreview = ($u['preview_role'] ?? '') === 'Auxiliar de Sala' && $realRole === 'SuperAdmin';
 $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role']) || $isAuxPreview);
@@ -38,6 +39,10 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/operational-overview.css">
+    <?php if ($showConsultant): ?>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/consultant.css">
+    <script src="<?= escape(BASE_PATH) ?>/public/consultant.js" defer></script>
+    <?php endif; ?>
     <?php if (!empty($extraStylesheet)): ?>
     <link rel="stylesheet" href="<?= escape(BASE_PATH . (string)$extraStylesheet) ?>">
     <?php endif; ?>

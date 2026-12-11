@@ -1,0 +1,11 @@
+.consultant__launcher{position:fixed;right:1.5rem;bottom:1.5rem;z-index:1001;min-height:44px;background:#4a235a;color:#fff}
+.consultant__launcher:hover,.consultant__launcher:focus-visible{background:#633078;color:#fff}
+.consultant__panel{position:fixed;right:1.5rem;bottom:5.5rem;z-index:1002;width:min(380px,calc(100vw - 3rem));height:min(680px,calc(100vh - 7rem));display:flex;flex-direction:column;overflow:hidden;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);font:0.975rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.consultant__panel[hidden]{display:none}
+.consultant__header{display:flex;justify-content:space-between;gap:.75rem;padding:1rem;background:var(--ginura-gradient);color:#fff}
+.consultant__header h2{margin:0;color:#fff;font-size:1.15rem;line-height:1.3}.consultant__header p{margin:.25rem 0 0;color:#fff;font-size:.85rem}
+.consultant__close{align-self:flex-start;min-width:44px;min-height:44px;padding:.5rem;border:0;border-radius:var(--radius-sm);background:transparent;color:#fff;cursor:pointer}.consultant__close:hover{background:rgba(255,255,255,.18)}.consultant__close:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.consultant__conversation{flex:1;min-height:0;overflow-y:auto;padding:1rem;overscroll-behavior:contain;line-height:1.6}.consultant__conversation p{margin:0 0 1rem}.consultant__conversation h3{margin:1.25rem 0 .5rem;font-size:1rem}.consultant__notice{padding:.75rem;border-radius:var(--radius-sm);background:var(--surface-alt)}
+.consultant__compose{padding:1rem;border-top:1px solid var(--border)}.consultant__compose label{display:block;font-weight:700;margin-bottom:.5rem}.consultant__compose textarea{box-sizing:border-box;width:100%;resize:vertical;max-height:10rem;padding:.75rem;border:1px solid var(--text-muted);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit}.consultant__compose p{margin:.5rem 0 0;color:var(--text-muted);font-size:.85rem}
+.consultant button:focus-visible,.consultant textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:900px){.consultant__panel{inset:0;width:100%;height:100dvh;border-radius:0}.consultant__launcher{right:1rem;bottom:1rem}}

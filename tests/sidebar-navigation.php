@@ -6,10 +6,10 @@ function escape(string $value): string { return htmlspecialchars($value, ENT_QUO
 function csrfToken(): string { return 'test-token'; }
 final class Database { public static function getConexion(): PDO { return $GLOBALS['db']; } }
 $db = new PDO('sqlite::memory:');
-$db->exec("CREATE TABLE personal_voluntario (id_voluntario INTEGER, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER); INSERT INTO personal_voluntario VALUES (1, 1, 'Directora', 1); CREATE TABLE aviso_inasistencia (estado TEXT)");
+$db->exec("CREATE TABLE personal_voluntario (id_voluntario INTEGER, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER); INSERT INTO personal_voluntario VALUES (1, 1, 'Directora', 1); CREATE TABLE aviso_inasistencia (estado TEXT); CREATE TABLE rol (id_rol INTEGER, nombre_rol TEXT); INSERT INTO rol VALUES (1, 'Directora'); CREATE TABLE usuario (id_usuario INTEGER, id_rol INTEGER, activo INTEGER); INSERT INTO usuario VALUES (1, 1, 1)");
 $_SERVER['REQUEST_URI'] = '/';
 $cases = [
-    [['id_usuario'=>1,'role'=>'Directora','activo'=>1], ['/', '/configuracion','/auditoria','/cambiar-contrasena','/personal','/personal?estado=0','/asignaciones','/ausencias/revision','/liquidacion','/jornadas/inconclusas','/infantes','/infantes/lote','/tutores/alta','/salas','/infantes/espera','/asistencia','/comedor','/infantes?contexto=medica','/seguros','/alertas','/alertas/aptos-vencidos','/alertas/asistencia-incompleta','/memoria-anual']],
+    [['id_usuario'=>1,'role'=>'Directora','activo'=>1], ['/', '/configuracion','/auditoria','/cambiar-contrasena','/personal','/personal?estado=0','/asignaciones','/ausencias/revision','/liquidacion','/jornadas/inconclusas','/infantes','/infantes/lote','/tutores/alta','/salas','/infantes/espera','/asistencia','/comedor','/infantes?contexto=medica','/seguros','/alertas','/alertas/aptos-vencidos','/alertas/asistencia-incompleta','/redactor-asistente']],
     [['id_usuario'=>3,'role'=>'Auxiliar de Sala','activo'=>1], ['/','/asistencia','/infantes','/salud-preventiva','/disponibilidad','/ausencias','/cambiar-contrasena']],
 ];
 $checks = 0; $failures = 0;

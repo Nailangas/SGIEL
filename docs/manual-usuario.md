@@ -113,4 +113,4 @@ La terminal táctil de fichaje (`/fichaje`) funciona en una pantalla exclusiva u
 ### 4.2 Contingencias
 Si el correo no llega o necesita asistencia, consulte a Dirección. Ante corte de luz o red, aplique la [contingencia manual](contingencia-manual-kiosco.md).
 
-**Asistencia Inteligente:** Redactor Asistente está disponible; Consultor Asistente está planificado y aún no está disponible. Las rutas `/secretario-redactor` y `/memoria-anual` permanecen como alias compatibles.
+**Asistencia Inteligente:** Redactor Asistente está disponible. Dirección puede abrir la interfaz de Consultor Asistente desde el menú o el lanzador; la conexión con datos y Ollama está pendiente y no hay respuestas en vivo. Cerrar el panel conserva el borrador en la página actual; salir, recargar o cerrar la pestaña lo borra. Las rutas `/secretario-redactor` y `/memoria-anual` permanecen como alias compatibles.

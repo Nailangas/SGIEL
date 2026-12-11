@@ -135,6 +135,7 @@ if ($isAdmin && class_exists('Database')) {
                 <a href="<?= escape(BASE_PATH) ?>/alertas/aptos-vencidos"<?= $dropdownAttrs('/alertas/aptos-vencidos') ?>><i class="fa-solid fa-file-medical"></i> Aptos Médicos Vencidos</a>
                 <a href="<?= escape(BASE_PATH) ?>/alertas/asistencia-incompleta"<?= $dropdownAttrs('/alertas/asistencia-incompleta') ?>><i class="fa-solid fa-clipboard-question"></i> Asistencia Incompleta</a>
                 <a href="<?= escape(BASE_PATH) ?>/redactor-asistente"<?= $dropdownAttrs('/redactor-asistente') ?>><i class="fa-solid fa-book-open"></i> Redactor Asistente</a>
+                <?php if ($showConsultant): ?><button type="button" class="glass-dropdown-item" data-consultant-open aria-controls="consultant-panel" aria-expanded="false">Consultor Asistente</button><?php endif; ?>
             </div>
         </div>
     <?php endif; ?>
@@ -192,4 +193,5 @@ if ($isAdmin && class_exists('Database')) {
     });
 })();
 </script>
+<?php if ($showConsultant): require __DIR__ . '/consultant.php'; endif; ?>
 <main id="main-content" style="position: relative; z-index: 10;">

@@ -395,7 +395,7 @@
             // Navegación con flechas dentro del desplegable
             item.addEventListener('keydown', function(e) {
                 if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-                var links = Array.prototype.slice.call(dropdown.querySelectorAll('a[href]'));
+                var links = Array.prototype.slice.call(dropdown.querySelectorAll('a[href], button[data-consultant-open]:not(:disabled)'));
                 if (!links.length) return;
                 if (e.target === btn && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
                     e.preventDefault();
