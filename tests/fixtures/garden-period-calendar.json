@@ -1,0 +1,14 @@
+{
+  "complete": false,
+  "holidays": [
+    {"date":"2026-10-12","name":"Día del Respeto a la Diversidad Cultural","source":"https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto"},
+    {"date":"2026-11-23","name":"Día de la Soberanía Nacional","source":"https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto"},
+    {"date":"2026-12-08","name":"Inmaculada Concepción de María","source":"https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto"},
+    {"date":"2026-12-25","name":"Navidad","source":"https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto"},
+    {"date":"2027-01-01","name":"Año Nuevo","source":"https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto"},
+    {"date":"2027-02-08","name":"Carnaval","source":"https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto"},
+    {"date":"2027-02-09","name":"Carnaval","source":"https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto"},
+    {"date":"2027-03-24","name":"Día Nacional de la Memoria por la Verdad y la Justicia","source":"https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto"},
+    {"date":"2027-03-26","name":"Viernes Santo","source":"https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto"}
+  ]
+}
