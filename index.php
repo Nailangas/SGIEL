@@ -161,7 +161,9 @@ try {
         require_once __DIR__ . '/controllers/ReportEvidenceController.php';
     }
     if (in_array($action, ['personnelWebReset', 'personnelWebResetSave', 'personnelPin', 'personnelPinSave'], true)) require_once __DIR__ . '/models/AdminAccessPolicy.php';
+    if ($action === 'consultantConsult') require_once __DIR__ . '/controllers/ConsultantController.php';
     match ($action) {
+        'consultantConsult' => (new ConsultantController($db))->consult($user),
         'preventiveHealth' => (new PreventiveHealthController($db))->show($user),
         'rolePreview' => (new RolePreviewController($preview))->handle($user),
         'login' => $auth->login(),

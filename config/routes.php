@@ -1,5 +1,6 @@
 <?php
 return [
+    '/consultor-asistente/consultar' => ['POST' => ['consultantConsult', ['SuperAdmin']]],
     '/calendario-infantil' => ['GET' => ['childCalendar', ['SuperAdmin', 'Personal Pedagogico']]],
     '/calendario-infantil/guardar' => ['POST' => ['childCalendarSave', ['SuperAdmin']]],
     '/salud-preventiva' => ['GET' => ['preventiveHealth', ['Personal Pedagogico']]],
