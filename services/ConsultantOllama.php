@@ -42,7 +42,7 @@ final class ConsultantOllama
             'type'=>'object', 'additionalProperties'=>false, 'required'=>['kind'],
             'properties'=>[
                 'kind'=>['type'=>'string', 'enum'=>['data','guide','clarify','unsupported']],
-                'operation'=>['type'=>'string', 'enum'=>['children_presence','personnel_presence','children_lookup','personnel_lookup','medical_expiry','insurance_expiry']],
+                'operation'=>['type'=>'string', 'enum'=>['children_presence','personnel_presence','children_lookup','personnel_lookup','medical_expiry','insurance_expiry','children_present_unique','personnel_present_unique']],
                 'filters'=>['type'=>'object', 'additionalProperties'=>false, 'properties'=>[
                     'name'=>['type'=>'string'], 'from'=>['type'=>'string'], 'to'=>['type'=>'string'], 'sala'=>['type'=>'integer'],
                 ]],

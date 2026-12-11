@@ -195,4 +195,43 @@ check($unavailable['status'] === 'unavailable' && $unavailable['total'] === null
 check(count($db->statements) > 0, 'query log populated');
 foreach ($db->statements as $sql) check((bool)preg_match('/^\s*SELECT\b/i', $sql), 'non-SELECT statement: '.$sql);
 check($before === $db->query('SELECT total_changes()')->fetchColumn(), 'all rejected requests preserve counter');
+// Unique counts must filter records before bounding and group by identity, not name.
+$db->logging = false;
+$db->exec("INSERT INTO espacio_formativo (id_espacio,nombre_espacio,activo) VALUES (2,'Sala Roja',1)");
+$db->exec("INSERT INTO matricula (id_matricula,id_infante,id_espacio,estado_matricula) VALUES (200,1,2,'Vigente'),(201,2,2,'Vigente')");
+$db->exec("INSERT INTO asistencia_infante (id_asistencia,id_matricula,fecha,estado_presentismo,hora_registro) VALUES (200,200,'2026-01-10','Presente','10:00'),(201,201,'2026-01-10','Presente','10:00')");
+for ($i=300; $i<405; $i++) {
+    $db->exec("INSERT INTO infante (id_infante,nombre,apellido,estado_expediente,dni) VALUES ($i,'Duplicado','Znombre','Activo','SECRET')");
+    $db->exec("INSERT INTO matricula (id_matricula,id_infante,id_espacio,estado_matricula) VALUES ($i,$i,1,'Vigente')");
+    $db->exec("INSERT INTO asistencia_infante (id_asistencia,id_matricula,fecha,estado_presentismo,hora_registro) VALUES ($i,$i,'2026-01-10','Presente','10:00')");
+}
+$db->exec("INSERT INTO jornada (id_jornada,id_voluntario,fecha,hora_entrada,hora_salida,estado_jornada) VALUES (200,1,'2026-01-10','10:00',NULL,'Abierta')");
+$db->logging = true;
+$beforeUnique = $db->query('SELECT total_changes()')->fetchColumn();
+$unique = $run('children_present_unique');
+check($unique['total'] === 107 && count($unique['rows']) === 100 && $unique['truncated'], 'exact bounded unique children');
+check(array_keys($unique['rows'][0]) === ['nombre','apellido','sala'], 'unique child projection');
+check($run('children_present_unique',['sala'=>2])['total'] === 2, 'room filter before unique count');
+$anaRows = array_values(array_filter($unique['rows'], fn($row) => $row['nombre'] === 'Ana'));
+check(count($anaRows) === 2 && $anaRows[0]['sala'] === 'Sala Azul, Sala Roja' && $anaRows[1]['sala'] === 'Sala Roja', 'same names stay distinct and qualifying rooms aggregate');
+check($run('children_present_unique',['from'=>'2025-01-10','to'=>'2025-01-10'])['total'] === 1, 'historical eligibility');
+$personnel = $run('personnel_present_unique');
+check($personnel['total'] === 1 && $personnel['rows'] === [['nombre'=>'Eva','apellido'=>'Lopez']], 'duplicate shifts count once');
+check(!str_contains(json_encode([$unique,$personnel]), 'SECRET'), 'unique projections private');
+check($db->query('SELECT total_changes()')->fetchColumn() === $beforeUnique, 'unique reads do not mutate');
+foreach ($db->statements as $sql) check((bool)preg_match('/^\s*SELECT\b/i', $sql), 'unique queries read only');
+// Filtering precedes grouping and the 100-person bound; room labels contain only qualifying records.
+$db->logging = false;
+$db->exec("INSERT INTO retiro_infante (id_asistencia,activo) VALUES (200,1),(201,1)");
+$db->exec("INSERT INTO asistencia_infante (id_asistencia,id_matricula,fecha,estado_presentismo,hora_registro) VALUES (500,200,'2026-01-10','Ausente','10:00'),(501,200,'2026-01-09','Presente','10:00')");
+$db->exec("INSERT INTO jornada (id_jornada,id_voluntario,fecha,hora_entrada,hora_salida,estado_jornada) VALUES (201,1,'2026-01-10','10:00','11:00','Abierta'),(202,10,'2026-01-10','10:00',NULL,'Cerrada')");
+$db->logging = true;
+$beforeExtra = $db->query('SELECT total_changes()')->fetchColumn();
+check($run('children_present_unique')['total'] === 106, 'mixed withdrawal counts once; all withdrawn excluded');
+check($run('children_present_unique',['sala'=>2])['total'] === 0, 'withdrawn and absent room records excluded');
+check($run('children_present_unique',['from'=>'2026-01-09','to'=>'2026-01-09'])['rows'] === [['nombre'=>'Ana','apellido'=>'Perez','sala'=>'Sala Roja']], 'historical date and room');
+check($run('personnel_present_unique')['total'] === 1, 'closed or exited shifts excluded');
+check($run('personnel_present_unique',['from'=>'2026-01-09','to'=>'2026-01-09'])['total'] === 0, 'unique personnel date filter');
+check($db->query('SELECT total_changes()')->fetchColumn() === $beforeExtra, 'additional unique reads do not mutate');
+foreach ($db->statements as $sql) check((bool)preg_match('/^\s*SELECT\b/i', $sql), 'additional queries read only');
 echo "consultant-data: $checks checks OK\n";

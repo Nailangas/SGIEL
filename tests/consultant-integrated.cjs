@@ -57,12 +57,15 @@ async function main() {
     check(message.children.some(n => n.name === 'dl' && n.children.some(v => v.textContent === 'Uno')), 'data row rendered');
     check(message.children.some(n => n.textContent.startsWith('Fuentes: ')), 'data source rendered');
     check(message.children.some(n => n.textContent.startsWith('Consultado: ')), 'data timestamp rendered');
+    message = await submit('Cuántos alumnos presentes', 'unique');
+    check(message.children.some(n => n.textContent.includes('Infantes únicos con presencia registrada: 2.')), 'unique exact count rendered');
+    check(message.children.filter(n => n.name === 'dl').length === 2 && message.children.some(n => n.textContent.startsWith('Fuentes: ')), 'unique rows and source rendered');
     f.close.click(); f.launcher.click();
-    check(f.conversation.children.length === 2, 'close and reopen retain conversation');
+    check(f.conversation.children.length === 4, 'close and reopen retain conversation');
     message = await submit('Cómo tomar asistencia', 'guide');
     check(message.children.some(n => n.textContent.includes('Manual de usuario: 3.2')), 'guide source rendered');
     check(message.children.some(n => n.textContent.includes('Guardar Asistencia')), 'actual guide text rendered');
-    check(JSON.parse(requests.at(-1).body.get('context')).length === 2, 'context crosses HTTP on next request');
+    check(JSON.parse(requests.at(-1).body.get('context')).length === 4, 'context crosses HTTP on next request');
     message = await submit('Buscar Ana', 'ambiguous');
     check(message.children.filter(n => n.name === 'dl').length === 2, 'ambiguity renders both matches');
     message = await submit('Dominio desconocido', 'unsupported');

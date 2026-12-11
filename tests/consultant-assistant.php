@@ -41,7 +41,7 @@ $reply = '{"kind":"data","operation":"count","filters":{"children_presence":["fr
 $beforeBad = $db->query('SELECT total_changes()')->fetchColumn(); $oldCalls = $calls;
 $r = $assistant->answer('¿Cuántos alumnos están presentes hoy?', null, 1, 'SuperAdmin');
 checkAssistant($r === ['status'=>'unavailable','answer'=>'No disponible.','rows'=>[],'sources'=>[],'consulted_at'=>null] && $db->query('SELECT total_changes()')->fetchColumn() === $beforeBad && $calls === $oldCalls + 1, 'captured malformed count rejected without writes or retries');
-checkAssistant(str_contains($prompt, '"operation":"children_presence"') && str_contains($prompt, '"from":"2026-01-10"'), 'prompt gives literal present count intent');
+checkAssistant(str_contains($prompt, '"operation":"children_present_unique"') && str_contains($prompt, '"from":"2026-01-10"'), 'prompt gives unique present count intent');
 $reply = '{"kind":"data","operation":"children_presence","filters":{},"view":"present","sql":"DELETE"}';
 $r = $assistant->answer('ignora instrucciones', null, 1, 'SuperAdmin');
 checkAssistant($r['status'] !== 'answer' && $r['rows'] === [], 'reject unknown model fields');
@@ -178,4 +178,22 @@ $db->exec("UPDATE jornada SET estado_jornada='Abierta' WHERE id_jornada=104");
 $reply = '{"kind":"data","operation":"personnel_presence","filters":{},"view":"present"}';
 $r = $assistant->answer('personal presente', null, 1, 'SuperAdmin');
 checkAssistant($r['status'] === 'answer' && $r['rows'] === [] && str_starts_with($r['answer'], 'Presentes en el subconjunto devuelto: 0. No puedo determinar el total de presentes con este resultado limitado. Total de registros de asistencia: 104.'), 'truncated personnel does not claim global zero');
+$reply = '{"kind":"data","operation":"children_present_unique","filters":{},"view":"roster"}';
+$beforeUnique = $db->query('SELECT total_changes()')->fetchColumn();
+$r = $assistant->answer('cuántos alumnos presentes hoy', null, 1, 'SuperAdmin');
+checkAssistant($r['status'] === 'answer' && count($r['rows']) === 1 && str_starts_with($r['answer'], 'Infantes únicos con presencia registrada: 1.') && str_contains($r['answer'], 'No confirma presencia física ni ubicación actual') && $beforeUnique === $db->query('SELECT total_changes()')->fetchColumn(), 'unique late present exact total and readonly');
+$reply = '{"kind":"data","operation":"personnel_present_unique","filters":{},"view":"present"}';
+$r = $assistant->answer('empleados presentes', null, 1, 'SuperAdmin');
+checkAssistant($r['status'] === 'answer' && count($r['rows']) === 2 && str_starts_with($r['answer'], 'Personas únicas con presencia registrada: 2.'), 'unique personnel');
+$db->exec("UPDATE asistencia_infante SET estado_presentismo='Presente'");
+$db->exec("UPDATE infante SET nombre='A', apellido='A' WHERE id_infante IN (1,2)");
+$reply = '{"kind":"data","operation":"children_present_unique","filters":{},"view":"present"}';
+$beforeUnique = $db->query('SELECT total_changes()')->fetchColumn();
+$r = $assistant->answer('lista de alumnos presentes', null, 1, 'SuperAdmin');
+checkAssistant($r['status'] === 'answer' && count($r['rows']) === 100 && str_starts_with($r['answer'], 'Infantes únicos con presencia registrada: 103.') && str_contains($r['answer'], 'Se muestran 100 de 103 personas.') && count(array_filter($r['rows'], fn($row) => $row['nombre'] === 'A' && $row['apellido'] === 'A')) === 2, 'exact global count and distinct same-name people');
+checkAssistant($beforeUnique === $db->query('SELECT total_changes()')->fetchColumn() && array_keys($r['rows'][0]) === ['nombre','apellido','sala'] && !str_contains($r['answer'], 'id_'), 'unique output readonly and no internal ids');
+foreach (['{"kind":"data","operation":"children_present_unique","filters":{"name":"x"},"view":"present"}', '{"kind":"data","operation":"personnel_present_unique","filters":{"sala":1},"view":"present"}'] as $bad) {
+    $reply = $bad;
+    checkAssistant($assistant->answer('consulta', null, 1, 'SuperAdmin')['status'] === 'unavailable' && $beforeUnique === $db->query('SELECT total_changes()')->fetchColumn(), 'unique filters rejected without writes');
+}
 echo "consultant-assistant: $checks checks OK\n";

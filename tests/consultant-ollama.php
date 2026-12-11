@@ -15,7 +15,7 @@ verify($p['model'] === 'llama3.1:8b' && $p['prompt'] === 'consulta' && $p['strea
 $schema = $p['format'];
 verify(is_array($schema) && $schema['type'] === 'object' && $schema['additionalProperties'] === false && $schema['required'] === ['kind'], 'closed schema');
 verify($schema['properties']['kind']['enum'] === ['data','guide','clarify','unsupported'], 'intent kinds');
-verify($schema['properties']['operation']['enum'] === ['children_presence','personnel_presence','children_lookup','personnel_lookup','medical_expiry','insurance_expiry'], 'only six operations, not count');
+verify($schema['properties']['operation']['enum'] === ['children_presence','personnel_presence','children_lookup','personnel_lookup','medical_expiry','insurance_expiry','children_present_unique','personnel_present_unique'], 'eight operations, not count');
 verify($schema['properties']['filters']['type'] === 'object' && $schema['properties']['filters']['additionalProperties'] === false && array_keys($schema['properties']['filters']['properties']) === ['name','from','to','sala'], 'closed filters');
 verify($schema['properties']['view']['enum'] === ['present','roster'], 'views');
 foreach (['http://evil/x', '../evil', '', str_repeat('a', 129)] as $model) fails(fn()=>new ConsultantOllama($model, 3, $fake), 'invalid model');

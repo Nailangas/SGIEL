@@ -9,6 +9,7 @@ final class ConsultantAssistant
         'children_presence'=>['from','to','sala'], 'personnel_presence'=>['from','to'],
         'children_lookup'=>['name','sala'], 'personnel_lookup'=>['name'],
         'medical_expiry'=>['from','to'], 'insurance_expiry'=>['from','to'],
+        'children_present_unique'=>['from','to','sala'], 'personnel_present_unique'=>['from','to'],
     ];
 
     /** The optional guide loader is trusted server/test code; requests cannot choose a path. */
@@ -31,10 +32,10 @@ final class ConsultantAssistant
                 'Esquema cerrado: {"kind":"data","operation":operación,"filters":objeto,"view":"present" o "roster"}, ' .
                 'o {"kind":"guide","topic":texto}, o {"kind":"unsupported"}, o {"kind":"clarify","question":texto}. ' .
                 'Usa guide para instrucciones de uso, por ejemplo dónde registrar incidencias; usa data para datos registrados. ' .
-                'operation debe ser exactamente una de: children_presence, personnel_presence, children_lookup, personnel_lookup, medical_expiry, insurance_expiry; nunca count ni SQL. ' .
+                'operation debe ser exactamente una de: children_presence, personnel_presence, children_lookup, personnel_lookup, medical_expiry, insurance_expiry, children_present_unique, personnel_present_unique; nunca count ni SQL. Para contar o listar personas únicas con presencia registrada usa las operaciones unique; presence devuelve registros y estados, no personas únicas. ' .
                 'Los filtros son un objeto con claves permitidas por operación: ' . json_encode(self::OPERATIONS, JSON_UNESCAPED_UNICODE) .
-                '. Ejemplos literales: para contar alumnos presentes hoy: {"kind":"data","operation":"children_presence","filters":{"from":"' . $now->format('Y-m-d') . '","to":"' . $now->format('Y-m-d') . '"},"view":"present"}; ' .
-                'personal presente: {"kind":"data","operation":"personnel_presence","filters":{},"view":"present"}; ' .
+                '. Ejemplos literales: para contar alumnos presentes hoy: {"kind":"data","operation":"children_present_unique","filters":{"from":"' . $now->format('Y-m-d') . '","to":"' . $now->format('Y-m-d') . '"},"view":"present"}; ' .
+                'personal presente: {"kind":"data","operation":"personnel_present_unique","filters":{},"view":"present"}; ' .
                 'buscar alumno: {"kind":"data","operation":"children_lookup","filters":{"name":"Ana"},"view":"roster"}; ' .
                 'buscar personal: {"kind":"data","operation":"personnel_lookup","filters":{"name":"Ana"},"view":"roster"}; ' .
                 'aptos vencidos: {"kind":"data","operation":"medical_expiry","filters":{},"view":"roster"}; ' .
@@ -73,11 +74,15 @@ final class ConsultantAssistant
                 $rows = array_values(array_filter($rows, static fn($row) => $row['estado'] === 'Abierta' && $row['hora_salida'] === null));
             }
             $present = $intent['view'] === 'present' && str_ends_with($operation, '_presence');
+            $unique = in_array($operation, ['children_present_unique','personnel_present_unique'], true);
             $answer = $result['ambiguous'] ? 'Hay varias coincidencias; indicá cuál buscás.' :
                 ($present && $result['truncated'] ? 'Presentes en el subconjunto devuelto: ' . count($rows) . '. No puedo determinar el total de presentes con este resultado limitado. Total de registros de asistencia: ' . $result['total'] . '.' :
                 ($present ? 'Presencias registradas' : 'Registros') . ': ' . count($rows) . '.');
-            if ($result['truncated']) $answer .= ' Resultado limitado a un subconjunto de registros; no representa el total completo.';
-            if (in_array($operation, ['children_presence','personnel_presence','children_lookup','personnel_lookup','medical_expiry'], true)) $answer .= ' Los nombres y salas reflejan registros actuales, no una fotografía histórica.';
+            if ($unique) {
+                $answer = ($operation === 'children_present_unique' ? 'Infantes únicos' : 'Personas únicas') . ' con presencia registrada: ' . $result['total'] . '. No confirma presencia física ni ubicación actual.';
+                if ($result['truncated']) $answer .= ' Se muestran ' . count($rows) . ' de ' . $result['total'] . ' personas.';
+            } elseif ($result['truncated']) $answer .= ' Resultado limitado a un subconjunto de registros; no representa el total completo.';
+            if (in_array($operation, ['children_presence','personnel_presence','children_lookup','personnel_lookup','medical_expiry','children_present_unique','personnel_present_unique'], true)) $answer .= ' Los nombres y salas reflejan registros actuales, no una fotografía histórica.';
             if ($operation === 'medical_expiry') $answer .= ' Solo alertas no leídas ya vencidas; no incluye próximos vencimientos.';
             foreach ($rows as $row) {
                 $parts = [];

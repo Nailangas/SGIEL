@@ -39,7 +39,8 @@ if (getenv('CONSULTANT_INTEGRATED') === '1') {
         CREATE TABLE retiro_infante (id_asistencia INTEGER, activo INTEGER);
         INSERT INTO espacio_formativo VALUES (1,'Azul');
         INSERT INTO infante VALUES (1,'Ana','Uno','Activo'),(2,'Ana','Dos','Activo');
-        INSERT INTO matricula VALUES (1,1,1,'Vigente'),(2,2,1,'Vigente');");
+        INSERT INTO matricula VALUES (1,1,1,'Vigente'),(2,2,1,'Vigente');
+        INSERT INTO asistencia_infante VALUES (1,1,'2026-01-10','Presente','09:00'),(2,2,'2026-01-10','Presente','09:00');");
 }
 
 session_start();
@@ -76,6 +77,7 @@ $factory = static function (PDO $db): ConsultantAssistant {
         }
         $scenario = getenv('CONSULTANT_INTEGRATED') === '1' ? ($_SERVER['HTTP_X_FIXTURE_SCENARIO'] ?? '') : '';
         $intents = [
+            'unique' => ['kind'=>'data','operation'=>'children_present_unique','filters'=>['from'=>'2026-01-10','to'=>'2026-01-10'],'view'=>'present'],
             'data' => ['kind'=>'data','operation'=>'children_lookup','filters'=>['name'=>'Uno'],'view'=>'roster'],
             'ambiguous' => ['kind'=>'data','operation'=>'children_lookup','filters'=>['name'=>'Ana'],'view'=>'roster'],
             'guide' => ['kind'=>'guide','topic'=>'toma asistencia móvil retiros'],
