@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/ChildActivityDatePolicy.php';
 require_once __DIR__.'/GardenPeriodCalendar.php';
 require_once __DIR__.'/IdempotentSeeder.php';
 
@@ -14,12 +15,11 @@ final class GardenPeriodScenario
             throw new InvalidArgumentException('invalid_scenario_fixture');
         }
         // Local applicability and the transferred-holiday source date remain explicitly unresolved.
-        $localPending=['2026-09-11','2026-09-21','2026-11-02','2026-11-09','2026-11-20','2026-11-30'];
         $operations=[];
         foreach ($calendar['days'] as &$day) {
             $day['simulated_activities']=[];
-            if (in_array($day['weekday'],['Saturday','Sunday'],true) || $day['holiday']!==null || $day['pending_direction'] || in_array($day['date'],$localPending,true)) continue;
-            $school=$day['date']<$plan['recess']['start'] || $day['date']>=$plan['school_restart'];
+            if (in_array($day['weekday'],['Saturday','Sunday'],true) || $day['holiday']!==null || $day['pending_direction'] || ChildActivityDatePolicy::localPending($day['date'])) continue;
+            $school=ChildActivityDatePolicy::schoolWindow($day['date'],$plan['recess']['start'],$plan['school_restart']);
             $activities=$school ? ['school'] : $day['activity_candidates'];
             foreach ($activities as $activity) {
                 $group=$activity;

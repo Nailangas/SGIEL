@@ -13,13 +13,25 @@ delete process.env.SGIEL_E2E_PASSWORD;
 const report = { auth: {}, routes: [], consultant: [], pageerrors: [], blockedRequests: 0, result: 'incomplete' };
 const routes = [['dashboard', '/'], ['asistencia', '/asistencia'], ['infantes', '/infantes'], ['memoria', '/memoria-anual'], ['seguros', '/seguros'], ['auditoria', '/auditoria']];
 let browser, context, stage = 'setup', postCount = 0, allowedPost = '', timedOut = false;
+let contextClose, browserClose, emergency, emitted = false;
+function cleanup() {
+  // Start each close at most once, including when deadline races with finally.
+  if (context && !contextClose) contextClose = Promise.resolve().then(() => context.close()).catch(() => {});
+  if (browser && !browserClose) browserClose = Promise.resolve().then(() => browser.close()).catch(() => {});
+  return Promise.all([contextClose, browserClose]);
+}
+function emitReport() {
+  if (emitted) return;
+  emitted = true;
+  clearTimeout(deadline);
+  clearTimeout(emergency);
+  if (timedOut) { report.result = 'deadline'; process.exitCode = 1; }
+  console.log(JSON.stringify(report));
+}
 const deadline = setTimeout(() => {
   timedOut = true;
-  // Closing the browser interrupts pending operations and lets finally report.
-  // If close itself stalls, bound the cleanup attempt as well.
-  if (context) context.close().catch(() => {});
-  if (browser) browser.close().catch(() => {});
-  setTimeout(() => { report.result = 'deadline'; console.log(JSON.stringify(report)); process.exit(1); }, 5000).unref();
+  cleanup();
+  emergency = setTimeout(() => { emitReport(); process.exit(1); }, 5000);
 }, 300000);
 function requireCheck(value, code) { if (!value) throw new Error(code); }
 async function boundedBody(response) {
@@ -138,10 +150,7 @@ async function boundedBody(response) {
     report.error = {stage, code: timedOut ? 'DEADLINE' : (['INVALID_BASE', 'LOGIN_GET', 'LOGIN_CSRF', 'LOGIN_ACTION', 'LOGIN_SESSION'].includes(error.message) ? error.message : 'BROWSER_OR_TIMEOUT')};
     process.exitCode = 1;
   } finally {
-    if (timedOut) { report.result = 'deadline'; process.exitCode = 1; }
-    if (context) await context.close().catch(() => {});
-    if (browser) await browser.close().catch(() => {});
-    clearTimeout(deadline);
-    console.log(JSON.stringify(report));
+    await cleanup();
+    emitReport();
   }
 })();

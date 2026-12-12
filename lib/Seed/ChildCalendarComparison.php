@@ -11,7 +11,11 @@ final class ChildCalendarComparison
     public function compare(array $expected, bool $details=false): array
     {
         $wanted=[];
-        foreach ($expected as $row) $wanted[json_encode([$row['date'],$row['activity']], JSON_THROW_ON_ERROR)]=$row;
+        foreach ($expected as $row) {
+            $key=json_encode([$row['date'],$row['activity']], JSON_THROW_ON_ERROR);
+            if (isset($wanted[$key])) throw new InvalidArgumentException('invalid_expected_calendar');
+            $wanted[$key]=$row;
+        }
         $actual=[];
         $query=$this->db->query('SELECT activity_date, activity, status, label, source, provisional, start_time, end_time FROM child_activity_calendar');
         if ($query===false) throw new RuntimeException('comparison_failed');

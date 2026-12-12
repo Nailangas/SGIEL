@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/ChildActivityDatePolicy.php';
 
 /** Offline planning representation, deliberately not a database row or import contract. */
 final class ChildActivityManifest
@@ -16,9 +17,9 @@ final class ChildActivityManifest
     private static function date(mixed $value): bool {
         if (!is_string($value)) return false;
         $d=DateTimeImmutable::createFromFormat('!Y-m-d',$value);
-        if (!$d || $d->format('Y-m-d')!==$value || $value<'2026-09-01' || $value>'2027-03-31' || ($value>='2026-12-21' && $value<='2027-02-26') || (int)$d->format('N')>5) return false;
+        if (!$d || $d->format('Y-m-d')!==$value || $value<'2026-09-01' || $value>'2027-03-31' || !ChildActivityDatePolicy::schoolWindow($value,'2026-12-21','2027-03-01') || (int)$d->format('N')>5) return false;
         // Known holiday and explicitly pending dates from the bounded scenario; official validation remains open.
-        return !in_array($value,['2026-09-11','2026-09-21','2026-10-12','2026-11-02','2026-11-09','2026-11-20','2026-11-23','2026-11-30','2026-12-07','2026-12-08','2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-24','2027-03-25','2027-03-26'],true);
+        return !ChildActivityDatePolicy::localPending($value) && !in_array($value,['2026-10-12','2026-11-23','2026-12-07','2026-12-08','2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-24','2027-03-25','2027-03-26'],true);
     }
     /** json_decode silently overwrites duplicate object members, including escaped names. */
     private static function rejectDuplicateMembers(string $json): void {

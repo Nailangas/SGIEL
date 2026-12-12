@@ -11,6 +11,10 @@ El responsable ejecutó el smoke con la aplicación y servicios reales: salida 0
 
 `grounded` solo indica fuentes presentes: no verifica su pertinencia ni exactitud. El conteo no se comparó independientemente con la base de datos. Este smoke no cubre todas las vistas ni operaciones CRUD y no sustituye la aceptación humana visual y operativa integral ni establece aceptación global.
 
+## Corrección del límite global
+
+La prueba offline `node tests/system-live-acceptance-deadline.cjs` reprodujo originalmente dos informes JSON cuando el cierre terminaba después del límite global y antes del temporizador de emergencia. Ahora comprueba un solo informe y salida no cero ante el límite, cierres iniciados una sola vez, rechazo o espera indefinida de cierre, cierre tardío y finalización normal con limpieza. Usa un proceso y navegador sintéticos sin credenciales reales ni servicios; no prueba el comportamiento del navegador real ni sustituye un smoke autenticado. El temporizador de emergencia conserva el límite adicional de cinco segundos.
+
 ## Antecedentes y uso
 
 Ejecución autenticada inicial del responsable (job2): login 303 con redirección y sesión correctas; 12/12 visitas escritorio/móvil HTTP 200, sesión conservada y sin desbordamiento horizontal; cero errores de página y solicitudes bloqueadas. El consultor quedó pendiente, sin consultas; no hay aceptación humana ni global. El responsable ejecuta desde la raíz con la aplicación y servicios disponibles, Playwright ya instalado y Chromium disponible. `tests/helpers/browser-launch.cjs` usa `SGIEL_BROWSER_EXECUTABLE` si se configura, el Chromium local conocido si existe, o el navegador instalado de Playwright. No instalar dependencias para este diagnóstico.

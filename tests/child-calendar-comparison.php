@@ -26,6 +26,18 @@ check($exit===0 && $output===$help && !$called,'help does not connect');
 $plan=json_decode(file_get_contents(__DIR__.'/fixtures/garden-period-plan.json'),true,512,JSON_THROW_ON_ERROR);
 $evidence=json_decode(file_get_contents(__DIR__.'/fixtures/garden-period-calendar.json'),true,512,JSON_THROW_ON_ERROR);
 $rows=ProvisionalChildCalendar::build($plan,$evidence);
+$invalidResults=[];
+foreach (['identical'=>$rows[0],'conflicting'=>array_replace($rows[0],['status'=>'conflicting'])] as $case=>$duplicate) {
+    $spy=new class extends PDO {
+        public int $queries=0;
+        public function __construct() {}
+        public function query(string $query, ?int $fetchMode=null, mixed ...$fetchModeArgs): PDOStatement|false { ++$this->queries; throw new RuntimeException('unexpected query'); }
+    };
+    try { (new ChildCalendarComparison($spy))->compare([$rows[0],$duplicate]); $error=null; }
+    catch (Throwable $exception) { $error=$exception; }
+    $invalidResults[$case]=$error instanceof InvalidArgumentException && $error->getMessage()==='invalid_expected_calendar' && $spy->queries===0;
+}
+foreach ($invalidResults as $case=>$valid) check($valid,'duplicate expected '.$case.' rejected before query');
 $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $db->exec('CREATE TABLE child_activity_calendar(activity_date TEXT,activity TEXT,status TEXT,label TEXT,source TEXT,provisional INTEGER,start_time TEXT,end_time TEXT)');
 $insert=$db->prepare('INSERT INTO child_activity_calendar VALUES(?,?,?,?,?,?,?,?)');
