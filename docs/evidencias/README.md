@@ -4,13 +4,11 @@
 
 Esta carpeta orienta la lectura de evidencias disponibles y preserva su procedencia; no certifica que los **56 CU canónicos** estén completos ni reemplaza una auditoría integral. Las matrices, planes y resultados que hablan de **43 CU** son snapshots históricos: no deben reinterpretarse como catálogo vigente ni reescribirse para simular cobertura actual.
 
-> Publicado en `origin/feat/functional-completion` hasta `040ce66`; ver [registro](../../odd/tasks/ux-findings-closure.md#log). S8/T12 siguen abiertos, sin certificación integral.
+## Evidencia reciente y auditoría UX
 
-## Auditoría UX actual
-
-- [Checkpoint S8](ux-current-checkpoint.md): job 48 exit 0 en 57 s, disponibilidad 8/8 y matrícula 10/10; alcance limitado, jobs 45–47 históricos.
-- [Matriz de rutas y vistas](ux-view-trace.md): evidencia por superficie y pendientes; S8/T12 abiertos, sin aceptación integral. La revisión visual PDF sigue pendiente.
-- [Plan y registro](../../odd/tasks/ux-findings-closure.md): decisiones, historial y pruebas aisladas; no confundir cortes históricos con el último intento.
+- [Diagnóstico real acotado](system-live-acceptance.md): 12 visitas HTTP 200 y dos consultas del Consultor HTTP 200; no certifica exactitud ni aceptación integral.
+- [Seguimiento del Consultor](../../odd/tasks/local-consultant.md) y [variantes de guía](consultant-guide-variants.md): alcance y límites de las pruebas aisladas.
+- [Checkpoint UX](ux-current-checkpoint.md) y [matriz de rutas y vistas](ux-view-trace.md): resultados y pendientes de ese corte. La revisión visual PDF sigue pendiente.
 
 ## Continuidad del proyecto
 
@@ -26,11 +24,11 @@ Esta carpeta orienta la lectura de evidencias disponibles y preserva su proceden
 4. [Plantilla de resultado](plantilla-resultado.md): registro vacío para una ejecución futura.
 5. [Infraestructura y fichaje](infraestructura-y-fichaje.md): evidencia histórica de MySQL y propuesta de terminal institucional.
 
-La fuente histórica de los resultados siguientes es [post-skeleton completion](../../odd/tasks/post-skeleton-completion.md); sus entradas Log son informes del proyecto, no transcripciones completas. Git documenta cambios de código; los informes describen observaciones de verificadores independientes o del equipo. Los logs completos históricos no fueron exportados al repositorio: no se reconstruyen aquí.
+La antigua fuente de seguimiento de los resultados siguientes no está disponible en el repositorio actual. Los informes conservados son resúmenes, no transcripciones completas; consulta la [matriz](matriz.md) y los [resultados históricos](resultados/historico.md). Los logs completos históricos no fueron exportados al repositorio: no se reconstruyen aquí.
 
 ## Resumen de resultados informados
 
-Los resultados siguientes proceden de informes de verificadores independientes registrados en la fuente canónica; no son ejecuciones nuevas de esta carpeta. La prueba correspondiente es [tutor-registration.php](../../tests/tutor-registration.php).
+Los resultados siguientes proceden de informes históricos de verificadores independientes; no son ejecuciones nuevas de esta carpeta. La prueba correspondiente es [tutor-registration.php](../../tests/tutor-registration.php).
 
 | Caso y alcance | Commit | Aserciones informadas | Referencia |
 |---|---|---:|---|

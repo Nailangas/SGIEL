@@ -1,8 +1,6 @@
 # Project documentation
 
-> Publicado en `origin/feat/functional-completion` hasta `040ce66`; ver [registro](../odd/tasks/ux-findings-closure.md#log). S8/T12 siguen abiertos, sin certificación integral.
-
-> Auditoría UX S8/T12 abierta: [estado actual y límites](evidencias/ux-current-checkpoint.md), [matriz](evidencias/ux-view-trace.md) y [prioridades](backlog-maestro.md). Último resultado informado: job 48 exit 0 en 57 s, disponibilidad 8/8 y matrícula 10/10; no es aceptación integral. Revisión visual PDF pendiente.
+> Evidencia acotada: [diagnóstico real y límites](evidencias/system-live-acceptance.md), [seguimiento del Consultor](../odd/tasks/local-consultant.md) y [prioridades](backlog-maestro.md). La aceptación visual y operativa integral sigue pendiente.
 
 > Guías actuales de [fichaje](manual-usuario.md) y [correo](email-integration.md); [evidencia y límites](evidencias/kiosk-temporary-pin.md).
 
