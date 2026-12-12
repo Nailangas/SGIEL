@@ -128,8 +128,8 @@ checkAssistant($r['status'] === 'answer' && str_contains($r['answer'], 'subconju
 checkAssistant($r['consulted_at'] === '2026-01-10T10:00:00-03:00' && count($r['sources']) === 1, 'trusted source and timestamp');
 foreach (['cómo uso el Redactor Asistente', 'quiero utilizar Redactor Asistente', 'puedo usar Redactor Asistente'] as $topic) {
     $reply = json_encode(['kind'=>'guide', 'topic'=>$topic]);
-    $r = $assistant->answer('¿Cómo uso el Redactor Asistente?', null, 1, 'SuperAdmin');
-    checkAssistant($r['status'] === 'answer' && str_contains($r['answer'], 'Selección de Período y Plantilla Legal') && !str_contains($r['answer'], 'Solicitar y usar el PIN temporal') && $r['sources'] === ['Manual de usuario: 2.7 Menú 6. Alertas e IA (M11–M12)'], 'redactor topic selects its manual module');
+    $r = $assistant->answer($topic, null, 1, 'SuperAdmin');
+    checkAssistant($r['status'] === 'answer' && str_contains($r['answer'], 'Selección de Período y Plantilla Legal') && !str_contains($r['answer'], 'Solicitar y usar el PIN temporal') && $r['sources'] === ['Manual de usuario: 2.7 Menú 6. Alertas e IA (M11–M12)'] && !str_contains($r['answer'], 'PIN') && !str_contains($r['answer'], 'Contingencias'), 'redactor topic selects its manual module: ' . $topic . ' => ' . json_encode($r, JSON_UNESCAPED_UNICODE));
 }
 $reply = json_encode(['kind'=>'guide', 'topic'=>'cómo uso el Consultor Asistente']);
 $r = $assistant->answer('¿Cómo uso el Consultor Asistente?', null, 1, 'SuperAdmin');
