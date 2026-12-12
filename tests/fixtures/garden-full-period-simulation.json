@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "seed_id": "garden_full_period_synthetic",
+  "as_of": "2027-03-31",
+  "director_id": 2,
+  "families": {
+    "usuario": [],
+    "personal_voluntario": [
+      {
+        "key": "daycare_staff",
+        "id_usuario": null,
+        "dni": "90000104",
+        "nombre": "Synthetic",
+        "apellido": "daycare",
+        "telefono_whatsapp": "0000000000",
+        "funcion_operativa": "Auxiliar de Sala",
+        "valor_hora": 0,
+        "activo": 1
+      },
+      {
+        "key": "workshop_staff",
+        "id_usuario": null,
+        "dni": "90000105",
+        "nombre": "Synthetic",
+        "apellido": "workshop",
+        "telefono_whatsapp": "0000000000",
+        "funcion_operativa": "Auxiliar de Sala",
+        "valor_hora": 0,
+        "activo": 1
+      }
+    ],
+    "auxiliar_sala": [
+      {
+        "key": "daycare_aux",
+        "id_voluntario": "daycare_staff",
+        "especialidad_pedagogica": null
+      },
+      {
+        "key": "workshop_aux",
+        "id_voluntario": "workshop_staff",
+        "especialidad_pedagogica": null
+      }
+    ],
+    "espacio_formativo": [
+      {
+        "key": "daycare",
+        "nombre_espacio": "Synthetic daycare",
+        "tipo_espacio": "Salita Maternal",
+        "turno": "Manana",
+        "cupo_maximo": 2,
+        "cupo_disponible": 0,
+        "ratio_recomendado_auxiliar": 10,
+        "activo": 1
+      },
+      {
+        "key": "workshop",
+        "nombre_espacio": "Synthetic workshop",
+        "tipo_espacio": "Taller Comunitario",
+        "turno": "Manana",
+        "cupo_maximo": 2,
+        "cupo_disponible": 0,
+        "ratio_recomendado_auxiliar": 10,
+        "activo": 1
+      }
+    ],
+    "tutor_responsable": [
+      {
+        "key": "guardian",
+        "dni": "90000101",
+        "nombre": "Synthetic",
+        "apellido": "Guardian",
+        "parentesco": "Responsable",
+        "telefono_whatsapp": "0000000000",
+        "domicilio_barrio": "Synthetic"
+      }
+    ],
+    "infante": [
+      {
+        "key": "child1",
+        "id_tutor": "guardian",
+        "dni": "90000102",
+        "nombre": "Synthetic",
+        "apellido": "ChildOne",
+        "fecha_nacimiento": "2020-01-01",
+        "escuela_contra_turno": null,
+        "estado_expediente": "Activo"
+      },
+      {
+        "key": "child2",
+        "id_tutor": "guardian",
+        "dni": "90000103",
+        "nombre": "Synthetic",
+        "apellido": "ChildTwo",
+        "fecha_nacimiento": "2020-01-01",
+        "escuela_contra_turno": null,
+        "estado_expediente": "Activo"
+      }
+    ],
+    "matricula": [
+      {
+        "key": "daycare2026",
+        "id_infante": "child1",
+        "id_espacio": "daycare",
+        "ciclo_lectivo": 2026,
+        "fecha_alta": "2026-12-21",
+        "estado_matricula": "Vigente",
+        "motivo_baja": null
+      },
+      {
+        "key": "daycare2027",
+        "id_infante": "child1",
+        "id_espacio": "daycare",
+        "ciclo_lectivo": 2027,
+        "fecha_alta": "2027-01-01",
+        "estado_matricula": "Vigente",
+        "motivo_baja": null
+      },
+      {
+        "key": "workshop2026",
+        "id_infante": "child2",
+        "id_espacio": "workshop",
+        "ciclo_lectivo": 2026,
+        "fecha_alta": "2026-12-21",
+        "estado_matricula": "Vigente",
+        "motivo_baja": null
+      },
+      {
+        "key": "workshop2027",
+        "id_infante": "child2",
+        "id_espacio": "workshop",
+        "ciclo_lectivo": 2027,
+        "fecha_alta": "2027-01-01",
+        "estado_matricula": "Vigente",
+        "motivo_baja": null
+      }
+    ],
+    "lista_espera": [],
+    "ficha_medica": [],
+    "vacuna_infante": [],
+    "alergia_infante": [],
+    "estudio_cardiograma": [],
+    "asignacion_sala_turno": [],
+    "asignacion_custodia_version": [],
+    "asistencia_infante": [],
+    "orden_comedor": [],
+    "jornada": [],
+    "poliza_seguro": []
+  },
+  "secrets": {
+    "passwords": {},
+    "pins": {
+      "daycare_staff": "1234",
+      "workshop_staff": "1234"
+    }
+  }
+}
