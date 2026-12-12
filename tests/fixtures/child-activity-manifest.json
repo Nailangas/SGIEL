@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "families": {
+    "tutor_responsable": [{"key":"tutor1","label":"FICTICIO TUTOR 1"}],
+    "infante": [{"key":"infant1","label":"FICTICIO INFANTE 1","tutor":"tutor1"}],
+    "espacio_formativo": [{"key":"room1","label":"FICTICIO GRUPO 1"}],
+    "matricula": [{"key":"enrollment1","infant":"infant1","room":"room1"}],
+    "asignacion_sala_turno": [{"key":"assignment1","room":"room1","date":"2026-09-01","staff":"EXTERNAL_EXISTING_STAFF","actor":"FUTURE_AUTHENTICATED_ACTOR"}],
+    "asignacion_custodia_version": [{"key":"custody1","assignment":"assignment1","actor":"FUTURE_AUTHENTICATED_ACTOR"}],
+    "asistencia_infante": [{"key":"attendance1","enrollment":"enrollment1","assignment":"assignment1","date":"2026-09-01","status":"Presente","time":"08:00"}]
+  }
+}
