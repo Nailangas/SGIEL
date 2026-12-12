@@ -5,20 +5,24 @@ $plan=json_decode(file_get_contents(__DIR__.'/fixtures/garden-period-plan.json')
 $calendar=json_decode(file_get_contents(__DIR__.'/fixtures/garden-period-calendar.json'),true,512,JSON_THROW_ON_ERROR);
 $fixture=file_get_contents(__DIR__.'/fixtures/garden-full-period-simulation.json');
 $result=GardenPeriodScenario::run($plan,$calendar,$fixture);
+$schoolOperations=array_filter($result['operations'],fn($row)=>$row['activity']==='school');
+if (count($schoolOperations)===0) throw new RuntimeException('ordinary school weekdays must produce synthetic attendance');
 if ($result['report']['attendance'] <= 0) throw new RuntimeException('ordinary recess weekdays must produce synthetic attendance');
 $n=0; function check(bool $ok,string $message):void { global $n; ++$n; if(!$ok) throw new RuntimeException($message); }
 check($result['report']['days']===212 && $result['report']['first']==='2026-09-01' && $result['report']['last']==='2027-03-31','period');
 check($result['first_apply']==='created' && $result['second_apply']==='skipped' && $result['unchanged'],'idempotence');
 $days=array_column($result['calendar']['days'],null,'date');
 check(count($days)===212,'unique dates');
-$counts=['daycare'=>0,'workshop'=>0];
+$counts=['daycare'=>0,'workshop'=>0,'school'=>0];
+$localPending=['2026-09-11','2026-09-21','2026-11-02','2026-11-09','2026-11-20','2026-11-30'];
 foreach($days as $date=>$day) {
     $eligible=$date>='2026-12-21' && $date<='2027-02-26' && !in_array($day['weekday'],['Saturday','Sunday'],true) && !$day['holiday'] && !$day['pending_direction'];
-    $expected=$eligible ? (in_array($day['weekday'],['Tuesday','Thursday'],true)?['daycare','workshop']:['daycare']) : [];
+    $school=($date<$plan['recess']['start'] || $date>=$plan['school_restart']) && !in_array($day['weekday'],['Saturday','Sunday'],true) && !$day['holiday'] && !$day['pending_direction'] && !in_array($date,$localPending,true);
+    $expected=$school ? ['school'] : ($eligible ? (in_array($day['weekday'],['Tuesday','Thursday'],true)?['daycare','workshop']:['daycare']) : []);
     check($day['simulated_activities']===$expected,"eligibility $date");
     foreach($expected as $activity) ++$counts[$activity];
 }
-check($counts===['daycare'=>46,'workshop'=>19],'weekday counts');
+check($counts===['daycare'=>46,'workshop'=>19,'school'=>89],'weekday counts');
 check($result['report']['attendance']===array_sum($counts),'attendance count');
 $rows=$result['operations'];
 check(count($rows)===array_sum($counts),'operations count');
@@ -26,7 +30,7 @@ foreach($rows as $row) {
     $workshop=$row['activity']==='workshop';
     check(in_array($row['activity'],$days[$row['date']]['simulated_activities'],true),'operation eligible');
     check($row['start']===($workshop?'09:00':'08:00') && $row['end']===($workshop?'11:00':'12:00'),'hours');
-    check($row['group']===($workshop?'workshop':'daycare') && $row['responsible']===($workshop?'workshop_staff':'daycare_staff'),'separation');
+    check($row['group']===$row['activity'] && $row['responsible']===$row['activity'].'_staff','separation');
 }
 $snapshot=$result['snapshot'];
 check(count($snapshot['asistencia_infante'])===array_sum($counts),'stored attendance');
@@ -47,16 +51,16 @@ foreach($rows as $row) {
     check($attendance!==null && $assignment!==null && $enrollment!==null && $auxiliary!==null,"owned records $key");
     check($attendance['id_matricula']===$enrollment['id_matricula'] && $attendance['id_asignacion_custodia']===$assignment['id_asignacion'] && $attendance['fecha']===$date && $attendance['estado_presentismo']==='Presente' && $attendance['hora_registro']===$row['start'].':00',"attendance mapping $key");
     check($assignment['id_espacio']===$owned['espacio_formativo'][$group] && $assignment['id_auxiliar']===$auxiliary['id_auxiliar'] && $assignment['fecha_asignacion']===$date && $assignment['turno']==='Manana' && $assignment['estado_cobertura']==='Activa' && $assignment['asignado_por_directora']===2,"assignment mapping $key");
-    check($enrollment['id_espacio']===$owned['espacio_formativo'][$group] && $enrollment['id_infante']===$owned['infante'][$group==='daycare'?'child1':'child2'] && $enrollment['ciclo_lectivo']===(int)substr($date,0,4) && $enrollment['fecha_alta']<=$date && $enrollment['estado_matricula']==='Vigente',"enrollment mapping $key");
+    check($enrollment['id_espacio']===$owned['espacio_formativo'][$group] && $enrollment['id_infante']===$owned['infante'][$group==='daycare'?'child1':($group==='workshop'?'child2':'child3')] && $enrollment['ciclo_lectivo']===(int)substr($date,0,4) && $enrollment['fecha_alta']<=$date && $enrollment['estado_matricula']==='Vigente',"enrollment mapping $key");
     check($auxiliary['id_voluntario']===$owned['personal_voluntario'][$row['responsible']],"responsible mapping $key");
 }
 check(count($seen)===count($snapshot['asistencia_infante']) && count($seen)===count($snapshot['asignacion_sala_turno']),'no extra or cross-group attendance or assignments');
-check(count(array_unique(array_column($snapshot['asignacion_sala_turno'],'id_auxiliar')))===2 && count(array_unique(array_column($snapshot['matricula'],'id_infante')))===2,'stored distinct staff and groups');
-check($result['report']['school_pending']===true && $result['report']['provisional']===true,'provisional school');
-check($result['report']['months']===['2026-09'=>['days'=>30,'attendance'=>0],'2026-10'=>['days'=>31,'attendance'=>0],
-    '2026-11'=>['days'=>30,'attendance'=>0],'2026-12'=>['days'=>31,'attendance'=>12],
+check(count(array_unique(array_column($snapshot['asignacion_sala_turno'],'id_auxiliar')))===3 && count(array_unique(array_column($snapshot['matricula'],'id_infante')))===3,'stored distinct staff and groups');
+check($result['report']['school_pending']===false && $result['report']['provisional']===true,'provisional school');
+check($result['report']['months']===['2026-09'=>['days'=>30,'attendance'=>20],'2026-10'=>['days'=>31,'attendance'=>21],
+    '2026-11'=>['days'=>30,'attendance'=>16],'2026-12'=>['days'=>31,'attendance'=>24],
     '2027-01'=>['days'=>31,'attendance'=>28],'2027-02'=>['days'=>28,'attendance'=>25],
-    '2027-03'=>['days'=>31,'attendance'=>0]],'monthly report');
+    '2027-03'=>['days'=>31,'attendance'=>20]],'monthly report');
 $bad=$plan; $bad['period']['start']='2026-08-31';
 try { GardenPeriodScenario::run($bad,$calendar,$fixture); check(false,'invalid plan rejected'); } catch(InvalidArgumentException $e) { check($e->getMessage()==='invalid_plan_structure','invalid plan'); }
 // Each call owns a fresh fixture; compare only deterministic public projections.

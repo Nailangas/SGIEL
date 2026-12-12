@@ -27,6 +27,17 @@
         "funcion_operativa": "Auxiliar de Sala",
         "valor_hora": 0,
         "activo": 1
+      },
+      {
+        "key": "school_staff",
+        "id_usuario": null,
+        "dni": "90000106",
+        "nombre": "Synthetic",
+        "apellido": "school",
+        "telefono_whatsapp": "0000000000",
+        "funcion_operativa": "Auxiliar de Sala",
+        "valor_hora": 0,
+        "activo": 1
       }
     ],
     "auxiliar_sala": [
@@ -38,6 +49,11 @@
       {
         "key": "workshop_aux",
         "id_voluntario": "workshop_staff",
+        "especialidad_pedagogica": null
+      },
+      {
+        "key": "school_aux",
+        "id_voluntario": "school_staff",
         "especialidad_pedagogica": null
       }
     ],
@@ -56,6 +72,16 @@
         "key": "workshop",
         "nombre_espacio": "Synthetic workshop",
         "tipo_espacio": "Taller Comunitario",
+        "turno": "Manana",
+        "cupo_maximo": 2,
+        "cupo_disponible": 0,
+        "ratio_recomendado_auxiliar": 10,
+        "activo": 1
+      },
+      {
+        "key": "school",
+        "nombre_espacio": "Synthetic school",
+        "tipo_espacio": "Salita Maternal",
         "turno": "Manana",
         "cupo_maximo": 2,
         "cupo_disponible": 0,
@@ -91,6 +117,16 @@
         "dni": "90000103",
         "nombre": "Synthetic",
         "apellido": "ChildTwo",
+        "fecha_nacimiento": "2020-01-01",
+        "escuela_contra_turno": null,
+        "estado_expediente": "Activo"
+      },
+      {
+        "key": "child3",
+        "id_tutor": "guardian",
+        "dni": "90000107",
+        "nombre": "Synthetic",
+        "apellido": "ChildThree",
         "fecha_nacimiento": "2020-01-01",
         "escuela_contra_turno": null,
         "estado_expediente": "Activo"
@@ -132,6 +168,24 @@
         "fecha_alta": "2027-01-01",
         "estado_matricula": "Vigente",
         "motivo_baja": null
+      },
+      {
+        "key": "school2026",
+        "id_infante": "child3",
+        "id_espacio": "school",
+        "ciclo_lectivo": 2026,
+        "fecha_alta": "2026-09-01",
+        "estado_matricula": "Vigente",
+        "motivo_baja": null
+      },
+      {
+        "key": "school2027",
+        "id_infante": "child3",
+        "id_espacio": "school",
+        "ciclo_lectivo": 2027,
+        "fecha_alta": "2027-03-01",
+        "estado_matricula": "Vigente",
+        "motivo_baja": null
       }
     ],
     "lista_espera": [],
@@ -150,7 +204,8 @@
     "passwords": {},
     "pins": {
       "daycare_staff": "1234",
-      "workshop_staff": "1234"
+      "workshop_staff": "1234",
+      "school_staff": "1234"
     }
   }
 }
