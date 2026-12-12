@@ -32,7 +32,7 @@ $inactiveSpacesCount = $totalSpaces - $activeSpacesCount;
                 <i class="fa-solid fa-eye-slash mr-1"></i> Ver salas inactivas<?= $inactiveSpacesCount > 0 ? ' (' . $inactiveSpacesCount . ')' : '' ?>
             </button>
             <button type="button" id="btn-open-space-create" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; padding: 0.55rem 1.15rem; font-weight: 700; border-radius: 10px;">
-                <i class="fa-solid fa-plus mr-1"></i> + Registrar Sala / Taller
+                <i class="fa-solid fa-plus mr-1"></i> Registrar Sala / Taller
             </button>
         </div>
     </div>
@@ -68,7 +68,7 @@ $inactiveSpacesCount = $totalSpaces - $activeSpacesCount;
             <input type="search" id="spaces-filter-search" class="form-control" placeholder="Ej: Salita Rosa, apoyo escolar, primera infancia...">
         </label>
         <label>Tipo
-            <select id="spaces-filter-type" class="form-control">
+            <select id="spaces-filter-type" class="form-control" style="min-width: 165px;">
                 <option value="">Todos los tipos</option>
                 <option value="Salita Maternal">Salita Maternal</option>
                 <option value="Taller Apoyo Escolar">Taller Apoyo Escolar</option>
@@ -76,7 +76,7 @@ $inactiveSpacesCount = $totalSpaces - $activeSpacesCount;
             </select>
         </label>
         <label>Turno
-            <select id="spaces-filter-shift" class="form-control">
+            <select id="spaces-filter-shift" class="form-control" style="min-width: 165px;">
                 <option value="">Todos los turnos</option>
                 <option value="Manana">Mañana</option>
                 <option value="Tarde">Tarde</option>

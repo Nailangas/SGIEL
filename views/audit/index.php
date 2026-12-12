@@ -234,7 +234,7 @@ $auditPdfScope = $hasAuditFilters
         <button type="button"
                 class="btn btn-secondary js-audit-inspect"
                 data-audit-detail="<?= escape((string)$modalPayload) ?>"
-                style="margin: 0; padding: 0.36rem 0.78rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; display: inline-flex; align-items: center; gap: 0.38rem;">
+                style="margin: 0; padding: 0.36rem 0.78rem; font-size: 0.8rem; font-weight: 700; border-radius: 8px; display: inline-flex; align-items: center; gap: 0.38rem; white-space: nowrap;">
             <i class="fa-regular fa-eye" aria-hidden="true"></i> Ver detalle
         </button>
     </td>
