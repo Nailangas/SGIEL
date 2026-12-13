@@ -17,6 +17,12 @@ if ($returnTo === 'liquidacion') {
 }
 ?>
 
+    <nav class="sgiel-subnav" aria-label="Navegación de asistencias y jornadas">
+        <a href="<?= escape(BASE_PATH) ?>/presencias" class="sgiel-subnav__link"><i class="fa-solid fa-user-check" aria-hidden="true"></i> Asistencias del día</a>
+        <a href="<?= escape(BASE_PATH) ?>/jornadas/historial" class="sgiel-subnav__link"><i class="fa-solid fa-business-time" aria-hidden="true"></i> Historial de jornadas</a>
+        <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas" class="sgiel-subnav__link is-active" aria-current="page"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Jornadas inconclusas</a>
+    </nav>
+
     <?php if ($returnTo === 'liquidacion'): ?>
         <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
             <a href="<?= escape($backToLiqUrl) ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none;">
@@ -27,7 +33,7 @@ if ($returnTo === 'liquidacion') {
     <?php endif; ?>
 
     <?php if ($error !== ''): ?>
-        <p role="alert"><?= escape($error) ?></p>
+        <p role="alert" class="alert alert-danger"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
         <p class="alert alert-success"><?= escape($success) ?></p>

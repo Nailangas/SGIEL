@@ -166,19 +166,42 @@ $temporalesHoy = count(array_filter($salitas, static fn($sala) => ($sala['estado
                             <i class="fa-solid fa-clipboard-user" aria-hidden="true"></i> Asistencia
                         </a>
                         <?php if ($aid > 0):
+                            $auxNamesMap = [];
+                            $userNamesMap = [];
+                            if (class_exists('Database')) {
+                                try {
+                                    $pdoHist = Database::getConexion();
+                                    foreach ($pdoHist->query('SELECT id_voluntario, apellido, nombre FROM personal_voluntario')->fetchAll(PDO::FETCH_ASSOC) as $pvRow) {
+                                        $auxNamesMap[(int)$pvRow['id_voluntario']] = trim((string)$pvRow['apellido'] . ', ' . (string)$pvRow['nombre']);
+                                    }
+                                    foreach ($pdoHist->query('SELECT id_usuario, username FROM usuario')->fetchAll(PDO::FETCH_ASSOC) as $uRow) {
+                                        $userNamesMap[(int)$uRow['id_usuario']] = (string)$uRow['username'];
+                                    }
+                                } catch (Throwable) {}
+                            }
                             $histPayload = escape(json_encode([
                                 'room' => (string)$sala['nombre_espacio'],
                                 'id_asignacion' => $aid,
-                                'fecha' => (string)$fecha,
+                                'fecha' => function_exists('format_date_ar') ? format_date_ar((string)$fecha) : (string)$fecha,
                                 'turno' => (string)$turno,
-                                'versions' => array_map(static function (array $v): array {
+                                'versions' => array_map(static function (array $v) use ($auxNamesMap, $userNamesMap): array {
+                                    $ant = $v['anterior'] ? json_decode((string)$v['anterior'], true) : null;
+                                    $post = $v['posterior'] ? json_decode((string)$v['posterior'], true) : null;
+                                    if (is_array($ant) && !empty($ant['id_auxiliar'])) {
+                                        $ant['auxiliar_nombre'] = $auxNamesMap[(int)$ant['id_auxiliar']] ?? ('Auxiliar #' . (int)$ant['id_auxiliar']);
+                                    }
+                                    if (is_array($post) && !empty($post['id_auxiliar'])) {
+                                        $post['auxiliar_nombre'] = $auxNamesMap[(int)$post['id_auxiliar']] ?? ('Auxiliar #' . (int)$post['id_auxiliar']);
+                                    }
+                                    $uid = (int)($v['id_usuario'] ?? 0);
+                                    $cap = (string)($v['capturado_en'] ?? '');
                                     return [
                                         'version' => (int)($v['version'] ?? 0),
-                                        'capturado_en' => (string)($v['capturado_en'] ?? ''),
-                                        'id_usuario' => (int)($v['id_usuario'] ?? 0),
+                                        'capturado_en' => function_exists('format_datetime_ar') ? format_datetime_ar($cap) : $cap,
+                                        'usuario' => $userNamesMap[$uid] ?? ($uid > 0 ? ('Usuario #' . $uid) : 'Sistema'),
                                         'origen' => (string)($v['origen_anterior'] ?? ''),
-                                        'anterior' => $v['anterior'] ? json_decode((string)$v['anterior'], true) : null,
-                                        'posterior' => $v['posterior'] ? json_decode((string)$v['posterior'], true) : null,
+                                        'anterior' => $ant,
+                                        'posterior' => $post,
                                     ];
                                 }, $roomVersions),
                             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));

@@ -213,6 +213,7 @@ try {
         'tutorNotifyEmail' => (new TutorNotificationController(new TutorNotification($db)))->sendEmail($user),
         'infantSearch' => (new InfantController(new InfantRegistry($db), $db))->search($user),
         'infantRegistrationPdf' => (new InfantController(new InfantRegistry($db), $db))->registrationTemplatePdf(),
+        'infantExportPdf' => (new InfantController(new InfantRegistry($db), $db))->exportPdf($user),
         'infantFichaPdf' => (new InfantController(new InfantRegistry($db), $db))->fichaPdf(),
         'observationList' => (new PedagogicalObservationController(new PedagogicalObservation($db, new DirectorPolicy($db))))->handle($user),
         'observationCreate' => (new PedagogicalObservationController(new PedagogicalObservation($db, new DirectorPolicy($db))))->handle($user, true),

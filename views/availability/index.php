@@ -32,11 +32,11 @@ require dirname(__DIR__) . '/layout/nav.php';
                     <?php foreach(AuxiliaryAvailability::DAYS as $day): ?>
                     <tr style="border-bottom: 1px solid var(--border);">
                         <th style="padding: 0.75rem 1rem; text-align: left; font-weight: 600;"><?= escape($day==='Miercoles'?'Miércoles':$day) ?></th>
-                        <?php foreach(AuxiliaryAvailability::SHIFTS as $shift): $key=$day.'_'.$shift; ?>
+                        <?php foreach(AuxiliaryAvailability::SHIFTS as $shift): $key=$day.'_'.$shift; $dayLabel=$day==='Miercoles'?'Miércoles':$day; $shiftLabel=$shift==='Manana'?'Mañana':$shift; ?>
                         <td style="padding: 0.75rem 1rem; text-align: center;">
                             <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; margin: 0;">
                                 <input type="checkbox" name="slots[]" value="<?= escape($key) ?>" <?= in_array($key,$row['slots'],true)?'checked':'' ?> style="width: 1.15rem; height: 1.15rem; accent-color: var(--accent);">
-                                <?= escape($day.' '.$shift) ?>
+                                <?= escape($dayLabel.' '.$shiftLabel) ?>
                             </label>
                         </td>
                         <?php endforeach; ?>

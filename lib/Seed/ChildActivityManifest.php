@@ -18,8 +18,8 @@ final class ChildActivityManifest
         if (!is_string($value)) return false;
         $d=DateTimeImmutable::createFromFormat('!Y-m-d',$value);
         if (!$d || $d->format('Y-m-d')!==$value || $value<'2026-09-01' || $value>'2027-03-31' || !ChildActivityDatePolicy::schoolWindow($value,'2026-12-21','2027-03-01') || (int)$d->format('N')>5) return false;
-        // Known holiday and explicitly pending dates from the bounded scenario; official validation remains open.
-        return !ChildActivityDatePolicy::localPending($value) && !in_array($value,['2026-10-12','2026-11-23','2026-12-07','2026-12-08','2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-24','2027-03-25','2027-03-26'],true);
+        // Provisional holidays and direction-pending dates come from the scenario evidence.
+        return !ChildActivityDatePolicy::localPending($value) && !ChildActivityDatePolicy::provisionalExcluded($value);
     }
     /** json_decode silently overwrites duplicate object members, including escaped names. */
     private static function rejectDuplicateMembers(string $json): void {

@@ -319,8 +319,10 @@
     function initNavDropdowns() {
         var navItems = document.querySelectorAll('.op-nav-system .nav-item');
         if (!navItems.length) return;
+        var isSidebarNav = !!document.querySelector('.app-shell .site-navigation');
 
         function alignDropdown(item) {
+            if (isSidebarNav) return;
             var dropdown = item.querySelector('.nav-dropdown-content');
             if (!dropdown) return;
             dropdown.classList.remove('nav-dropdown-content--align-right');
@@ -335,7 +337,7 @@
         function closeAllDropdowns() {
             navItems.forEach(function(item) {
                 item.classList.remove('is-open');
-                item.classList.add('is-closed');
+                if (!isSidebarNav) item.classList.add('is-closed');
                 var btn = item.querySelector('.nav-item-btn[aria-haspopup="true"], button.nav-item-btn');
                 if (btn) {
                     btn.setAttribute('aria-expanded', 'false');
@@ -350,15 +352,20 @@
             if (!dropdown || !btn) return;
 
             btn.setAttribute('aria-haspopup', 'true');
-            if (!btn.hasAttribute('aria-expanded')) {
+            if (isSidebarNav && item.classList.contains('active')) {
+                item.classList.add('is-open');
+                btn.setAttribute('aria-expanded', 'true');
+            } else if (!btn.hasAttribute('aria-expanded')) {
                 btn.setAttribute('aria-expanded', 'false');
             }
 
-            // Sincronizar hover con alineación de viewport
-            item.addEventListener('mouseenter', function() {
-                item.classList.remove('is-closed');
-                alignDropdown(item);
-            });
+            if (!isSidebarNav) {
+                // Sincronizar hover con alineación de viewport
+                item.addEventListener('mouseenter', function() {
+                    item.classList.remove('is-closed');
+                    alignDropdown(item);
+                });
+            }
 
             // Click para alternar apertura/cierre sin desync con hover
             btn.addEventListener('click', function(e) {
@@ -376,21 +383,23 @@
                 }
             });
 
-            // Al salir el cursor del ítem, limpiar estados
-            item.addEventListener('mouseleave', function() {
-                item.classList.remove('is-closed');
-                item.classList.remove('is-open');
-                btn.setAttribute('aria-expanded', 'false');
-            });
-
-            // Al salir el foco por teclado, limpiar is-closed para permitir reabrir con Tab
-            item.addEventListener('focusout', function(e) {
-                if (!item.contains(e.relatedTarget)) {
+            if (!isSidebarNav) {
+                // Al salir el cursor del ítem, limpiar estados
+                item.addEventListener('mouseleave', function() {
                     item.classList.remove('is-closed');
                     item.classList.remove('is-open');
                     btn.setAttribute('aria-expanded', 'false');
-                }
-            });
+                });
+
+                // Al salir el foco por teclado, limpiar is-closed para permitir reabrir con Tab
+                item.addEventListener('focusout', function(e) {
+                    if (!item.contains(e.relatedTarget)) {
+                        item.classList.remove('is-closed');
+                        item.classList.remove('is-open');
+                        btn.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
 
             // Navegación con flechas dentro del desplegable
             item.addEventListener('keydown', function(e) {
@@ -780,12 +789,15 @@
         var versions = Array.isArray(d.versions) ? d.versions : [];
         var html = versions.length
             ? versions.map(function(v) {
-                var before = v.anterior ? ('Auxiliar #' + escapeHtml(v.anterior.id_auxiliar || '-') + ' · ' + escapeHtml(v.anterior.estado_cobertura || '-')) : 'Sin asignación previa';
-                var after = v.posterior ? ('Auxiliar #' + escapeHtml(v.posterior.id_auxiliar || '-') + ' · ' + escapeHtml(v.posterior.estado_cobertura || '-')) : '-';
+                var antName = v.anterior ? (v.anterior.auxiliar_nombre || ('Auxiliar #' + (v.anterior.id_auxiliar || '-'))) : '';
+                var postName = v.posterior ? (v.posterior.auxiliar_nombre || ('Auxiliar #' + (v.posterior.id_auxiliar || '-'))) : '';
+                var before = v.anterior ? (escapeHtml(antName) + ' · ' + escapeHtml(v.anterior.estado_cobertura || '-')) : 'Sin asignación previa';
+                var after = v.posterior ? (escapeHtml(postName) + ' · ' + escapeHtml(v.posterior.estado_cobertura || '-')) : '-';
+                var actorLabel = v.usuario ? escapeHtml(v.usuario) : ('Usuario #' + escapeHtml(v.id_usuario || '-'));
                 return '<section style="border:1px solid var(--border);background:var(--surface-alt);border-radius:10px;padding:0.75rem;margin-bottom:0.7rem;">' +
                     '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.4rem;">' +
                         '<strong>Versión ' + escapeHtml(v.version) + '</strong>' +
-                        '<span style="font-size:0.78rem;color:var(--text-muted);">' + escapeHtml(v.capturado_en) + ' · Actor #' + escapeHtml(v.id_usuario) + ' (' + escapeHtml(v.origen) + ')</span>' +
+                        '<span style="font-size:0.78rem;color:var(--text-muted);">' + escapeHtml(v.capturado_en) + ' · ' + actorLabel + ' (' + escapeHtml(v.origen) + ')</span>' +
                     '</div>' +
                     '<div style="font-size:0.84rem;"><strong>Antes:</strong> ' + before + '<br><strong>Después:</strong> ' + after + '</div>' +
                 '</section>';
@@ -793,7 +805,7 @@
             : '<p style="margin:0;color:var(--text-muted);">No hay cambios versionados registrados para esta asignación todavía.</p>';
         openGlobalModal({
             title: 'Historial de Custodia — ' + (d.room || 'Sala'),
-            subtitle: 'Asignación #' + (d.id_asignacion || '') + ' · ' + (d.fecha || '') + ' · Turno ' + (d.turno === 'Manana' ? 'Mañana' : (d.turno || '')),
+            subtitle: (d.fecha || '') + ' · Turno ' + (d.turno === 'Manana' ? 'Mañana' : (d.turno || '')),
             badge: versions.length + ' versión(es)',
             bodyHtml: html,
             footerHtml: '<button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>'

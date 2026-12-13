@@ -74,7 +74,7 @@ $defaultFilter = ($countListos > 0 && empty($selectedId)) ? 'ready' : 'all';
 </style>
 
     <?php if ($error !== ''): ?>
-        <p role="alert"><?= escape($error) ?></p>
+        <p role="alert" class="alert alert-danger"><?= escape($error) ?></p>
         <?php if (!empty($blockedVolunteer) && !empty($blockedVolunteer['dni'])): ?>
             <div class="liq-blocked-banner">
                 <div style="font-size: 0.9rem; color: var(--danger-text);">

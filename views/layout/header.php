@@ -37,17 +37,17 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
     <title><?= escape($pageTitle) ?></title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23eaf2eb' stroke='%231E4D2B' stroke-width='3'/%3E%3Cpath d='M32 50V26' stroke='%231E4D2B' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 33C20 33 14 24 14 15c10 0 18 7 18 18z' fill='%231E4D2B'/%3E%3Cpath d='M32 27c12 0 18-9 18-18-10 0-18 7-18 18z' fill='%232E7D32'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/assets/vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/operational-overview.css">
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css?v=<?= (int)(@filemtime(dirname(__DIR__, 2) . '/public/style.css') ?: 1) ?>">
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/operational-overview.css?v=<?= (int)(@filemtime(dirname(__DIR__, 2) . '/public/operational-overview.css') ?: 1) ?>">
     <?php if ($showConsultant): ?>
-    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/consultant.css">
-    <script src="<?= escape(BASE_PATH) ?>/public/consultant.js" defer></script>
+    <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/consultant.css?v=<?= (int)(@filemtime(dirname(__DIR__, 2) . '/public/consultant.css') ?: 1) ?>">
+    <script src="<?= escape(BASE_PATH) ?>/public/consultant.js?v=<?= (int)(@filemtime(dirname(__DIR__, 2) . '/public/consultant.js') ?: 1) ?>" defer></script>
     <?php endif; ?>
     <?php if (!empty($extraStylesheet)): ?>
     <link rel="stylesheet" href="<?= escape(BASE_PATH . (string)$extraStylesheet) ?>">
     <?php endif; ?>
     <script src="<?= escape(BASE_PATH) ?>/public/theme.js"></script>
-    <script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js" defer></script>
+    <script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js?v=<?= (int)(@filemtime(dirname(__DIR__, 2) . '/public/sgiel-ui.js') ?: 1) ?>" defer></script>
     <?php if (($pageHeading ?? '') !== 'Tablero de Asignación de Salas y Custodia'): ?>
     <script src="<?= escape(BASE_PATH) ?>/public/assets/vendor/tailwind/tailwind.min.js"></script>
     <?php endif; ?>
@@ -78,18 +78,25 @@ $isDirectoraReal = $realRole === 'SuperAdmin' && (!empty($u['can_preview_role'])
 
             <div class="header-utilities no-print">
                 <div class="header-utilities__quick">
+                    <?php
+                    $headerPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+                    if (BASE_PATH !== '' && str_starts_with($headerPath, BASE_PATH . '/')) {
+                        $headerPath = substr($headerPath, strlen(BASE_PATH));
+                    }
+                    $isCalendarActive = str_starts_with($headerPath, '/calendario-infantil');
+                    ?>
                     <?php if (in_array($u['role'] ?? '', ['SuperAdmin', 'Personal Pedagogico'], true) && empty($u['preview_role'])): ?>
-                    <a class="institutional-header__btn" href="<?= escape(BASE_PATH) ?>/calendario-infantil">Calendario infantil</a>
+                    <a class="institutional-header__btn institutional-header__btn--calendar<?= $isCalendarActive ? ' is-active' : '' ?>" href="<?= escape(BASE_PATH) ?>/calendario-infantil"<?= $isCalendarActive ? ' aria-current="page"' : '' ?>><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Calendario infantil</a>
                     <?php endif; ?>
                     <?php if (($u['role'] ?? '') === 'SuperAdmin' && (!array_key_exists('can_preview_role', $u) || !empty($u['can_preview_role']))): ?>
-                    <a href="<?= escape(BASE_PATH) ?>/terminal" id="header-terminal-btn" class="institutional-header__btn institutional-header__btn--terminal" title="Abrir terminal de fichaje o gestionar terminales habilitadas">
+                    <a href="<?= escape(BASE_PATH) ?>/terminal" id="header-terminal-btn" data-terminal-modal class="institutional-header__btn institutional-header__btn--terminal" title="Abrir terminal de fichaje o gestionar terminales habilitadas">
                         <i class="fa-solid fa-desktop" aria-hidden="true"></i> Terminal
                     </a>
                     <script>
                     (function () {
-                        var btn = document.getElementById('header-terminal-btn');
-                        if (!btn) return;
-                        btn.addEventListener('click', function (e) {
+                        document.addEventListener('click', function (e) {
+                            var trigger = e.target && e.target.closest ? e.target.closest('[data-terminal-modal]') : null;
+                            if (!trigger) return;
                             if (!window.SGIELModal || typeof window.SGIELModal.open !== 'function') return;
                             e.preventDefault();
                             var bp = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;

@@ -23,6 +23,7 @@
         </div>
     </div>
 </footer>
+<?php if (!empty($showConsultant)): require __DIR__ . '/consultant.php'; endif; ?>
 <?php require __DIR__ . '/modal.php'; ?>
 </body>
 </html>

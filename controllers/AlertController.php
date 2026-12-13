@@ -12,8 +12,10 @@ final class AlertController
             'estado' => trim((string)($_GET['estado'] ?? 'pendiente')),
             'prioridad' => trim((string)($_GET['prioridad'] ?? '')),
         ];
+        $page = max(1, (int)($_GET['pagina'] ?? 1));
 
-        $alerts = $this->model->list($filters);
+        $pagination = $this->model->paginate($filters, $page, 20);
+        $priorityCounts = $this->model->countsByPriority($filters);
         $pendingCount = $this->model->pendingCount();
 
         $error = $_SESSION['alert_error'] ?? '';
@@ -22,7 +24,9 @@ final class AlertController
 
         renderView('alerts/index', [
             'user' => $user,
-            'alerts' => $alerts,
+            'alerts' => $pagination['rows'],
+            'pagination' => $pagination,
+            'priorityCounts' => $priorityCounts,
             'filters' => $filters,
             'types' => SystemAlert::TYPES,
             'pendingCount' => $pendingCount,

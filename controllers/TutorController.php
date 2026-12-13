@@ -28,7 +28,7 @@ final class TutorController
             } catch (InvalidArgumentException | DomainException) {
                 http_response_code(422);
                 $createError = 'Datos inválidos o DNI ya registrado. Revisá los campos.';
-                foreach (['dni', 'nombre', 'apellido', 'parentesco', 'telefono_whatsapp', 'email', 'domicilio_barrio'] as $field) {
+                foreach (['dni', 'nombre', 'apellido', 'parentesco', 'telefono_whatsapp', 'telefono_region', 'email', 'domicilio_barrio'] as $field) {
                     $createValues[$field] = is_string($_POST[$field] ?? null) ? $_POST[$field] : '';
                 }
             }

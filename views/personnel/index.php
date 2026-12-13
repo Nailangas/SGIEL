@@ -16,14 +16,7 @@ if ($hasLayout) {
 <h1>Personal voluntario</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
-<?php if ($detail): ?>
-<div style="margin-bottom: 1.25rem;">
-    <a href="<?= escape(BASE_PATH) ?>/personal" class="btn btn-secondary"><i class="fa-solid fa-arrow-left mr-1"></i> Volver a la nómina de personal</a>
-</div>
-<?php endif; ?>
-
-<?php
-$pdoMeta = null;
+<?php $pdoMeta = null;
 $editHelper = null;
 $deactHelper = null;
 $reactHelper = null;
@@ -103,7 +96,7 @@ $persPdfScope = $hasPersFilters
 <a href="<?= escape(BASE_PATH) ?>/personal<?= $isInactiveList ? '?estado=0' : '' ?>" class="btn btn-secondary" style="margin: 0;">Limpiar filtros</a>
 <?php if (!$isInactiveList): ?>
 <a href="<?= escape(BASE_PATH) ?>/personal?estado=0" class="btn btn-secondary" style="margin: 0;"><i class="fa-solid fa-user-clock mr-1"></i> Ver personal inactivo<?= $inactiveCount > 0 ? ' (' . $inactiveCount . ')' : '' ?></a>
-<a href="<?= escape(BASE_PATH) ?>/personal/alta" class="btn btn-accent" style="margin: 0; margin-left: auto; background-color: var(--accent); color: #ffffff;"><i class="fa-solid fa-user-plus mr-1"></i> + Registrar personal</a>
+<a href="<?= escape(BASE_PATH) ?>/personal/alta" class="btn btn-accent" style="margin: 0; margin-left: auto; background-color: var(--accent); color: #ffffff;"><i class="fa-solid fa-user-plus mr-1"></i> Registrar personal</a>
 <a href="<?= escape(BASE_PATH . '/personal/plantilla-pdf') ?>" data-pdf-modal data-pdf-title="Ficha de Inscripción de Personal Voluntario" data-pdf-scope="Plantilla oficial en blanco lista para imprimir y completar." class="btn btn-secondary" style="margin: 0;"><i class="fa-solid fa-file-lines mr-1"></i> Plantilla Inscripción PDF</a>
 <a href="<?= escape(BASE_PATH . '/personal/exportar-pdf?' . http_build_query($filters)) ?>" data-pdf-modal data-pdf-title="Nómina Oficial de Personal Voluntario" data-pdf-scope="<?= escape($persPdfScope) ?>" class="btn btn-pdf" style="margin: 0;"><i class="fa-solid fa-file-pdf"></i> Exportar PDF</a>
 <?php else: ?>
@@ -451,6 +444,7 @@ foreach ($persCols as $key): ?>
 <?php endif; ?>
 <?php endif; ?>
 
+<?php $phoneRegion = 'AR'; $phoneHelpId = 'personnel-modal-phone-help'; ob_start(); require __DIR__ . '/phone-country.php'; $phoneCountryHtml = ob_get_clean(); ?>
 <script type="text/javascript">
 document.addEventListener('DOMContentLoaded', function() {
     var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
@@ -636,7 +630,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         '<label style="margin:0;font-weight:600;">DNI <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" value="' + esc(p.dni) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">Apellido <input type="text" name="apellido" maxlength="80" value="' + esc(p.apellido) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">Nombre <input type="text" name="nombre" maxlength="80" value="' + esc(p.nombre) + '" required></label>' +
-                        '<label style="margin:0;font-weight:600;">WhatsApp <input type="text" name="telefono_whatsapp" maxlength="25" value="' + esc(p.telefono) + '" required></label>' +
+                        <?= json_encode($phoneCountryHtml, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?> +
+                        '<label style="margin:0;font-weight:600;">WhatsApp <input type="text" name="telefono_whatsapp" aria-describedby="personnel-modal-phone-help" maxlength="25" value="' + esc(p.telefono) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">Fecha de nacimiento <input type="date" name="fecha_nacimiento" value="' + esc(p.fecha_nacimiento_raw || '') + '"></label>' +
                         '<label style="margin:0;font-weight:600;">Fecha de ingreso <input type="date" name="fecha_ingreso" value="' + esc(p.fecha_ingreso_raw || '') + '"></label>' +
                         '<label style="margin:0;font-weight:600;">Función Operativa <select name="funcion_operativa" class="form-control">' + roleOptions + '</select></label>' +

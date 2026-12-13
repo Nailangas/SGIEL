@@ -24,7 +24,10 @@ final class PersonnelRegistration
                 throw new InvalidArgumentException("El campo {$label} es obligatorio y no puede superar 80 caracteres.");
             }
         }
-        if (strlen($values['telefono_whatsapp']) > 25 || WhatsAppContact::url($values['telefono_whatsapp']) === null) throw new InvalidArgumentException('El teléfono WhatsApp no tiene un formato válido (incluí código de área).');
+        $region = $input['telefono_region'] ?? 'AR';
+        $phone = is_string($region) ? WhatsAppContact::normalize($values['telefono_whatsapp'], $region) : null;
+        if ($phone === null) throw new InvalidArgumentException('El teléfono WhatsApp no tiene un formato válido (incluí código de área).');
+        $values['telefono_whatsapp'] = $phone;
         foreach (['fecha_nacimiento', 'fecha_ingreso'] as $dateKey) {
             $rawDate = $input[$dateKey] ?? null;
             if ($rawDate === null || trim((string)$rawDate) === '') {

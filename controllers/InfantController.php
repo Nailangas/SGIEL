@@ -12,6 +12,40 @@ final class InfantController
         renderPdf('infants/pdf_registration_template', [], 'plantilla_inscripcion_infantes.pdf', 'portrait', $attachment, true);
     }
 
+    public function exportPdf(array $user): void
+    {
+        if (!(new AdminAccessPolicy($this->db))->actorCanAdmin((int)$user['id_usuario'])) {
+            require_once __DIR__ . '/../middleware/AuthMiddleware.php'; AuthMiddleware::renderAccessDenied(); return;
+        }
+        $orden = is_string($_GET['orden'] ?? null) && in_array($_GET['orden'], ['nombre', 'dni'], true) ? $_GET['orden'] : '';
+        $dir = is_string($_GET['dir'] ?? null) && in_array(strtolower($_GET['dir']), ['asc', 'desc'], true) ? strtolower($_GET['dir']) : '';
+        $filters = [
+            'dni' => array_key_exists('dni', $_GET) ? $_GET['dni'] : '',
+            'nombre' => $_GET['nombre'] ?? '',
+            'dni_tutor' => array_key_exists('dni_tutor', $_GET) ? $_GET['dni_tutor'] : '',
+            'apellido_tutor' => $_GET['apellido_tutor'] ?? '',
+            'id_espacio' => $_GET['id_espacio'] ?? '',
+            'sin_sala' => $_GET['sin_sala'] ?? '',
+            'turno' => $_GET['turno'] ?? '',
+            'estado' => $_GET['estado'] ?? '',
+            'orden' => $orden,
+            'dir' => $dir,
+        ];
+        try {
+            $result = $this->model->search($filters, 1, 1001);
+        } catch (InvalidArgumentException $e) {
+            http_response_code(422); echo escape($e->getMessage()); return;
+        }
+        if ($result['total'] > 1000 || count($result['rows']) > 1000) {
+            http_response_code(413);
+            echo 'Demasiados resultados. Aplicá filtros para exportar hasta 1000 registros.';
+            return;
+        }
+        $filename = 'nomina_infantes_' . date('Ymd_His') . '.pdf';
+        $attachment = ($_GET['inline'] ?? '') !== '1';
+        renderPdf('infants/pdf_list', ['result' => $result, 'filters' => $filters], $filename, 'portrait', $attachment, true);
+    }
+
     public function fichaPdf(): void
     {
         $raw = $_GET['id'] ?? null;

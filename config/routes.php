@@ -51,6 +51,7 @@ return [
     '/tutores/editar' => ['GET' => ['tutorEdit', ['SuperAdmin']], 'POST' => ['tutorUpdate', ['SuperAdmin']]],
     '/tutores/notificar-correo' => ['POST' => ['tutorNotifyEmail', ['SuperAdmin']]],
     '/infantes' => ['GET' => ['infantSearch', ['SuperAdmin', 'Personal Pedagogico']]],
+    '/infantes/exportar-pdf' => ['GET' => ['infantExportPdf', ['SuperAdmin']]],
     '/infantes/plantilla-pdf' => ['GET' => ['infantRegistrationPdf', ['SuperAdmin', 'Personal Pedagogico']]],
     '/infantes/ficha-pdf' => ['GET' => ['infantFichaPdf', ['SuperAdmin', 'Personal Pedagogico']]],
     '/infantes/observaciones' => ['GET' => ['observationList', ['SuperAdmin', 'Personal Pedagogico']], 'POST' => ['observationCreate', ['SuperAdmin', 'Personal Pedagogico']]],

@@ -13,7 +13,7 @@ if ($hasLayout) {
 
 <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
     <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="margin: 0;"><i class="fa-solid fa-arrow-left mr-1"></i> Padrón de Infantes</a>
-    <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-primary" style="margin: 0; text-decoration: none;"><i class="fa-solid fa-child-reaching mr-1"></i> + Registrar Infante</a>
+    <a href="<?= escape(BASE_PATH) ?>/infantes/alta" class="btn btn-primary" style="margin: 0; text-decoration: none;"><i class="fa-solid fa-child-reaching mr-1"></i> Registrar Infante</a>
 </div>
 
 <?php if (!empty($success)): ?>
@@ -36,7 +36,7 @@ if ($hasLayout) {
             <?php if ($dni !== ''): ?><a href="<?= escape(BASE_PATH) ?>/tutores/alta" class="btn btn-secondary" style="margin: 0; padding: 0.58rem 1rem;">Limpiar</a><?php endif; ?>
         </form>
         <button type="button" id="btn-open-tutor-create" class="btn btn-accent" style="margin: 0; background-color: #4A235A; color: #ffffff; padding: 0.58rem 1.25rem; font-weight: 700; border-radius: 10px;">
-            <i class="fa-solid fa-user-plus mr-1"></i> + Registrar Tutor
+            <i class="fa-solid fa-user-plus mr-1"></i> Registrar Tutor
         </button>
     </div>
 </div>
@@ -122,22 +122,26 @@ if ($hasLayout) {
     </div>
 </div>
 
+<p id="dni-display-help">El DNI tiene 8 dígitos; los puntos son solo visuales.</p>
+<script src="<?= escape(BASE_PATH) ?>/public/js/dni-display.js"></script>
 <template id="tutor-create-tpl">
     <form id="modal-tutor-create-form" method="post" action="<?= escape(BASE_PATH) ?>/tutores/alta" data-reopen-create="<?= !empty($createError) ? '1' : '0' ?>">
         <?php if (!empty($createError)): ?><div class="alert alert-danger" role="alert"><?= escape($createError) ?></div><?php endif; ?>
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
-            <label style="margin: 0; font-weight: 600;">DNI <input type="text" name="dni" value="<?= escape($createValues['dni'] ?? '') ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos numéricos" required></label>
+            <label style="margin: 0; font-weight: 600;">DNI <input type="text" name="dni" data-dni-display aria-describedby="dni-display-help" value="<?= escape($createValues['dni'] ?? '') ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="8 dígitos numéricos" required></label>
             <label style="margin: 0; font-weight: 600;">Nombre <input name="nombre" value="<?= escape($createValues['nombre'] ?? '') ?>" maxlength="80" placeholder="Ej: María" required></label>
             <label style="margin: 0; font-weight: 600;">Apellido <input name="apellido" value="<?= escape($createValues['apellido'] ?? '') ?>" maxlength="80" placeholder="Ej: González" required></label>
             <label style="margin: 0; font-weight: 600;">Parentesco <input name="parentesco" value="<?= escape($createValues['parentesco'] ?? '') ?>" maxlength="40" placeholder="Ej: Madre / Padre / Tutor Legal" required></label>
-            <label style="margin: 0; font-weight: 600;">WhatsApp <input name="telefono_whatsapp" value="<?= escape($createValues['telefono_whatsapp'] ?? '') ?>" maxlength="25" placeholder="Ej: +5493764123456" required></label>
+            <?php $phoneRegion = $createValues['telefono_region'] ?? 'AR'; $phoneHelpId = 'tutor-create-phone-help'; require dirname(__DIR__) . '/personnel/phone-country.php'; ?>
+            <label style="margin: 0; font-weight: 600;">WhatsApp <input name="telefono_whatsapp" aria-describedby="tutor-create-phone-help" value="<?= escape($createValues['telefono_whatsapp'] ?? '') ?>" maxlength="25" required></label>
             <label style="margin: 0; font-weight: 600;">Correo electrónico (opcional) <input type="email" name="email" value="<?= escape($createValues['email'] ?? '') ?>" maxlength="120" placeholder="Ej: tutor@correo.com"></label>
             <label style="margin: 0; font-weight: 600;">Domicilio o barrio <input name="domicilio_barrio" value="<?= escape($createValues['domicilio_barrio'] ?? '') ?>" maxlength="150" placeholder="Ej: Barrio A-4, Manzana 12" required></label>
         </div>
     </form>
 </template>
 
+<?php $phoneRegion = 'AR'; $phoneHelpId = 'tutor-modal-phone-help'; ob_start(); require dirname(__DIR__) . '/personnel/phone-country.php'; $phoneCountryHtml = ob_get_clean(); ?>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var basePath = <?= json_encode(BASE_PATH, JSON_UNESCAPED_SLASHES) ?>;
@@ -156,12 +160,13 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!window.SGIELModal) return;
             window.SGIELModal.open({
                 title: 'Registrar Tutor Responsable',
-                subtitle: 'Alta de representante legal en padrón 3FN',
+                subtitle: 'Alta de representante legal en el padrón',
                 badge: 'Nuevo Tutor',
                 size: 'lg',
                 bodyHtml: createTpl.innerHTML,
                 footerHtml: '<button type="submit" form="modal-tutor-create-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-save"></i> Registrar Tutor</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
             });
+            document.querySelectorAll('#modal-tutor-create-form [data-dni-display]').forEach(window.DniDisplay.attach);
         });
         if (createTpl.content.querySelector('[data-reopen-create="1"]')) createBtn.click();
     }
@@ -177,11 +182,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     '<input type="hidden" name="csrf" value="' + esc(csrfVal) + '">' +
                     '<input type="hidden" name="id" value="' + esc(t.id) + '">' +
                     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.85rem;">' +
-                        '<label style="margin:0;font-weight:600;">DNI <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" value="' + esc(t.dni) + '" required></label>' +
+                        '<label style="margin:0;font-weight:600;">DNI <input type="text" name="dni" data-dni-display aria-describedby="dni-display-help" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" value="' + esc(t.dni) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">Nombre <input type="text" name="nombre" maxlength="80" value="' + esc(t.nombre) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">Apellido <input type="text" name="apellido" maxlength="80" value="' + esc(t.apellido) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">Parentesco <input type="text" name="parentesco" maxlength="40" value="' + esc(t.parentesco) + '" required></label>' +
-                        '<label style="margin:0;font-weight:600;">WhatsApp <input type="text" name="telefono_whatsapp" maxlength="25" value="' + esc(t.telefono_whatsapp) + '" required></label>' +
+                        <?= json_encode($phoneCountryHtml, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?> +
+                        '<label style="margin:0;font-weight:600;">WhatsApp <input type="text" name="telefono_whatsapp" aria-describedby="tutor-modal-phone-help" maxlength="25" value="' + esc(t.telefono_whatsapp) + '" required></label>' +
                         '<label style="margin:0;font-weight:600;">Correo electrónico (opcional) <input type="email" name="email" maxlength="120" value="' + esc(t.email || '') + '" placeholder="tutor@correo.com"></label>' +
                         '<label style="margin:0;font-weight:600;">Domicilio o barrio <input type="text" name="domicilio_barrio" maxlength="150" value="' + esc(t.domicilio_barrio) + '" required></label>' +
                     '</div>' +
@@ -194,6 +200,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 bodyHtml: bodyHtml,
                 footerHtml: '<button type="submit" form="modal-tutor-edit-form" class="btn btn-accent" style="margin:0;background:#4A235A;color:#fff;"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cancelar</button>'
             });
+            document.querySelectorAll('#modal-tutor-edit-form [data-dni-display]').forEach(window.DniDisplay.attach);
         });
     });
 

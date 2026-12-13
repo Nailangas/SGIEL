@@ -51,8 +51,7 @@ if ($hasLayout) {
 <?php } ?>
 
 <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
-    <a href="<?= escape(BASE_PATH) ?>/infantes/legajo?id=<?= (int)$r['infante']['id_infante'] ?>" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-folder-open mr-1"></i> Ver Legajo Completo</a>
-    <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-children mr-1"></i> Padrón de Infantes</a>
+    <a href="<?= escape(BASE_PATH) ?>/infantes?contexto=medica" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Cambiar de infante</a>
 </div>
 
 <style>
@@ -116,7 +115,7 @@ if ($hasLayout) {
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
                 <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">2. Carnet de Vacunación Digital</h3>
                 <?php if (!empty($canAddApto) || !empty($canAddVaccine)): ?>
-                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="vacuna" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-syringe mr-1"></i> + Registrar Vacuna</button>
+                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="vacuna" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-syringe mr-1"></i> Registrar Vacuna</button>
                 <?php endif; ?>
             </div>
             <?php if (!empty($r['vacunas'])): ?>
@@ -192,7 +191,7 @@ if ($hasLayout) {
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
                 <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">3. Alergias e Intolerancias Alimentarias</h3>
                 <?php if (!empty($canAddApto)): ?>
-                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="alergia" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-utensils mr-1"></i> + Registrar Alergia Alimentaria</button>
+                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="alergia" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-utensils mr-1"></i> Registrar Alergia Alimentaria</button>
                 <?php endif; ?>
             </div>
             <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0;"><em>Sincronizado en tiempo real con las alertas de comedor.</em></p>
@@ -241,7 +240,7 @@ if ($hasLayout) {
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
                 <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">4. Certificados de Apto Físico</h3>
                 <?php if (!empty($canAddApto)): ?>
-                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="apto" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-file-medical mr-1"></i> + Registrar Apto Físico</button>
+                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="apto" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-file-medical mr-1"></i> Registrar Apto Físico</button>
                 <?php endif; ?>
             </div>
             <?php if (!empty($r['aptos'])): ?>
@@ -298,7 +297,7 @@ if ($hasLayout) {
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
                 <h3 style="color: var(--primary); margin: 0; font-size: 1.15rem; font-weight: 700;">5. Estudio de Cardiograma (ECG Obligatorio)</h3>
                 <?php if (!empty($canAddApto)): ?>
-                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="cardio" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-heart-pulse mr-1"></i> + Registrar Cardiograma / ECG</button>
+                    <button type="button" class="btn btn-accent btn-med-modal" data-med-modal="cardio" style="background-color: #4A235A; color: #ffffff; padding: 0.5rem 1rem; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;"><i class="fa-solid fa-heart-pulse mr-1"></i> Registrar Cardiograma / ECG</button>
                 <?php endif; ?>
             </div>
             <?php if (!empty($r['cardio'])): ?>

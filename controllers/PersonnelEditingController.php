@@ -39,7 +39,7 @@ final class PersonnelEditingController
         $values=$row;
         $snapshot=PersonnelEditing::fingerprint($row);
         if($save){
-            foreach(['dni','nombre','apellido','telefono_whatsapp','funcion_operativa','valor_hora','fecha_nacimiento','fecha_ingreso'] as $key){
+            foreach(['dni','nombre','apellido','telefono_whatsapp','telefono_region','funcion_operativa','valor_hora','fecha_nacimiento','fecha_ingreso'] as $key){
                 $values[$key]=is_string($_POST[$key]??null)?$_POST[$key]:'';
             }
             $snapshot=is_string($_POST['snapshot']??null)?$_POST['snapshot']:'';

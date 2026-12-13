@@ -362,6 +362,7 @@ $auditPdfScope = $hasAuditFilters
         var hasStructuredTechnical = parsedJson !== null && formattedTechnical !== '';
         var readable = buildReadableSummary(entry, parsedJson);
         var localTimestamp = entry.fecha_hora_ar || entry.fecha_hora_iso || '—';
+        var isoTimestamp = entry.fecha_hora_iso || '';
 
         var timestampHtml = '<span class="audit-modal-kv__date">' + escapeHtml(localTimestamp) + '</span>';
 

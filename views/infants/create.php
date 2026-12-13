@@ -14,6 +14,8 @@ require dirname(__DIR__) . '/layout/nav.php';
     <p role="alert"><?= escape($error) ?></p>
 <?php endif; ?>
 
+<p id="dni-display-help">El DNI tiene 8 dígitos; los puntos son solo visuales.</p>
+<script src="<?= escape(BASE_PATH) ?>/public/js/dni-display.js"></script>
 <form method="post" action="<?= escape(BASE_PATH) ?>/infantes/alta" autocomplete="off">
     <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
 
@@ -24,7 +26,7 @@ require dirname(__DIR__) . '/layout/nav.php';
         </legend>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
             <label>DNI del Infante:
-                <input type="text" name="dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="Sin puntos" value="<?= $value('dni') ?>" required>
+                <input type="text" name="dni" data-dni-display aria-describedby="dni-display-help" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="Sin puntos" value="<?= $value('dni') ?>" required>
             </label>
             <label>Nombres:
                 <input type="text" name="nombre" maxlength="80" placeholder="Ej: Mateo" value="<?= $value('nombre') ?>" required>
@@ -64,7 +66,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             </p>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
                 <label>DNI del Tutor:
-                    <input type="text" name="tutor_dni" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="DNI del padre/madre" value="<?= $value('tutor_dni') ?>" required>
+                    <input type="text" name="tutor_dni" data-dni-display aria-describedby="dni-display-help" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="DNI del padre/madre" value="<?= $value('tutor_dni') ?>" required>
                 </label>
                 <label>Nombre del Tutor:
                     <input type="text" name="tutor_nombre" maxlength="80" value="<?= $value('tutor_nombre') ?>" required>

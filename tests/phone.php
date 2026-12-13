@@ -19,4 +19,8 @@ foreach ($cases as [$input, $expected]) {
         exit(1);
     }
 }
+if (WhatsAppContact::normalize('0981 123456', 'PY') !== '+595981123456') {
+    fwrite(STDERR, "FAIL: selected country normalization\n");
+    exit(1);
+}
 echo 'PASS: ' . count($cases) . " phone cases; no network or database access.\n";

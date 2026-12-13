@@ -25,14 +25,17 @@ if ($hasLayout) {
             return ' aria-invalid="true" style="border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,0.16);" autofocus';
         };
     ?>
+    <p id="dni-display-help">El DNI tiene 8 dígitos; los puntos son solo visuales.</p>
+    <script src="<?= escape(BASE_PATH) ?>/public/js/dni-display.js"></script>
     <form method="post" action="<?= escape(BASE_PATH) ?>/personal/editar">
         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
         <input type="hidden" name="id" value="<?= (int)$row['id_voluntario'] ?>">
         <input type="hidden" name="snapshot" value="<?= escape($snapshot) ?>">
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.15rem 1.5rem;">
+            <?php $phoneRegion = $values['telefono_region'] ?? 'AR'; $phoneHelpId = 'personnel-edit-phone-help'; require __DIR__ . '/phone-country.php'; ?>
             <?php foreach(['dni'=>'DNI','nombre'=>'Nombre','apellido'=>'Apellido','telefono_whatsapp'=>'Teléfono WhatsApp','valor_hora'=>'Valor por hora'] as $key=>$label): ?>
             <label style="font-weight: 600; font-size: 0.9rem;"><?= escape($label) ?>
-                <input type="text" <?= $key === 'dni' ? 'inputmode="numeric" pattern="[0-9]{8}" minlength="8" title="El DNI debe contener exactamente 8 dígitos."' : '' ?> id="alta_<?= escape($key) ?>" name="<?= escape($key) ?>" value="<?= escape((string)$values[$key]) ?>" maxlength="<?= ['dni'=>8,'nombre'=>80,'apellido'=>80,'telefono_whatsapp'=>25,'valor_hora'=>11][$key] ?>" required<?= $fieldInvalidAttr($key) ?>>
+                <input type="text" <?= $key === 'dni' ? 'data-dni-display aria-describedby="dni-display-help" inputmode="numeric" pattern="[0-9]{8}" minlength="8" title="El DNI debe contener exactamente 8 dígitos."' : '' ?> <?= $key === 'telefono_whatsapp' ? 'aria-describedby="personnel-edit-phone-help"' : '' ?> id="alta_<?= escape($key) ?>" name="<?= escape($key) ?>" value="<?= escape((string)$values[$key]) ?>" maxlength="<?= ['dni'=>8,'nombre'=>80,'apellido'=>80,'telefono_whatsapp'=>25,'valor_hora'=>11][$key] ?>" required<?= $fieldInvalidAttr($key) ?>>
             </label>
             <?php endforeach; ?>
             <label style="font-weight: 600; font-size: 0.9rem;">Fecha de nacimiento

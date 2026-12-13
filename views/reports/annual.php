@@ -46,14 +46,14 @@ if ($hasLayout) {
 }
 </style>
 
-<div id="sgiel-m12-root">
+<div>
     <!-- Indicador de Motor IA y Arquitectura Nivel 1/2 -->
     <div class="" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; background: linear-gradient(120deg, #1E4D2B 0%, #3b1c47 100%); color: #ffffff; border-radius: 10px; padding: 0.85rem 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
         <div style="display: flex; align-items: center; gap: 0.65rem;">
             <i class="fa-solid fa-shield-halved text-amber-300" style="color: #fde047; font-size: 1.15rem;"></i>
             <div>
-                <div style="font-weight: 800; font-size: 0.95rem;">Redactor Asistente — Nivel 1 Activo</div>
-                <div class="" style="font-size: 0.78rem; color: rgba(255,255,255,0.88);">Informes EBY, Memorias Anuales, Actas y Circulares DGPJRP · Privacidad estricta Ley N° 25.326 (sin PII)</div>
+                <div style="font-weight: 800; font-size: 0.95rem;">Redactor Asistente Institucional</div>
+                <div class="" style="font-size: 0.78rem; color: rgba(255,255,255,0.88);">Informes EBY, Memorias Anuales, Actas y Circulares DGPJRP · Privacidad estricta Ley N° 25.326</div>
             </div>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;">
@@ -68,7 +68,7 @@ if ($hasLayout) {
                 </span>
             <?php else: ?>
                 <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); border-radius: 9999px; padding: 0.3rem 0.85rem; font-size: 0.78rem; font-weight: 700;">
-                    <i class="fa-solid fa-microchip" style="color: #86efac;"></i> Motor IA: Ollama Local (Offline) | Arquitectura Multi-Proveedor lista (Fase 2)
+                    <i class="fa-solid fa-microchip" style="color: #86efac;"></i> Asistente de redacción local (Modo Offline listo)
                 </span>
             <?php endif; ?>
         </div>
@@ -128,8 +128,8 @@ if ($hasLayout) {
             </div>
         </div>
 
-        <details style="margin-top: 0.65rem; font-size: 0.82rem;">
-            <summary style="cursor: pointer; font-weight: 700; color: var(--primary);">Ver guía rápida de las 6 plantillas</summary>
+        <details class="sgiel-accordion" style="margin-top: 0.75rem;">
+            <summary>Ver guía rápida de las 6 plantillas</summary>
             <ul style="margin: 0.5rem 0 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; color: var(--text);">
                 <?php foreach ($templatesCatalog as $tplInfo): ?>
                     <li><strong>[<?= escape($tplInfo['periodicidad']) ?>] <?= escape($tplInfo['short_label']) ?>:</strong> <?= escape((string)($tplInfo['descripcion'] ?? '')) ?></li>
@@ -151,7 +151,7 @@ if ($hasLayout) {
                     $ydUrl = BASE_PATH . $reportRouteBase . '?anio=' . (int)$year . '&plantilla=' . urlencode($ydKey) . '&mes=' . $ydMonth;
                     $isCurrent = ($ydKey === $templateKey && $ydMonth === $month);
                 ?>
-                    <a class="annual-badge" href="<?= escape($ydUrl) ?>" style="text-decoration: none; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid <?= $isCurrent ? '#1E4D2B' : 'var(--border)' ?>; background: <?= $isCurrent ? '#dcfce7' : 'var(--surface-alt)' ?>; color: <?= $isCurrent ? '#14532d' : 'var(--text)' ?>;">
+                    <a class="annual-badge" href="<?= escape($ydUrl) ?>" style="text-decoration: none; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid <?= $isCurrent ? 'var(--primary)' : 'var(--border)' ?>; background: <?= $isCurrent ? 'var(--status-ok-bg)' : 'var(--surface-alt)' ?>; color: <?= $isCurrent ? 'var(--status-ok-text)' : 'var(--text)' ?>;">
                         <?= escape($ydShort) ?> &middot; <?= escape((string)$yd['estado_documento']) ?>
                     </a>
                 <?php endforeach; ?>
@@ -243,7 +243,7 @@ if ($hasLayout) {
                     <span class="annual-step-badge">2</span>
                     <span>Redacción Asistida con IA Local — <?= escape($templateMeta['short_label']) ?></span>
                 </h2>
-                <span class="annual-badge" style="font-size: 0.78rem; font-weight: 700; color: #4A235A; background: #f3e8ff; border: 1px solid #d8b4fe; padding: 0.22rem 0.65rem; border-radius: 9999px;">
+                <span class="annual-badge" style="font-size: 0.78rem; font-weight: 700; color: var(--accent); background: var(--accent-light); border: 1px solid var(--border); padding: 0.22rem 0.65rem; border-radius: 9999px;">
                     Período: <?= escape($periodLabel) ?>
                 </span>
             </div>
@@ -331,7 +331,7 @@ if ($hasLayout) {
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem; margin-bottom: 1.15rem;">
                     <label style="display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.75rem 0.9rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface-alt); cursor: pointer; font-size: 0.85rem; font-weight: 700;">
                         <input type="checkbox" name="incluir_ddjj_polizas" value="1" <?= $checkedDdjj ? 'checked' : '' ?> style="margin-top: 0.15rem;">
-                        <span>Incluir DDJJ de Indemnidad y estado real de las 3 pólizas EBY (M10)</span>
+                        <span>Incluir DDJJ de Indemnidad y estado real de las 3 pólizas EBY</span>
                     </label>
                     <label style="display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.75rem 0.9rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface-alt); cursor: pointer; font-size: 0.85rem; font-weight: 700;">
                         <input type="checkbox" name="incluir_cuadros_estadisticos" value="1" <?= $checkedMetrics ? 'checked' : '' ?> style="margin-top: 0.15rem;">
@@ -342,7 +342,7 @@ if ($hasLayout) {
                 <!-- Referencia de Glosario Comunitario + Hook Evidencia EXIF (Colapsable para mantener el editor limpio) -->
                 <details class="sgiel-callout" style="margin-bottom: 1.15rem;">
                     <summary style="cursor: pointer; font-weight: 700; font-size: 0.84rem; color: var(--primary); list-style: revert;">
-                        <i class="fa-solid fa-book-open mr-1"></i> Ver Glosario Comunitario Barrio A-4 y opciones de Fase 2
+                        <i class="fa-solid fa-book-open mr-1"></i> Ver Glosario Comunitario Barrio A-4 y Evidencia Fotográfica
                     </summary>
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; margin-top: 0.85rem;">
                         <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem 0.95rem; background: var(--surface);">
@@ -392,11 +392,11 @@ if ($hasLayout) {
                     </div>
                     <span class="annual-help" style="font-size: 0.78rem; color: var(--text-muted);">
                         <?php if (!empty($ollamaStatus['online']) && empty($ollamaStatus['installed'])): ?>
-                            Ollama está encendido pero sin modelos descargados (ejecutá <code>ollama pull llama3.2:3b</code>).
+                            Motor local activo sin modelo configurado; se utilizará redacción automática de respaldo.
                         <?php elseif (empty($ollamaStatus['online'])): ?>
-                            Si Ollama está apagado o excede el timeout parametrizado, se genera borrador determinístico offline sin error.
+                            Si el motor de IA local no está encendido, se genera un borrador automático de respaldo sin pérdida de datos.
                         <?php else: ?>
-                            Ollama listo en <code>127.0.0.1:11434</code>. Si el modelo tarda demasiado, genera borrador determinístico offline.
+                            Asistente local conectado y listo. Si demora, se genera un borrador automático de respaldo.
                         <?php endif; ?>
                     </span>
                 </div>
@@ -443,17 +443,30 @@ if ($hasLayout) {
                 </h2>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                     <?php if ((int)($report['generado_fallback'] ?? 0) === 1): ?>
-                        <span class="annual-badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; padding: 0.25rem 0.65rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700;">Fallback Offline</span>
+                        <span class="annual-badge" style="background: var(--status-warn-bg); color: var(--status-warn-text); border: 1px solid var(--status-warn); padding: 0.25rem 0.65rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700;">Borrador Automático</span>
                     <?php endif; ?>
-                    <span class="annual-badge status-badge <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'badge-approved' : 'badge-draft' ?>" style="display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.3rem 0.75rem; border-radius: 9999px; font-weight: 700; font-size: 0.85rem; <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'background: #dcfce7; color: #15803d; border: 1px solid #86efac;' : ($report['estado_documento'] === 'Descartado' ? 'background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;' : 'background: #fef9c3; color: #854d0e; border: 1px solid #fde047;') ?>">
+                    <span class="annual-badge status-badge <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'badge-approved' : 'badge-draft' ?>" style="display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.3rem 0.75rem; border-radius: 9999px; font-weight: 700; font-size: 0.85rem; <?= $report['estado_documento'] === 'Aprobado Oficial' ? 'background: var(--status-ok-bg); color: var(--status-ok-text); border: 1px solid var(--status-ok);' : ($report['estado_documento'] === 'Descartado' ? 'background: var(--status-danger-bg); color: var(--status-danger-text); border: 1px solid var(--status-danger);' : 'background: var(--status-warn-bg); color: var(--status-warn-text); border: 1px solid var(--status-warn);') ?>">
                         <?= escape($report['estado_documento']) ?>
                     </span>
                 </div>
             </div>
 
-            <?php if ($report['estado_documento'] === 'Descartado'): ?>
+            <?php
+            $annualUsersMap = [];
+            if (class_exists('Database')) {
+                try {
+                    foreach (Database::getConexion()->query('SELECT id_usuario, username FROM usuario')->fetchAll(PDO::FETCH_ASSOC) as $uRow) {
+                        $annualUsersMap[(int)$uRow['id_usuario']] = (string)$uRow['username'];
+                    }
+                } catch (Throwable) {}
+            }
+            ?>
+            <?php if ($report['estado_documento'] === 'Descartado'):
+                $discardUid = (int)$report['descartado_por_directora'];
+                $discardActor = $annualUsersMap[$discardUid] ?? ('Usuario #' . $discardUid);
+            ?>
                 <div class="alert alert-danger" style="padding: 1.25rem; margin-bottom: 1.5rem;">
-                    <p style="margin-top: 0; font-weight: 700;">Descartado el <span data-iso="<?= escape((string)$report['fecha_hora_descarte']) ?>" title="<?= escape((string)$report['fecha_hora_descarte']) ?>"><?= escape(format_datetime_ar((string)$report['fecha_hora_descarte'])) ?></span> por el usuario responsable #<?= (int)$report['descartado_por_directora'] ?>.</p>
+                    <p style="margin-top: 0; font-weight: 700;">Descartado el <span data-iso="<?= escape((string)$report['fecha_hora_descarte']) ?>" title="<?= escape((string)$report['fecha_hora_descarte']) ?>"><?= escape(format_datetime_ar((string)$report['fecha_hora_descarte'])) ?></span> por <?= escape($discardActor) ?>.</p>
                     <p style="margin-bottom: 0.5rem;"><strong>Motivo:</strong> <?= escape((string)$report['motivo_descarte']) ?></p>
                     <p style="font-size: 0.85rem; margin-bottom: 0;">El documento se conserva como registro histórico. No puede regenerarse ni aprobarse.</p>
                 </div>
@@ -552,7 +565,7 @@ if ($hasLayout) {
                             <button type="button"
                                     id="btn-reopen-approved"
                                     class="btn btn-secondary"
-                                    style="margin: 0; background: #fffbeb; color: #92400e; border: 1.5px solid #d97706; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;"
+                                    style="margin: 0; background: var(--status-warn-bg); color: var(--status-warn-text); border: 1.5px solid var(--status-warn); padding: 0.55rem 1rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;"
                                     data-id="<?= (int)$report['id_memoria'] ?>"
                                     data-anio="<?= (int)$year ?>"
                                     data-plantilla="<?= escape($templateKey) ?>"
@@ -602,13 +615,17 @@ if ($hasLayout) {
         <section style="background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 1.75rem;">
             <h2 class="annual-main" style="margin-top: 0; font-size: 1.1rem; color: var(--primary); font-weight: 800;">Copias oficiales anteriores</h2>
             <?php if (($historyError ?? '') !== ''): ?>
-                <p role="alert"><?= escape($historyError) ?></p>
+                <p role="alert" class="alert alert-danger"><?= escape($historyError) ?></p>
             <?php elseif (empty($history)): ?>
                 <p class="annual-help" style="margin-bottom: 0; color: var(--text-muted); font-size: 0.9rem;">No hay copias oficiales anteriores.</p>
             <?php else: ?>
                 <ul style="margin-bottom: 0; padding-left: 1.25rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.4rem;">
-                    <?php foreach ($history as $version): ?>
-                        <li>Versión <?= (int)$version['version'] ?> — reapertura <?= escape($version['reopened_at']) ?> por usuario #<?= (int)$version['actor_id'] ?>. Motivo: <?= escape($version['reason']) ?>
+                    <?php foreach ($history as $version):
+                        $histUid = (int)$version['actor_id'];
+                        $histActor = $annualUsersMap[$histUid] ?? ('Usuario #' . $histUid);
+                        $histAt = function_exists('format_datetime_ar') ? format_datetime_ar((string)$version['reopened_at']) : (string)$version['reopened_at'];
+                    ?>
+                        <li>Versión <?= (int)$version['version'] ?> — reapertura <?= escape($histAt) ?> por <?= escape($histActor) ?>. Motivo: <?= escape($version['reason']) ?>
                             <a href="<?= escape(BASE_PATH . $reportRouteBase . '/version/pdf?id=' . (int)$version['id']) ?>" data-pdf-modal data-pdf-title="Copia Oficial Anterior PDF (<?= escape((string)$version['year']) ?>)" style="margin-left: 0.35rem; font-weight: 700;">Descargar copia oficial anterior PDF</a>
                         </li>
                     <?php endforeach; ?>
@@ -616,28 +633,6 @@ if ($hasLayout) {
             <?php endif; ?>
         </section>
     <?php endif; ?>
-
-    <!-- Escalabilidad Nivel 2: Colapsado por defecto para mantener la vista despejada -->
-    <details class="sgiel-card" style="margin-bottom: 1.5rem;">
-        <summary style="cursor: pointer; font-weight: 800; font-size: 0.9rem; color: var(--primary); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-            <span><i class="fa-solid fa-layer-group mr-1"></i> Extensiones preparadas para Fase 2</span>
-            <span class="badge badge-purple">Arquitectura Modular</span>
-        </summary>
-        <div class="annual-help" style="padding-top: 0.9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.85rem; font-size: 0.82rem; color: var(--text-muted);">
-            <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
-                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-microphone text-purple-600 mr-1"></i> Dictado por Voz es-AR (Activo)</strong>
-                Web Speech API conectado directamente al campo Notas Crudas.
-            </div>
-            <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
-                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-camera text-sky-600 mr-1"></i> Galería Semanal EXIF (Activo)</strong>
-                Auto-agrupamiento de evidencia fotográfica por Semana 1–5 según metadato EXIF en Evidencias.
-            </div>
-            <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
-                <strong style="color: var(--text); display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-network-wired text-emerald-700 mr-1"></i> Proveedor IA Híbrido</strong>
-                Motor actual Ollama Local offline con capa desacoplada lista para multimodelos autorizados.
-            </div>
-        </div>
-    </details>
 </div>
 
 <script>
@@ -892,8 +887,8 @@ window.previewDraftInModal = function() {
             badge: 'Borrador Preliminar',
             size: 'xl',
             bodyHtml:
-                '<div class="annual-preview-surface" style="border:1px solid #cbd5e1;border-radius:8px;padding:1.75rem 2rem;font-family:Georgia,serif;max-height:62vh;overflow:auto;">' +
-                    '<div style="text-align:center;border-bottom:2px solid #1E4D2B;padding-bottom:0.75rem;margin-bottom:1.15rem;">' +
+                '<div class="annual-preview-surface" style="border:1px solid var(--border);border-radius:8px;padding:1.75rem 2rem;font-family:Georgia,serif;max-height:62vh;overflow:auto;">' +
+                    '<div style="text-align:center;border-bottom:2px solid var(--primary);padding-bottom:0.75rem;margin-bottom:1.15rem;">' +
                         '<div class="annual-preview-heading" style="font-size:0.78rem;font-weight:700;letter-spacing:0.06em;">FUNDACIÓN "ESPERANZA DE LUZ" · JARDÍN MATERNAL "RAYITO DE LUZ" · PERSONERÍA JURÍDICA A-3288</div>' +
                         '<h3 style="margin:0.45rem 0 0.2rem;font-size:1.15rem;">' + tplTitle + '</h3>' +
                         '<div class="annual-preview-help" style="font-size:0.85rem;">' + periodTxt + ' · Sujeto a validación humana obligatoria</div>' +

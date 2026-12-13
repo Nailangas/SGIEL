@@ -279,7 +279,7 @@ $isPreview = $isPreview ?? !empty($user['preview_role']);
     <!-- 2. Grilla de 4 Tarjetas de Acceso Operativo (2x2 en escritorio) -->
     <section aria-labelledby="aux-modules-heading">
         <h2 id="aux-modules-heading" style="margin: 0 0 0.85rem; font-size: 1.08rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;">
-            <i class="fa-solid fa-grid-2"></i> Accesos Operativos de Sala
+            <i class="fa-solid fa-table-cells-large"></i> Accesos Operativos de Sala
         </h2>
         <div class="aux-actions-grid">
             <a href="<?= escape(BASE_PATH) ?>/asistencia" class="aux-action-card">

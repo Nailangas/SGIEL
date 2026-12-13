@@ -20,4 +20,15 @@ for ($d=new DateTimeImmutable('2026-09-01');$d<=new DateTimeImmutable('2027-03-3
     if ($accepted!==$school || in_array('school',$days[$date]['simulated_activities'],true)!==$school) throw new RuntimeException('school '.$date);
     ++$n;
 }
-echo "OK $n assertions\n";
+// The shared source must govern the manifest, without treating local pending dates as holidays.
+foreach ($evidence['holidays'] as $holiday) {
+    if (!ChildActivityDatePolicy::holiday($holiday['date'])) throw new RuntimeException('missing shared holiday');
+}
+if (ChildActivityDatePolicy::holiday('2026-11-20')) throw new RuntimeException('pending is not holiday');
+$modified=$evidence; $modified['holidays'][]=['date'=>'2026-09-01','name'=>'Synthetic','source'=>'synthetic'];
+if (!ChildActivityDatePolicy::holidayFromEvidence('2026-09-01',json_encode($modified,JSON_THROW_ON_ERROR))) throw new RuntimeException('shared evidence ignored');
+foreach (['', '{', 'null', '{}', json_encode(['complete'=>true,'holidays'=>[]]), json_encode(['complete'=>false,'holidays'=>[]]), json_encode(['complete'=>false,'holidays'=>[['date'=>'2027-02-30','name'=>'x','source'=>'x']]])] as $invalid) {
+    try { ChildActivityDatePolicy::holidayFromEvidence('2026-09-01',$invalid); throw new RuntimeException('invalid evidence accepted'); }
+    catch (InvalidArgumentException $e) { if ($e->getMessage()!=='invalid_calendar_evidence') throw $e; }
+}
+echo "OK $n assertions; shared evidence checks passed\n";

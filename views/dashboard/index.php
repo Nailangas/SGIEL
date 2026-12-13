@@ -166,91 +166,68 @@ $calendario = $calendario ?? [];
     .kpi-card--orange .kpi-card-icon { background: #ffedd5; color: #9a3412; }
     .kpi-card--rose .kpi-card-icon { background: #ffe4e6; color: #be123c; }
 
-    /* Franja compacta de Controles Preventivos + Accesos Dirección */
-    .dash-preventive-strip {
-        background: var(--surface);
-        border: 1px solid var(--border);
+    /* Banner compacto de Urgencias de Hoy (solo visible cuando hay pendientes) */
+    .dash-urgency-banner {
+        background: linear-gradient(135deg, rgba(254, 226, 226, 0.92) 0%, rgba(254, 243, 199, 0.92) 100%);
+        border: 1.5px solid #f59e0b;
+        border-left: 5px solid #e11d48;
         border-radius: var(--radius-lg);
-        padding: 0.8rem 1.1rem;
-        margin-bottom: 1.15rem;
+        padding: 0.85rem 1.15rem;
+        margin-bottom: 1.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
         box-shadow: var(--shadow-sm);
     }
-    .dash-preventive-strip__head {
+    .dash-urgency-banner__text {
         display: flex;
-        justify-content: space-between;
         align-items: center;
+        gap: 0.6rem;
         flex-wrap: wrap;
-        gap: 0.5rem;
-        margin-bottom: 0.65rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #7f1d1d;
     }
-    .dash-preventive-strip__title {
-        font-size: 0.84rem;
-        font-weight: 800;
-        margin: 0;
+    .dash-urgency-banner__actions {
         display: flex;
         align-items: center;
         gap: 0.45rem;
-        color: var(--primary);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+        flex-wrap: wrap;
     }
-    .dash-preventive-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-        gap: 0.65rem;
-    }
-    .dash-preventive-item {
-        display: flex;
+    .dash-urgency-btn {
+        display: inline-flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 0.65rem;
-        min-height: 48px;
-        padding: 0.6rem 0.9rem;
-        border-radius: 10px;
-        border: 1px solid var(--border);
-        background: var(--surface-alt);
-        color: var(--text);
+        gap: 0.35rem;
+        padding: 0.38rem 0.78rem;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-weight: 700;
         text-decoration: none;
-        transition: border-color 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
+        background: #ffffff;
+        color: #1E293B;
+        border: 1px solid rgba(127, 29, 29, 0.25);
+        transition: border-color 0.15s ease, transform 0.15s ease;
     }
-    .dash-preventive-item:hover,
-    .dash-preventive-item:focus-visible {
-        border-color: var(--accent);
+    .dash-urgency-btn:hover,
+    .dash-urgency-btn:focus-visible {
+        border-color: #e11d48;
         transform: translateY(-1px);
         outline: none;
     }
-    .dash-preventive-item__left {
-        display: flex;
-        align-items: center;
-        gap: 0.55rem;
-        min-width: 0;
+    :is(html.dark, body.dark, body.dark-mode, [data-theme="dark"]) .dash-urgency-banner {
+        background: linear-gradient(135deg, rgba(127, 29, 29, 0.38) 0%, rgba(120, 53, 15, 0.38) 100%);
+        border-color: rgba(251, 191, 36, 0.55);
+        border-left-color: #fb7185;
     }
-    .dash-preventive-item__icon {
-        width: 30px;
-        height: 30px;
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.85rem;
-        flex-shrink: 0;
+    :is(html.dark, body.dark, body.dark-mode, [data-theme="dark"]) .dash-urgency-banner__text {
+        color: #fecdd3;
     }
-    .dash-preventive-item--danger .dash-preventive-item__icon { background: var(--danger-bg); color: var(--danger-text); }
-    .dash-preventive-item--warning .dash-preventive-item__icon { background: #fef3c7; color: #92400e; }
-    .dash-preventive-item--success .dash-preventive-item__icon { background: var(--success-bg); color: var(--success-text); }
-    .dash-preventive-item__name {
-        font-size: 0.84rem;
-        font-weight: 700;
-        color: var(--text);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .dash-preventive-item__right {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        flex-shrink: 0;
+    :is(html.dark, body.dark, body.dark-mode, [data-theme="dark"]) .dash-urgency-btn {
+        background: rgba(15, 23, 42, 0.75);
+        color: #f8fafc;
+        border-color: rgba(251, 191, 36, 0.4);
     }
 
     /* Barra de pestañas y accesos rápidos de Dirección */
@@ -851,49 +828,37 @@ $calendario = $calendario ?? [];
     </a>
 </section>
 
-<!-- 1B. Franja compacta de Controles Preventivos Activos (Dirección / Supervisión) -->
-<?php if ($admin || in_array($role, ['SuperAdmin', 'Directora'], true)): ?>
-<section aria-labelledby="monitoring-title" class="dash-preventive-strip">
-    <div class="dash-preventive-strip__head">
-        <h2 id="monitoring-title" class="dash-preventive-strip__title">
-            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Controles Preventivos Activos
-        </h2>
-        <span class="badge badge-success"><span class="status-dot online"></span> Supervisión activa</span>
+<!-- 1B. Banner compacto de Urgencias de Hoy (Opción B: solo visible si hay pendientes reales) -->
+<?php
+$urg = $urgenciasHoy ?? [];
+$uSalas = (int)($urg['salas_descubiertas'] ?? 0);
+$uPolizas = (int)($urg['polizas_atencion'] ?? 0);
+$uJornadas = (int)($urg['jornadas_inconclusas'] ?? ($kpis['jornadas_inconclusas'] ?? 0));
+$uInasistencias = (int)($urg['inasistencias_revision'] ?? 0);
+$urgencyParts = [];
+if ($uSalas > 0) $urgencyParts[] = $uSalas . ' sala' . ($uSalas === 1 ? '' : 's') . ' sin auxiliar hoy';
+if ($uPolizas > 0) $urgencyParts[] = $uPolizas . ' póliza' . ($uPolizas === 1 ? '' : 's') . ' por vencer o vencida' . ($uPolizas === 1 ? '' : 's');
+if ($uJornadas > 0) $urgencyParts[] = $uJornadas . ' jornada' . ($uJornadas === 1 ? '' : 's') . ' inconclusa' . ($uJornadas === 1 ? '' : 's');
+if ($uInasistencias > 0) $urgencyParts[] = $uInasistencias . ' inasistencia' . ($uInasistencias === 1 ? '' : 's') . ' por revisar';
+?>
+<?php if (($admin || in_array($role, ['SuperAdmin', 'Directora'], true)) && !empty($urgencyParts)): ?>
+<section aria-label="Atención urgente de hoy" class="dash-urgency-banner" role="region">
+    <div class="dash-urgency-banner__text">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <span>ATENCIÓN HOY: <?= escape(implode(' · ', $urgencyParts)) ?></span>
     </div>
-    <div class="dash-preventive-grid">
-        <a href="<?= escape(BASE_PATH) ?>/asignaciones" class="dash-preventive-item dash-preventive-item--danger" title="Cobertura de salas obligatoria antes de habilitar asistencia diaria">
-            <span class="dash-preventive-item__left">
-                <span class="dash-preventive-item__icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
-                <span class="dash-preventive-item__name">Custodia de Salas</span>
-            </span>
-            <span class="dash-preventive-item__right">
-                <span class="badge badge-danger">Supervisada</span>
-                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-            </span>
-        </a>
-
-        <a href="<?= escape(BASE_PATH) ?>/seguros" class="dash-preventive-item dash-preventive-item--warning" title="Control de vigencias de Edificio, Responsabilidad Civil y Voluntariado">
-            <span class="dash-preventive-item__left">
-                <span class="dash-preventive-item__icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
-                <span class="dash-preventive-item__name">Pólizas y Seguros EBY</span>
-            </span>
-            <span class="dash-preventive-item__right">
-                <span class="badge badge-success"><?= (int)$kpis['polizas_vigentes'] > 0 ? 'Vigente' : 'Revisión' ?></span>
-                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-            </span>
-        </a>
-
-        <?php if (!array_key_exists('can_preview_role', $user) || !empty($user['can_preview_role'])): ?>
-        <a href="<?= escape(BASE_PATH) ?>/comedor" class="dash-preventive-item dash-preventive-item--success" title="Cálculo diario de raciones y dietas especiales resguardando privacidad clínica">
-            <span class="dash-preventive-item__left">
-                <span class="dash-preventive-item__icon"><i class="fa-solid fa-utensils" aria-hidden="true"></i></span>
-                <span class="dash-preventive-item__name">Comedor y Dietas Especiales</span>
-            </span>
-            <span class="dash-preventive-item__right">
-                <span class="badge badge-success">Controlado</span>
-                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-            </span>
-        </a>
+    <div class="dash-urgency-banner__actions">
+        <?php if ($uSalas > 0): ?>
+            <a href="<?= escape(BASE_PATH) ?>/asignaciones" class="dash-urgency-btn">Ir a Custodia y Salas <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        <?php endif; ?>
+        <?php if ($uPolizas > 0): ?>
+            <a href="<?= escape(BASE_PATH) ?>/seguros" class="dash-urgency-btn">Ver Seguros EBY <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        <?php endif; ?>
+        <?php if ($uJornadas > 0): ?>
+            <a href="<?= escape(BASE_PATH) ?>/jornadas/inconclusas" class="dash-urgency-btn">Regularizar Jornadas <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        <?php endif; ?>
+        <?php if ($uInasistencias > 0): ?>
+            <a href="<?= escape(BASE_PATH) ?>/ausencias/revision" class="dash-urgency-btn">Revisar Inasistencias <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         <?php endif; ?>
     </div>
 </section>
@@ -977,13 +942,13 @@ $calendario = $calendario ?? [];
 <!-- Barra de Pestañas para reducir scroll + Accesos rápidos de Dirección -->
 <div class="dash-tabs-bar">
     <div class="dash-tablist" role="tablist" aria-label="Vistas del Tablero de Dirección">
-        <button type="button" class="dash-tab-btn is-active" id="dash-tab-d1" role="tab" aria-selected="true" aria-controls="dash-panel-d1" data-dash-tab="d1">
+        <button type="button" class="dash-tab-btn" id="dash-tab-d1" role="tab" aria-selected="false" aria-controls="dash-panel-d1" data-dash-tab="d1">
             <i class="fa-solid fa-school" aria-hidden="true"></i> Ocupación y Salas
         </button>
         <button type="button" class="dash-tab-btn" id="dash-tab-d2" role="tab" aria-selected="false" aria-controls="dash-panel-d2" data-dash-tab="d2">
             <i class="fa-solid fa-utensils" aria-hidden="true"></i> Comedor y Voluntariado
         </button>
-        <button type="button" class="dash-tab-btn" id="dash-tab-all" role="tab" aria-selected="false" aria-controls="dash-panel-d1 dash-panel-d2" data-dash-tab="all">
+        <button type="button" class="dash-tab-btn is-active" id="dash-tab-all" role="tab" aria-selected="true" aria-controls="dash-panel-d1 dash-panel-d2" data-dash-tab="all">
             <i class="fa-solid fa-table-columns" aria-hidden="true"></i> Ver todo
         </button>
     </div>
@@ -1001,7 +966,7 @@ $calendario = $calendario ?? [];
 <section id="dash-panel-d1" role="tabpanel" aria-labelledby="d1-heading" class="dashboard-section">
     <div class="dash-header">
         <h2 id="d1-heading" class="dash-title">
-            <i class="fa-solid fa-school text-amber-300"></i> Dashboard 1: Afluencia y Presentismo por Espacio Formativo y Turno
+            <i class="fa-solid fa-school text-amber-300"></i> Afluencia y Presentismo por Salita y Turno
             <span class="sgiel-tooltip-wrapper">
                 <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Afluencia y Presentismo" style="color: #fef08a;"></i>
                 <span class="sgiel-tooltip-content">Resume la ocupación de cupos y el presentismo de la fecha seleccionada por sala y turno.</span>
@@ -1096,7 +1061,7 @@ $calendario = $calendario ?? [];
                     foreach ($dashboard1['espacios'] as $esp) {
                         if ($esp['cupo_maximo'] > $maxCupoFound) $maxCupoFound = $esp['cupo_maximo'];
                     }
-                    $scale = 460 / max(1, $maxCupoFound);
+                    $scale = 400 / max(1, $maxCupoFound);
                 ?>
                 <?php foreach ($dashboard1['espacios'] as $idx => $esp): ?>
                     <?php
@@ -1131,10 +1096,10 @@ $calendario = $calendario ?? [];
 </section>
 
 <!-- 3. DASHBOARD 2: Distribución Bromatológica y Horas de Voluntariado -->
-<section id="dash-panel-d2" role="tabpanel" aria-labelledby="d2-heading" class="dashboard-section" hidden>
+<section id="dash-panel-d2" role="tabpanel" aria-labelledby="d2-heading" class="dashboard-section">
     <div class="dash-header dash-header--purple">
         <h2 id="d2-heading" class="dash-title">
-            <i class="fa-solid fa-utensils text-amber-300"></i> Dashboard 2: Distribución Bromatológica y Horas de Voluntariado
+            <i class="fa-solid fa-utensils text-amber-300"></i> Comedor, Dietas Especiales y Horas de Voluntariado
         </h2>
         <div style="font-size: 0.8rem; font-weight: 700; color: #f5d0fe;">
             <span><i class="fa-solid fa-shield-halved mr-1"></i> Ley N° 25.326: Agregación Anónima Estricta</span>
@@ -1184,7 +1149,7 @@ $calendario = $calendario ?? [];
                     </div>
 
                     <div style="display: flex; flex-direction: column; gap: 0.5rem; flex: 1; min-width: 140px;">
-                        <?php if ($totRac === 0): ?><span class="dash-empty-pill"><i class="fa-regular fa-circle-info" aria-hidden="true"></i> Sin raciones registradas</span><?php endif; ?>
+                        <?php if ($totRac === 0): ?><span class="dash-empty-pill"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Sin raciones registradas</span><?php endif; ?>
                         <div style="display: flex; align-items: center; justify-content: space-between; background: var(--surface); padding: 0.45rem 0.65rem; border-radius: 8px; border: 1px solid var(--border); font-size: 0.78rem;">
                             <span style="display: flex; align-items: center; gap: 0.35rem; font-weight: 600;">
                                 <span style="width: 10px; height: 10px; border-radius: 50%; background: #16a34a;"></span> Estándar:
@@ -1256,29 +1221,38 @@ $calendario = $calendario ?? [];
                             <svg viewBox="0 0 320 100" width="100%" height="90" style="overflow: visible;">
                                 <?php
                                     $nDias = count($dias);
-                                    $colWidth = min(36, 280 / max(1, $nDias));
-                                    $gap = 6;
+                                    $availWidth = 280;
+                                    $gap = $nDias > 14 ? 2 : ($nDias > 8 ? 4 : 6);
+                                    $colWidth = max(4, min(36, ($availWidth - max(0, $nDias - 1) * $gap) / max(1, $nDias)));
+                                    $totalUsed = $nDias * $colWidth + max(0, $nDias - 1) * $gap;
+                                    $startX = 20 + max(0, ($availWidth - $totalUsed) / 2);
+                                    $labelStep = $nDias > 20 ? 4 : ($nDias > 12 ? 2 : 1);
                                 ?>
                                 <?php foreach ($dias as $idx => $dia): ?>
                                     <?php
                                         $hVal = (float)$dia['total_horas'];
                                         $barH = max(4, round(($hVal / $maxHoras) * 65));
-                                        $x = 20 + $idx * ($colWidth + $gap);
+                                        $x = $startX + $idx * ($colWidth + $gap);
                                         $y = 75 - $barH;
                                         $dateLabel = substr($dia['fecha'], 5); // MM-DD
+                                        $showLabel = ($idx % $labelStep === 0) || ($idx === $nDias - 1);
                                     ?>
                                     <g>
-                                        <rect x="<?= $x ?>" y="<?= $y ?>" width="<?= $colWidth ?>" height="<?= $barH ?>" rx="3" fill="#166534" opacity="0.85">
+                                        <rect x="<?= round($x, 2) ?>" y="<?= $y ?>" width="<?= round($colWidth, 2) ?>" height="<?= $barH ?>" rx="3" fill="#166534" opacity="0.85">
                                             <title><?= escape(format_date_ar((string)$dia['fecha'])) ?>: <?= $hVal ?> hs (<?= (int)$dia['voluntarios_activos'] ?> voluntarios)</title>
                                         </rect>
+                                        <?php if ($nDias <= 14): ?>
                                         <!-- Valor sobre la barra -->
-                                        <text x="<?= $x + ($colWidth / 2) ?>" y="<?= $y - 3 ?>" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor">
+                                        <text x="<?= round($x + ($colWidth / 2), 2) ?>" y="<?= $y - 3 ?>" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor">
                                             <?= round($hVal, 1) ?>h
                                         </text>
+                                        <?php endif; ?>
+                                        <?php if ($showLabel): ?>
                                         <!-- Fecha abajo -->
-                                        <text x="<?= $x + ($colWidth / 2) ?>" y="88" text-anchor="middle" font-size="7.5" font-weight="600" fill="currentColor" opacity="0.7">
+                                        <text x="<?= round($x + ($colWidth / 2), 2) ?>" y="88" text-anchor="middle" font-size="7.5" font-weight="600" fill="currentColor" opacity="0.7">
                                             <?= escape($dateLabel) ?>
                                         </text>
+                                        <?php endif; ?>
                                     </g>
                                 <?php endforeach; ?>
                             </svg>

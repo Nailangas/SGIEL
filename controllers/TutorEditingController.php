@@ -25,7 +25,7 @@ final class TutorEditingController
             } catch (InvalidArgumentException | DomainException) {
                 http_response_code(422);
                 $formData = [];
-                foreach (['dni', 'nombre', 'apellido', 'parentesco', 'telefono_whatsapp', 'domicilio_barrio', 'email'] as $field) {
+                foreach (['dni', 'nombre', 'apellido', 'parentesco', 'telefono_whatsapp', 'telefono_region', 'domicilio_barrio', 'email'] as $field) {
                     $formData[$field] = is_string($_POST[$field] ?? null) ? $_POST[$field] : '';
                 }
                 renderView('tutors/edit', ['row' => $row, 'formData' => $formData, 'error' => 'Datos inválidos o DNI ya registrado. Revisá los campos.']);

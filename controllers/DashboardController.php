@@ -256,6 +256,50 @@ final class DashboardController
         $calendarInstallationPending = false;
         $calendario = $this->calendarStripEvents($calendarInstallationPending);
 
+        $urgenciasHoy = [
+            'salas_descubiertas' => 0,
+            'polizas_atencion' => 0,
+            'jornadas_inconclusas' => (int)($kpis['jornadas_inconclusas'] ?? 0),
+            'inasistencias_revision' => 0,
+        ];
+        try {
+            $todayStr = date('Y-m-d');
+            $stmtSalasDesc = $this->db->prepare(
+                "SELECT COUNT(*)
+                 FROM espacio_formativo e
+                 WHERE e.activo = 1
+                   AND NOT EXISTS (
+                       SELECT 1 FROM asignacion_sala_turno a
+                       WHERE a.id_espacio = e.id_espacio
+                         AND a.fecha_asignacion = ?
+                         AND a.estado_cobertura = 'Activa'
+                   )"
+            );
+            $stmtSalasDesc->execute([$todayStr]);
+            $urgenciasHoy['salas_descubiertas'] = (int)$stmtSalasDesc->fetchColumn();
+
+            $alertDays = 15;
+            try {
+                $dVal = $this->db->query('SELECT alerta_seguro_dias FROM parametro_sistema ORDER BY id_parametro LIMIT 1')->fetchColumn();
+                if ($dVal !== false && (int)$dVal > 0) {
+                    $alertDays = (int)$dVal;
+                }
+            } catch (Throwable) {}
+            $limitDate = date('Y-m-d', strtotime('+' . $alertDays . ' days'));
+            $stmtPol = $this->db->prepare(
+                "SELECT COUNT(*)
+                 FROM poliza_seguro
+                 WHERE estado_poliza IN ('Vencida', 'Proxima a Vencer')
+                    OR fecha_vencimiento <= ?"
+            );
+            $stmtPol->execute([$limitDate]);
+            $urgenciasHoy['polizas_atencion'] = (int)$stmtPol->fetchColumn();
+
+            $urgenciasHoy['inasistencias_revision'] = (int)$this->db->query(
+                "SELECT COUNT(*) FROM aviso_inasistencia WHERE estado = 'Cancelación Pendiente de Revisión'"
+            )->fetchColumn();
+        } catch (Throwable) {}
+
         renderView('dashboard/index', [
             'user' => $user,
             'admin' => $admin,
@@ -265,6 +309,7 @@ final class DashboardController
                 'turno' => $turno,
             ],
             'kpis' => $kpis,
+            'urgenciasHoy' => $urgenciasHoy,
             'dashboard1' => $dashboard1,
             'dashboard2' => $dashboard2,
             'calendario' => $calendario,

@@ -1,6 +1,5 @@
-.consultant__launcher{position:fixed;right:1.5rem;bottom:1.5rem;z-index:1001;min-height:44px;background:#4a235a;color:#fff}
-.consultant__launcher:hover,.consultant__launcher:focus-visible{background:#633078;color:#fff}
-.consultant__panel{position:fixed;right:1.5rem;bottom:5.5rem;z-index:1002;width:min(380px,calc(100vw - 3rem));height:min(680px,calc(100vh - 7rem));display:flex;flex-direction:column;overflow:hidden;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);font:0.975rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+@keyframes consultantPopUp{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.consultant__panel{position:fixed;left:16px;bottom:68px;right:auto;z-index:1100;width:340px;max-width:calc(100vw - 32px);max-height:calc(100vh - 100px);height:min(460px,calc(100vh - 100px));transform-origin:bottom left;animation:consultantPopUp .18s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;overflow:hidden;background:var(--surface);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);font:0.975rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 .consultant__panel[hidden]{display:none}
 .consultant__header{display:flex;justify-content:space-between;gap:.75rem;padding:1rem;background:var(--ginura-gradient);color:#fff}
 .consultant__header h2{margin:0;color:#fff;font-size:1.15rem;line-height:1.3}.consultant__header p{margin:.25rem 0 0;color:#fff;font-size:.85rem}
@@ -11,4 +10,4 @@
 .consultant__row{display:grid;grid-template-columns:minmax(6rem,auto) minmax(0,1fr);gap:.15rem .75rem;margin:.75rem 0;padding:.75rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}.consultant__row dt{font-weight:700}.consultant__row dd{margin:0;overflow-wrap:anywhere}.consultant__compose button:hover:not(:disabled){background:#633078}
 .consultant button:focus-visible,.consultant textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .consultant .consultant__close:focus-visible{outline:3px solid #fff;outline-offset:-3px}
-@media(max-width:900px){.consultant__panel{inset:0;width:100%;height:100dvh;border-radius:0}.consultant__launcher{right:1rem;bottom:1rem}}
+@media(max-width:900px){.consultant__panel{inset:0;width:100%;max-width:none;height:100dvh;border-radius:0}}

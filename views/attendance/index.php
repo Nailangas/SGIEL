@@ -7,7 +7,7 @@ require dirname(__DIR__) . '/layout/nav.php';
 
     <div class="attendance-ui">
     <?php if ($error !== ''): ?>
-        <p role="alert"><?= escape($error) ?></p>
+        <p role="alert" class="alert alert-danger"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
         <p class="alert alert-success"><?= escape($success) ?></p>
@@ -39,7 +39,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             Seleccione un turno y una salita para ver su matrícula. Guardar asistencia requiere una custodia activa previamente asignada por Dirección.
         </p>
 
-        <form class="attendance-filters" method="get" action="<?= escape(BASE_PATH) ?>/asistencia" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: end; margin-bottom: 1.25rem; background: var(--surface); border: 1px solid var(--border); padding: 1rem 1.25rem; border-radius: var(--radius-lg);">
+        <form class="attendance-filters" method="get" action="<?= escape(BASE_PATH) ?>/asistencia" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end; margin-bottom: 1.25rem; background: var(--surface); border: 1px solid var(--border); padding: 1rem 1.25rem; border-radius: var(--radius-lg);">
             <label for="attendance-shift" style="margin: 0; font-weight: 700;">Turno
                 <select id="attendance-shift" name="turno" class="form-control" style="margin: 0.3rem 0 0;" onchange="this.form.elements.id_espacio.disabled = true; this.form.submit();">
                     <?php foreach (['Manana' => 'Mañana', 'Tarde' => 'Tarde'] as $value => $label): ?>
@@ -122,7 +122,7 @@ require dirname(__DIR__) . '/layout/nav.php';
         <div style="position: relative; z-index: 10;">
             <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; flex-wrap: wrap;">
                 <span class="badge" style="background: #eaf2eb; color: #1E4D2B; font-weight: 800; font-size: 0.78rem; border: 1px solid #c7e1ce; border-radius: 999px;">
-                    <i class="fa-solid fa-mobile-screen-button mr-1"></i> Asistencia Móvil UI-03
+                    <i class="fa-solid fa-mobile-screen-button mr-1"></i> Asistencia en Sala
                 </span>
                 <span class="badge badge-purple" style="font-size: 0.78rem;">
                     Turno <?= escape($rosterSpace['turno'] === 'Manana' ? 'Mañana' : $rosterSpace['turno']) ?>
@@ -143,7 +143,7 @@ require dirname(__DIR__) . '/layout/nav.php';
             ?>
             <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;"><strong>Fecha:</strong> <time datetime="<?= date('Y-m-d') ?>" data-iso="<?= date('Y-m-d') ?>" title="<?= date('Y-m-d') ?>"><?= date('d/m/Y') ?></time>
                 <?php if ($custody): ?>
-                    &bull; <strong>Custodia a cargo:</strong> <?= $custodianName !== '' ? escape($custodianName) . ' ' : '' ?>(Asignación Nº <?= (int)$custody['id_asignacion'] ?>)
+                    &bull; <strong>Custodia a cargo:</strong> <?= $custodianName !== '' ? escape($custodianName) : 'Auxiliar asignada' ?>
                 <?php elseif (($userRole ?? '') === 'SuperAdmin'): ?>
                     &bull; <strong>Sin custodia asignada (Descubierta)</strong> — Modo Dirección: podés tomar asistencia directamente o
                     <a href="<?= escape(BASE_PATH . '/asignaciones?fecha=' . date('Y-m-d') . '&turno=' . urlencode((string)$rosterSpace['turno'])) ?>" style="font-weight: 700; color: var(--primary); text-decoration: underline;">asignar auxiliar</a>.

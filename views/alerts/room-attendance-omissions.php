@@ -53,10 +53,6 @@ require dirname(__DIR__) . '/layout/nav.php';
                 </table>
             </div>
         <?php endif; ?>
-        <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap;">
-            <a href="<?= escape(BASE_PATH) ?>/alertas" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.65rem 1.2rem; font-weight: 700; font-size: 0.9rem; border-radius: 12px; text-decoration: none;"><i class="fa-solid fa-bell"></i> Volver a Bandeja de Alertas</a>
-            <a href="<?= escape(BASE_PATH) ?>/" class="btn btn-accent" style="display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #ffffff; padding: 0.65rem 1.35rem; font-weight: 700; font-size: 0.9rem; border-radius: 12px; text-decoration: none;">Volver al inicio</a>
-        </div>
     </div>
 </div>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>

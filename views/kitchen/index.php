@@ -31,19 +31,6 @@ if ($hasLayout) {
     </nav>
 <?php } ?>
 
-<style>
-    .k-diet-alert { background: #fff; color: #222; border: 2px solid #444; border-left-width: 6px; padding: 16px; margin-bottom: 12px; border-radius: 8px; overflow-wrap: anywhere; }
-    .k-diet-alert .k-diet-person { display: block; font-size: 1.1rem; margin-bottom: 10px; }
-    .k-diet-alert .k-diet-label { display: block; font-weight: bold; }
-    .k-diet-alert .k-diet-restriction { display: block; font-size: 1.35rem; line-height: 1.4; margin: 4px 0 10px; }
-    .k-diet-alert .k-diet-substitute { display: block; font-weight: bold; margin-bottom: 8px; }
-    .k-diet-alert .k-diet-severity { display: block; font-size: 0.9rem; }
-    .k-card__badge { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28); margin: 0 auto 0.55rem; font-size: 1.05rem; }
-    @media print {
-        .k-diet-alert { break-inside: avoid; page-break-inside: avoid; border-color: #000; }
-    }
-</style>
-
     <?php if (!empty($error)): ?>
         <div style="padding: 10px; margin-bottom: 15px; background: #fadbd8; color: #78281f; border-left: 5px solid #e74c3c; border-radius: 4px;">
             <?= escape($error) ?>
@@ -109,7 +96,7 @@ if ($hasLayout) {
     </div>
 
     <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-top: 5px solid #4A235A; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow);">
-        <h2 style="font-weight: 800; font-size: 1.35rem; margin-top: 0; color: #4A235A;"><i class="fa-solid fa-triangle-exclamation mr-1 text-amber-500"></i> Restricciones alimentarias y dietas indicadas</h2>
+        <h2 class="k-heading-purple"><i class="fa-solid fa-triangle-exclamation mr-1 text-amber-500"></i> Restricciones alimentarias y dietas indicadas</h2>
 
     <?php if (empty($orden['alertas_dieta'])): ?>
         <p style="color: var(--text-muted); margin: 0;"><em>No se registran infantes con requerimientos dietarios especiales entre los presentes del turno.</em></p>
@@ -128,7 +115,7 @@ if ($hasLayout) {
 
     <section class="card" aria-labelledby="k-roster-heading" style="padding: 1.5rem; margin-bottom: 1.5rem;">
         <h2 id="k-roster-heading">Listado de presentes</h2>
-        <p>Fecha: <?= escape($date) ?> · Turno: <?= escape($shift === 'Manana' ? 'Mañana' : $shift) ?></p>
+        <p>Fecha: <?= escape(function_exists('format_date_ar') ? format_date_ar($date) : $date) ?> · Turno: <?= escape($shift === 'Manana' ? 'Mañana' : $shift) ?></p>
         <?php if (empty($roster)): ?>
             <p>No hay infantes presentes para la fecha y el turno seleccionados.</p>
         <?php else: ?>
@@ -148,7 +135,7 @@ if ($hasLayout) {
     <!-- Historial de Órdenes de Comedor Emitidas (orden_comedor) -->
     <?php if (!empty($recentOrders)): ?>
     <div class="card" style="background: var(--surface); border: 1px solid var(--border); border-top: 4px solid #1E4D2B; border-radius: var(--radius-lg); padding: 1.35rem 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
-        <h2 style="font-weight: 800; font-size: 1.15rem; margin: 0 0 0.75rem; color: #1E4D2B;">
+        <h2 class="k-heading-green">
             <i class="fa-solid fa-clock-rotate-left mr-1"></i> Historial de Órdenes Emitidas
         </h2>
         <div style="overflow-x: auto;">
@@ -174,7 +161,7 @@ if ($hasLayout) {
                             <td style="padding: 0.5rem 0.7rem;"><?= escape($roTurno === 'Manana' ? 'Mañana' : $roTurno) ?></td>
                             <td style="padding: 0.5rem 0.7rem; text-align: right; font-weight: 700;"><?= (int)$ro['total_presentes'] ?></td>
                             <td style="padding: 0.5rem 0.7rem; text-align: right;"><?= (int)$ro['raciones_estandar'] ?></td>
-                            <td style="padding: 0.5rem 0.7rem; text-align: right; color: #4A235A; font-weight: 700;"><?= (int)$ro['raciones_especiales_alergia'] ?></td>
+                            <td style="padding: 0.5rem 0.7rem; text-align: right;" class="k-special-count"><?= (int)$ro['raciones_especiales_alergia'] ?></td>
                             <td style="padding: 0.5rem 0.7rem; white-space: nowrap; color: var(--text-muted); font-size: 0.8rem;"><?= escape(function_exists('format_datetime_ar') ? format_datetime_ar((string)$ro['generado_en']) : (string)$ro['generado_en']) ?></td>
                             <td style="padding: 0.5rem 0.7rem; text-align: right; white-space: nowrap;">
                                 <a href="<?= escape(BASE_PATH . '/comedor?' . http_build_query(['fecha' => $roFecha, 'turno' => $roTurno])) ?>" class="btn btn-secondary" style="margin: 0; padding: 0.28rem 0.6rem; font-size: 0.76rem; text-decoration: none;">Ver</a>

@@ -27,6 +27,19 @@
     function show(button) {
         opener = button;
         previousOverflow = document.body.style.overflow;
+        if (!mobile.matches && button && button.getBoundingClientRect) {
+            var rect = button.getBoundingClientRect();
+            var vh = window.innerHeight || document.documentElement.clientHeight;
+            var bottomPx = Math.max(16, Math.round(vh - rect.top + 8));
+            var leftPx = Math.max(12, Math.round(rect.left));
+            panel.style.left = leftPx + 'px';
+            panel.style.bottom = bottomPx + 'px';
+            panel.style.maxHeight = 'calc(100vh - ' + (bottomPx + 20) + 'px)';
+        } else {
+            panel.style.left = '';
+            panel.style.bottom = '';
+            panel.style.maxHeight = '';
+        }
         panel.hidden = false;
         expanded(true);
         if (mobile.matches) { document.body.style.overflow = 'hidden'; close.focus({ preventScroll: true }); }
@@ -146,8 +159,13 @@
             if (current === generation) { pending = null; send.disabled = false; }
         }
     });
-    triggers.forEach(function (button) { button.addEventListener('click', function () { if (panel.hidden) show(button); else hide(); }); });
+    triggers.forEach(function (button) { button.addEventListener('click', function (e) { e.stopPropagation(); if (panel.hidden) show(button); else hide(); }); });
     close.addEventListener('click', hide);
+    document.addEventListener('click', function (event) {
+        if (panel.hidden) return;
+        if (panel.contains(event.target) || event.target.closest('[data-consultant-open]')) return;
+        hide();
+    });
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && !panel.hidden) { event.preventDefault(); hide(); return; }
         if (event.key !== 'Tab' || panel.hidden || !mobile.matches) return;

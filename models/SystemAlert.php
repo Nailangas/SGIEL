@@ -17,44 +17,108 @@ final class SystemAlert
 
     public function __construct(private PDO $db) {}
 
-    public function list(array $filters = []): array
+    private function buildWhere(array $filters, array &$params, bool $includePriority = true): string
     {
         $where = [];
         $params = [];
 
         if (!empty($filters['tipo'])) {
-            $where[] = 'tipo_alerta = ?';
+            $where[] = 'a.tipo_alerta = ?';
             $params[] = $filters['tipo'];
         }
 
         if (isset($filters['estado']) && $filters['estado'] !== '') {
             if ($filters['estado'] === 'pendiente' || $filters['estado'] === '0') {
-                $where[] = 'leida = 0';
+                $where[] = 'a.leida = 0';
             } elseif ($filters['estado'] === 'resuelta' || $filters['estado'] === '1') {
-                $where[] = 'leida = 1';
+                $where[] = 'a.leida = 1';
             }
         }
 
-        if (!empty($filters['prioridad'])) {
-            $where[] = 'prioridad = ?';
+        if ($includePriority && !empty($filters['prioridad'])) {
+            $where[] = 'a.prioridad = ?';
             $params[] = $filters['prioridad'];
         }
 
-        $sql = 'SELECT * FROM alerta_sistema';
-        if ($where) {
-            $sql .= ' WHERE ' . implode(' AND ', $where);
-        }
+        return $where ? (' WHERE ' . implode(' AND ', $where)) : '';
+    }
 
+    private function baseSelectSql(): string
+    {
+        return 'SELECT a.*,
+                       i.nombre AS infante_nombre, i.apellido AS infante_apellido,
+                       t.nombre AS tutor_nombre, t.telefono_whatsapp AS tutor_telefono,
+                       e.nombre_espacio AS espacio_nombre,
+                       pv.nombre AS colaborador_nombre, pv.apellido AS colaborador_apellido
+                FROM alerta_sistema a
+                LEFT JOIN infante i ON i.id_infante = a.id_infante_apto
+                LEFT JOIN tutor_responsable t ON t.id_tutor = i.id_tutor
+                LEFT JOIN espacio_formativo e ON e.id_espacio = a.id_espacio_alerta
+                LEFT JOIN jornada j ON j.id_jornada = a.id_jornada
+                LEFT JOIN personal_voluntario pv ON pv.id_voluntario = j.id_voluntario';
+    }
+
+    private function orderBySql(): string
+    {
         $isMysql = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
         if ($isMysql) {
-            $sql .= ' ORDER BY leida ASC, FIELD(prioridad, "Critica", "Media", "Baja"), fecha_creacion DESC, id_alerta DESC';
-        } else {
-            $sql .= ' ORDER BY leida ASC, CASE prioridad WHEN "Critica" THEN 1 WHEN "Media" THEN 2 ELSE 3 END, fecha_creacion DESC, id_alerta DESC';
+            return ' ORDER BY a.leida ASC, FIELD(a.prioridad, "Critica", "Media", "Baja"), a.fecha_creacion DESC, a.id_alerta DESC';
         }
+        return ' ORDER BY a.leida ASC, CASE a.prioridad WHEN "Critica" THEN 1 WHEN "Media" THEN 2 ELSE 3 END, a.fecha_creacion DESC, a.id_alerta DESC';
+    }
 
+    public function list(array $filters = []): array
+    {
+        $params = [];
+        $sql = $this->baseSelectSql() . $this->buildWhere($filters, $params, true) . $this->orderBySql();
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function paginate(array $filters = [], int $page = 1, int $perPage = 20): array
+    {
+        $perPage = max(1, min(100, $perPage));
+        $params = [];
+        $whereSql = $this->buildWhere($filters, $params, true);
+
+        $countStmt = $this->db->prepare('SELECT COUNT(*) FROM alerta_sistema a' . $whereSql);
+        $countStmt->execute($params);
+        $total = (int)$countStmt->fetchColumn();
+
+        $totalPages = max(1, (int)ceil($total / $perPage));
+        $page = max(1, min($page, $totalPages));
+        $offset = ($page - 1) * $perPage;
+
+        $sql = $this->baseSelectSql() . $whereSql . $this->orderBySql() . ' LIMIT ' . $perPage . ' OFFSET ' . $offset;
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return [
+            'rows' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'total_pages' => $totalPages,
+        ];
+    }
+
+    public function countsByPriority(array $filters = []): array
+    {
+        $params = [];
+        $whereSql = $this->buildWhere($filters, $params, false);
+        $stmt = $this->db->prepare('SELECT a.prioridad, COUNT(*) AS cnt FROM alerta_sistema a' . $whereSql . ' GROUP BY a.prioridad');
+        $stmt->execute($params);
+        $counts = ['all' => 0, 'Critica' => 0, 'Media' => 0, 'Baja' => 0];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $p = (string)($row['prioridad'] ?? '');
+            $c = (int)($row['cnt'] ?? 0);
+            if (isset($counts[$p])) {
+                $counts[$p] = $c;
+            }
+            $counts['all'] += $c;
+        }
+        return $counts;
     }
 
     public function resolve(int $alertId, int $userId): bool

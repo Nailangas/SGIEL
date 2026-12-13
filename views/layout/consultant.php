@@ -1,5 +1,4 @@
 <div class="consultant no-print" data-consultant>
-    <button type="button" class="consultant__launcher btn btn-accent" data-consultant-open aria-controls="consultant-panel" aria-expanded="false">✦ Consultor Asistente</button>
     <section id="consultant-panel" class="consultant__panel" aria-labelledby="consultant-title" hidden>
         <header class="consultant__header">
             <div><h2 id="consultant-title">✦ Consultor Asistente</h2><p>Consultas institucionales y guía de uso</p></div>
