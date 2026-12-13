@@ -8,7 +8,10 @@ require_once __DIR__.'/LogAuditoria.php';
  * optional reference/note, explicit actor and a per-liquidation idempotency key.
  * A matching date and amount raises DomainException('duplicate_warning') unless
  * confirmed; identical key/payload replay returns the original ID without writes.
- * summary() returns total, paid and balance in integer cents and ordered payments.
+ * summary() returns total, paid and balance in integer cents and ordered payments,
+ * with nullable cancellation_id, cancellation_actor_id, cancellation_reason and cancelled_at.
+ * cancel(payment ID, actor ID, reason) trims the reason and returns evidence ID;
+ * an identical repeat returns that ID, while changed actor/reason is rejected.
  * The injected PDO must be dedicated to this operation, not already in a transaction.
  */
 final class LiquidationPayment
@@ -39,10 +42,43 @@ final class LiquidationPayment
     {
         if ($liquidationId<1) throw new InvalidArgumentException('liquidation');
         $total=$this->parent($liquidationId, false);
-        $q=$this->db->prepare('SELECT id, actor_id, amount_cents, effective_date, reference, note FROM liquidation_payment WHERE liquidation_id=? ORDER BY id');
+        $q=$this->db->prepare('SELECT p.id, p.actor_id, p.amount_cents, p.effective_date, p.reference, p.note, c.id AS cancellation_id, c.actor_id AS cancellation_actor_id, c.reason AS cancellation_reason, c.recorded_at AS cancelled_at FROM liquidation_payment p LEFT JOIN liquidation_payment_cancellation c ON c.payment_id=p.id WHERE p.liquidation_id=? ORDER BY p.id');
         $q->execute([$liquidationId]); $payments=$q->fetchAll(PDO::FETCH_ASSOC); $paid=0;
-        foreach ($payments as $payment) $paid+=(int)$payment['amount_cents'];
+        foreach ($payments as $payment) if ($payment['cancellation_id']===null) $paid+=(int)$payment['amount_cents'];
         return ['total_cents'=>$total, 'paid_cents'=>$paid, 'balance_cents'=>$total-$paid, 'payments'=>$payments];
+    }
+
+    public function cancel(int $paymentId, int $actorId, string $reason): int
+    {
+        $reason=trim($reason);
+        if ($paymentId<1 || $actorId<1 || $reason==='' || strlen($reason)>1000) throw new InvalidArgumentException('input');
+        if ($this->db->inTransaction()) throw new LogicException('transaction already active');
+        $sqlite=$this->driver==='sqlite';
+        if ($sqlite) $this->db->exec('BEGIN IMMEDIATE'); else $this->db->beginTransaction();
+        try {
+            $q=$this->db->prepare('SELECT liquidation_id FROM liquidation_payment WHERE id=?');
+            $q->execute([$paymentId]); $liquidationId=$q->fetchColumn();
+            if ($liquidationId===false) throw new OutOfBoundsException('payment');
+            $this->parent((int)$liquidationId,true);
+            $q=$this->db->prepare('SELECT 1 FROM usuario WHERE id_usuario=?'); $q->execute([$actorId]);
+            if (!$q->fetchColumn()) throw new OutOfBoundsException('actor');
+            // A locking read observes cancellations committed while waiting for the parent lock.
+            $q=$this->db->prepare('SELECT id,actor_id,reason FROM liquidation_payment_cancellation WHERE payment_id=?'.($sqlite ? '' : ' FOR UPDATE'));
+            $q->execute([$paymentId]); $existing=$q->fetch(PDO::FETCH_ASSOC);
+            if ($existing) {
+                if ((int)$existing['actor_id']!==$actorId || $existing['reason']!==$reason) throw new DomainException('cancellation_conflict');
+                $id=(int)$existing['id'];
+            } else {
+                $q=$this->db->prepare('INSERT INTO liquidation_payment_cancellation (payment_id,actor_id,reason) VALUES (?,?,?)');
+                $q->execute([$paymentId,$actorId,$reason]); $id=(int)$this->db->lastInsertId();
+                (new LogAuditoria($this->db))->record($actorId,'Anular pago','liquidation_payment',$paymentId,json_encode(['cancellation_id'=>$id,'reason'=>$reason],JSON_THROW_ON_ERROR));
+            }
+            if ($sqlite) $this->db->exec('COMMIT'); else $this->db->commit();
+            return $id;
+        } catch (Throwable $e) {
+            if ($sqlite) $this->db->exec('ROLLBACK'); elseif ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
     }
 
     public function register(int $liquidationId, string $amount, string $date, ?string $reference, ?string $note, int $actorId, string $key, bool $confirmDistinct=false): int
@@ -72,7 +108,7 @@ final class LiquidationPayment
                     $q->execute([$liquidationId,$reference]);
                     if ($q->fetchColumn()) throw new DomainException('reference_exists');
                 }
-                $q=$this->db->prepare('SELECT amount_cents,effective_date FROM liquidation_payment WHERE liquidation_id=?');
+                $q=$this->db->prepare('SELECT p.amount_cents,p.effective_date FROM liquidation_payment p LEFT JOIN liquidation_payment_cancellation c ON c.payment_id=p.id WHERE p.liquidation_id=? AND c.id IS NULL');
                 $q->execute([$liquidationId]); $paid=0; $duplicate=false;
                 foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $row) {
                     $paid+=(int)$row['amount_cents'];
