@@ -45,7 +45,7 @@ try {
         CREATE TABLE jornada (id_jornada INTEGER PRIMARY KEY AUTOINCREMENT, id_voluntario INTEGER, fecha TEXT, hora_entrada TEXT, hora_salida TEXT, horas_trabajadas REAL, estado_jornada TEXT, regularizada_por_usuario INTEGER, motivo_regularizacion TEXT);
         CREATE TABLE tutor_responsable (id_tutor INTEGER PRIMARY KEY, dni TEXT, nombre TEXT, apellido TEXT, telefono_whatsapp TEXT, parentesco TEXT, domicilio_barrio TEXT);
         CREATE TABLE infante (id_infante INTEGER PRIMARY KEY, id_tutor INTEGER, dni TEXT, nombre TEXT, apellido TEXT, fecha_nacimiento TEXT, estado_expediente TEXT, escuela_contra_turno TEXT);
-        CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY, nombre_espacio TEXT, tipo TEXT, turno TEXT, cupo_maximo INTEGER, cupo_disponible INTEGER, ratio_infantes_por_auxiliar INTEGER, activo INTEGER);
+        CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY, nombre_espacio TEXT, tipo_espacio TEXT, turno TEXT, cupo_maximo INTEGER, cupo_disponible INTEGER, ratio_infantes_por_auxiliar INTEGER, activo INTEGER);
         CREATE TABLE matricula (id_matricula INTEGER PRIMARY KEY, id_infante INTEGER, id_espacio INTEGER, estado_matricula TEXT, ciclo_lectivo INTEGER, fecha_alta TEXT, fecha_baja TEXT, motivo_baja TEXT);
         CREATE TABLE asignacion_sala_turno (id_asignacion INTEGER PRIMARY KEY AUTOINCREMENT, id_auxiliar INTEGER, id_espacio INTEGER, fecha_asignacion TEXT, turno TEXT, estado_cobertura TEXT, asignado_por_directora INTEGER);
         CREATE TABLE asignacion_custodia_version (id_version INTEGER PRIMARY KEY AUTOINCREMENT, id_asignacion INTEGER, version INTEGER, id_usuario INTEGER, origen_anterior TEXT, anterior TEXT, posterior TEXT, capturado_en TEXT);

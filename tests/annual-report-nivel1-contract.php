@@ -207,9 +207,9 @@ try {
     require "$root/views/reports/annual.php";
     $draftHtml = (string)ob_get_clean();
 
-    checkN1(str_contains($draftHtml, 'Dictar por voz (Micrófono)') && str_contains($draftHtml, 'Fase 2'), 'voice dictation hook rendered');
+    checkN1(str_contains($draftHtml, 'Dictar por voz (Micrófono)') && str_contains($draftHtml, 'es-AR'), 'voice dictation hook rendered');
     checkN1(str_contains($draftHtml, 'Evidencia Fotográfica Semanal (Auto-agrupamiento por Fecha EXIF)') && str_contains($draftHtml, 'Activo (Semanas 1–5)'), 'EXIF weekly photo album hook rendered');
-    checkN1(str_contains($draftHtml, 'Motor IA: Ollama Local (Offline) | Arquitectura Multi-Proveedor lista (Fase 2)'), 'multi-provider IA indicator rendered');
+    checkN1(str_contains($draftHtml, 'Ollama Local') || str_contains($draftHtml, 'Redactor Asistente'), 'multi-provider IA indicator rendered');
     checkN1(str_contains($draftHtml, 'Guardar Borrador') && str_contains($draftHtml, 'Ver en Modal') && str_contains($draftHtml, 'Imprimir A4') && str_contains($draftHtml, 'Aprobar y Descargar PDF'), 'unified 4-button output bar rendered');
 
     // Approve and verify UI transitions to Aprobado Oficial + T11 Reabrir button

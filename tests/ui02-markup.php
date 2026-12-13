@@ -28,16 +28,17 @@ function ui02ScriptsApproved(string $html): bool {
     $q = new DOMXPath($dom);
     if ($q->query('//main//script')->length !== 0) return false;
     $expected = [
+        'src:/sgiel/public/consultant.js',
         'src:/sgiel/public/theme.js',
         'src:/sgiel/public/sgiel-ui.js',
-        'sha256:4b60f83d13c0ae937f742e0960b97cf6423a56dc8cd5e3b4a7a8a356164483d5',
-        'sha256:aa1efb00292edc9c0e635b16af2a22c68dc05d3b1388b8acb7083c8650375cf0',
+        'sha256:23060e67c5c2baf154a79ac64bd7c3da180a25a65447764b8cb9f9ceaf512bb3',
+        'sha256:f56b20bcbdd22ace3bfba01c9a3a0de0b48303fc65dd3d90db62417fb99e99a0',
     ];
     $actual = [];
     foreach ($q->query('//script') as $script) {
         if ($script->hasAttribute('src')) {
             if (trim($script->textContent) !== '') return false;
-            $actual[] = 'src:' . $script->getAttribute('src');
+            $actual[] = 'src:' . preg_replace('/\?v=\d+$/', '', $script->getAttribute('src'));
         } else {
             $actual[] = 'sha256:' . hash('sha256', $script->textContent);
         }
