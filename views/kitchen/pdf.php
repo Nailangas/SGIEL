@@ -183,7 +183,7 @@ $traceCode = 'AUD-COM-' . str_replace('-', '', (string)$date) . '-' . strtoupper
 
 <div class="title-box">
     <h1>ORDEN DE SERVICIO E INSTRUCTIVO OPERATIVO DE COCINA</h1>
-    <p><strong>Fecha de servicio:</strong> <?= escape($dateLabel) ?> &bull; <strong>Turno:</strong> <?= escape($shiftLabel) ?> &bull; <strong>Emisión oficial A4</strong></p>
+    <p><strong>Fecha de servicio:</strong> <?= escape($dateLabel) ?> &bull; <strong>Turno:</strong> <?= escape($shiftLabel) ?> &bull; <strong>Emitido por:</strong> <?= escape(function_exists('pdf_emitter_label') ? pdf_emitter_label() : 'Sistema S.G.I.E.L.') ?> &bull; <strong>Emisión oficial A4</strong></p>
 </div>
 
 <table class="summary-grid">

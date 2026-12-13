@@ -135,6 +135,7 @@ $traceCode = 'AUD-LOG-' . date('YmdHis');
     <h1>HISTORIAL DE AUDITORÍA INMUTABLE</h1>
     <p>
         <strong>Total de asientos:</strong> <?= (int)$result['total'] ?> &bull;
+        <strong>Emitido por:</strong> <?= escape(function_exists('pdf_emitter_label') ? pdf_emitter_label() : 'Sistema S.G.I.E.L.') ?> &bull;
         <?php
         $fmtDateAr = static function (?string $val): string {
             $v = trim((string)$val);

@@ -244,6 +244,20 @@ function renderView(string $view, array $data = []): void
     require dirname(__DIR__) . '/views/' . $view . '.php';
 }
 
+function pdf_emitter_label(): string
+{
+    $user = currentUser();
+    if (!is_array($user)) {
+        return 'Sistema S.G.I.E.L.';
+    }
+    $fullName = trim((string)($user['nombre'] ?? '') . ' ' . (string)($user['apellido'] ?? ''));
+    $username = trim((string)($user['username'] ?? ''));
+    if ($fullName !== '' && $username !== '') {
+        return $fullName . ' (' . $username . ')';
+    }
+    return $fullName !== '' ? $fullName : ($username !== '' ? $username : 'Sistema S.G.I.E.L.');
+}
+
 function renderPdf(string $view, array $data = [], string $filename = 'documento.pdf', string $orientation = 'portrait', bool $attachment = true, bool $pageNumbers = true): void
 {
     ob_start();
