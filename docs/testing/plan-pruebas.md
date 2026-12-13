@@ -69,6 +69,10 @@ La tabla siguiente y su nomenclatura de módulos son históricas, no certificaci
 
 ---
 
+### Límites compartidos de imágenes de evidencia
+
+`tests/protected-evidence.php` y `tests/report-attachment.php` usan SQLite en memoria y comprueban originales PDF/JPEG/PNG, límite de 5 MiB y rechazos sin cambios de estado. Las dimensiones declaradas de imágenes están limitadas a 12.000 por lado y 64.000.000 píxeles. Las pruebas sintéticas modifican solo cabeceras: no son imágenes completamente decodificables a las dimensiones declaradas y no asignan imágenes gigantes. Se prueba el límite exacto 8.000 × 8.000 y el mínimo producto representable superior, 7.262 × 8.813 = 64.000.006. El total 64.000.001 no es representable con ambos lados hasta 12.000: sus pares de factores son 1 × 64.000.001, 13 × 4.923.077, 401 × 159.601 y 5.213 × 12.277. El caso 8.001 × 8.000 aumenta un lado en uno, no el total en un píxel. Son controles de metadatos, no una validación integral ni prueba de explotación, seguridad HTTP o MySQL.
+
 ## 3. Resumen Cuantitativo de Ejecución
 
 ```

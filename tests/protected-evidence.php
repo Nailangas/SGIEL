@@ -16,8 +16,27 @@ $model = new ProtectedEvidence($db);
 $pdf = "%PDF-1.4\nSynthetic evidence\n%%EOF";
 $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aWQAAAAASUVORK5CYII=', true);
 $jpg = base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABAP/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxB//9k=', true);
+// Rewrite only headers; fixtures are not fully decodable at the declared dimensions.
+function dimensions(string $bytes, int $w, int $h, bool $png): string {
+    if ($png) {
+        $bytes=substr_replace($bytes,pack('NN',$w,$h),16,8);
+        return substr_replace($bytes,pack('N',crc32(substr($bytes,12,17))),29,4);
+    }
+    $pos=strpos($bytes,"\xff\xc0");
+    if ($pos===false) throw new RuntimeException('Missing JPEG SOF');
+    return substr_replace($bytes,pack('nn',$h,$w),$pos+5,4);
+}
+foreach ([[$png,true,'png'],[$jpg,false,'jpg']] as [$fixture,$isPng,$ext]) {
+    foreach ([[12000,1],[8000,8000],[1,12000]] as [$w,$h]) check(EvidenceUpload::validate('x.'.$ext,dimensions($fixture,$w,$h,$isPng))==='image/'.($isPng?'png':'jpeg'), "image boundary $ext $w x $h");
+    foreach ([[12001,1],[1,12001],[7262,8813],[8001,8000],[12000,12000]] as [$w,$h]) {
+        $bytes=dimensions($fixture,$w,$h,$isPng); $before=snapshot($db); $e=null;
+        try { $model->store(1,1,'x.'.$ext,$bytes); } catch (Throwable $x) { $e=$x; }
+        check($e instanceof InvalidArgumentException && $e->getMessage()==='La imagen supera el límite de 12000 píxeles por lado o 64000000 píxeles.' && snapshot($db)===$before && !$db->inTransaction(), "image limit $ext $w x $h");
+    }
+}
 function snapshot(PDO $db): array { $v=[]; foreach (['insurance_policy_attachment','log_auditoria','sqlite_sequence'] as $t) $v[]=$db->query("SELECT * FROM $t")->fetchAll(PDO::FETCH_ASSOC); return $v; }
 function reject(PDO $db, callable $f, string $class): void { $before=snapshot($db); $e=null; try { $f(); } catch (Throwable $x) { $e=$x; } check($e instanceof $class && snapshot($db)===$before && !$db->inTransaction(), 'rejection '.$class); }
+foreach ([['bad.png',substr($png,0,20)],['bad.jpg',substr($jpg,0,12)],['bad.jpg',$png],['bad.png',$jpg]] as [$name,$bytes]) reject($db,fn()=>$model->store(1,1,$name,$bytes),InvalidArgumentException::class);
 foreach ([2,3,999] as $actor) reject($db,fn()=>$model->store(1,$actor,'a.pdf',$pdf),UnexpectedValueException::class);
 reject($db,fn()=>$model->store(99,1,'a.pdf',$pdf),OutOfBoundsException::class);
 foreach ([['a.pdf',''],['a.pdf',str_repeat('x',5242881)],['a.pdf','<html>bad</html>'],['a.svg','<svg></svg>'],['a.jpg',$pdf],['../a.pdf',$pdf],["a\r\n.pdf",$pdf],[str_repeat('a',252).'.pdf',$pdf],['a.png',"\x89PNG\r\n\x1a\ninvalid"],['a.jpg',"\xff\xd8\xffinvalid"],['a.pdf',"%PDF-invalid"]] as [$name,$bytes]) reject($db,fn()=>$model->store(1,1,$name,$bytes),InvalidArgumentException::class);
