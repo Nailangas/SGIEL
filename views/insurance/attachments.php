@@ -21,9 +21,13 @@ require dirname(__DIR__) . '/layout/nav.php';
         <h2 style="margin-top: 0; font-size: 1.05rem;">Subir nuevo comprobante</h2>
         <form method="post" enctype="multipart/form-data" action="<?= escape(BASE_PATH) ?>/seguros/adjuntos?id=<?= (int)$policy ?>" style="display: flex; flex-wrap: wrap; gap: .85rem; align-items: flex-end; margin: 0;">
             <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-            <label style="flex: 1 1 280px; margin: 0;">Archivo
-                <input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png" required style="margin-top: .35rem;">
-            </label>
+            <div style="flex: 1 1 280px;">
+                <label for="evidence-file">Archivo</label>
+                <input id="evidence-file" type="file" name="archivo" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required aria-describedby="evidence-guidance evidence-status" style="margin-top: .35rem;">
+                <p id="evidence-guidance" style="margin: .35rem 0;">PDF, JPG o PNG no vacío, hasta 5 MiB. Imágenes: hasta 12.000 píxeles por lado y 64 megapíxeles. El servidor verifica el archivo.</p>
+                <p id="evidence-status" role="status" aria-live="polite" style="margin: .35rem 0;"></p>
+                <img id="evidence-preview" alt="Vista previa del archivo seleccionado" hidden style="max-width: 100%; max-height: 240px; height: auto;">
+            </div>
             <button type="submit" class="btn btn-primary" style="margin: 0;">Adjuntar</button>
         </form>
     </section>
@@ -48,4 +52,5 @@ require dirname(__DIR__) . '/layout/nav.php';
         <?php endif; ?>
     </section>
 </main>
+<script src="<?= escape(BASE_PATH) ?>/public/evidence-upload.js" defer></script>
 <?php require dirname(__DIR__) . '/layout/footer.php'; ?>
