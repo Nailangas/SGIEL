@@ -10,7 +10,7 @@ $key = $draft['idempotency_key'] ?? bin2hex(random_bytes(16));
 <?php if ($flash !== ''): ?><p role="alert"><?= escape($flash) ?></p><?php endif; ?>
 <p>Total ARS <?= escape($money($summary['total_cents'])) ?> · Pagado ARS <?= escape($money($summary['paid_cents'])) ?> · Saldo ARS <?= escape($money($summary['balance_cents'])) ?></p>
 <h2>Registrar pago</h2>
-<form method="post" action="<?= escape($base . '/?action=payment_register') ?>">
+<form method="post" action="<?= escape($base . '/liquidacion/pagos/registrar') ?>">
     <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
     <input type="hidden" name="id_liquidacion" value="<?= (int)$id ?>">
     <input type="hidden" name="idempotency_key" value="<?= escape($key) ?>">
@@ -28,7 +28,7 @@ $key = $draft['idempotency_key'] ?? bin2hex(random_bytes(16));
         <?php if ($payment['cancellation_id'] !== null): ?>
             <p>Anulado: <?= escape((string)$payment['cancellation_reason']) ?> · <?= escape((string)$payment['cancelled_at']) ?></p>
         <?php else: ?>
-            <form method="post" action="<?= escape($base . '/?action=payment_cancel') ?>">
+            <form method="post" action="<?= escape($base . '/liquidacion/pagos/anular') ?>">
                 <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
                 <input type="hidden" name="id_liquidacion" value="<?= (int)$id ?>">
                 <input type="hidden" name="payment_id" value="<?= (int)$payment['id'] ?>">

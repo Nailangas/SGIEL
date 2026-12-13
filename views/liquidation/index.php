@@ -1,5 +1,6 @@
 <?php
 $pageHeading = 'Liquidación Semanal de Honorarios';
+$paymentUser = currentUser();
 require dirname(__DIR__) . '/layout/header.php';
 require dirname(__DIR__) . '/layout/nav.php';
 
@@ -377,6 +378,9 @@ $defaultFilter = ($countListos > 0 && empty($selectedId)) ? 'ready' : 'all';
                                 <td style="padding: 0.6rem 0.8rem; text-align: right; font-weight: 800; color: var(--accent);">$<?= number_format((float)$liq['monto_total'], 2) ?></td>
                                 <td style="padding: 0.6rem 0.8rem; white-space: nowrap; font-size: 0.82rem; color: var(--text-muted);"><?= escape(format_datetime_ar((string)$liq['fecha_emision'])) ?></td>
                                 <td style="padding: 0.6rem 0.8rem; text-align: right; white-space: nowrap;">
+                                    <?php if (($paymentUser['nombre_rol'] ?? null) === 'SuperAdmin' && ($paymentUser['role'] ?? null) === 'SuperAdmin'): ?>
+                                        <a href="<?= escape(BASE_PATH . '/liquidacion/pagos?id=' . $lid) ?>">Pagos</a>
+                                    <?php endif; ?>
                                     <a href="<?= escape(BASE_PATH . '/liquidacion/recibo?id=' . $lid . '&pdf=1') ?>" data-pdf-modal data-pdf-title="Recibo Interno de Liquidación #<?= $lid ?>" class="btn btn-pdf" style="margin: 0; padding: 0.3rem 0.65rem; font-size: 0.78rem; font-weight: 700; text-decoration: none;">
                                         <i class="fa-solid fa-file-pdf"></i> PDF
                                     </a>

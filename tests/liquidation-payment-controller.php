@@ -12,9 +12,9 @@ if (($argv[1] ?? '') === 'fixture') {
     });
     require dirname(__DIR__) . '/controllers/LiquidationPaymentController.php';
     if (isset($_GET['flow'])) {
-        define('BASE_PATH', '');
+        define('BASE_PATH', '/sgiel');
         require dirname(__DIR__) . '/models/LiquidationPayment.php';
-        function currentUser(): ?array { return ['id_usuario' => 7, 'role' => $GLOBALS['fixture_role'] ?? 'SuperAdmin']; }
+        function currentUser(): ?array { $r = $GLOBALS['fixture_role'] ?? 'SuperAdmin'; return ['id_usuario' => 7, 'role' => $r === 'Directora' ? 'SuperAdmin' : $r, 'nombre_rol' => $r === 'Personal Pedagogico' ? 'SuperAdmin' : $r]; }
         function validCsrf(): bool { return ($_POST['csrf'] ?? '') === 'valid'; }
         function csrfToken(): string { return 'valid'; }
         function escape(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -116,7 +116,7 @@ if (($argv[1] ?? '') === 'fixture') {
         }
     }
     final class FixtureStatement extends PDOStatement { public function __construct() {} }
-    function currentUser(): ?array { return ($_GET['role'] ?? '') === 'anonymous' ? null : ['id_usuario' => 7, 'role' => $_GET['role'] ?? '']; }
+    function currentUser(): ?array { $r = $_GET['role'] ?? ''; if ($r === 'anonymous') return null; $user = ['id_usuario' => 7, 'role' => $r === 'preview' ? 'Personal Pedagogico' : 'SuperAdmin']; if ($r !== 'missing') $user['nombre_rol'] = $r === 'preview' ? 'SuperAdmin' : $r; return $user; }
     function validCsrf(): bool { return ($_GET['csrf'] ?? '') === 'valid'; }
     $_SESSION = ($_GET['role'] ?? '') === 'anonymous' ? [] : ['user_id' => 7];
     $db = new FixturePDO($_GET['schema'] ?? 'ready');
@@ -139,7 +139,7 @@ function fixtureRequest(string $query, string $method): array {
 }
 $cases = [];
 foreach (['view', 'register', 'cancel'] as $action) {
-    foreach (['anonymous', 'Directora'] as $role) $cases[] = [$action, $role, $action === 'view' ? 'GET' : 'POST', 'valid', 'ready', 403, 'Acceso denegado.', 0];
+    foreach (['anonymous', 'Directora', 'preview', 'missing'] as $role) $cases[] = [$action, $role, $action === 'view' ? 'GET' : 'POST', 'valid', 'ready', 403, 'Acceso denegado.', 0];
     $cases[] = [$action, 'SuperAdmin', $action === 'view' ? 'POST' : 'GET', 'valid', 'ready', 405, 'Método no permitido.', 0];
     if ($action !== 'view') $cases[] = [$action, 'SuperAdmin', 'POST', 'invalid', 'ready', 403, 'Solicitud inválida.', 0];
     foreach (['payment' => 1, 'cancellation' => 2] as $schema => $attempts) $cases[] = [$action, 'SuperAdmin', $action === 'view' ? 'GET' : 'POST', 'valid', $schema, 503, 'Esquema de pagos no disponible.', $attempts];
@@ -168,9 +168,9 @@ try {
         } elseif (str_starts_with($flow, 'missing_')) {
             $ok = str_contains($headers[0], ' 503 ') && $body === 'Esquema de pagos no disponible.' && $header('X-Unchanged') === 'yes';
         } elseif ($flow === 'view') {
-            $ok = str_contains($headers[0], ' 200 ') && str_contains($body, '&lt;ref&gt;') && str_contains($body, '&lt;note&gt;') && str_contains($body, '80.00') && str_contains($body, 'payment_register') && str_contains($body, 'payment_cancel');
+            $ok = str_contains($headers[0], ' 200 ') && str_contains($body, '&lt;ref&gt;') && str_contains($body, '&lt;note&gt;') && str_contains($body, '80.00') && str_contains($body, 'action="/sgiel/liquidacion/pagos/registrar"') && str_contains($body, 'action="/sgiel/liquidacion/pagos/anular"');
         } else {
-            $ok = str_contains($headers[0], ' 303 ') && str_contains($header('Location') ?? '', 'payment_records') && is_array($state);
+            $ok = str_contains($headers[0], ' 303 ') && ($header('Location') ?? '') === '/sgiel/liquidacion/pagos?id=1' && is_array($state);
             if ($ok && $flow === 'register') $ok = count($state[0]) === 1 && (int)$state[0][0]['actor_id'] === 7 && count($state[2]) === 1;
             if ($ok && $flow === 'duplicate') { $d = json_decode(base64_decode($header('X-Duplicate') ?? ''), true); $html = base64_decode($header('X-Draft-Html') ?? ''); $ok = $d[0] === 303 && $d[2] === ['amount'=>'20.00', 'effective_date'=>'2030-01-01', 'reference'=>'<new>', 'note'=>'<draft>', 'idempotency_key'=>'second', 'id_liquidacion'=>'1'] && str_contains($html, 'value="&lt;new&gt;"') && str_contains($html, 'value="&lt;draft&gt;"') && str_contains($html, 'value="second"') && str_contains($html, 'value="20.00"') && str_contains($html, 'value="2030-01-01"') && str_contains($html, 'name="id_liquidacion" value="1"') && count($state[0]) === 2 && $state[0][1]['idempotency_key'] === 'second' && count($state[2]) === 2; }
             if ($ok && $flow === 'cancel') { $r = json_decode(base64_decode($header('X-Rejected') ?? ''), true); $p = $state[0][0]; $c = $state[1][0] ?? []; $a = $state[2][1] ?? []; $detail = json_decode($a['detalle_cambio'] ?? '', true); $ok = $r === [422, 'Datos inválidos.'] && $p === json_decode(base64_decode($header('X-Original') ?? ''), true) && count($state[0]) === 1 && (int)$p['id'] === 1 && (int)$p['actor_id'] === 7 && (int)$p['amount_cents'] === 2000 && $p['effective_date'] === '2030-01-01' && $p['reference'] === '<ref>' && $p['note'] === '<note>' && $p['idempotency_key'] === 'first' && count($state[1]) === 1 && (int)$c['payment_id'] === 1 && (int)$c['actor_id'] === 7 && $c['reason'] === 'Error' && count($state[2]) === 2 && (int)$a['id_usuario'] === 7 && $a['accion'] === 'Anular pago' && $a['tabla_afectada'] === 'liquidation_payment' && (int)$a['id_registro_afectado'] === 1 && $detail === ['cancellation_id'=>(int)$c['id'], 'reason'=>'Error'] && $a['ip_origen'] === '127.0.0.1' && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $c['recorded_at']) === 1; }
@@ -188,9 +188,9 @@ try {
         [$confirmed, $confirmHeaders] = fixtureRequest($url('confirm'), 'POST');
         $h = static function (array $headers, string $name): ?string { foreach ($headers as $line) if (str_starts_with($line, $name . ': ')) return substr($line, strlen($name)+2); return null; };
         $rows = json_decode(base64_decode($h($confirmHeaders, 'X-State') ?? ''), true);
-        $ok = $setup === 'setup' && str_contains($warningHeaders[0], ' 303 ') && $warning === '' && $h($warningHeaders, 'Location') === '/?action=payment_records&id=1'
+        $ok = $setup === 'setup' && str_contains($warningHeaders[0], ' 303 ') && $warning === '' && $h($warningHeaders, 'Location') === '/sgiel/liquidacion/pagos?id=1'
             && str_contains($getHeaders[0], ' 200 ') && str_contains($html, 'value="&lt;new&gt;"') && str_contains($html, 'value="&lt;draft&gt;"') && str_contains($html, 'value="second"') && str_contains($html, 'value="20.00"') && str_contains($html, 'value="2030-01-01"') && str_contains($html, 'name="id_liquidacion" value="1"') && str_contains($html, 'name="confirm_distinct"')
-            && str_contains($confirmHeaders[0], ' 303 ') && $h($confirmHeaders, 'Location') === '/?action=payment_records&id=1' && $confirmed === '' && count($rows ?? []) === 2 && $rows[1]['idempotency_key'] === 'second' && $rows[1]['reference'] === '<new>' && $rows[1]['note'] === '<draft>' && (int)$rows[1]['actor_id'] === 7;
+            && str_contains($confirmHeaders[0], ' 303 ') && $h($confirmHeaders, 'Location') === '/sgiel/liquidacion/pagos?id=1' && $confirmed === '' && count($rows ?? []) === 2 && $rows[1]['idempotency_key'] === 'second' && $rows[1]['reference'] === '<new>' && $rows[1]['note'] === '<draft>' && (int)$rows[1]['actor_id'] === 7;
         echo ($ok ? 'PASS' : 'FAIL') . " subprocess PRG\n"; if (!$ok) { $failures++; fwrite(STDERR, json_encode([$setup,$warningHeaders,$warning,$getHeaders,$confirmHeaders,$confirmed,$rows]) . "\n"); }
     } finally {
         foreach (glob($dir . DIRECTORY_SEPARATOR . '*') ?: [] as $file) unlink($file);

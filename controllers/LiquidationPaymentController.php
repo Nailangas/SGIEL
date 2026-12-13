@@ -13,7 +13,7 @@ final class LiquidationPaymentController
     {
         header('Content-Type: text/plain; charset=UTF-8');
         $user = isset($_SESSION['user_id']) ? currentUser() : null;
-        if (!$user || ($user['role'] ?? null) !== 'SuperAdmin' || (int)($user['id_usuario'] ?? 0) !== (int)$_SESSION['user_id']) {
+        if (!$user || ($user['role'] ?? null) !== 'SuperAdmin' || ($user['nombre_rol'] ?? null) !== 'SuperAdmin' || (int)($user['id_usuario'] ?? 0) !== (int)$_SESSION['user_id']) {
             http_response_code(403); echo 'Acceso denegado.'; return;
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== $method) {
@@ -89,6 +89,6 @@ final class LiquidationPaymentController
 
     private function redirect(int $id): void
     {
-        header('Location: ' . (defined('BASE_PATH') ? BASE_PATH : '') . '/?action=payment_records&id=' . $id, true, 303);
+        header('Location: ' . (defined('BASE_PATH') ? BASE_PATH : '') . '/liquidacion/pagos?id=' . $id, true, 303);
     }
 }

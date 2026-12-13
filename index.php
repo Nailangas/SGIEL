@@ -162,6 +162,10 @@ try {
     }
     if (in_array($action, ['personnelWebReset', 'personnelWebResetSave', 'personnelPin', 'personnelPinSave'], true)) require_once __DIR__ . '/models/AdminAccessPolicy.php';
     if ($action === 'consultantConsult') require_once __DIR__ . '/controllers/ConsultantController.php';
+    if (in_array($action, ['payment_records', 'payment_register', 'payment_cancel'], true)) {
+        require_once __DIR__ . '/models/LiquidationPayment.php';
+        require_once __DIR__ . '/controllers/LiquidationPaymentController.php';
+    }
     match ($action) {
         'consultantConsult' => (new ConsultantController($db))->consult($user),
         'preventiveHealth' => (new PreventiveHealthController($db))->show($user),
@@ -201,6 +205,9 @@ try {
         'dailyPresence' => (new AttendanceHistoryController(new AttendanceHistory($db), new AdminAccessPolicy($db)))->presence($user),
         'jornadasInconclusas' => (new JornadaController(new KioskAttendance($db)))->list($user),
         'jornadasRegularize' => (new JornadaController(new KioskAttendance($db)))->regularize($user),
+        'payment_records' => (new LiquidationPaymentController(static fn(): PDO => $db))->view(),
+        'payment_register' => (new LiquidationPaymentController(static fn(): PDO => $db))->register(),
+        'payment_cancel' => (new LiquidationPaymentController(static fn(): PDO => $db))->cancel(),
         'liquidationForm' => (new LiquidationController(new WeeklyLiquidation($db), $db))->form($user),
         'liquidationEmit' => (new LiquidationController(new WeeklyLiquidation($db), $db))->emit($user),
         'liquidationReceipt' => (new LiquidationController(new WeeklyLiquidation($db), $db))->receipt($user),
