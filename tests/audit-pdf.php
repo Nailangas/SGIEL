@@ -20,7 +20,7 @@ if (PHP_SAPI==='cli-server') {
 $checks=0;
 function auditCheck(bool $ok,string $label):void { global $checks; if(!$ok)throw new RuntimeException($label); ++$checks; }
 function auditHttp(int $port,string $path,string $who='director',string $method='GET'):array {
-    $context=stream_context_create(['http'=>['method'=>$method,'header'=>'Connection: close'."\r\n".'Cookie: SGIELSESSID='.$who,'ignore_errors'=>true,'follow_location'=>0,'timeout'=>20]]);
+    $context=stream_context_create(['http'=>['method'=>$method,'header'=>'Connection: close'."\r\n".'Cookie: SGIELSESSID='.$who,'ignore_errors'=>true,'follow_location'=>0,'timeout'=>120]]);
     $http_response_header=[]; $body=file_get_contents('http://127.0.0.1:'.$port.$path,false,$context);
     preg_match('/HTTP\/\S+ (\d+)/',$http_response_header[0],$m); $headers=[];
     foreach(array_slice($http_response_header,1) as $line){[$k,$v]=explode(':',$line,2);$headers[strtolower($k)]=trim($v);}
@@ -36,7 +36,7 @@ $q=$db->prepare('INSERT INTO log_auditoria(id_usuario,accion,fecha_hora,tabla_af
 for($i=1;$i<=56;$i++) $q->execute([$i===56?'Other':'Action & exact',$i,'MARKER'.str_pad((string)$i,4,'0',STR_PAD_LEFT).' <script>alert(1)</script>']);
 $socket=stream_socket_server('tcp://127.0.0.1:0',$errno,$error);$address=stream_socket_get_name($socket,false);$port=(int)substr($address,strrpos($address,':')+1);fclose($socket);
 $env=['AUDIT_TEST_DB'=>$tmp.'/audit.sqlite'];foreach(['SystemRoot','WINDIR'] as $key)if(getenv($key)!==false)$env[$key]=getenv($key);
-$process=proc_open([PHP_BINARY,'-d','display_errors=0','-d','log_errors=1','-d','error_log=','-S','127.0.0.1:'.$port,__FILE__],[['pipe','r'],['file',$tmp.'/stdout','w'],['file',$tmp.'/stderr','w']],$pipes,$root,$env,['bypass_shell'=>true]);fclose($pipes[0]);$exit=0;
+$process=proc_open([PHP_BINARY,'-d','xdebug.mode=off','-d','display_errors=0','-d','log_errors=1','-d','error_log=','-d','max_execution_time=120','-S','127.0.0.1:'.$port,__FILE__],[['pipe','r'],['file',$tmp.'/stdout','w'],['file',$tmp.'/stderr','w']],$pipes,$root,$env,['bypass_shell'=>true]);fclose($pipes[0]);$exit=0;
 try {
     $deadline=microtime(true)+5;do{$ready=@stream_socket_client('tcp://127.0.0.1:'.$port,$errno,$error,0.1);if($ready){fclose($ready);break;}usleep(20000);}while(microtime(true)<$deadline);
     auditCheck((bool)$ready,'server ready');

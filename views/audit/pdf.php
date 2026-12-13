@@ -102,8 +102,16 @@ $traceCode = 'AUD-LOG-' . date('YmdHis');
             overflow-wrap: break-word;
             vertical-align: top;
         }
-        table.audit-table tr:nth-child(even) td {
+        table.audit-table tr.even td {
             background: #f8fafc;
+        }
+        td.col-date {
+            white-space: nowrap;
+        }
+        td.col-detail {
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.35;
         }
     </style>
 </head>
@@ -193,14 +201,14 @@ $traceCode = 'AUD-LOG-' . date('YmdHis');
         }
         return $trimmed;
     };
-    foreach ($result['rows'] as $row): ?>
-        <tr>
+    foreach ($result['rows'] as $rowIdx => $row): ?>
+        <tr<?= ($rowIdx & 1) === 1 ? ' class="even"' : '' ?>>
             <?php foreach (['fecha_hora', 'username', 'accion', 'tabla_afectada', 'id_registro_afectado', 'detalle_cambio', 'ip_origen'] as $key): ?>
                 <?php $cellVal = (string)($row[$key] ?? '—'); ?>
                 <?php if ($key === 'fecha_hora'): ?>
-                    <td style="white-space: nowrap;"><?= escape($fmtDateAr($cellVal)) ?></td>
+                    <td class="col-date"><?= escape($fmtDateAr($cellVal)) ?></td>
                 <?php elseif ($key === 'detalle_cambio'): ?>
-                    <td style="white-space: pre-wrap; word-break: break-word; line-height: 1.35;"><?= escape($formatPdfDetail($cellVal)) ?></td>
+                    <td class="col-detail"><?= escape($formatPdfDetail($cellVal)) ?></td>
                 <?php else: ?>
                     <td><?= escape($cellVal) ?></td>
                 <?php endif; ?>
