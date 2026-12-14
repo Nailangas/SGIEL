@@ -52,8 +52,9 @@ function check(value, name) { assert.ok(value, name); checks++; console.log(`PAS
     await page.locator('#outside').click(); check(await state(second, secondButton, false), 'outside click closes');
     await firstButton.click(); await page.keyboard.press('Escape');
     check(await state(first, firstButton, false), 'Escape closes');
-    await firstButton.click();
-    await Promise.all([page.waitForURL(origin + '/configuracion'), first.locator('a[href="/configuracion"]').click()]);
+    const configItem = page.locator('nav .nav-item').filter({ has: page.locator('a[href="/configuracion"]') }).first();
+    await configItem.locator('button').click();
+    await Promise.all([page.waitForURL(origin + '/configuracion'), configItem.locator('a[href="/configuracion"]').click()]);
     check(destination === origin + '/configuracion' && page.url() === destination, 'native link activation intercepted');
     await context.close();
     console.log(`CHECKS ${checks} FAILURES 0`);
