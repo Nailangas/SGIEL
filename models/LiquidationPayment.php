@@ -76,6 +76,7 @@ final class LiquidationPayment
             if ($sqlite) $this->db->exec('COMMIT'); else $this->db->commit();
             return $id;
         } catch (Throwable $e) {
+            /** @phpstan-ignore elseif.alwaysFalse */
             if ($sqlite) $this->db->exec('ROLLBACK'); elseif ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }
