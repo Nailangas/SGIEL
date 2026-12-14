@@ -4,15 +4,15 @@
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root && root.document) {
         var input = root.document.getElementById('evidence-file');
-        if (input) api.attach(input, input.form, root.document.getElementById('evidence-status'), root.document.getElementById('evidence-preview'), root, root.URL);
+        if (input) api.attach(input, input.form, root.document.getElementById('evidence-status'), root.document.getElementById('evidence-preview'), root);
     }
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
-    function attach(input, form, status, image, page, urls) {
-        var currentUrl = null;
+    function attach(input, form, status, image, page) {
+        var reader = null, generation = 0;
         function clear() {
-            if (currentUrl) urls.revokeObjectURL(currentUrl);
-            currentUrl = null;
+            generation++;
+            if (reader) { var pending = reader; reader = null; pending.abort(); }
             image.removeAttribute('src');
             image.hidden = true;
             status.textContent = '';
@@ -35,10 +35,21 @@
                 return;
             }
             status.textContent = file.name + ' — ' + (file.size / 1048576).toFixed(2) + ' MiB';
-            if (expected !== 'application/pdf' && urls && urls.createObjectURL) {
-                currentUrl = urls.createObjectURL(file);
-                image.src = currentUrl;
-                image.hidden = false;
+            if (expected !== 'application/pdf') {
+                var selected = generation;
+                reader = new page.FileReader();
+                reader.onload = function () {
+                    if (selected !== generation) return;
+                    image.src = this.result;
+                    image.hidden = false;
+                    reader = null;
+                };
+                reader.onerror = function () {
+                    if (selected !== generation) return;
+                    reader = null;
+                    status.textContent = file.name + ' — No se pudo mostrar la vista previa.';
+                };
+                reader.readAsDataURL(file);
             }
         });
         form.addEventListener('reset', clear);
