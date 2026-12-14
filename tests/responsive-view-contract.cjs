@@ -20,7 +20,7 @@ const timer = setTimeout(() => { console.error('FAIL deadline 25s'); process.exi
   const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
   page.setDefaultTimeout(1500);
   let html = '', loaded = new Set(), errors = new Set();
-  const allowed = new Set(['/public/style.css', '/public/operational-overview.css', '/public/assets/vendor/fontawesome/css/all.min.css', '/public/assets/vendor/tailwind/tailwind.min.js', '/public/theme.js', '/public/assets/img/select-arrow-dark.svg', '/public/assets/img/select-arrow-light.svg']);
+  const allowed = new Set(['/public/style.css', '/public/operational-overview.css', '/public/spaces-ui.css', '/public/consultant.css', '/public/consultant.js', '/public/assets/vendor/fontawesome/css/all.min.css', '/public/assets/vendor/tailwind/tailwind.min.js', '/public/theme.js', '/public/assets/img/select-arrow-dark.svg', '/public/assets/img/select-arrow-light.svg']);
   const fonts = new Set(['fa-solid-900.woff2', 'fa-regular-400.woff2', 'fa-brands-400.woff2']);
   await page.route('**/*', async route => {
     const u = new URL(route.request().url());

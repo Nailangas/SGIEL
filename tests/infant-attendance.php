@@ -4,7 +4,7 @@ $root = dirname(__DIR__);
 $tmp = sys_get_temp_dir() . '/sgiel-attendance-' . bin2hex(random_bytes(6));
 mkdir($tmp, 0700, true);
 // Complete public payload, copied before runtime; no source-tree runtime fallback.
-$files = ['config/bootstrap.php', 'models/InfantAttendance.php', 'models/AssignmentHistory.php',
+$files = ['config/bootstrap.php', 'models/AdminAccessPolicy.php', 'models/InfantAttendance.php', 'models/AssignmentHistory.php',
     'controllers/AttendanceController.php', 'tests/fixtures/infant-attendance-router.php',
     'tests/fixtures/assignment-history-schema.sql'];
 foreach ($files as $file) {
@@ -24,7 +24,8 @@ if ($helperStart === false) throw new RuntimeException('Public helpers unavailab
 file_put_contents("$tmp/helpers.php", "<?php\n" . substr($bootstrap, $helperStart));
 $db = new PDO("sqlite:$tmp/fixture.sqlite", null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $db->exec('PRAGMA foreign_keys=ON');
-$db->exec("CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY);
+$db->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT);
+CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,id_rol INTEGER,activo INTEGER);
 CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY,id_usuario INTEGER,funcion_operativa TEXT,activo INTEGER);
 CREATE TABLE auxiliar_sala(id_auxiliar INTEGER PRIMARY KEY);
 CREATE TABLE espacio_formativo(id_espacio INTEGER PRIMARY KEY,nombre_espacio TEXT);
@@ -39,7 +40,8 @@ CREATE TRIGGER evento_update BEFORE UPDATE ON asistencia_evento BEGIN SELECT RAI
 CREATE TRIGGER evento_delete BEFORE DELETE ON asistencia_evento BEGIN SELECT RAISE(ABORT,'immutable'); END;
 CREATE TABLE orden_comedor(id_orden INTEGER PRIMARY KEY AUTOINCREMENT,fecha TEXT,turno TEXT,total_presentes INTEGER,raciones_estandar INTEGER,raciones_especiales_alergia INTEGER,detalle_alertas_nominales TEXT,generado_en TEXT);
 CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT);
-INSERT INTO usuario VALUES(1),(2),(3);
+INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala'),(3,'Mantenimiento y Limpieza');
+INSERT INTO usuario VALUES(1,1,1),(2,2,1),(3,3,1);
 INSERT INTO personal_voluntario VALUES(1,1,'Directora',1),(2,2,'Auxiliar de Sala',1),(3,3,'Mantenimiento y Limpieza',1);
 INSERT INTO auxiliar_sala VALUES(1),(2);
 INSERT INTO espacio_formativo VALUES(1,'Room');

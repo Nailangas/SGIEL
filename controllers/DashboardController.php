@@ -259,7 +259,7 @@ final class DashboardController
         $urgenciasHoy = [
             'salas_descubiertas' => 0,
             'polizas_atencion' => 0,
-            'jornadas_inconclusas' => (int)($kpis['jornadas_inconclusas'] ?? 0),
+            'jornadas_inconclusas' => (int)$kpis['jornadas_inconclusas'],
             'inasistencias_revision' => 0,
         ];
         try {

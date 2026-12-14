@@ -31,7 +31,10 @@ if (!empty($rows) && class_exists('Database')) {
 ?>
 <div id="contenido">
     <div class="card" style="background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); border-top: 5px solid var(--primary); box-shadow: var(--shadow); padding: 2rem;">
-        <h2 style="color: var(--primary); font-size: 1.4rem; font-weight: 800; margin-top: 0; margin-bottom: 0.75rem;">Aptos físicos vencidos — Requiere atención <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre aptos físicos vencidos"></i><span class="sgiel-tooltip-content">Lista infantes con certificado vencido para acompañamiento preventivo. Podés abrir el legajo o contactar al tutor por WhatsApp.</span></span></h2>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+            <h2 style="color: var(--primary); font-size: 1.4rem; font-weight: 800; margin: 0;">Aptos físicos vencidos — Requiere atención <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre aptos físicos vencidos"></i><span class="sgiel-tooltip-content">Lista infantes con certificado vencido para acompañamiento preventivo. Podés abrir el legajo o contactar al tutor por WhatsApp.</span></span></h2>
+            <a href="<?= escape(BASE_PATH) ?>/alertas" class="btn btn-secondary" style="margin: 0; text-decoration: none;"><i class="fa-solid fa-arrow-left mr-1"></i> Bandeja de Alertas</a>
+        </div>
         <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem; line-height: 1.5; font-weight: 500;">Dirección: revisar la documentación desde el día siguiente al vencimiento. Esta consulta no cambia el estado del infante ni marca alertas como leídas.</p>
         <?php if (!$rows): ?>
             <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; color: var(--text-muted); font-size: 0.95rem;">

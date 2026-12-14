@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Synthetic render only: no bootstrap, configuration, controller or database.
 require_once dirname(__DIR__, 2) . '/models/ParametroSistema.php';
+require_once dirname(__DIR__, 2) . '/models/SpaceRegistry.php';
 const BASE_PATH = '';
 function escape($value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function csrfToken(): string { return 'synthetic-csrf'; }

@@ -34,7 +34,7 @@ check(str_contains($indexPhp, "img-src 'self' data:;"), 'CSP allows data: SVG fa
 check(!str_contains($header, 'fonts.googleapis.com') && !str_contains($header, 'fonts.gstatic.com'), 'header omits CSP-blocked external Google Fonts');
 
 // 2. /asignaciones + shared sgiel-ui.js modal & dropdowns
-check(str_contains($header, '<script src="<?= escape(BASE_PATH) ?>/public/sgiel-ui.js" defer></script>') && !preg_match('/CU-12[\s\S]{0,120}sgiel-ui\.js/', $header), 'sgiel-ui.js loads unconditionally including /asignaciones');
+check(preg_match('/<script src="<\?= escape\(BASE_PATH\) \?>\/public\/sgiel-ui\.js(?:\?[^"]*)?" defer><\/script>/', $header) === 1 && !preg_match('/CU-12[\s\S]{0,120}sgiel-ui\.js/', $header), 'sgiel-ui.js loads unconditionally including /asignaciones');
 $assignView = file_get_contents($root . '/views/assignments/index.php');
 check(str_contains($assignView, "\$extraStylesheet = '/public/assignments-ui.css';") && !str_contains($assignView, '<script>'), 'assignments view loads CSS in head and delegates history modal to sgiel-ui.js');
 check(str_contains($uiJs, "e.target.closest('.btn-assignment-history')") && str_contains($uiJs, "title: 'Historial de Custodia — ' + (d.room || 'Sala')"), 'sgiel-ui.js delegates assignment history modal without double-escaping');

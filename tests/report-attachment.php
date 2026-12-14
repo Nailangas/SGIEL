@@ -29,6 +29,26 @@ function reject(PDO $db,callable $f,string $class):void { $before=state($db); $e
 $m=new ReportAttachment($db); check($m->listMetadata(1,2)===[],'active admin without director personnel'); $s=(new ReportEvidence($db))->snapshot(1,1); $pdf="%PDF-1.4\nSynthetic evidence\n%%EOF";
 $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aWQAAAAASUVORK5CYII=',true);
 $jpg=base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABAP/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxB//9k=',true);
+// Header-only fixtures exercise metadata boundaries, not complete image decoding.
+function imageDimensions(string $bytes,int $w,int $h,bool $png):string {
+    if ($png) {
+        $bytes=substr_replace($bytes,pack('NN',$w,$h),16,8);
+        return substr_replace($bytes,pack('N',crc32(substr($bytes,12,17))),29,4);
+    }
+    $pos=strpos($bytes,"\xff\xc0");
+    if ($pos===false) throw new RuntimeException('Missing JPEG SOF');
+    return substr_replace($bytes,pack('nn',$h,$w),$pos+5,4);
+}
+foreach ([[$png,true,'png'],[$jpg,false,'jpg']] as [$fixture,$isPng,$ext]) {
+    foreach ([[12000,1],[1,12000],[8000,8000]] as [$w,$h]) {
+        check(EvidenceUpload::validate('x.'.$ext,imageDimensions($fixture,$w,$h,$isPng))==='image/'.($isPng?'png':'jpeg'),"report helper boundary $ext $w x $h");
+    }
+    foreach ([[12001,1],[1,12001],[7262,8813],[8001,8000]] as [$w,$h]) {
+        $before=state($db); $error=null;
+        try { $m->store(1,1,'large.'.$ext,imageDimensions($fixture,$w,$h,$isPng),$s['report_token']); } catch (Throwable $e) { $error=$e; }
+        check($error instanceof InvalidArgumentException && $error->getMessage()==='La imagen supera el límite de 12000 píxeles por lado o 64000000 píxeles.' && state($db)===$before && !$db->inTransaction(),"report image limit $ext $w x $h leaves state unchanged");
+    }
+}
 foreach ([3,99] as $actor) reject($db,fn()=>$m->store(1,$actor,'a.pdf',$pdf,$s['report_token']),UnexpectedValueException::class);
 reject($db,fn()=>$m->store(99,1,'a.pdf',$pdf,$s['report_token']),OutOfBoundsException::class);
 reject($db,fn()=>$m->store(2,1,'a.pdf',$pdf,$s['report_token']),DomainException::class);

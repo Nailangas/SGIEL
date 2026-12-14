@@ -31,7 +31,8 @@
 3. **Columnas de compatibilidad heredadas:** `alergia_infante` conserva `menu_sustituto_obligatorio`/`gravedad` junto a `menu_sustituto_indicado`/`severidad`; `apto_fisico` conserva `resultado`/`medico_firmante` (proyectados por la vista `certificado_apto_fisico`); `vacuna_infante` conserva `vacuna`/`efector`/`estado`.
 
 ### 2.3. Rutas Auxiliares y Funcionales Adicionales en `config/routes.php` (Prioridad: Baja)
-- Existen rutas de soporte probatorio en M10/M12 (`/seguros/adjuntos`, `/seguros/incidencias`, `/memoria-anual/evidencias`, `/memoria-anual/incidencias`, `/memoria-anual/reabrir`, `/vista-rol`) que operan como extensiones documentadas dentro de `CU-37`, `CU-42`, `CU-43`, `CU-44` y `CU-53`.
+- Existen rutas de soporte probatorio en M10/M12 (`/seguros/adjuntos`, `/seguros/incidencias`, `/redactor-asistente/evidencias`, `/redactor-asistente/incidencias`, `/redactor-asistente/reabrir`, `/vista-rol`) que operan como extensiones documentadas dentro de `CU-37`, `CU-42`, `CU-43`, `CU-44` y `CU-53`.
+- Asimismo, las rutas de **Pagos de Liquidaciones** (`/liquidacion/pagos`, `/liquidacion/pagos/registrar`, `/liquidacion/pagos/anular` con tablas `liquidation_payment` y `liquidation_payment_cancellation`, reservadas al rol nativo `SuperAdmin`) operan como extensión financiera de `CU-16`/`CU-17`, y el **Consultor Asistente** (`/consultor`) como extensión de consulta operativa en M12.
 
 ---
 

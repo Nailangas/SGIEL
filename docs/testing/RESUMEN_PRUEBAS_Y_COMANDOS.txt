@@ -3,8 +3,10 @@ S.G.I.E.L. — RESUMEN DE PRUEBAS EJECUTADAS, HERRAMIENTAS Y COMANDOS DE EJECUCI
 Fecha de corte verificada: 2026-12-09
 ================================================================================
 
-1. RESUMEN DE PRUEBAS EJECUTADAS Y VERIFICADAS (100% EN VERDE)
+1. RESUMEN HISTÓRICO DE PRUEBAS EJECUTADAS Y VERIFICADAS
 --------------------------------------------------------------------------------
+Los resultados corresponden a las ejecuciones y alcances registrados; no garantizan
+cobertura completa ni el estado actual de todo el proyecto.
 A. Suite Orquestada Principal (tests/run-all.php):
    - Total ejecutado: 30 suites | PASS: 30 | FAIL: 0 | CLEANUP: yes (59 s)
    - Nivel Unitario / Contratos (20 suites):
@@ -85,6 +87,67 @@ E. Pruebas E2E en Navegador Real (Playwright Chromium):
        inputs de login, CSRF y flags de cookie SGIELSESSID contra Apache local.
 
 
+F. Adjuntos protegidos e incidencias de seguros (evidencia acotada posterior):
+   - PDF, JPEG y PNG de hasta 5 MiB y máximo 10 por propietario; imágenes de
+     hasta 12.000 píxeles por lado y 64 millones en total. Los bytes originales
+     permanecen inmutables en la base de datos. Se mantiene el acceso administrativo
+     autorizado de Directora y la política de roles existente.
+   - Seguros incorpora vista previa local y feedback de tamaño antes de cargar.
+     No se agregaron OCR, IA externa ni migración de almacenamiento; los originales
+     no se envían a IA. La validación del servidor sigue siendo necesaria.
+   - Modelo: protected-evidence 53 PASS y report-attachment 58 PASS. Vista previa:
+     evidence-upload-preview.js 10 PASS y evidence-upload-preview.php 10 PASS.
+     HTTP: ambas pruebas salieron con código 0 usando SQLite aislado propio y loopback;
+     PHP 8.5 emitió avisos de deprecación no fatales de $http_response_header.
+     Las reglas de dimensiones se cubrieron en modelo, no con nuevos límites HTTP;
+     la cobertura HTTP de seguros se centra en PDF.
+   - Una prueba aislada y puntual con Chrome instalado pasó en tamaños de viewport de
+     escritorio y móvil. No es una suite reproducible del repositorio. No demuestra
+     CSP desplegada, integración navegador-a-HTTP, teléfono físico, MySQL nativo ni
+     despliegue. Referencias de cambios: 19c1484, a370ce8 y evidencia 3f13d57.
+   - Regresión CSP confirmada en Chrome aislado con la política literal de index.php:
+     blob bloqueado, naturalWidth 0, una violación y un error de consola, sin
+     solicitudes inesperadas. Las pruebas aisladas anteriores no incluían CSP.
+     La corrección 0030b8ea8e267811ae84119e23a36543c3f0a854 usa FileReader y
+     data: sin modificar los bytes originales ni la CSP global (img-src 'self'
+     data:). El responsable ejecutó node tests/evidence-upload-preview-csp.cjs:
+     exit 0 para PNG, JPEG y PDF, sin violaciones, errores de consola ni solicitudes
+     inesperadas. Sus pruebas Node DOM y PHP pasaron 10 cada una.
+   - Verificación independiente: Node DOM y PHP salieron 0 tanto en el candidato
+     como en la base 2e5409b15db3ff2ddf7de147e7420a52a48fb8e9. CSP salió 1 en
+     ambos antes de la prueba: Chrome informó «DevTools remote debugging requires a
+     non-default data directory. Specify this using --user-data-dir.» Es un fallo
+     ambiental, no un defecto del candidato; no hubo veredicto independiente de
+     navegador ni reintento. En la preparación se corrigió un comando sed sin
+     terminar; se ejecutaron cero probes durante esa preparación.
+   - Revisión nativa review-b09e9e5796436d6f aprobó el candidato acotado; su
+     reconocimiento consumió la autoridad, sin aprobar toda la rama. El aviso
+     R3-stale-preview-on-read-failure es una afirmación informativa del revisor,
+     no un hecho confirmado: señaló que una vista anterior no se ocultaba durante
+     una nueva lectura y persistía ante fallo; una lectura independiente indicó
+     que clear() la oculta. No se reabrió la revisión ni se hizo una corrección.
+     T2 sigue parcial: no hay veredicto independiente de navegador ni observación
+     de la vista previa protegida desplegada. Se ofreció al usuario seleccionar un
+     PNG sin cargarlo realmente, pero no se recibió resultado. La evidencia T1
+     de backend indicada arriba es independiente de estas limitaciones.
+   - Navegación autenticada desplegada mediante túnel autorizado: evidencia manual
+     de una sola ejecución, no suite ni comando CLI permanente reproducible. Un único
+     POST de autenticación respondió 303; el GET redirigido de inicio y el GET de
+     seguros respondieron 200. En ambas páginas, escritorio 1366 y viewport móvil 390
+     no mostraron desbordamiento horizontal; errores de consola y de página: 0.
+     En login, «Ingresar» es el único botón submit; los demás son type=button.
+     El selector ambiguo fue un problema del probe; la causa exacta de los campos
+     ausentes iniciales no quedó determinada. Con encabezado de omisión del aviso
+     del túnel se observó el formulario.
+     No se identificó etiqueta de rol: no se acredita cobertura de tres roles. No se
+     visitaron informes ni se cargaron archivos; sólo se autenticó la sesión, sin
+     editar código fuente ni realizar operaciones funcionales de escritura; el
+     inicio de sesión puede generar registros de sesión o auditoría. La cuenta
+     protegida no se tocó.
+     A diferencia de la prueba previa aislada en Chrome sin CSP, esta navegación
+     desplegada no demuestra vista previa de adjuntos, CSP ni multipart en despliegue.
+
+
 2. HERRAMIENTAS UTILIZADAS PARA PRUEBAS Y CALIDAD
 --------------------------------------------------------------------------------
 - PHP CLI (8.3.36 / 8.5.12 en Laragon): ejecución de suites unitarias, HTTP y lint (php -l).
@@ -137,9 +200,22 @@ Nota: Si "php" o "composer" no están en tu PATH, usá la ruta de Laragon:
 [H] Carga idempotente del Dataset Maestro en MySQL local (sgiel):
     php bin/seed-f1-ghibli40.php
 
-[I] Verificación de sintaxis PHP (Lint rápido):
+[I] Verificación de sintaxis PHP (Lint rápido; no sustituye pruebas funcionales):
     php -l index.php
     php -l config/routes.php
+
+[J] Pruebas funcionales focalizadas de adjuntos (desde la raíz del proyecto):
+    Requieren PHP con pdo_sqlite y fileinfo, y Node.js ya disponibles.
+    php tests/protected-evidence.php
+    php tests/report-attachment.php
+    node tests/evidence-upload-preview.js
+    php tests/evidence-upload-preview.php
+    node tests/evidence-upload-preview-csp.cjs  (Playwright y Chrome/Chromium ya instalados)
+    php tests/protected-evidence-http.php && php tests/report-attachment-http.php
+    Las pruebas HTTP usan SQLite aislado propio y loopback; en PHP 8.5 pueden
+    aparecer avisos de deprecación no fatales de $http_response_header. Estos
+    comandos no garantizan cobertura completa ni validan los entornos no probados
+    indicados en 1.F.
 
 
 4. PROMPT LISTO PARA PEDIRLE A UN AGENTE QUE EJECUTE TODO EL CICLO DE PRUEBAS

@@ -21,10 +21,10 @@ try {
     $ready = false; for ($i=0; $i<50; $i++) { $s = @fsockopen('127.0.0.1', $port, $e, $m, 0.1); if ($s) { fclose($s); $ready=true; break; } usleep(100000); } if (!$ready) throw new RuntimeException('server did not start: ' . file_get_contents("$dir/err"));
     [$status,$body] = requestHistory('/jornadas/historial?desde=2026-02-02&hasta=2026-02-04');
     checkHistory($status === 200, "authorized route HTTP 200, got $status");
-    foreach (['Ana &lt;script&gt;', 'Beto', '2026-02-02', '2026-02-03', '08:00:00', '10:30:00', '2.51', 'Abierta', 'Inconclusa', 'Regularizada', 'Sin salida'] as $v) checkHistory(str_contains($body,$v), "history contains $v");
+    foreach (['Ana &lt;script&gt;', 'Beto', '02/02/2026', '03/02/2026', '08:00:00', '10:30:00', '2.51', 'Abierta', 'Inconclusa', 'Regularizada', 'Sin salida'] as $v) checkHistory(str_contains($body,$v), "history contains $v");
     checkHistory(!str_contains($body,'Ana <script>'), 'name escaped');
-    preg_match_all('~<tr>\s*<td>(.*?)</td><td>(.*?)</td><td>(.*?)</td><td>(.*?)</td><td>(.*?)</td><td>(.*?)</td>\s*</tr>~s', $body, $matches, PREG_SET_ORDER);
-    $rows = array_map(fn($m) => array_slice($m, 1), $matches);
+    preg_match_all('~<tr>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*</tr>~s', $body, $matches, PREG_SET_ORDER);
+    $rows = array_map(fn($m) => array_map('strip_tags', array_slice($m, 1)), $matches);
     checkHistory(count($rows) === 6 && $rows[0][5] === '2.51' && $rows[1][3] === 'Sin salida' && $rows[1][5] === 'Sin salida' && $rows[4][3] === 'Sin salida' && $rows[4][5] === 'Sin salida' && $rows[5][2] === '14:00:00' && $rows[5][5] === '1', 'all stored rows including linked liquidation, pending closed and missing exits');
     $index = file_get_contents(dirname(__DIR__) . '/index.php');
     checkHistory(str_contains($index, "'attendanceHistory' => (new AttendanceHistoryController(new AttendanceHistory(\$db), new AdminAccessPolicy(\$db)))->show(\$user)") && str_contains($index, "if (\$action === 'attendanceHistory')"), 'front controller structural dispatch contract');

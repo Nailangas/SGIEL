@@ -215,7 +215,7 @@ try {
             && preg_match('~<tbody>.*?<td>' . $data['dni'] . '</td>.*?<strong>Sintética, ' . $data['nombre'] . '</strong>.*?</tbody>~s', $html) === 1
             && !isset(sessionState()['mat_success']), $case . ' real padrón shows green confirmation and new child row, consumes flash');
         $again = request('GET', '/infantes?dni=' . $data['dni']);
-        check($again[0] === 200 && !str_contains($again[2], 'role="status"') && snapshot($db) === $state, $case . ' flash is one-shot and GETs do not mutate stored state/counters');
+        check($again[0] === 200 && !str_contains($again[2], htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) && !preg_match('~<p\b[^>]*role="status"[^>]*class="alert\b~', $again[2]) && snapshot($db) === $state, $case . ' flash is one-shot and GETs do not mutate stored state/counters');
     }
     $bad = array_replace($base, ['dni' => '01234569', 'nombre' => 'Valor <retenido>', 'escuela_contra_turno' => str_repeat('E', 101)]);
     $before = snapshot($db);

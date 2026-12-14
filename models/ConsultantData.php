@@ -72,7 +72,7 @@ final class ConsultantData
             if (str_ends_with($operation, '_present_unique')) {
                 return $this->uniquePresence($operation, $filters, $today, $result);
             }
-            $params = []; $where = [];
+            $params = []; $where = []; $select = ''; $dateColumn = ''; $order = '';
             switch ($operation) {
                 case 'children_presence':
                     $select = "SELECT i.nombre, i.apellido, e.nombre_espacio AS sala, a.fecha, a.estado_presentismo AS estado, a.hora_registro AS hora, CASE WHEN EXISTS (SELECT 1 FROM retiro_infante r WHERE r.id_asistencia=a.id_asistencia AND r.activo=1) THEN 1 ELSE 0 END AS retirado FROM asistencia_infante a JOIN matricula m ON m.id_matricula=a.id_matricula JOIN infante i ON i.id_infante=m.id_infante JOIN espacio_formativo e ON e.id_espacio=m.id_espacio";
