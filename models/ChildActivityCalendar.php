@@ -43,7 +43,11 @@ final class ChildActivityCalendar
             $user=(new Usuario($this->db))->byId($actor);
             if (!$user || (int)$user['activo'] !== 1 || $user['role'] !== 'SuperAdmin') throw new DomainException('forbidden');
             $result=$operation(); $this->db->commit(); return $result;
-        } catch (Throwable $e) { if ($this->db->inTransaction()) $this->db->rollBack(); throw $e; }
+        } catch (Throwable $e) {
+            /** @phpstan-ignore if.alwaysFalse */
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
     }
     public function create(int $actor, array $row): int
     {

@@ -50,7 +50,7 @@ const repo = path.resolve(__dirname, '..');
           assert(metrics.sw <= metrics.cw + 1 && metrics.sh <= metrics.ch + 1, `roster content remains readable ${mode} ${width} ${JSON.stringify(metrics)}`);
         }
         if (mode !== 'readonly') {
-          const get = page.locator('form[method=get][action="/asistencia"]');
+          const get = page.locator('form.attendance-filters[method=get][action="/asistencia"]');
           assert.equal(await get.locator('[name=turno]').count(),1); assert.equal(await get.locator('[name=id_espacio]').count(),1);
           const form = page.locator('form[action="/asistencia/guardar"]');
           assert.equal(await form.locator('[name=csrf]').inputValue(),'synthetic-csrf');

@@ -9,8 +9,8 @@ function fixture(isMobile, actualFetch) {
   function setTimeoutFake(fn, delay) { const id=++timerId; timers.set(id,{fn,delay}); return id; }
   function clearTimeoutFake(id) { timers.delete(id); }
   let document;
-  function el(name) { return { name, hidden:false, value:'', attrs:{}, children:[], scrollTop:0, scrollHeight:0, clientHeight:100, textContent:'', disabled:false,
-    addEventListener(type, fn) { this[type]=fn; }, setAttribute(k,v) { this.attrs[k]=v; }, focus() { document.activeElement=this; },
+  function el(name) { return { name, hidden:false, value:'', attrs:{}, style:{}, children:[], scrollTop:0, scrollHeight:0, clientHeight:100, textContent:'', disabled:false,
+    addEventListener(type, fn) { this[type]=(ev) => fn(ev || { stopPropagation() {} }); }, setAttribute(k,v) { this.attrs[k]=v; }, focus() { document.activeElement=this; },
     appendChild(child) { this.children.push(child); }, replaceChildren() { this.children=[]; },
     set innerHTML(value) { throw Error('innerHTML forbidden'); }
   }; }
@@ -20,7 +20,7 @@ function fixture(isMobile, actualFetch) {
   const elements={'[data-consultant-close]':close,'[data-consultant-form]':form,'[data-consultant-send]':send,'[data-consultant-conversation]':conversation,'[data-consultant-status]':status};
   panel.querySelector=selector=>elements[selector];
   document={body:{style:{overflow:''}},activeElement:null,getElementById(id){return id==='consultant-panel'?panel:draft;},querySelectorAll(){return [launcher,nav];},addEventListener(type,fn){handlers.set(type,fn);},createElement:el};
-  const window={matchMedia(){return {matches:isMobile};},addEventListener(type,fn){handlers.set(type,fn);}};
+  const window={innerHeight:800,matchMedia(){return {matches:isMobile};},addEventListener(type,fn){handlers.set(type,fn);}};
   function fetch(url, options) { return actualFetch ? actualFetch(url, options) : new Promise((resolve,reject)=>calls.push({url,options,resolve,reject})); }
   const source=fs.readFileSync('public/consultant.js','utf8');
   vm.runInNewContext(source,{document,window,fetch,AbortController,URLSearchParams,TextEncoder,setTimeout:setTimeoutFake,clearTimeout:clearTimeoutFake});

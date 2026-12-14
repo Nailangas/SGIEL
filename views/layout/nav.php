@@ -176,7 +176,7 @@ if ($isAdmin && class_exists('Database')) {
     <?php endif; ?>
 </nav>
 </details>
-<?php if ($showConsultant): ?>
+<?php if ($showConsultant ?? false): ?>
 <div class="sidebar-consultant-footer">
     <button type="button" class="sidebar-consultant-btn" data-consultant-open aria-controls="consultant-panel" aria-expanded="false" title="Abrir Consultor Asistente">
         <i class="fa-solid fa-robot" aria-hidden="true"></i>

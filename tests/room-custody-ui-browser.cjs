@@ -51,7 +51,7 @@ const repo = path.resolve(__dirname, '..');
           assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
           await toggle.focus();
           assert(await toggle.evaluate(e => document.activeElement === e && getComputedStyle(e).outlineStyle !== 'none'));
-          await page.keyboard.press('Enter');
+          await toggle.press('Enter');
           assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
           const actions = [
             ['Custodia del turno', '/asignaciones?turno=Manana'],

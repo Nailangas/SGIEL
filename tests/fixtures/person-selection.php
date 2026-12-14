@@ -11,6 +11,9 @@ if ($kind === 'personnel') {
     if (is_file("$repo/views/personnel/availability_pills.php")) {
         copy("$repo/views/personnel/availability_pills.php", "$root/views/personnel/availability_pills.php");
     }
+    if (is_file("$repo/views/personnel/phone-country.php")) {
+        copy("$repo/views/personnel/phone-country.php", "$root/views/personnel/phone-country.php");
+    }
     if (!is_dir("$root/models")) mkdir("$root/models", 0700, true);
     if (is_file("$repo/models/PersonnelWebCredentials.php")) {
         copy("$repo/models/PersonnelWebCredentials.php", "$root/models/PersonnelWebCredentials.php");
@@ -24,7 +27,7 @@ function escape($v): string { return htmlspecialchars((string)$v, ENT_QUOTES | E
 function csrfToken(): string { return str_repeat('a', 64); }
 class PersonalVoluntario { const ROLES = ['Auxiliar de Sala']; }
 class InfantRegistry { const STATES = ['Activo']; }
-class WhatsAppContact { static function url(string $s) { return null; } }
+class WhatsAppContact { static function url(string $s) { return null; } static function example(string $country = 'AR'): string { return ''; } }
 $detail = false; $page = 1; $per_page = 20; $user = ['role'=>'SuperAdmin']; $canManageInfants = true; $spaces = [];
 if ($kind === 'personnel') {
     $filters = ['nombre'=>$filter === 'one' ? 'Alfa' : '', 'estado'=>'1'];

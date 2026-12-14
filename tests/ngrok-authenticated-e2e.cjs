@@ -40,9 +40,10 @@ function check(condition, code) { if (!condition) throw new Error(code); }
       const sameOrigin = url.origin === origin;
       const navigation = req.isNavigationRequest();
       const loginPost = sameOrigin && url.pathname === '/SGIEL/login' && !url.search && method === 'POST' && navigation && stage === 'LOGIN_SUBMIT' && postCount === 0;
-      const safeGet = (method === 'GET' || method === 'HEAD') && sameOrigin && !url.search &&
-        (url.pathname === '/SGIEL/login' || paths.has(url.pathname) ||
-          (!navigation && url.pathname.startsWith('/SGIEL/public/')));
+      const isAsset = !navigation && url.pathname.startsWith('/SGIEL/public/');
+      const validSearch = !url.search || (isAsset && /^\?v=\d+$/.test(url.search));
+      const safeGet = (method === 'GET' || method === 'HEAD') && sameOrigin && validSearch &&
+        (url.pathname === '/SGIEL/login' || paths.has(url.pathname) || isAsset);
       if (!loginPost && !safeGet) {
         violation = url.pathname === '/SGIEL/cambiar-contrasena' ? 'PASSWORD_CHANGE_REQUIRED' : 'REQUEST_BLOCKED';
         return route.abort();

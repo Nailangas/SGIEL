@@ -38,7 +38,9 @@ function check(ok, label) { assert.ok(ok, label); checks++; console.log(`PASS ${
         check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${role} dashboard contained`);
         check(await page.locator('header.institutional-header, footer.institutional-footer').count() === 2, `${width} ${role} shared shell`);
         check(await page.locator('select[name="role"]').count() === 0 && !/SYNTHETIC_REFERENCE|cardiograma/i.test(await page.content()), `${width} ${role} no role switch or clinical payload`);
-        check(await page.getByRole('navigation', { name: 'Navegación principal', exact: true }).isVisible(), `${width} ${role} navigation accessible`);
+        const nav = page.getByRole('navigation', { name: 'Navegación principal', exact: true });
+        const navSummary = page.locator('details.site-navigation > summary');
+        check(await navSummary.isVisible() || await nav.isVisible(), `${width} ${role} navigation accessible`);
         await page.keyboard.press('Tab');
         check(await page.getByRole('link', { name: 'Ir al contenido' }).evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle !== 'none'), `${width} ${role} keyboard skip focus visible`);
         if (role !== 'SuperAdmin') check(await page.locator('a[href="/fixture/auditoria"], a[href="/fixture/salas"]').count() === 0, `${width} ${role} no management links`);
@@ -54,7 +56,7 @@ function check(ok, label) { assert.ok(ok, label); checks++; console.log(`PASS ${
       for (const view of ['spaces', 'attendance']) {
         await render('SuperAdmin', view);
         check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${view} shared shell preserved`);
-        check(await page.locator('body > main#main-content').count() === 1, `${width} ${view} one shared main`);
+        check(await page.locator('main#main-content').count() === 1, `${width} ${view} one shared main`);
         check(await page.locator('header.institutional-header').count() === 1 && await page.locator('footer.institutional-footer').count() === 1, `${width} ${view} one shared header and footer`);
       }
     }

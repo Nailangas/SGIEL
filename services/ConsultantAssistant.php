@@ -106,6 +106,7 @@ final class ConsultantAssistant
             $empty['status'] = 'unsupported'; $empty['answer'] = 'No se encontró una sección de la guía para ese tema.';
             return $empty;
         }
+        /** @var list<array{heading: string, lines: list<string>}> $sections */
         $sections = []; $current = null;
         foreach (preg_split('/\R/u', $manual) as $line) {
             if (preg_match('/^#{2,6}\s+(.+?)\s*$/u', $line, $match)) {

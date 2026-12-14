@@ -54,14 +54,14 @@ async function main() {
     await expect(annul).toBeVisible(); await expect(reason).toHaveAttribute('required', '');
     await annul.click(); assert.equal(posts.length, 1); assert.equal(await reason.evaluate(el => el.validity.valueMissing), true);
     check('director empty reason blocked by native validation');
-    await expect(region.getByText('Registro — 2026-01-01 10:00:00 — Actor <img src=x onerror=alert(1)> <script>alert(1)</script>', { exact: true })).toBeVisible();
+    await expect(region.getByText('Registro — 01/01/2026 10:00 — Actor <img src=x onerror=alert(1)> <script>alert(1)</script>', { exact: true })).toBeVisible();
     assert.equal(await region.locator('img, script').count(), 0);
     check('hostile actor and reason rendered as text, not markup');
     await reason.fill('Corrección ficticia'); await annul.click();
     assert.deepEqual(posts[1], { method: 'POST', path: '/asistencia/retiro/anular', body: { csrf: 'synthetic-token', id_retiro: '56', motivo: 'Corrección ficticia' } });
     assert.equal(posts.length, 2); check('valid annul click sends exact synthetic POST');
     await page.goto('http://fixture.invalid/inactive');
-    await expect(region.getByText('Retiro: 2026-01-01 10:00:00 (anulado)', { exact: true })).toBeVisible();
+    await expect(region.getByText('Retiro: 01/01/2026 10:00 (anulado)', { exact: true })).toBeVisible();
     await expect(region.getByRole('button', { name: 'Anular retiro' })).toHaveCount(0); check('inactive history has no annul action');
     await page.goto('http://fixture.invalid/unavailable');
     await expect(page.getByRole('status')).toHaveText('Retiros no disponibles.');
