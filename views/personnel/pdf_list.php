@@ -165,6 +165,7 @@ $traceCode = 'AUD-NOM-' . date('YmdHis');
     <div class="report-title">NÓMINA OFICIAL DE PERSONAL VOLUNTARIO Y COLABORADORES</div>
     <div class="meta-info">
         <strong>Fecha de emisión:</strong> <?= escape($emittedAt) ?> &bull;
+        <strong>Emitido por:</strong> <?= escape(function_exists('pdf_emitter_label') ? pdf_emitter_label() : 'Sistema S.G.I.E.L.') ?> &bull;
         <strong>Total de registros:</strong> <?= count($result['rows']) ?> colaborador(es) &bull;
         <strong>Filtros aplicados:</strong> <?= ($filters['rol'] ?? '') !== '' ? escape($filters['rol']) : 'Todos los roles' ?>,
         <?php $filterValueLabel = static function (string $k, string $v): string {

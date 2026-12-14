@@ -134,17 +134,19 @@ $total = (int)($result['total'] ?? count($rows));
     <div class="report-title-box">
         <h1 class="report-title">Padrón Institucional de Infantes</h1>
         <p class="report-meta">
-            Total de registros exportados: <strong><?= $total ?></strong>
+            Total de registros exportados: <strong><?= $total ?></strong> &bull;
+            Emitido por: <strong><?= escape(function_exists('pdf_emitter_label') ? pdf_emitter_label() : 'Sistema S.G.I.E.L.') ?></strong>
             <?php
             $activeFilters = [];
             if (!empty($filters['dni'])) $activeFilters[] = 'DNI: ' . $filters['dni'];
             if (!empty($filters['nombre'])) $activeFilters[] = 'Nombre: ' . $filters['nombre'];
+            if (!empty($filters['dni_tutor'])) $activeFilters[] = 'DNI tutor: ' . $filters['dni_tutor'];
+            if (!empty($filters['apellido_tutor'])) $activeFilters[] = 'Apellido tutor: ' . $filters['apellido_tutor'];
+            if (!empty($filters['sin_sala'])) $activeFilters[] = 'Sin sala asignada';
             if (!empty($filters['turno'])) $activeFilters[] = 'Turno: ' . ($filters['turno'] === 'Manana' ? 'Mañana' : $filters['turno']);
             if (!empty($filters['estado'])) $activeFilters[] = 'Estado: ' . $filters['estado'];
-            if ($activeFilters):
             ?>
-                · Filtros aplicados: <?= escape(implode(' | ', $activeFilters)) ?>
-            <?php endif; ?>
+            &bull; Filtros aplicados: <?= $activeFilters ? escape(implode(' · ', $activeFilters)) : 'Sin filtros (nómina completa)' ?>
         </p>
     </div>
 
