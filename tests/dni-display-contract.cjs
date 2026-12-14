@@ -31,4 +31,11 @@ input.value='A12345678'; input.selectionStart=input.selectionEnd=1; input.event(
 assert.equal(form.submitData(),'A12345678');
 input.value='12.345.678'; input.selectionStart=input.selectionEnd=10; input.event('input');
 assert.equal(form.submitData(),'12345678');
+
+// Configurable bounds and standalone input without form.
+const custom = new Input('123456789');
+custom.getAttribute = (k) => k === 'data-dni-min' ? '7' : (k === 'data-dni-max' ? '9' : null);
+dni.attach(custom);
+assert.equal(custom.maxLength, 11);
+assert.equal(custom.value, '123.456.789');
 console.log('OK dni display contract');
