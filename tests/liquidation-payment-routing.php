@@ -67,20 +67,74 @@ foreach (['view' => 'GET', 'register' => 'POST', 'cancel' => 'POST'] as $action 
         if (http_response_code() !== ($kind === 'method' ? 405 : 403) || $body !== ($kind === 'method' ? 'Método no permitido.' : 'Solicitud inválida.') || $calls !== 0 || $snapshot() !== $before) $failures[] = "$kind $action guard or state";
     }
 }
-// Execute the exact match arms extracted from index.php, with a synthetic effective user and PDO.
-$arms = [];
-foreach (array_keys($expected) as $action) {
-    if (!preg_match("/^\\s*'" . preg_quote($action, '/') . "' => ([^\\n]+),$/m", $index, $m)) { $failures[] = "missing dispatch arm $action"; continue; }
-    $arms[] = "'" . $action . "' => " . $m[1] . ',';
-}
-if (count($arms) === 3) {
-    foreach ($expected as $action => $method) {
-        $GLOBALS['fixture_user'] = $admin; $_SESSION = ['user_id'=>2]; $_SERVER['REQUEST_METHOD'] = $method; $_POST = ['csrf'=>'valid']; $_GET = ['id'=>'1'];
-        $before = $snapshot(); http_response_code(200); ob_start();
-        eval('match ($action) {' . implode('', $arms) . '};');
-        $body = ob_get_clean();
-        if (http_response_code() !== 503 || $body !== 'Esquema de pagos no disponible.' || $snapshot() !== $before) $failures[] = "extracted dispatch arm $action";
+// Exercise real HTTP requests over php -S against routes.php and LiquidationPaymentController (no eval).
+$httpDir = sys_get_temp_dir() . '/sgiel-pay-http-' . bin2hex(random_bytes(6));
+mkdir($httpDir, 0700, true);
+$httpDbPath = $httpDir . '/http.sqlite';
+$httpDb = new PDO('sqlite:' . $httpDbPath, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$httpDb->exec("CREATE TABLE rol (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT); CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, password_hash TEXT); CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER); CREATE TABLE log_auditoria (id INTEGER PRIMARY KEY AUTOINCREMENT, accion TEXT); CREATE TABLE liquidation_payment (id INTEGER PRIMARY KEY AUTOINCREMENT); INSERT INTO rol VALUES (1,'Directora'),(2,'SuperAdmin'); INSERT INTO usuario VALUES (1,1,'hash'),(2,2,'hash'); INSERT INTO personal_voluntario VALUES (1,2,'Directora',1); INSERT INTO log_auditoria (accion) VALUES ('before'); INSERT INTO liquidation_payment DEFAULT VALUES");
+$httpSnapshot = static function () use ($httpDb): array { $all = []; foreach (['rol','usuario','personal_voluntario','log_auditoria','liquidation_payment','sqlite_sequence'] as $t) $all[$t] = $httpDb->query('SELECT * FROM ' . $t . ' ORDER BY rowid')->fetchAll(PDO::FETCH_ASSOC); return $all; };
+$httpBefore = $httpSnapshot();
+$routerPath = $httpDir . '/router.php';
+$rootDir = dirname(__DIR__);
+file_put_contents($routerPath, "<?php\n"
+    . "require_once " . var_export($rootDir . '/models/Usuario.php', true) . ";\n"
+    . "require_once " . var_export($rootDir . '/models/DirectorPolicy.php', true) . ";\n"
+    . "require_once " . var_export($rootDir . '/middleware/RolePreview.php', true) . ";\n"
+    . "require_once " . var_export($rootDir . '/controllers/LiquidationPaymentController.php', true) . ";\n"
+    . "\$routes = require " . var_export($rootDir . '/config/routes.php', true) . ";\n"
+    . "\$db = new PDO('sqlite:' . " . var_export($httpDbPath, true) . ", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);\n"
+    . "\$actor = \$_SERVER['HTTP_X_ACTOR'] ?? 'anon';\n"
+    . "\$_SESSION = [];\n"
+    . "\$GLOBALS['fixture_user'] = null;\n"
+    . "if (\$actor === 'admin' || \$actor === 'preview') { \$_SESSION = ['user_id' => 2]; \$GLOBALS['fixture_user'] = (new Usuario(\$db))->byId(2); }\n"
+    . "elseif (\$actor === 'directora') { \$_SESSION = ['user_id' => 1]; \$GLOBALS['fixture_user'] = (new Usuario(\$db))->byId(1); }\n"
+    . "if (\$actor === 'preview') { \$_SESSION['role_preview'] = ['id' => 2, 'binding' => hash('sha256', 'hash')]; \$GLOBALS['fixture_user'] = (new RolePreview(new DirectorPolicy(\$db)))->effectiveUser(\$GLOBALS['fixture_user']); }\n"
+    . "function currentUser(): ?array { return \$GLOBALS['fixture_user']; }\n"
+    . "function validCsrf(): bool { return (\$_POST['csrf'] ?? '') === 'valid'; }\n"
+    . "\$path = parse_url(\$_SERVER['REQUEST_URI'], PHP_URL_PATH);\n"
+    . "\$method = \$_SERVER['REQUEST_METHOD'];\n"
+    . "\$route = \$routes[\$path][\$method] ?? null;\n"
+    . "if (!\$route) { http_response_code(404); exit; }\n"
+    . "\$ctrl = new LiquidationPaymentController(static fn(): PDO => \$db);\n"
+    . "match (\$route[0]) { 'payment_records' => \$ctrl->view(), 'payment_register' => \$ctrl->register(), 'payment_cancel' => \$ctrl->cancel(), default => http_response_code(404) };\n");
+$sock = stream_socket_server('tcp://127.0.0.1:0'); $addr = stream_socket_get_name($sock, false); fclose($sock);
+$port = (int)substr(strrchr($addr, ':'), 1);
+$proc = proc_open([PHP_BINARY, '-d', 'xdebug.mode=off', '-S', "127.0.0.1:$port", $routerPath], [0=>['pipe','r'],1=>['file',"$httpDir/out",'w'],2=>['file',"$httpDir/err",'w']], $pipes, $rootDir);
+try {
+    $ready = false; for ($i=0; $i<40; $i++) { if ($s = @fsockopen('127.0.0.1', $port, $e, $m, 0.1)) { fclose($s); $ready = true; break; } usleep(50000); }
+    if (!$ready) { $failures[] = 'HTTP router server did not start'; }
+    else {
+        $httpReq = static function (string $method, string $uri, string $actor) use ($port): array {
+            $body = $method === 'POST' ? http_build_query(['csrf' => 'valid']) : '';
+            $ctx = stream_context_create(['http' => ['method' => $method, 'ignore_errors' => true, 'timeout' => 3,
+                'header' => "X-Actor: $actor\r\n" . ($method === 'POST' ? "Content-Type: application/x-www-form-urlencoded\r\nContent-Length: " . strlen($body) . "\r\n" : ''),
+                'content' => $body]]);
+            $res = @file_get_contents("http://127.0.0.1:$port$uri", false, $ctx);
+            $hdrs = $http_response_header ?? [];
+            preg_match('~HTTP/\S+ (\d+)~', $hdrs[0] ?? '', $m);
+            return [(int)($m[1] ?? 0), (string)$res];
+        };
+        foreach ([
+            ['GET', '/liquidacion/pagos?id=1', 'admin', 503, 'Esquema de pagos no disponible.'],
+            ['GET', '/liquidacion/pagos?id=1', 'directora', 403, 'Acceso denegado.'],
+            ['POST', '/liquidacion/pagos/registrar', 'admin', 503, 'Esquema de pagos no disponible.'],
+            ['POST', '/liquidacion/pagos/anular', 'admin', 503, 'Esquema de pagos no disponible.'],
+            ['POST', '/liquidacion/pagos/registrar', 'preview', 403, 'Acceso denegado.'],
+        ] as [$m, $u, $a, $expCode, $expBody]) {
+            [$code, $resp] = $httpReq($m, $u, $a);
+            if ($code !== $expCode || $resp !== $expBody || $httpSnapshot() !== $httpBefore) {
+                $failures[] = "HTTP $m $u as $a expected $expCode got $code ($resp)";
+            }
+        }
     }
+} finally {
+    foreach ($pipes as $p) if (is_resource($p)) fclose($p);
+    if (is_resource($proc)) { proc_terminate($proc); proc_close($proc); }
+    $httpDb = null;
+    usleep(100000);
+    foreach (['router.php', 'http.sqlite', 'out', 'err'] as $f) if (is_file("$httpDir/$f")) @unlink("$httpDir/$f");
+    if (is_dir($httpDir)) @rmdir($httpDir);
 }
 // Render actual history view with synthetic inputs; BASE_PATH mirrors index.php's prefix.
 $volunteers = []; $selectedId = null; $dateFrom = '2030-01-01'; $dateTo = '2030-01-07'; $preview = null; $error = ''; $success = '';

@@ -9,11 +9,20 @@ final class LiquidationPaymentController
     public function register(): void { $this->handle('register', 'POST'); }
     public function cancel(): void { $this->handle('cancel', 'POST'); }
 
+    public static function canAccess(?array $user, ?int $sessionUserId = null): bool
+    {
+        if (!$user || ($user['role'] ?? null) !== 'SuperAdmin' || ($user['nombre_rol'] ?? null) !== 'SuperAdmin') {
+            return false;
+        }
+        return $sessionUserId === null || (int)($user['id_usuario'] ?? 0) === $sessionUserId;
+    }
+
     private function handle(string $action, string $method): void
     {
         header('Content-Type: text/plain; charset=UTF-8');
-        $user = isset($_SESSION['user_id']) ? currentUser() : null;
-        if (!$user || ($user['role'] ?? null) !== 'SuperAdmin' || ($user['nombre_rol'] ?? null) !== 'SuperAdmin' || (int)($user['id_usuario'] ?? 0) !== (int)$_SESSION['user_id']) {
+        $sessionUserId = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+        $user = $sessionUserId !== null ? currentUser() : null;
+        if ($sessionUserId === null || !self::canAccess($user, $sessionUserId)) {
             http_response_code(403); echo 'Acceso denegado.'; return;
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== $method) {
