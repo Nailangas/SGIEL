@@ -108,10 +108,28 @@ F. Adjuntos protegidos e incidencias de seguros (evidencia acotada posterior):
    - Regresión CSP confirmada en Chrome aislado con la política literal de index.php:
      blob bloqueado, naturalWidth 0, una violación y un error de consola, sin
      solicitudes inesperadas. Las pruebas aisladas anteriores no incluían CSP.
-     La corrección local usa data: para previsualizar sin modificar los bytes
-     originales; la prueba reproducible sintética pasa PNG, JPEG y PDF sin
-     violaciones ni solicitudes inesperadas. No observa la vista protegida
-     desplegada ni una carga real; verificación del responsable pendiente.
+     La corrección 0030b8ea8e267811ae84119e23a36543c3f0a854 usa FileReader y
+     data: sin modificar los bytes originales ni la CSP global (img-src 'self'
+     data:). El responsable ejecutó node tests/evidence-upload-preview-csp.cjs:
+     exit 0 para PNG, JPEG y PDF, sin violaciones, errores de consola ni solicitudes
+     inesperadas. Sus pruebas Node DOM y PHP pasaron 10 cada una.
+   - Verificación independiente: Node DOM y PHP salieron 0 tanto en el candidato
+     como en la base 2e5409b15db3ff2ddf7de147e7420a52a48fb8e9. CSP salió 1 en
+     ambos antes de la prueba: Chrome informó «DevTools remote debugging requires a
+     non-default data directory. Specify this using --user-data-dir.» Es un fallo
+     ambiental, no un defecto del candidato; no hubo veredicto independiente de
+     navegador ni reintento. En la preparación se corrigió un comando sed sin
+     terminar; se ejecutaron cero probes durante esa preparación.
+   - Revisión nativa review-b09e9e5796436d6f aprobó el candidato acotado; su
+     reconocimiento consumió la autoridad, sin aprobar toda la rama. El aviso
+     R3-stale-preview-on-read-failure es una afirmación informativa del revisor,
+     no un hecho confirmado: señaló que una vista anterior no se ocultaba durante
+     una nueva lectura y persistía ante fallo; una lectura independiente indicó
+     que clear() la oculta. No se reabrió la revisión ni se hizo una corrección.
+     T2 sigue parcial: no hay veredicto independiente de navegador ni observación
+     de la vista previa protegida desplegada. Se ofreció al usuario seleccionar un
+     PNG sin cargarlo realmente, pero no se recibió resultado. La evidencia T1
+     de backend indicada arriba es independiente de estas limitaciones.
    - Navegación autenticada desplegada mediante túnel autorizado: evidencia manual
      de una sola ejecución, no suite ni comando CLI permanente reproducible. Un único
      POST de autenticación respondió 303; el GET redirigido de inicio y el GET de
