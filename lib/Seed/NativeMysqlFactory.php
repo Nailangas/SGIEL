@@ -51,15 +51,31 @@ final class NativeMysqlFactory
         if(trim($pending)!==''||(int)$db->query('SELECT @@foreign_key_checks')->fetchColumn()!==1)throw new RuntimeException('native_schema');
         $db->exec("SET SESSION sql_mode='STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
     }
+    /** Empty fixed fixture for the separately authorized payment proof. */
+    private function minimalSchema():void{
+        $db=$this->connection();
+        $db->exec('CREATE DATABASE seed_fixture CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+        $db->exec('USE seed_fixture');
+        $db->exec("SET SESSION sql_mode='STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
+    }
     private function spawn(array $extra,string $label,array $env):mixed{
         $command=$label==='server'?self::serverCommand($this->root,$extra):self::command($this->root,$extra);
         $p=proc_open($command,[['pipe','r'],['file',$this->root.'/'.$label.'.stdout','w'],['file',$this->root.'/'.$label.'.stderr','w']],$pipes,dirname(dirname(self::BINARY)),$env,['bypass_shell'=>true]);if(!is_resource($p))throw new RuntimeException('native_spawn');fclose($pipes[0]);return $p;
     }
     /** Parent-only opt-in entry. Missing prerequisites create no process or directory. */
-    public static function run(callable $proof):void{
+    public static function run(callable $proof):void{self::runOwned($proof,false);}
+    public static function runMinimal(callable $proof):void{self::runOwned($proof,true);}
+    private static function runOwned(callable $proof,bool $minimal):void{
         if(PHP_OS_FAMILY!=='Windows'||!extension_loaded('pdo_mysql')||!is_file(self::BINARY)||is_link(self::BINARY))throw new RuntimeException('native_prerequisite');
-        $env=self::environment(static fn($k)=>getenv($k));$self=new self();$repo=str_replace('\\','/',(string)realpath(dirname(__DIR__,2)));$storage=$repo.'/storage';
-        if(!is_dir($storage)||is_link($storage)||str_replace('\\','/',(string)realpath($storage))!==$storage)throw new RuntimeException('native_storage');
+        $env=self::environment(static fn($k)=>getenv($k));$self=new self();
+        if($minimal){
+            $base=sys_get_temp_dir();$canonical=realpath($base);
+            if(!is_dir($base)||is_link($base)||$canonical===false)throw new RuntimeException('native_storage');
+            $storage=str_replace('\\','/',$canonical);
+        }else{
+            $repo=str_replace('\\','/',(string)realpath(dirname(__DIR__,2)));$storage=$repo.'/storage';
+            if(!is_dir($storage)||is_link($storage)||str_replace('\\','/',(string)realpath($storage))!==$storage)throw new RuntimeException('native_storage');
+        }
         $self->token=bin2hex(random_bytes(24));$self->root=$storage.'/seed-native-'.bin2hex(random_bytes(12));$self->serverId=random_int(100000,2000000000);
         if(!mkdir($self->root,0700))throw new RuntimeException('native_root');
         try{
@@ -77,7 +93,7 @@ final class NativeMysqlFactory
                     $self->processGuard();try{$self->db=new PDO('mysql:host=127.0.0.1;port='.$self->port.';charset=utf8mb4','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_TIMEOUT=>1]);break;}catch(PDOException){}
                 }usleep(50000);
             }while(microtime(true)<$deadline);
-            $self->connection();echo "OWNED_IDENTITY yes\n";$self->schema();$proof($self);
+            $self->connection();echo "OWNED_IDENTITY yes\n";$minimal?$self->minimalSchema():$self->schema();$proof($self);
         }finally{$self->close();}
     }
     private function close():void{
