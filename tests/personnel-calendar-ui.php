@@ -3,6 +3,7 @@ declare(strict_types=1);
 define('BASE_PATH','');
 function csrfToken(): string { return 'test-token'; }
 function escape($s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+require dirname(__DIR__).'/vendor/autoload.php';
 require dirname(__DIR__).'/models/PersonalVoluntario.php';
 require dirname(__DIR__).'/models/WhatsAppContact.php';
 $user=['role'=>'SuperAdmin','real_role'=>'SuperAdmin','can_preview_role'=>true];
@@ -31,5 +32,6 @@ foreach (['Domingo Manana', 'Lunes Noche', ' , , ', '<script>alert(1)</script>']
 $mixed=personnelAvailabilityPills('Domingo Manana, Lunes Manana, Lunes Tarde, Martes Tarde, Miercoles Manana, Lunes Noche');
 check(str_contains($mixed,'title="Lunes: Mañana y Tarde"') && str_contains($mixed,'<small>M·T</small>') && str_contains($mixed,'title="Martes: Tarde"') && str_contains($mixed,'<small>T</small>') && str_contains($mixed,'title="Miércoles: Mañana"') && str_contains($mixed,'<small>M</small>') && substr_count($mixed,'personnel-availability__day')===5, 'mixed availability retains valid pairs and titles');
 $source=file_get_contents(dirname(__DIR__).'/views/personnel/index.php');
-check(substr_count($source,'PersonnelWebCredentials::eligible(')===1, 'eligibility computed once per row');
+$tableSection = substr($source, (int) strpos($source, "foreach(\$result['rows']"));
+check(substr_count($tableSection,'PersonnelWebCredentials::eligible(')===1, 'eligibility computed once per row');
 echo "CHECKS $n FAILURES 0\n";

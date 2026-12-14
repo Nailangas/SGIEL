@@ -23,6 +23,12 @@ function check(bool $ok, string $label): void {
     $reports[] = "PASS $label\n";
 }
 function selected(string $html, string $name): array {
+    if ($name === 'prioridad') {
+        if (preg_match('~<input type="hidden" name="prioridad" value="([^"]*)"~', $html, $hidden) && $hidden[1] !== '') {
+            return [$hidden[1]];
+        }
+        return [];
+    }
     if (!preg_match('~<select name="' . preg_quote($name, '~') . '"[^>]*>(.*?)</select>~s', $html, $select)) throw new RuntimeException("missing select $name");
     preg_match_all('~<option value="([^"]*)"\s+selected\s*>~', $select[1], $matches);
     return $matches[1];
@@ -32,7 +38,7 @@ try {
     if (!mkdir($dir, 0700)) throw new RuntimeException('cannot create synthetic fixture directory');
     fwrite(STDERR, "FIXTURE $dir\n");
     $db = new PDO('sqlite:' . $dir . '/fixture.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    $db->exec('CREATE TABLE alerta_sistema (id_alerta INTEGER PRIMARY KEY AUTOINCREMENT, tipo_alerta TEXT, prioridad TEXT, mensaje TEXT, leida INTEGER, fecha_creacion TEXT, id_jornada INTEGER, id_asignacion INTEGER, id_infante INTEGER, enlace_whatsapp_uri TEXT); CREATE TABLE log_auditoria (id INTEGER PRIMARY KEY AUTOINCREMENT, detalle TEXT)');
+    $db->exec('CREATE TABLE alerta_sistema (id_alerta INTEGER PRIMARY KEY AUTOINCREMENT, tipo_alerta TEXT, prioridad TEXT, mensaje TEXT, leida INTEGER, fecha_creacion TEXT, id_jornada INTEGER, id_asignacion INTEGER, id_infante INTEGER, id_infante_apto INTEGER, id_espacio_alerta INTEGER, enlace_whatsapp_uri TEXT); CREATE TABLE infante (id_infante INTEGER PRIMARY KEY, id_tutor INTEGER, nombre TEXT, apellido TEXT); CREATE TABLE tutor_responsable (id_tutor INTEGER PRIMARY KEY, nombre TEXT, telefono_whatsapp TEXT); CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY, nombre_espacio TEXT); CREATE TABLE jornada (id_jornada INTEGER PRIMARY KEY, id_voluntario INTEGER); CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, nombre TEXT, apellido TEXT); CREATE TABLE log_auditoria (id INTEGER PRIMARY KEY AUTOINCREMENT, detalle TEXT)');
     $insert = $db->prepare('INSERT INTO alerta_sistema(tipo_alerta,prioridad,mensaje,leida,fecha_creacion) VALUES(?,?,?,?,?)');
     foreach ([
         ['Sala Descubierta','Media','MARK-A',0,'2026-01-01 10:00:00'],
@@ -64,7 +70,7 @@ try {
         check(selected($html, 'tipo') === ($controls[0] === '' ? [] : [$controls[0]]), "$name: selected type");
         check(selected($html, 'estado') === [$controls[1]], "$name: selected state");
         check(selected($html, 'prioridad') === ($controls[2] === '' ? [] : [$controls[2]]), "$name: selected priority");
-        check(str_contains($html, '5 alertas pendientes'), "$name: pending count");
+        check(str_contains($html, '5 pendientes'), "$name: pending count");
         check((bool)str_contains($html, 'No hay alertas en esta vista con los filtros seleccionados.') === ($expected === []), "$name: empty state");
         check(snapshot($db) === $before, "$name: all fixture rows and counters unchanged");
     }

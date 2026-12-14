@@ -190,8 +190,8 @@ try {
     CREATE TABLE log_auditoria(id_log INTEGER PRIMARY KEY AUTOINCREMENT,id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT);
     INSERT INTO log_auditoria VALUES(1,1,'Fixture','jornada',6,'Historia sintética','127.0.0.1');");
     $hash = password_hash('Synthetic-test-only-password', PASSWORD_DEFAULT);
-    $insert = $db->prepare('INSERT INTO usuario VALUES(?,?,?,?,1,0)');
-    foreach ([1 => 1, 2 => 2, 3 => 3] as $id => $role) $insert->execute([$id, $role, 'fixture-user-' . $id, $hash]);
+    $insert = $db->prepare('INSERT INTO usuario VALUES(?,?,?,?,?,0)');
+    foreach ([1 => [1, 1], 2 => [2, 1], 3 => [3, 1], 4 => [1, 0]] as $id => [$role, $active]) $insert->execute([$id, $role, 'fixture-user-' . $id, $hash, $active]);
     $insert = null;
     $session = ['user_id' => 1, 'password_binding' => hash('sha256', $hash), 'csrf' => 'fixture-csrf',
         '_jornada_fixture' => ['root' => fixturePathKey($ownedRoot), 'dir' => fixturePathKey($dir), 'name' => $fixtureName, 'nonce' => $nonce]];
@@ -232,11 +232,19 @@ try {
     rejected($db, 'actual route role denial POST', $pending, 'Acceso denegado.', false, 403);
     $stable = snapshot($db);
     check(request('GET', '/jornadas/inconclusas') === [403, '', 'Acceso denegado.'] && snapshot($db) === $stable && sessionState() === $session, 'actual route role denial GET: exact response and unchanged state');
-    // A SuperAdmin account without an active Director assignment is rejected by the model policy.
+    // An inactive Directora account is rejected by AuthMiddleware with a redirect to /login.
+    $beforeInactive = snapshot($db);
+    $session['user_id'] = 4; saveSession($session);
+    [$inactiveStatus, $inactiveLocation, $inactiveBody] = request('POST', '/jornadas/regularizar', array_replace($pending, [
+        'hora_salida' => '09:15', 'justificacion' => str_repeat('á', 255),
+    ]));
+    check(in_array($inactiveStatus, [302, 303], true) && str_starts_with($inactiveLocation, '/login') && $inactiveBody === '', 'inactive Directora account denial: redirect to /login and empty body');
+    check(snapshot($db) === $beforeInactive, 'inactive Directora account denial: rows/audit/counters unchanged');
+    // An active SuperAdmin account is granted parity by AdminAccessPolicy.
     $session['user_id'] = 3; saveSession($session);
-    rejected($db, 'non-Director SuperAdmin policy denial', array_replace($pending, [
-        'hora_salida' => '09:15:00', 'justificacion' => str_repeat('á', 255),
-    ]), 'Solo la Directora activa puede regularizar jornadas.', false, 403);
+    success($db, array_replace($pending, [
+        'hora_salida' => '09:15', 'justificacion' => str_repeat('á', 255),
+    ]), '09:15:00', 1.0, 3, 'active SuperAdmin parity');
     $session = sessionState(); $session['user_id'] = 1; saveSession($session);
     // Fresh inconclusive row for failure injection; never alter product validation or replace model methods.
     $db->exec("INSERT INTO jornada VALUES(7,2,'2026-03-08','08:15:00',NULL,0,'Inconclusa',NULL);
