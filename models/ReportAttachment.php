@@ -66,7 +66,7 @@ final class ReportAttachment
             $context=(new ReportEvidenceContext($this->db))->context($report,$actor);
             if ($context['status']!=='Borrador Preliminar' || !hash_equals($context['report_token'],$reportToken)) throw new DomainException('El informe o la selección cambió.');
             $q=$this->db->prepare('SELECT COUNT(*) FROM report_attachment WHERE report_id=? AND epoch=?'); $q->execute([$report,$context['epoch']]);
-            if ((int)$q->fetchColumn()>=10) throw new OverflowException('Límite de adjuntos alcanzado.');
+            if ((int)$q->fetchColumn()>=EvidenceUpload::MAX_ATTACHMENTS_PER_OWNER) throw new OverflowException('Límite de adjuntos alcanzado.');
             $q=$this->db->prepare('INSERT INTO report_attachment(report_id,epoch,actor_id,filename,mime,payload,created_at) VALUES(?,?,?,?,?,?,?)');
             $q->bindValue(1,$report,PDO::PARAM_INT); $q->bindValue(2,$context['epoch'],PDO::PARAM_INT); $q->bindValue(3,$actor,PDO::PARAM_INT);
             $q->bindValue(4,$filename); $q->bindValue(5,$mime); $q->bindValue(6,$bytes,PDO::PARAM_LOB); $q->bindValue(7,date('Y-m-d H:i:s')); $q->execute();
@@ -80,7 +80,7 @@ final class ReportAttachment
     {
         return $this->transaction(function () use ($report,$actor) {
             $context=(new ReportEvidenceContext($this->db))->context($report,$actor);
-            $q=$this->db->prepare('SELECT id,filename,mime,created_at,LENGTH(payload) AS size FROM report_attachment WHERE report_id=? AND epoch=? ORDER BY id LIMIT 10');
+            $q=$this->db->prepare('SELECT id,filename,mime,created_at,LENGTH(payload) AS size FROM report_attachment WHERE report_id=? AND epoch=? ORDER BY id LIMIT ' . EvidenceUpload::MAX_ATTACHMENTS_PER_OWNER);
             $q->execute([$report,$context['epoch']]); return $q->fetchAll(PDO::FETCH_ASSOC);
         });
     }

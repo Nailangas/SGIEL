@@ -92,12 +92,12 @@ try {
     rejected(fn()=>upload('/seguros/adjuntos?id=1','..%2Fe.pdf',$pdf),[422],'traversal name');
     rejected(fn()=>upload('/seguros/adjuntos?id=1','e.pdf',$pdf,1,'fixture-csrf','archivo[]'),[422],'array upload');
     rejected(fn()=>upload('/seguros/adjuntos','e.pdf',$pdf),[400,404,422],'missing policy id');
-    for ($i=2;$i<10;$i++) { [$status]=upload('/seguros/adjuntos?id=1','e.pdf',$pdf); check(in_array($status,[200,303],true),"upload slot $i"); }
+    for ($i=2;$i<15;$i++) { [$status]=upload('/seguros/adjuntos?id=1','e.pdf',$pdf); check(in_array($status,[200,303],true),"upload slot $i"); }
     rejected(fn()=>upload('/seguros/adjuntos?id=1','e.pdf',$pdf),[422,409],'ten attachment limit');
     check(!str_contains(json_encode(snapshot()[1]),$pdf) && !str_contains(json_encode(snapshot()[1]),'evidencia.pdf'), 'audit contains neither contents nor filename');
     // Inspect the actual prepared list query, not merely the rendered response.
     $sql=file_get_contents($tmp.'/fixture.sqlite.sql');
-    preg_match_all('/^SELECT ([^\n]+) FROM insurance_policy_attachment WHERE policy_id=\? ORDER BY id LIMIT 10$/m', $sql, $queries);
+    preg_match_all('/^SELECT ([^\n]+) FROM insurance_policy_attachment WHERE policy_id=\? ORDER BY id LIMIT 15$/m', $sql, $queries);
     check(count($queries[1])>0 && $queries[1][0]==='id, filename, mime, created_at, LENGTH(payload) AS size', 'list selects metadata and length, not BLOB bytes');
     $index=file_get_contents($root.'/index.php');
     foreach (['protectedEvidenceList'=>'list','protectedEvidenceUpload'=>'upload','protectedEvidenceDownload'=>'download'] as $action=>$method) {

@@ -29,7 +29,7 @@ final class ProtectedEvidence
             $this->authorize($policy,$actor,true);
             $q=$this->db->prepare('SELECT COUNT(*) FROM insurance_policy_attachment WHERE policy_id=?');
             $q->execute([$policy]);
-            if ((int)$q->fetchColumn() >= 10) throw new OverflowException('Límite de adjuntos alcanzado.');
+            if ((int)$q->fetchColumn() >= EvidenceUpload::MAX_ATTACHMENTS_PER_OWNER) throw new OverflowException('Límite de adjuntos alcanzado.');
             $q=$this->db->prepare('INSERT INTO insurance_policy_attachment (policy_id,actor_id,filename,mime,payload,created_at) VALUES (?,?,?,?,?,?)');
             $q->bindValue(1,$policy,PDO::PARAM_INT); $q->bindValue(2,$actor,PDO::PARAM_INT);
             $q->bindValue(3,$filename); $q->bindValue(4,$mime); $q->bindValue(5,$bytes,PDO::PARAM_LOB); $q->bindValue(6,date('Y-m-d H:i:s')); $q->execute();
@@ -47,7 +47,7 @@ final class ProtectedEvidence
     public function listMetadata(int $policy, int $actor): array
     {
         $this->authorize($policy, $actor);
-        $q = $this->db->prepare('SELECT id, filename, mime, created_at, LENGTH(payload) AS size FROM insurance_policy_attachment WHERE policy_id=? ORDER BY id LIMIT 10');
+        $q = $this->db->prepare('SELECT id, filename, mime, created_at, LENGTH(payload) AS size FROM insurance_policy_attachment WHERE policy_id=? ORDER BY id LIMIT ' . EvidenceUpload::MAX_ATTACHMENTS_PER_OWNER);
         $q->execute([$policy]);
         return $q->fetchAll(PDO::FETCH_ASSOC);
     }
