@@ -26,7 +26,7 @@ final class AuxiliaryAvailability
     }
     public function forUser(int $userId): ?array
     {
-        $q=$this->db->prepare("SELECT a.id_auxiliar,p.id_voluntario,p.nombre,p.apellido FROM auxiliar_sala a JOIN personal_voluntario p ON p.id_voluntario=a.id_voluntario JOIN usuario u ON u.id_usuario=p.id_usuario WHERE p.id_usuario=? AND p.activo=1 AND u.activo=1 AND p.funcion_operativa='Auxiliar de Sala'");
+        $q=$this->db->prepare("SELECT a.id_auxiliar,p.id_voluntario,p.nombre,p.apellido FROM auxiliar_sala a JOIN personal_voluntario p ON p.id_voluntario=a.id_voluntario JOIN usuario u ON u.id_usuario=p.id_usuario WHERE p.id_usuario=? AND p.activo=1 AND u.activo=1 AND p.funcion_operativa IN ('Auxiliar de Sala', 'Directora')");
         $q->execute([$userId]);$row=$q->fetch(PDO::FETCH_ASSOC);if(!$row)return null;
         $q=$this->db->prepare('SELECT dia_semana,turno,disponible FROM disponibilidad_auxiliar WHERE id_auxiliar=? ORDER BY dia_semana,turno');$q->execute([$row['id_auxiliar']]);
         $row['slots']=[];foreach($q->fetchAll(PDO::FETCH_ASSOC) as $s)if((int)$s['disponible']===1)$row['slots'][]=$s['dia_semana'].'_'.$s['turno'];sort($row['slots']);
