@@ -27,6 +27,8 @@ process.stdin.on('end', async () => {
     const page = await browser.newPage();
     await page.evaluate(() => { window.SGIELModal = { open: ({bodyHtml, footerHtml}) => { let modal = document.getElementById('test-modal'); if (!modal) { modal = document.createElement('div'); modal.id = 'test-modal'; document.body.append(modal); } modal.innerHTML = bodyHtml + footerHtml; } }; });
     await page.setContent(html, {waitUntil:'domcontentloaded'});
+    await page.addScriptTag({ content: require('node:fs').readFileSync('public/spaces-ui.js', 'utf8') });
+    await page.evaluate(() => document.dispatchEvent(new Event('DOMContentLoaded')));
     const rows = page.locator('.space-row');
     assert.equal(await rows.count(), 2);
     assert.equal(await rows.nth(0).locator('.spaces-profile').innerText(), 'Perfil predeterminado');

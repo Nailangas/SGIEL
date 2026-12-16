@@ -24,7 +24,8 @@ check(str_contains($tutorsView, 'id="modal-tutor-edit-form"') && str_contains($t
 check(str_contains($tutorsView, 'btn-tutor-mail') && str_contains($tutorsView, '/tutores/notificar-correo') && str_contains($tutorsView, '/infantes/alta'), 'tutors view has email modal, WhatsApp, and register infant shortcuts');
 
 $spacesView = file_get_contents($root . '/views/spaces/create.php');
-check(str_contains($spacesView, 'id="modal-space-edit-form"') && str_contains($spacesView, 'name="csrf" value="\' + esc(csrfVal)'), 'space edit modal includes CSRF token');
+$spacesJs = file_get_contents($root . '/public/spaces-ui.js');
+check(str_contains($spacesView, '/public/spaces-ui.js') && str_contains($spacesJs, 'id="modal-space-edit-form"') && str_contains($spacesJs, 'name="csrf" value="\' + esc(csrfVal)'), 'space edit modal includes CSRF token');
 check(str_contains($spacesView, '/asignaciones?turno=') && str_contains($spacesView, '/asistencia?id_espacio=') && str_contains($spacesView, '/infantes/espera?id_espacio='), 'spaces view includes custody, attendance, and waitlist shortcuts');
 
 // 2. Verify previously ignored view variables ($success in matriculate, $preDecision in vacancy_response)
