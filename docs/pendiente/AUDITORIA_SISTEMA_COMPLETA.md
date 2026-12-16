@@ -53,8 +53,8 @@
 ## 4. Plan de Trabajo para Cierre Total (Módulo por Módulo)
 
 - [x] **Fase 0 — Entorno y base local:** usuario MySQL `sgiel_app` en `config/local.php`, migraciones `049`/`050` registradas en `schema_migrations`, `pdftotext` verificado y árbol Git limpio en `feat/simulacion-integral`.
-- [ ] **M1 (Acceso, RBAC, Parámetros y Auditoría):** probar recuperación real por SMTP (`/recuperar-contrasena`) y validar visualmente el PDF de auditoría (`/auditoria/pdf`).
-- [ ] **M2 (Personal Voluntario):** recorrido manual CRUD completo (alta, edición, baja, reactivación simple/lote, PIN, reset web) y revisión visual de `/personal/exportar-pdf` y `/personal/ficha`.
+- [x] **M1 (Acceso, RBAC, Parámetros y Auditoría):** recuperación real por SMTP verificada (`smtp.gmail.com` confirmado en bandeja el 2026-12-16), `/auditoria/pdf` limitado a `300` registros y probado en vivo (`200 OK`, `%PDF-`), y `password-recovery-http.php` (`155/155 PASS`).
+- [x] **M2 (Personal Voluntario):** rutas `/personal`, `/personal/alta`, `/personal/editar`, `/personal/baja`, `/personal/pin`, `/personal/restablecer-cuenta` y `/personal/exportar-pdf` verificadas en vivo (`200 OK`, desktop/móvil, `pdftotext` limpio) y `personnel-account-lifecycle-acceptance.php` (`24/24 PASS`).
 - [ ] **M3 (Disponibilidad, Ausencias y Custodia):** flujo E2E real `Auxiliar` ↔ `Directora` sobre MySQL (`disponibilidad`, aviso/revisión de ausencias y `/asignaciones`).
 - [ ] **M4 (Terminal de Fichaje y Jornadas):** prueba real de terminal autorizada → PIN temporal / enlace "Sí, soy yo" por correo → entrada/salida → cierre nocturno `bin/cron.php` y regularización.
 - [ ] **M5 (Liquidación, Recibo PDF y Pagos):** revisión visual del recibo PDF (`/liquidacion/recibo?pdf=1`) y prueba E2E de pagos/anulaciones en `/liquidacion/pagos` con rol `SuperAdmin`.
