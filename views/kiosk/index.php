@@ -81,6 +81,7 @@
                         </button>
                     </form>
                     <form method="post" action="<?= escape(BASE_PATH) ?>/fichaje/cancelar-verificacion">
+                        <input type="hidden" name="kiosk_csrf" value="<?= escape((string)($_SESSION['kiosk_pending_verification']['csrf'] ?? '')) ?>">
                         <button type="submit" class="kiosk-btn-ghost">
                             <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i> Liberar terminal
                         </button>
@@ -94,6 +95,9 @@
             <!-- Paso 1: Solicitar PIN temporal con DNI + teclado táctil -->
             <div id="kioskRequestView"<?= $isValidateView ? ' hidden' : '' ?>>
                 <form id="kioskRequestForm" method="post" action="<?= escape(BASE_PATH) ?>/fichaje/solicitar-codigo" autocomplete="off">
+                    <?php if (function_exists('csrfToken')): ?>
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <?php endif; ?>
                     <div class="kiosk-selector kiosk-selector--single" data-input="kioskDni">
                         <label for="kioskDni">NÚMERO DE DNI (8 DÍGITOS)</label>
                         <input id="kioskDni" type="text" name="dni" value="<?= escape($prefillCodeDni) ?>" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" title="El DNI debe contener exactamente 8 dígitos." placeholder="Ingresá tu DNI" required<?= $isValidateView ? '' : ' autofocus' ?>>
@@ -121,6 +125,9 @@
                 </div>
 
                 <form id="kioskCodeForm" method="post" action="<?= escape(BASE_PATH) ?>/fichaje/fichar-con-codigo" autocomplete="off">
+                    <?php if (function_exists('csrfToken')): ?>
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                    <?php endif; ?>
                     <div class="kiosk-selectors" style="margin-bottom:0.65rem;">
                         <div class="kiosk-selector" data-input="kioskCodeDni">
                             <label for="kioskCodeDni">DNI (8 DÍGITOS)</label>

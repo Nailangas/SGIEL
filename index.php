@@ -29,10 +29,21 @@ $allowedStatic = [
     '/public/attendance-ui.css' => 'text/css; charset=UTF-8',
     '/public/assignments-ui.css' => 'text/css; charset=UTF-8',
     '/public/operational-overview.css' => 'text/css; charset=UTF-8',
+    '/public/dashboard-ui.css' => 'text/css; charset=UTF-8',
+    '/public/consultant.css' => 'text/css; charset=UTF-8',
     '/public/theme.js' => 'application/javascript; charset=UTF-8',
     '/public/kiosk-ui.js' => 'application/javascript; charset=UTF-8',
     '/public/sgiel-ui.js' => 'application/javascript; charset=UTF-8',
-    '/prototipo' => 'text/html; charset=UTF-8',
+    '/public/dashboard-ui.js' => 'application/javascript; charset=UTF-8',
+    '/public/liquidation-ui.js' => 'application/javascript; charset=UTF-8',
+    '/public/insurance-ui.js' => 'application/javascript; charset=UTF-8',
+    '/public/annual-report-ui.js' => 'application/javascript; charset=UTF-8',
+    '/public/spaces-ui.js' => 'application/javascript; charset=UTF-8',
+    '/public/personnel-ui.js' => 'application/javascript; charset=UTF-8',
+    '/public/infants-ui.js' => 'application/javascript; charset=UTF-8',
+    '/public/consultant.js' => 'application/javascript; charset=UTF-8',
+    '/public/evidence-upload.js' => 'application/javascript; charset=UTF-8',
+    '/public/js/dni-display.js' => 'application/javascript; charset=UTF-8',
 ];
 $isAllowedAsset = isset($allowedStatic[$path]);
 $assetMime = $allowedStatic[$path] ?? null;
@@ -56,7 +67,7 @@ if (!$isAllowedAsset && str_starts_with($path, '/public/assets/') && !str_contai
     }
 }
 if ($isAllowedAsset && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-    $file = $path === '/prototipo' ? __DIR__ . '/public/prototipo.html' : __DIR__ . $path;
+    $file = __DIR__ . $path;
     if (is_file($file)) {
         header('Content-Type: ' . $assetMime);
         readfile($file);
@@ -68,7 +79,14 @@ if (preg_match('#^/infantes/medica/([1-9][0-9]*)$#', $path, $medRouteMatch) === 
     $_GET['id'] = $medRouteMatch[1];
     $path = '/infantes/medica';
 }
-if (!isset($routes[$path])) { http_response_code(404); exit('Página no encontrada.'); }
+if (!isset($routes[$path])) {
+    http_response_code(404);
+    if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html') && is_file(__DIR__ . '/views/errors/404.php')) {
+        require __DIR__ . '/views/errors/404.php';
+        exit;
+    }
+    exit('Página no encontrada.');
+}
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if (!isset($routes[$path][$method])) {
     header('Allow: ' . implode(', ', array_keys($routes[$path])));
@@ -198,7 +216,6 @@ try {
         'kioskVerifyCancel' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db), admins: new AdminAccessPolicy($db)))->cancelVerification(),
         'kioskRequestCode' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db), admins: new AdminAccessPolicy($db)))->requestEmailCode(),
         'kioskPunchWithCode' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db), admins: new AdminAccessPolicy($db)))->punchWithCode(),
-        'kioskPunchWithQr' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db), admins: new AdminAccessPolicy($db)))->punchWithQr(),
         'kioskMobileConfirmShow' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db), admins: new AdminAccessPolicy($db)))->mobileConfirmShow(),
         'kioskMobileConfirmPost' => (new KioskController(new KioskAttendance($db), new KioskTerminal($db), new DirectorPolicy($db), admins: new AdminAccessPolicy($db)))->mobileConfirmPost(),
         'attendanceHistory' => (new AttendanceHistoryController(new AttendanceHistory($db), new AdminAccessPolicy($db)))->show($user),
@@ -305,11 +322,23 @@ try {
         'saveSettings' => (new SettingsController(new ParametroSistema($db)))->save($user),
         'audit' => (new AuditController(new LogAuditoria($db)))->index($user),
         'auditPdf' => (new AuditController(new LogAuditoria($db)))->exportPdf($user),
-        'admin' => (new DashboardController())->show($user, true),
+        'admin' => (new DashboardController($db))->show($user, true),
+        default => (static function (): void {
+            http_response_code(404);
+            if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html') && is_file(__DIR__ . '/views/errors/404.php')) {
+                require __DIR__ . '/views/errors/404.php';
+                exit;
+            }
+            exit('Página no encontrada.');
+        })(),
     };
 } catch (Throwable $error) {
     // Never log query parameters, passwords, session tokens or raw database exceptions.
     error_log('SGIEL: request failed (' . get_class($error) . '): ' . $error->getMessage() . ' in ' . $error->getFile() . ':' . $error->getLine());
     http_response_code(503);
-    echo 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.';
+    if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html') && is_file(__DIR__ . '/views/errors/500.php')) {
+        require __DIR__ . '/views/errors/500.php';
+    } else {
+        echo 'Servicio temporalmente no disponible. Intentá nuevamente más tarde.';
+    }
 }
