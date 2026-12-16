@@ -40,8 +40,9 @@
 
 | Prioridad | Ítem | Descripción y Referencia |
 | :---: | :--- | :--- |
-| **Alta** | Cierre de auditoría UX S8/T12 y revisión PDF | Completar validación visual de PDFs generados con Dompdf y recorridos pendientes en [`evidencias/ux-current-checkpoint.md`](../evidencias/ux-current-checkpoint.md). |
-| **Alta** | Validación SMTP institucional y cron productivo | Verificar entrega SMTP real (CU-03 / CU-13) y programación de `bin/cron.php` en servidor destino. |
-| **Resuelto** | Análisis estático PHPStan Nivel 5 | Ejecución verificada el 2026-12-09 (`phpstan analyse --no-progress`): **`[OK] No errors`** (exit 0). |
-| **Resuelto** | Suite unitaria PHPUnit 11.5.58 | Ejecución verificada el 2026-12-09 (`phpunit --no-coverage`): **`OK (22 tests, 144 assertions)`**. |
+| **Alta** | Cierre de auditoría UX S8/T12 y revisión PDF | Completar validación visual de PDFs generados con Dompdf y recorridos CRUD pendientes en [`evidencias/ux-current-checkpoint.md`](../evidencias/ux-current-checkpoint.md). (Recorrido Playwright en Apache local con cuenta `Directora` sobre 20 rutas desktop/móvil verificado sin errores JS ni desbordamiento el 2026-12-16). |
+| **Alta** | Validación SMTP institucional, cron y MySQL nativo (`049`/`050`) | Verificar entrega SMTP real (CU-03 / CU-13), programación de `bin/cron.php`, permisos de calendario (`049`) y aplicación/prueba nativa de pagos (`050`) en servidor destino. |
+| **Resuelto** | Análisis estático PHPStan Nivel 5 | Ejecución verificada el 2026-12-16 (`composer analyse`) incluyendo `models/`, `controllers/`, `services/`, `middleware/` y `lib/`: **`[OK] No errors`** (exit 0). |
+| **Resuelto** | Suite unitaria PHPUnit 11.5.58 | Ejecución verificada el 2026-12-16 (`phpunit --no-coverage`): **`OK (22 tests, 144 assertions)`**. |
+| **Resuelto** | Endurecimiento Kiosco, vistas de error y desacoplamiento JS/CSS | Corregidos token mágico inicial de 24 bytes y validación de host en Kiosco, CSRF en formularios de Kiosco, retiro de `/prototipo` público, creación de `views/errors/404.php` y `500.php`, y extracción de JS/CSS inline de pantallas principales a `public/`. |
 | **Baja** | Evolución Fase 2 M12 | Implementar dictado por voz `es-AR`, galería semanal EXIF (Semanas 1–5) y adaptador multi-proveedor IA (ganchos preparados en UI). |

@@ -78,7 +78,7 @@ try {
         $db=$factory->connection(); $db->exec('SET SESSION information_schema_stats_expiry=0');
         $migration=file_get_contents(__DIR__.'/../database/migrations/022_liquidacion_jornadas.sql');
         $ddl=substr($migration,strpos($migration,'CREATE TABLE'));
-        liqCheck(str_ends_with(file_get_contents(__DIR__.'/../database/schema.sql'),$ddl),'canonical_schema_contains_actual022');
+        liqCheck(str_contains(file_get_contents(__DIR__.'/../database/schema.sql'),$ddl),'canonical_schema_contains_actual022');
         liqCheck((int)$db->query("SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='seed_fixture' AND trigger_name IN ('liquidacion_jornada_no_update','liquidacion_jornada_no_delete')")->fetchColumn()===2,'actual022_already_applied_not_reapplied');
         $db->exec('CREATE TABLE access_fixture_session (sid VARCHAR(128) PRIMARY KEY,payload TEXT NOT NULL) ENGINE=InnoDB');
         $db->exec("INSERT INTO rol (id_rol,nombre_rol,descripcion) VALUES (1,'Directora','Synthetic'),(2,'Auxiliar de Sala','Synthetic')");
@@ -115,7 +115,7 @@ try {
             $director=$login('director'); $aux=$login('aux'); $guest=[];
             $post=['id_voluntario'=>'2','desde'=>'2030-01-01','hasta'=>'2030-01-07'];
             foreach ([['/liquidacion',null],['/liquidacion/emitir',$post],['/liquidacion/recibo?id='.$legacy,null],['/liquidacion/recibo?id='.$legacy.'&pdf=1',null]] as [$path,$data]) {
-                $before=liqState($db); liqRedirect(liqHttp($port,$guest,$path,$data),'/login');
+                $before=liqState($db); liqRedirect(liqHttp($port,$guest,$path,$data),$data===null?'/login?next='.rawurlencode($path):'/login');
                 liqCheck(liqState($db)===$before,'guest_no_business_effects');
                 liqReject($db,$port,$aux,$path,$data,403,'Acceso denegado.');
             }
