@@ -11,7 +11,7 @@ final class LiquidationPaymentController
 
     public static function canAccess(?array $user, ?int $sessionUserId = null): bool
     {
-        if (!$user || ($user['role'] ?? null) !== 'SuperAdmin' || ($user['nombre_rol'] ?? null) !== 'SuperAdmin') {
+        if (!$user || ($user['role'] ?? null) !== 'SuperAdmin' || !in_array($user['nombre_rol'] ?? null, ['SuperAdmin', 'Directora'], true)) {
             return false;
         }
         return $sessionUserId === null || (int)($user['id_usuario'] ?? 0) === $sessionUserId;
