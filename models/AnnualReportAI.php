@@ -192,6 +192,9 @@ final class AnnualReportAI
 
     private function hasTable(string $table): bool
     {
+        if (class_exists('Database')) {
+            return Database::hasTable($this->db, $table);
+        }
         if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
             $q = $this->db->prepare("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name = ?");
             $q->execute([$table]);
@@ -1198,6 +1201,9 @@ final class AnnualReportAI
 
     private function lockSuffix(): string
     {
+        if (class_exists('Database')) {
+            return Database::forUpdateClause($this->db);
+        }
         return $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
     }
 

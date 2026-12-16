@@ -276,7 +276,9 @@ final class InfantMatriculation
         try {
             $this->db->query('SELECT email FROM tutor_responsable WHERE 1 = 0');
             $hasEmail = true;
-        } catch (Throwable) {}
+        } catch (Throwable) {
+            // Column optional in legacy test fixtures.
+        }
         $emailCol = $hasEmail ? ', t.email AS tutor_email' : '';
         $q = $this->db->prepare(
             "SELECT i.id_infante, i.dni, i.nombre, i.apellido, i.fecha_nacimiento, i.escuela_contra_turno, i.estado_expediente,
@@ -300,7 +302,9 @@ final class InfantMatriculation
                 $row['fecha_baja'] = $ext['fecha_baja'] ?? null;
                 $row['motivo_baja'] = $ext['motivo_baja'] ?? null;
             }
-        } catch (Throwable) {}
+        } catch (Throwable) {
+            // Optional extended columns may be absent in minimal test fixtures.
+        }
 
         // Calculate age
         $today = new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires'));

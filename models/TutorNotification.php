@@ -221,7 +221,9 @@ final class TutorNotification
         if (function_exists('mailTransport')) {
             try {
                 return mailTransport()->fromAddress();
-            } catch (Throwable) {}
+            } catch (Throwable $e) {
+                error_log('SGIEL TutorNotification resolveFoundationEmail: ' . $e->getMessage());
+            }
         }
         return '';
     }

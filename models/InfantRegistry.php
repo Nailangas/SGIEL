@@ -138,7 +138,9 @@ final class InfantRegistry
                 try {
                     $this->db->query('SELECT email FROM tutor_responsable WHERE 1 = 0');
                     $hasEmail = true;
-                } catch (Throwable) {}
+                } catch (Throwable) {
+                    // Column optional in legacy test fixtures.
+                }
                 $cols = 'id_tutor, parentesco, domicilio_barrio' . ($hasEmail ? ', email' : '');
                 $qT = $this->db->prepare("SELECT $cols FROM tutor_responsable WHERE id_tutor IN ($ph)");
                 $qT->execute($tutorIds);
@@ -194,7 +196,9 @@ final class InfantRegistry
                         $vaccinesByFicha[$fid]['pendientes']++;
                     }
                 }
-            } catch (Throwable) {}
+            } catch (Throwable) {
+                // Optional table may be absent in minimal test fixtures.
+            }
 
             try {
                 $qAl = $this->db->prepare("SELECT id_ficha, alergeno, severidad, menu_sustituto_indicado FROM alergia_infante WHERE id_ficha IN ($phF) AND activa = 1 ORDER BY id_alergia ASC");
@@ -206,7 +210,9 @@ final class InfantRegistry
                         'menu_sustituto' => (string)$a['menu_sustituto_indicado'],
                     ];
                 }
-            } catch (Throwable) {}
+            } catch (Throwable) {
+                // Optional table may be absent in minimal test fixtures.
+            }
 
             try {
                 $qAp = $this->db->prepare("SELECT id_ficha, MAX(fecha_vencimiento) AS fecha_vencimiento FROM apto_fisico WHERE id_ficha IN ($phF) GROUP BY id_ficha");
@@ -214,7 +220,9 @@ final class InfantRegistry
                 foreach ($qAp->fetchAll(PDO::FETCH_ASSOC) as $ap) {
                     $aptoByFicha[(int)$ap['id_ficha']] = (string)$ap['fecha_vencimiento'];
                 }
-            } catch (Throwable) {}
+            } catch (Throwable) {
+                // Optional table may be absent in minimal test fixtures.
+            }
 
             try {
                 $qCa = $this->db->prepare("SELECT id_ficha, MAX(fecha_estudio) AS fecha_estudio FROM estudio_cardiograma WHERE id_ficha IN ($phF) GROUP BY id_ficha");
@@ -222,7 +230,9 @@ final class InfantRegistry
                 foreach ($qCa->fetchAll(PDO::FETCH_ASSOC) as $ca) {
                     $cardioByFicha[(int)$ca['id_ficha']] = (string)$ca['fecha_estudio'];
                 }
-            } catch (Throwable) {}
+            } catch (Throwable) {
+                // Optional table may be absent in minimal test fixtures.
+            }
         }
 
         $latestMatriculas = [];
@@ -233,7 +243,9 @@ final class InfantRegistry
             foreach ($qM->fetchAll(PDO::FETCH_ASSOC) as $lm) {
                 $latestMatriculas[(int)$lm['id_infante']] = (int)$lm['id_matricula'];
             }
-        } catch (Throwable) {}
+        } catch (Throwable) {
+            // Optional table may be absent in minimal test fixtures.
+        }
 
         $todayIso = $today->format('Y-m-d');
         foreach ($rows as &$r) {
@@ -294,7 +306,9 @@ final class InfantRegistry
         try {
             $this->db->query('SELECT email FROM tutor_responsable WHERE 1 = 0');
             $hasEmail = true;
-        } catch (Throwable) {}
+        } catch (Throwable) {
+            // Column optional in legacy test fixtures.
+        }
         $emailCol = $hasEmail ? ', t.email AS tutor_email' : '';
         $whereSql = 'WHERE ' . implode(' AND ', $where);
         $sql = "SELECT le.id_espera, le.fecha_hora_inscripcion, le.estado_espera,

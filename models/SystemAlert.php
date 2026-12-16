@@ -206,4 +206,22 @@ final class SystemAlert
     {
         return (int)$this->db->query('SELECT COUNT(*) FROM alerta_sistema WHERE leida = 0')->fetchColumn();
     }
+
+    /** @return array{absences: int, alerts: int} */
+    public static function navPendingCounts(PDO $db): array
+    {
+        $absences = 0;
+        $alerts = 0;
+        try {
+            $absences = (int)$db->query("SELECT COUNT(*) FROM aviso_inasistencia WHERE estado = 'Cancelación Pendiente de Revisión'")->fetchColumn();
+        } catch (Throwable $e) {
+            error_log('SGIEL navPendingCounts absences: ' . $e->getMessage());
+        }
+        try {
+            $alerts = (int)$db->query('SELECT COUNT(*) FROM alerta_sistema WHERE leida = 0')->fetchColumn();
+        } catch (Throwable $e) {
+            error_log('SGIEL navPendingCounts alerts: ' . $e->getMessage());
+        }
+        return ['absences' => $absences, 'alerts' => $alerts];
+    }
 }

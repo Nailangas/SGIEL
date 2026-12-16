@@ -38,11 +38,10 @@ $canAccessKitchen = $isAdmin && (int)($u['activo'] ?? 0) === 1 && class_exists('
 
 $pendingAbsencesCount = 0;
 $pendingAlertsCount = 0;
-if ($isAdmin && class_exists('Database')) {
-    try {
-        $pendingAbsencesCount = (int)Database::getConexion()->query("SELECT COUNT(*) FROM aviso_inasistencia WHERE estado = 'Cancelación Pendiente de Revisión'")->fetchColumn();
-        $pendingAlertsCount = (int)Database::getConexion()->query("SELECT COUNT(*) FROM alerta_sistema WHERE leida = 0")->fetchColumn();
-    } catch (Throwable) {}
+if ($isAdmin && class_exists('Database') && class_exists('SystemAlert')) {
+    $navCounts = SystemAlert::navPendingCounts(Database::getConexion());
+    $pendingAbsencesCount = $navCounts['absences'];
+    $pendingAlertsCount = $navCounts['alerts'];
 }
 ?>
 </div>

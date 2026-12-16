@@ -56,6 +56,7 @@ final class LocalPersonnelAccountReconciler
         if (strlen($name)>50 || !preg_match('/^[a-z0-9]+\.[a-z0-9]+$/D',$name)) throw new DomainException('invalid_local_name');
         return $name;
     }
+    /** @param-out string $outcome */
     public function apply(string $expected, $credentials, ?callable $beforeCommit=null, ?string &$outcome=null, ?callable $afterCommit=null): array
     {
         $outcome='not_started';

@@ -104,7 +104,9 @@ final class VacancyReservations
         try {
             $this->db->query('SELECT email FROM tutor_responsable WHERE 1 = 0');
             $hasEmail = true;
-        } catch (Throwable) {}
+        } catch (Throwable) {
+            // Optional column may be absent in minimal test fixtures.
+        }
         $emailCol = $hasEmail ? ', t.email AS tutor_email' : '';
         $q = $this->db->prepare("SELECT le.id_espera, le.id_infante, le.id_espacio_solicitado, le.estado_espera, le.fecha_hora_vencimiento,
             i.nombre, i.apellido, i.dni AS infante_dni, e.nombre_espacio,
