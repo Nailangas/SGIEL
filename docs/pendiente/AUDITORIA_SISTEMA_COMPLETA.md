@@ -40,9 +40,29 @@
 
 | Prioridad | Ítem | Descripción y Referencia |
 | :---: | :--- | :--- |
-| **Alta** | Cierre de auditoría UX S8/T12 y revisión PDF | Completar validación visual de PDFs generados con Dompdf y recorridos CRUD pendientes en [`evidencias/ux-current-checkpoint.md`](../evidencias/ux-current-checkpoint.md). (Recorrido Playwright en Apache local con cuenta `Directora` sobre 20 rutas desktop/móvil verificado sin errores JS ni desbordamiento el 2026-12-16). |
-| **Alta** | Validación SMTP institucional, cron y MySQL nativo (`049`/`050`) | Verificar entrega SMTP real (CU-03 / CU-13), programación de `bin/cron.php`, permisos de calendario (`049`) y aplicación/prueba nativa de pagos (`050`) en servidor destino. |
+| **Alta** | Cierre de auditoría UX S8/T12 y revisión PDF | Completar validación visual de PDFs generados con Dompdf y recorridos CRUD pendientes en [`evidencias/ux-current-checkpoint.md`](../evidencias/ux-current-checkpoint.md). (Recorrido Playwright en Apache local con cuenta `Directora` sobre 20 rutas desktop/móvil y `/calendario-infantil` verificado sin errores JS ni desbordamiento el 2026-12-16). |
+| **Alta** | Validación SMTP institucional y cron en servidor destino | Verificar entrega SMTP real (CU-03 / CU-13) y programación productiva de `bin/cron.php`. |
+| **Resuelto** | MySQL nativo (`sgiel_app` + `049`/`050`) y `pdftotext` | Usuario dedicado `sgiel_app@127.0.0.1` configurado en `config/local.php`; tablas `049` y `050` presentes y registradas en `schema_migrations`; pruebas PDF (`28/28`, `10/10`, `44/44`) verificadas con `pdftotext.exe` de Laragon. |
 | **Resuelto** | Análisis estático PHPStan Nivel 5 | Ejecución verificada el 2026-12-16 (`composer analyse`) incluyendo `models/`, `controllers/`, `services/`, `middleware/` y `lib/`: **`[OK] No errors`** (exit 0). |
 | **Resuelto** | Suite unitaria PHPUnit 11.5.58 | Ejecución verificada el 2026-12-16 (`phpunit --no-coverage`): **`OK (22 tests, 144 assertions)`**. |
 | **Resuelto** | Endurecimiento Kiosco, vistas de error y desacoplamiento JS/CSS | Corregidos token mágico inicial de 24 bytes y validación de host en Kiosco, CSRF en formularios de Kiosco, retiro de `/prototipo` público, creación de `views/errors/404.php` y `500.php`, y extracción de JS/CSS inline de pantallas principales a `public/`. |
 | **Baja** | Evolución Fase 2 M12 | Implementar dictado por voz `es-AR`, galería semanal EXIF (Semanas 1–5) y adaptador multi-proveedor IA (ganchos preparados en UI). |
+
+---
+
+## 4. Plan de Trabajo para Cierre Total (Módulo por Módulo)
+
+- [x] **Fase 0 — Entorno y base local:** usuario MySQL `sgiel_app` en `config/local.php`, migraciones `049`/`050` registradas en `schema_migrations`, `pdftotext` verificado y árbol Git limpio en `feat/simulacion-integral`.
+- [ ] **M1 (Acceso, RBAC, Parámetros y Auditoría):** probar recuperación real por SMTP (`/recuperar-contrasena`) y validar visualmente el PDF de auditoría (`/auditoria/pdf`).
+- [ ] **M2 (Personal Voluntario):** recorrido manual CRUD completo (alta, edición, baja, reactivación simple/lote, PIN, reset web) y revisión visual de `/personal/exportar-pdf` y `/personal/ficha`.
+- [ ] **M3 (Disponibilidad, Ausencias y Custodia):** flujo E2E real `Auxiliar` ↔ `Directora` sobre MySQL (`disponibilidad`, aviso/revisión de ausencias y `/asignaciones`).
+- [ ] **M4 (Terminal de Fichaje y Jornadas):** prueba real de terminal autorizada → PIN temporal / enlace "Sí, soy yo" por correo → entrada/salida → cierre nocturno `bin/cron.php` y regularización.
+- [ ] **M5 (Liquidación, Recibo PDF y Pagos):** revisión visual del recibo PDF (`/liquidacion/recibo?pdf=1`) y prueba E2E de pagos/anulaciones en `/liquidacion/pagos` con rol `SuperAdmin`.
+- [ ] **M6 (Tutores, Infantes, Espacios y Calendario):** ABM real de tutor/infante/sala, edición real en `/calendario-infantil` y definición final sobre espacios físicos (`Sala 1–6` y `Huerta`).
+- [ ] **M7 (Espera FIFO, Matrículas y Asistencia):** recorrido móvil (`390px`) de asistencia, retiros anticipados, lotes y expiración/promoción FIFO (`120 h`).
+- [ ] **M8 (Expediente Clínico 3FN):** verificación en navegador de aislamiento Ley N° 25.326 entre `Directora` (`/infantes/medica`) y `Personal Pedagógico` (`/salud-preventiva` y `/infantes/observaciones`).
+- [ ] **M9 (Comedor):** emisión real de orden con alergias activas y revisión visual de `/comedor/pdf`.
+- [ ] **M10 (Seguros, Adjuntos e Incidencias):** prueba real de carga/descarga de adjuntos (hasta 5 MiB, tope 15 por propietario), incidencias y previsualización CSP en móvil.
+- [ ] **M11 (Alertas Preventivas y WhatsApp):** disparo real de `/alertas/ejecutar`, resolución en lote, enlaces `wa.me` y ejecución programada de `bin/cron.php`.
+- [ ] **M12 (Dashboards, Redactor Asistente y Consultor):** prueba real con Ollama activo en `/redactor-asistente` (borrador → aprobación → PDF A4 → reapertura) y `/consultor`.
+- [ ] **Cierre Global:** validar cadena de migraciones limpia desde cero (resolviendo colisión histórica en `003`), correr batería completa (`composer analyse`, `phpunit`, `run-all.php`, `test:e2e-browser`, `test:browser`), mergear `feat/simulacion-integral` → `main` y publicar en remoto.
