@@ -1,6 +1,18 @@
 # Cron en Windows
 
-`bin/install-cron-task.ps1` registra por defecto una tarea programada **real**, diaria, que ejecuta `bin/cron.php`. No ejecute el instalador en el entorno de destino hasta aprobar la identidad de la tarea, sus rutas y su efecto operativo. La instalación y la ejecución real siguen pendientes.
+## Estado verificado en este equipo (2026-12-16)
+
+- **Tarea programada:** `\SGIEL-Cron-Nocturno` — **Listo / Habilitado** (diario a las `00:15:00`, inicio de sesión interactivo).
+- **Comando configurado:** `C:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64\php.exe "C:\laragon\www\SGIEL\bin\cron.php"`
+- **Última ejecución verificada:** `16/12/2026 00:15:01` — **Resultado `0` (exitoso)**.
+- **Próxima ejecución programada:** `17/12/2026 00:15:00`.
+
+> **Aviso importante para migraciones o cambio de servidor:**  
+> En este equipo local **no hace falta volver a programar el cron**. Sin embargo, si el sistema se mueve a **otro servidor, otra PC o un hosting distinto** (o cambia la ruta de `php.exe` o del proyecto), será obligatorio volver a registrar/ajustar la tarea programada en el nuevo destino.
+
+---
+
+`bin/install-cron-task.ps1` registra por defecto una tarea programada **real**, diaria, que ejecuta `bin/cron.php`. En despliegues nuevos, previsualice antes de registrar:
 
 Ejemplo de previsualización, sin crear la tarea:
 
