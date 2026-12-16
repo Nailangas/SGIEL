@@ -34,10 +34,25 @@ final class AuditController
     private function parseFilters(): ?array
     {
         $filters = [];
-        foreach (['usuario', 'accion', 'entidad', 'desde', 'hasta', 'pagina', 'per_page'] as $key) {
+        foreach (['usuario', 'accion', 'entidad', 'categoria', 'periodo', 'desde', 'hasta', 'pagina', 'per_page'] as $key) {
             $value = $_GET[$key] ?? '';
             if (!is_string($value) || strlen($value) > 100) { $this->invalid(); return null; }
             $filters[$key] = trim($value);
+        }
+        if ($filters['categoria'] !== '' && !in_array($filters['categoria'], ['alta', ...array_keys(LogAuditoria::CATEGORIES)], true)) {
+            $this->invalid(); return null;
+        }
+        if ($filters['periodo'] !== '' && !in_array($filters['periodo'], ['hoy', '7d', 'mes'], true)) {
+            $this->invalid(); return null;
+        }
+        if ($filters['periodo'] !== '' && $filters['desde'] === '' && $filters['hasta'] === '') {
+            $today = new DateTimeImmutable('today');
+            $filters['hasta'] = $today->format('Y-m-d');
+            $filters['desde'] = match ($filters['periodo']) {
+                'hoy' => $today->format('Y-m-d'),
+                '7d' => $today->modify('-6 days')->format('Y-m-d'),
+                'mes' => $today->format('Y-m-01'),
+            };
         }
         foreach (['desde', 'hasta'] as $key) {
             if ($filters[$key] === '') continue;

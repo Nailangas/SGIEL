@@ -102,13 +102,45 @@ $classifyAction = static function (string $action): array {
             </label>
 
             <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
+                Categoría
+                <?php
+                $selectedCat = (string)($filters['categoria'] ?? '');
+                $categoryOptions = [
+                    'sesion' => 'Sesión',
+                    'alta' => 'Alta',
+                    'modificacion' => 'Modificación',
+                    'seguridad' => 'Baja / Seguridad',
+                    'batch' => 'Proceso Batch',
+                    'forense' => 'Consulta Forense',
+                ];
+                ?>
+                <select name="categoria" class="form-control" style="margin: 0;">
+                    <option value="">Todas las categorías</option>
+                    <?php foreach ($categoryOptions as $cKey => $cLabel): ?>
+                    <option value="<?= escape($cKey) ?>" <?= $selectedCat === $cKey ? 'selected' : '' ?>><?= escape($cLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+
+            <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
+                Período rápido
+                <?php $selectedPeriod = (string)($filters['periodo'] ?? ''); ?>
+                <select id="audit-period-preset" name="periodo" class="form-control" style="margin: 0;">
+                    <option value="">Personalizado / Todos</option>
+                    <option value="hoy" <?= $selectedPeriod === 'hoy' ? 'selected' : '' ?>>Hoy</option>
+                    <option value="7d" <?= $selectedPeriod === '7d' ? 'selected' : '' ?>>Últimos 7 días</option>
+                    <option value="mes" <?= $selectedPeriod === 'mes' ? 'selected' : '' ?>>Este mes</option>
+                </select>
+            </label>
+
+            <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
                 Desde
-                <input type="date" name="desde" value="<?= escape($filters['desde'] ?? '') ?>" class="form-control" style="margin: 0;">
+                <input type="date" id="audit-desde" name="desde" value="<?= escape($filters['desde'] ?? '') ?>" class="form-control" style="margin: 0;">
             </label>
 
             <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
                 Hasta
-                <input type="date" name="hasta" value="<?= escape($filters['hasta'] ?? '') ?>" class="form-control" style="margin: 0;">
+                <input type="date" id="audit-hasta" name="hasta" value="<?= escape($filters['hasta'] ?? '') ?>" class="form-control" style="margin: 0;">
             </label>
 
             <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
@@ -125,11 +157,13 @@ $classifyAction = static function (string $action): array {
 $hasAuditFilters = ($filters['usuario'] ?? '') !== ''
     || ($filters['accion'] ?? '') !== ''
     || ($filters['entidad'] ?? '') !== ''
+    || ($filters['categoria'] ?? '') !== ''
+    || ($filters['periodo'] ?? '') !== ''
     || ($filters['desde'] ?? '') !== ''
     || ($filters['hasta'] ?? '') !== '';
 $auditPdfScope = $hasAuditFilters
     ? 'Exportando asientos según los filtros activos.'
-    : 'Sin filtros activos: exportando todos los asientos disponibles (hasta 1000 registros).';
+    : 'Sin filtros activos: exportando todos los asientos disponibles (hasta 300 registros).';
 ?>
 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.85rem;">
     <div style="display: inline-flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
@@ -263,11 +297,42 @@ $auditPdfScope = $hasAuditFilters
 
 <script type="text/javascript">
 (function() {
+    var auditForm = document.getElementById('audit-filters');
     var pageSizeSelect = document.getElementById('audit-page-size');
     if (pageSizeSelect) {
         pageSizeSelect.addEventListener('change', function() {
-            var form = document.getElementById('audit-filters');
-            if (form) form.submit();
+            if (auditForm) auditForm.submit();
+        });
+    }
+    var periodSel = document.getElementById('audit-period-preset');
+    var desdeIn = document.getElementById('audit-desde');
+    var hastaIn = document.getElementById('audit-hasta');
+    function fmtIso(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    if (periodSel && desdeIn && hastaIn) {
+        periodSel.addEventListener('change', function() {
+            var v = periodSel.value;
+            var now = new Date();
+            if (v === 'hoy') {
+                desdeIn.value = fmtIso(now);
+                hastaIn.value = fmtIso(now);
+            } else if (v === '7d') {
+                var d7 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+                desdeIn.value = fmtIso(d7);
+                hastaIn.value = fmtIso(now);
+            } else if (v === 'mes') {
+                var m1 = new Date(now.getFullYear(), now.getMonth(), 1);
+                desdeIn.value = fmtIso(m1);
+                hastaIn.value = fmtIso(now);
+            } else {
+                desdeIn.value = '';
+                hastaIn.value = '';
+            }
+            if (auditForm) auditForm.submit();
+        });
+        [desdeIn, hastaIn].forEach(function(inp) {
+            inp.addEventListener('change', function() { periodSel.value = ''; });
         });
     }
 
