@@ -5267,3 +5267,70 @@ body.operational-shell {
   background: var(--surface-alt);
 }
 
+/* Auditoría: Grilla simétrica 4x2 y barra de resultados */
+.audit-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem 1rem;
+  align-items: end;
+}
+.audit-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  margin: 0;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+.audit-filter-field .form-control {
+  margin: 0;
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+}
+.audit-filter-actions {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 40px;
+}
+.audit-filter-actions .btn {
+  margin: 0;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex: 1 1 0;
+}
+.audit-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.9rem;
+}
+.audit-toolbar__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+@media (max-width: 960px) {
+  .audit-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  .audit-filter-grid {
+    grid-template-columns: 1fr;
+  }
+  .audit-filter-actions {
+    justify-content: stretch;
+  }
+}
+
