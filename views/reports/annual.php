@@ -501,10 +501,13 @@ if ($hasLayout) {
                     <?php endif; ?>
                 </div>
 
-                <?php if ($report && (int)($report['id_memoria'] ?? 0) > 0 && ($attachmentReportToken ?? '') !== ''): ?>
-                    <form method="post" action="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias/adjuntar?id=<?= (int)$report['id_memoria'] ?>" enctype="multipart/form-data" style="padding: 0.65rem 0.75rem; background: var(--surface-alt); border: 1px dashed var(--border); border-radius: 8px; margin-bottom: 0.65rem;">
+                <?php
+                $uploadReportId = ($report && (int)($report['id_memoria'] ?? 0) > 0) ? (int)$report['id_memoria'] : 0;
+                $canUploadInline = $uploadReportId === 0 || ($attachmentReportToken ?? '') !== '';
+                if ($canUploadInline): ?>
+                    <form method="post" action="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias/adjuntar?id=<?= $uploadReportId ?>" enctype="multipart/form-data" style="padding: 0.65rem 0.75rem; background: var(--surface-alt); border: 1px dashed var(--border); border-radius: 8px; margin-bottom: 0.65rem;">
                         <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
-                        <input type="hidden" name="report_token" value="<?= escape((string)$attachmentReportToken) ?>">
+                        <input type="hidden" name="report_token" value="<?= escape((string)($attachmentReportToken ?? '')) ?>">
                         <input type="hidden" name="return_to" value="redactor">
                         <input type="hidden" name="anio" value="<?= (int)$year ?>">
                         <input type="hidden" name="tipo_plantilla" value="<?= escape($templateKey) ?>">
@@ -543,8 +546,6 @@ if ($hasLayout) {
                     <?php else: ?>
                         <p style="margin: 0 0 0.5rem; font-size: 0.76rem; color: var(--text-muted);">Todavía no subiste imágenes ni archivos a este borrador.</p>
                     <?php endif; ?>
-                <?php else: ?>
-                    <p style="margin: 0; font-size: 0.76rem; color: var(--text-muted);">Generá primero el borrador para subir imágenes y ver su vista previa acá.</p>
                 <?php endif; ?>
 
                 <?php if ($report && in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)): ?>

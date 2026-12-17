@@ -1430,6 +1430,33 @@ final class AnnualReportAI
         return $q->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
+    public function ensureDraftPlaceholder(int $year, string $templateKey, int $month): int
+    {
+        $existing = $this->getDocument($year, $templateKey, $month);
+        if ($existing) {
+            return (int)$existing['id_memoria'];
+        }
+        $normalizedTpl = self::normalizeTemplate($templateKey);
+        $normalizedMonth = self::normalizeMonth($normalizedTpl, $month);
+        $periodLabel = self::formatPeriodLabel($year, $normalizedTpl, $normalizedMonth);
+        if ($this->hasLevel1Columns()) {
+            $ins = $this->db->prepare(
+                'INSERT INTO memoria_anual_ia
+                 (anio_ejercicio, tipo_plantilla, periodo_mes, periodo_etiqueta, prompt_metricas_anonimas,
+                  generado_fallback, borrador_generado_ollama, estado_documento)
+                 VALUES (?, ?, ?, ?, "", 1, "", "Borrador Preliminar")'
+            );
+            $ins->execute([$year, $normalizedTpl, $normalizedMonth, $periodLabel]);
+        } else {
+            $ins = $this->db->prepare(
+                'INSERT INTO memoria_anual_ia (anio_ejercicio, prompt_metricas_anonimas, borrador_generado_ollama, estado_documento)
+                 VALUES (?, "", "", "Borrador Preliminar")'
+            );
+            $ins->execute([$year]);
+        }
+        return (int)$this->db->lastInsertId();
+    }
+
     public function getDocument(int $year, string $templateKey = 'memoria_anual_dgpjrp', int $month = 0): ?array
     {
         if (!$this->hasLevel1Columns()) {

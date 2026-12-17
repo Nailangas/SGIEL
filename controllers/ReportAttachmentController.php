@@ -46,7 +46,20 @@ final class ReportAttachmentController
         if ($limit>0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0)>$limit) { http_response_code(413); echo 'La solicitud supera el tamaño permitido.'; return; }
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         try {
-            $id=$this->id('id'); $token=$_POST['report_token'] ?? null; $file=$_FILES['archivo'] ?? null;
+            $isRedactorReturn = ($_POST['return_to'] ?? '') === 'redactor';
+            if (($_GET['id'] ?? null) === '0' && $isRedactorReturn) {
+                $rYear = (int)($_POST['anio'] ?? date('Y'));
+                $rTpl = is_string($_POST['tipo_plantilla'] ?? null) ? $_POST['tipo_plantilla'] : 'memoria_anual_dgpjrp';
+                $rMes = (int)($_POST['periodo_mes'] ?? 0);
+                if (!class_exists('AnnualReportAI') && is_file(dirname(__DIR__) . '/models/AnnualReportAI.php')) {
+                    require_once dirname(__DIR__) . '/models/AnnualReportAI.php';
+                }
+                $id = (new AnnualReportAI(Database::getConexion()))->ensureDraftPlaceholder($rYear, $rTpl, $rMes);
+                $token = (string)($this->model->selectionSnapshot($id, (int)$user['id_usuario'])['report_token'] ?? '');
+            } else {
+                $id=$this->id('id'); $token=$_POST['report_token'] ?? null;
+            }
+            $file=$_FILES['archivo'] ?? null;
             if (!is_string($token) || !is_array($file) || !is_int($file['error'] ?? null) || $file['error']!==UPLOAD_ERR_OK
                 || !is_string($file['name'] ?? null) || !is_string($file['tmp_name'] ?? null)
                 || !is_int($file['size'] ?? null) || $file['size']<1 || $file['size']>5242880
