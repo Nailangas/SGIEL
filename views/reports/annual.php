@@ -218,7 +218,7 @@ if ($hasLayout) {
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
                 <h2 class="annual-main" style="color: var(--primary); font-size: 1.02rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-                    <span>Insumos y Asistencia IA</span>
+                    <span>Notas y Redacción con IA</span>
                 </h2>
                 <span class="annual-badge" style="font-size: 0.74rem; font-weight: 700; color: var(--accent); background: var(--accent-light); border: 1px solid var(--border); padding: 0.18rem 0.6rem; border-radius: 9999px;">
                     <?= escape($periodLabel) ?>
