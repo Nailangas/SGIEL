@@ -167,25 +167,6 @@ final class AnnualReportController
             }
             $complementary['bloques_incluidos'] = array_values(array_unique($selectedBlocks));
         }
-        if (is_array($_POST['metricas_ajustadas'] ?? null)) {
-            $realMetrics = $this->model->getMetrics($year, AnnualReportAI::TEMPLATES[$templateKey]['periodicidad'] === 'Mensual' ? $month : null);
-            $overrides = [];
-            foreach (['infantes_matriculados', 'raciones_comedor', 'raciones_especiales', 'voluntarios_activos'] as $k) {
-                $rawVal = $_POST['metricas_ajustadas'][$k] ?? null;
-                if (is_string($rawVal) && trim($rawVal) !== '' && is_numeric($rawVal) && (int)$rawVal >= 0 && (int)$rawVal !== (int)($realMetrics[$k] ?? 0)) {
-                    $overrides[$k] = (int)$rawVal;
-                }
-            }
-            foreach (['presentismo_pct', 'horas_voluntarias'] as $k) {
-                $rawVal = $_POST['metricas_ajustadas'][$k] ?? null;
-                if (is_string($rawVal) && trim($rawVal) !== '' && is_numeric($rawVal) && (float)$rawVal >= 0 && round((float)$rawVal, 1) !== round((float)($realMetrics[$k] ?? 0), 1)) {
-                    $overrides[$k] = round((float)$rawVal, 1);
-                }
-            }
-            if ($overrides !== []) {
-                $complementary['metricas_ajustadas'] = $overrides;
-            }
-        }
 
         $options = [
             'tipo_plantilla' => $templateKey,

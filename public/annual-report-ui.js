@@ -330,27 +330,6 @@ window.openReopenApprovedModal = function(btn) {
     });
 };
 
-window.markMetricOverride = function (input) {
-    if (!input) return;
-    var box = input.closest('.ra-metric-box');
-    if (!box) return;
-    var realVal = input.getAttribute('data-real');
-    var modified = realVal !== null && String(input.value).trim() !== '' && Number(input.value) !== Number(realVal);
-    box.style.borderLeft = modified ? '3px solid var(--accent)' : '1px solid var(--border)';
-    var btn = box.querySelector('button');
-    if (btn) btn.style.display = modified ? '' : 'none';
-};
-
-window.restoreMetricOverride = function (btn) {
-    if (!btn) return;
-    var box = btn.closest('.ra-metric-box');
-    if (!box) return;
-    var input = box.querySelector('input[data-real]');
-    if (!input) return;
-    input.value = input.getAttribute('data-real') || '';
-    window.markMetricOverride(input);
-};
-
 window.previewLocalEvidenceFile = function (input) {
     var wrap = document.getElementById('ra-local-preview');
     var img = document.getElementById('ra-local-preview-img');

@@ -308,7 +308,6 @@ if ($hasLayout) {
                 <?php
                 $templateBlocks = AnnualReportAI::defaultBlocksForTemplate($templateKey);
                 $savedBlocks = is_array($complementary['bloques_incluidos'] ?? null) ? $complementary['bloques_incluidos'] : null;
-                $savedOverrides = is_array($complementary['metricas_ajustadas'] ?? null) ? $complementary['metricas_ajustadas'] : [];
                 $badgeStyle = static function (string $lvl): string {
                     if ($lvl === 'Obligatorio') return 'background: var(--status-ok-bg); color: var(--status-ok-text); border: 1px solid var(--status-ok);';
                     if ($lvl === 'Recomendado') return 'background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc;';
@@ -357,48 +356,6 @@ if ($hasLayout) {
                         <?php endif; ?>
                     </div>
                 </div>
-                <?php endif; ?>
-
-                <?php if ($isQuantitativeReport):
-                    $editableMetricsDef = [
-                        ['key' => 'infantes_matriculados', 'label' => 'Infantes matriculados', 'step' => '1', 'show' => $supportsStatsTable],
-                        ['key' => 'presentismo_pct', 'label' => 'Presentismo (%)', 'step' => '0.1', 'show' => $supportsStatsTable],
-                        ['key' => 'raciones_comedor', 'label' => 'Raciones comedor', 'step' => '1', 'show' => $supportsStatsTable],
-                        ['key' => 'raciones_especiales', 'label' => 'Dietas especiales', 'step' => '1', 'show' => $supportsStatsTable],
-                        ['key' => 'horas_voluntarias', 'label' => 'Horas voluntarias', 'step' => '0.5', 'show' => true],
-                        ['key' => 'voluntarios_activos', 'label' => 'Voluntarios activos', 'step' => '1', 'show' => true],
-                    ];
-                ?>
-                <details class="ra-accordion" style="margin-bottom: 0.9rem;" <?= !empty($savedOverrides) ? 'open' : '' ?>>
-                    <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i> Ajustar cifras solo para este informe (sin cambiar la base de datos)</summary>
-                    <p style="margin: 0.45rem 0 0.6rem; font-size: 0.76rem; color: var(--text-muted);">
-                        Si necesitás que el texto diga otra cifra (ej. 4 o 10 en lugar de 5), editala acá. Debajo queda guardado en gris el dato real de SGIEL.
-                    </p>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.5rem;">
-                        <?php foreach ($editableMetricsDef as $mDef): if (!$mDef['show']) continue;
-                            $mKey = $mDef['key'];
-                            $realVal = $metrics[$mKey] ?? 0;
-                            $hasOverride = array_key_exists($mKey, $savedOverrides);
-                            $effVal = $hasOverride ? $savedOverrides[$mKey] : $realVal;
-                        ?>
-                        <div class="ra-metric-box" style="padding: 0.45rem 0.6rem; background: var(--surface); border: 1px solid var(--border); <?= $hasOverride ? 'border-left: 3px solid var(--accent);' : '' ?> border-radius: 6px;">
-                            <label style="display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.76rem; font-weight: 700; color: var(--text);">
-                                <?= escape($mDef['label']) ?>
-                                <input type="number" step="<?= escape($mDef['step']) ?>" min="0"
-                                       name="metricas_ajustadas[<?= escape($mKey) ?>]"
-                                       value="<?= escape((string)$effVal) ?>"
-                                       data-real="<?= escape((string)$realVal) ?>"
-                                       onchange="window.markMetricOverride(this)"
-                                       style="padding: 0.32rem 0.45rem; border: 1px solid var(--border); border-radius: 5px; font-size: 0.84rem; background: var(--surface); color: var(--text);">
-                            </label>
-                            <div style="margin-top: 0.25rem; font-size: 0.71rem; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; gap: 0.25rem;">
-                                <span>Real SGIEL: <strong><?= escape((string)$realVal) ?></strong><?= $hasOverride ? ' (ajustado)' : '' ?></span>
-                                <button type="button" onclick="window.restoreMetricOverride(this)" style="border: none; background: none; color: var(--accent); font-size: 0.71rem; font-weight: 700; cursor: pointer; padding: 0; <?= $hasOverride ? '' : 'display:none;' ?>">Restaurar</button>
-                            </div>
-                        </div>
-                        <?php endforeach; ?>
-                    </div>
-                </details>
                 <?php endif; ?>
 
                 <?php if ($isQuantitativeReport): ?>

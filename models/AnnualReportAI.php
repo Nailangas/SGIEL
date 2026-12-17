@@ -591,30 +591,6 @@ final class AnnualReportAI
         return [];
     }
 
-    /**
-     * Aplica ajustes numéricos exclusivos de este documento sin modificar la base de datos real.
-     */
-    public static function applyReportOverrides(array $metrics, array $complementary): array
-    {
-        $overrides = $complementary['metricas_ajustadas'] ?? null;
-        if (!is_array($overrides)) {
-            return $metrics;
-        }
-        $intKeys = ['infantes_matriculados', 'raciones_comedor', 'raciones_especiales', 'voluntarios_activos'];
-        $floatKeys = ['presentismo_pct', 'horas_voluntarias'];
-        foreach ($intKeys as $k) {
-            if (isset($overrides[$k]) && is_numeric($overrides[$k]) && (int)$overrides[$k] >= 0) {
-                $metrics[$k] = (int)$overrides[$k];
-            }
-        }
-        foreach ($floatKeys as $k) {
-            if (isset($overrides[$k]) && is_numeric($overrides[$k]) && (float)$overrides[$k] >= 0) {
-                $metrics[$k] = round((float)$overrides[$k], 1);
-            }
-        }
-        return $metrics;
-    }
-
     public function generateDraftWithOllama(int $year, ?string $model = null, ?int $actorUserId = null, array $options = []): string
     {
         $hasLevel1 = $this->hasLevel1Columns();
@@ -653,10 +629,7 @@ final class AnnualReportAI
         $effectiveIncludeMetrics = $includeMetrics || ($hasExplicitBlocks && count($complementary['bloques_incluidos']) > 0);
 
         $metrics = $effectiveIncludeMetrics
-            ? self::applyReportOverrides(
-                $this->getMetrics($year, $tpl['periodicidad'] === 'Mensual' ? $month : null),
-                $complementary
-            )
+            ? $this->getMetrics($year, $tpl['periodicidad'] === 'Mensual' ? $month : null)
             : [
                 'anio' => $year,
                 'mes' => $tpl['periodicidad'] === 'Mensual' ? $month : null,
@@ -919,6 +892,7 @@ final class AnnualReportAI
 
         $parts = [];
         $parts[] = "(A) ROL Y DIRECTIVAS DE PLANTILLA\n" .
+            "- PRIORIDAD DE CORRECCIÓN HUMANA: Si en las 'Notas Crudas / Relato Libre' la Directora aclara, modifica o corrige alguna cifra operativa (por ejemplo cantidad de asistentes, raciones, voluntarios u horas), priorizá y usá esa cifra indicada en sus notas por encima del conteo automático del sistema.\n" .
             "Actúa como Secretario Administrativo Institucional de la Fundación 'Esperanza de Luz' (Barrio A-4, Posadas, Misiones — Personería Jurídica A-3288, Jardín Maternal 'Rayito de Luz' y Huerta Educativa).\n" .
             "Documento solicitado: {$tpl['label']}\n" .
             "Destinatario oficial: {$tpl['destinatario']}\n" .
