@@ -56,6 +56,9 @@ if ($rawModel === '' || ($rawModel === 'llama3' && !array_key_exists('llama3', $
                     </span>
                 <?php endif; ?>
                 <span class="sgiel-settings-card__pill">Offline / LAN</span>
+                <a href="<?= escape(BASE_PATH) ?>/configuracion" class="sgiel-settings-card__pill" style="text-decoration: none;" title="Volver a comprobar modelos instalados en Ollama">
+                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Recargar detección
+                </a>
             </div>
         </div>
 
@@ -113,7 +116,7 @@ if ($rawModel === '' || ($rawModel === 'llama3' && !array_key_exists('llama3', $
                     </span>
                     <span class="sgiel-tooltip-wrapper">
                         <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Tiempo de espera IA"></i>
-                        <span class="sgiel-tooltip-content">Segundos máximos que espera el sistema antes de cancelar una consulta a Ollama para no trabar la pantalla. Predeterminado: <strong>15s</strong>.</span>
+                        <span class="sgiel-tooltip-content">Segundos máximos que espera el sistema antes de cancelar una consulta a Ollama para no trabar la pantalla. Predeterminado: <strong>45s</strong>.</span>
                     </span>
                 </label>
                 <select id="ia_timeout_segundos" name="ia_timeout_segundos" class="form-control sgiel-select" required>
@@ -187,7 +190,7 @@ if ($rawModel === '' || ($rawModel === 'llama3' && !array_key_exists('llama3', $
                     </span>
                     <span class="sgiel-tooltip-wrapper">
                         <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Alerta de seguro"></i>
-                        <span class="sgiel-tooltip-content">Días previos al vencimiento de la póliza EBY para emitir alerta a Dirección. Predeterminado: <strong>30 días</strong>.</span>
+                        <span class="sgiel-tooltip-content">Días previos al vencimiento de la póliza EBY para emitir alerta a Dirección. Predeterminado: <strong>15 días</strong>.</span>
                     </span>
                 </label>
                 <input id="alerta_seguro_dias" type="number" name="alerta_seguro_dias" class="form-control sgiel-input" value="<?= escape((string) ($settings['alerta_seguro_dias'] ?? '')) ?>" required min="1" max="365" step="1" placeholder="30">
@@ -211,15 +214,15 @@ if ($rawModel === '' || ($rawModel === 'llama3' && !array_key_exists('llama3', $
             <div class="sgiel-settings-field">
                 <label for="fichaje_codigo_vigencia_minutos" class="sgiel-settings-field__label">
                     <span class="sgiel-settings-field__label-text">
-                        <i class="fa-solid fa-qrcode sgiel-icon--green" aria-hidden="true"></i> Vigencia QR / PIN temporal (min)
+                        <i class="fa-solid fa-key sgiel-icon--green" aria-hidden="true"></i> Vigencia PIN temporal (min)
                     </span>
                     <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right">
-                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Vigencia QR y PIN temporal"></i>
-                        <span class="sgiel-tooltip-content">Minutos de validez del QR temporal y del PIN temporal enviados por correo o generados como respaldo por Dirección. Predeterminado: <strong>10 minutos</strong>.</span>
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Vigencia PIN temporal"></i>
+                        <span class="sgiel-tooltip-content">Minutos de validez del PIN temporal enviado por correo o generado como respaldo por Dirección. Predeterminado: <strong>10 minutos</strong>.</span>
                     </span>
                 </label>
                 <input id="fichaje_codigo_vigencia_minutos" type="number" name="fichaje_codigo_vigencia_minutos" class="form-control sgiel-input" value="<?= escape((string) ($settings['fichaje_codigo_vigencia_minutos'] ?? '10')) ?>" required min="1" max="60" step="1" placeholder="10">
-                <small class="sgiel-settings-field__help">Contempla demoras de correo o red local al fichar con QR/PIN temporal.</small>
+                <small class="sgiel-settings-field__help">Contempla demoras de correo al fichar con PIN temporal.</small>
             </div>
 
             <div class="sgiel-settings-field">
@@ -311,7 +314,7 @@ if ($rawModel === '' || ($rawModel === 'llama3' && !array_key_exists('llama3', $
                         <span class="sgiel-tooltip-content">Inasistencias consecutivas sin justificar que activan la alerta no punitiva a Dirección para seguimiento pedagógico. Predeterminado: <strong>3</strong>.</span>
                     </span>
                 </label>
-                <input id="faltas_limite" type="text" name="faltas_limite" class="form-control sgiel-input" value="<?= escape((string) ($settings['faltas_limite'] ?? '')) ?>" placeholder="3">
+                <input id="faltas_limite" type="text" inputmode="numeric" name="faltas_limite" class="form-control sgiel-input" value="<?= escape((string) ($settings['faltas_limite'] ?? '')) ?>" placeholder="3">
                 <small class="sgiel-settings-field__help">Activa seguimiento pedagógico sin penalizar.</small>
             </div>
 
@@ -325,7 +328,7 @@ if ($rawModel === '' || ($rawModel === 'llama3' && !array_key_exists('llama3', $
                         <span class="sgiel-tooltip-content">Valor base por hora de referencia para liquidación de apoyo al voluntariado. Predeterminado: <strong>$1500.00</strong>.</span>
                     </span>
                 </label>
-                <input id="tarifa_hora" type="text" name="tarifa_hora" class="form-control sgiel-input" value="<?= escape((string) ($settings['tarifa_hora'] ?? '')) ?>" placeholder="1500.00">
+                <input id="tarifa_hora" type="text" inputmode="decimal" name="tarifa_hora" class="form-control sgiel-input" value="<?= escape((string) ($settings['tarifa_hora'] ?? '')) ?>" placeholder="1500.00">
                 <small class="sgiel-settings-field__help">Base de cálculo para liquidación semanal.</small>
             </div>
         </div>
@@ -338,10 +341,7 @@ if ($rawModel === '' || ($rawModel === 'llama3' && !array_key_exists('llama3', $
         <i class="fa-solid fa-floppy-disk mr-1" aria-hidden="true"></i> Guardar parámetros
     </button>
     <a href="<?= escape(BASE_PATH) ?>/configuracion" class="btn btn-secondary sgiel-settings-actions__cancel">
-        Cancelar / Restablecer
-    </a>
-    <a href="<?= escape(BASE_PATH) ?>/auditoria" class="btn btn-secondary">
-        <i class="fa-solid fa-clipboard-list mr-1" aria-hidden="true"></i> Ver historial de auditoría
+        Descartar cambios
     </a>
 </div>
 </form>

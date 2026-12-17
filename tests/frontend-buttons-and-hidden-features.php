@@ -90,7 +90,7 @@ check(str_contains($auxDash, '/infantes') && str_contains($auxDash, '/cambiar-co
 
 check(str_contains(file_get_contents($root . '/views/availability/index.php'), '/ausencias'), 'availability view links directly to absence notices');
 check(str_contains(file_get_contents($root . '/views/medical/preventive-list.php'), '/asistencia') && str_contains(file_get_contents($root . '/views/medical/preventive-list.php'), '/infantes/legajo?id='), 'preventive health view links to attendance and dossier');
-check(str_contains(file_get_contents($root . '/views/settings/index.php'), 'Cancelar / Restablecer') && str_contains(file_get_contents($root . '/views/settings/index.php'), '/auditoria'), 'settings view includes reset/cancel and module shortcuts');
+check(str_contains(file_get_contents($root . '/views/settings/index.php'), 'Descartar cambios') && str_contains(file_get_contents($root . '/views/settings/index.php'), 'Guardar parámetros'), 'settings view includes discard/save actions');
 check(str_contains(file_get_contents($root . '/views/personnel/pin.php'), '/personal/ficha?id=') && str_contains(file_get_contents($root . '/views/personnel/reset_web.php'), '/personal/ficha?id='), 'personnel pin and reset views link back to staff profile');
 
 echo "CHECKS $n FAILURES 0\n";
