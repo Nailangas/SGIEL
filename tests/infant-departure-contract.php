@@ -3,6 +3,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/models/InfantDeparture.php';
 function fixture(): PDO {
     $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+    $today = date('Y-m-d');
     $db->exec("CREATE TABLE rol(id_rol INTEGER PRIMARY KEY,nombre_rol TEXT);
     CREATE TABLE usuario(id_usuario INTEGER PRIMARY KEY,activo INTEGER,id_rol INTEGER);
     CREATE TABLE personal_voluntario(id_voluntario INTEGER PRIMARY KEY,id_usuario INTEGER,funcion_operativa TEXT,activo INTEGER);
@@ -21,8 +22,8 @@ function fixture(): PDO {
     INSERT INTO personal_voluntario VALUES(1,1,'Directora',1),(2,2,'Auxiliar de Sala',1),(3,3,'Auxiliar de Sala',1),(4,4,'Directora',1),(5,5,'Directora',0),(6,6,'Cocina y Comedor',1);
     INSERT INTO auxiliar_sala VALUES(2,2),(3,3); INSERT INTO espacio_formativo VALUES(1,1),(2,1);
     INSERT INTO infante VALUES(1,'Activo'),(2,'Activo'); INSERT INTO matricula VALUES(1,1,1,'Vigente'),(2,2,2,'Vigente');
-    INSERT INTO asignacion_sala_turno VALUES(1,2,1,date('now','localtime'),'Manana','Activa'),(2,3,2,date('now','localtime'),'Manana','Activa');
-    INSERT INTO asistencia_infante VALUES(1,1,date('now','localtime'),'Presente',1),(2,2,date('now','localtime'),'Presente',2);
+    INSERT INTO asignacion_sala_turno VALUES(1,2,1,'$today','Manana','Activa'),(2,3,2,'$today','Manana','Activa');
+    INSERT INTO asistencia_infante VALUES(1,1,'$today','Presente',1),(2,2,'$today','Presente',2);
     INSERT INTO orden_comedor VALUES(1,'meal sentinel'); INSERT INTO pdf_sentinel VALUES(1,'pdf sentinel');
     INSERT INTO log_auditoria VALUES(1,1,'sentinel','test',1,'unchanged','local');");
     return $db;

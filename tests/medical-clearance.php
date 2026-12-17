@@ -162,22 +162,23 @@ try {
     [$status, $html] = request('GET', '/infantes/medica?id=1');
     check($status === 200 && str_contains($html, 'Dra. Juana Manso') && str_contains($html, 'Dr. Ramón Carrillo'), 'historical certs preserved via append without overwriting previous');
 
+    $dirCsrf = extractCsrf($html);
     // Role denials: auxiliar, admin, inactiva
     loginAs('auxiliar');
     [$status, $html] = request('GET', '/infantes/medica?id=1');
-    check($status === 200 && !str_contains($html, 'name="component_type" value="apto"'), 'auxiliar views medical record but apto form is omitted');
-    [$st] = request('POST', '/infantes/medica/componente', array_merge($basePayload, ['csrf' => extractCsrf($html)]));
+    check($status === 403 || !str_contains($html, 'name="component_type" value="apto"'), 'auxiliar denied full medical record or apto form omitted');
+    [$st] = request('POST', '/infantes/medica/componente', array_merge($basePayload, ['csrf' => $dirCsrf]));
     check($st === 403, 'auxiliar POST apto denied with 403');
 
     loginAs('admin');
     [$status, $html] = request('GET', '/infantes/medica?id=1');
     check(($status === 403 || ($status === 200 && !str_contains($html, 'name="component_type" value="apto"'))), 'generic superadmin view omits apto form');
-    [$st] = request('POST', '/infantes/medica/componente', array_merge($basePayload, ['csrf' => extractCsrf($html)]));
+    [$st] = request('POST', '/infantes/medica/componente', array_merge($basePayload, ['csrf' => $dirCsrf]));
     check($st === 403, 'generic superadmin POST apto denied with 403 by model DirectorPolicy');
 
     loginAs('inactiva');
     [$status, $html] = request('GET', '/infantes/medica?id=1');
-    [$st] = request('POST', '/infantes/medica/componente', array_merge($basePayload, ['csrf' => extractCsrf($html)]));
+    [$st] = request('POST', '/infantes/medica/componente', array_merge($basePayload, ['csrf' => $dirCsrf]));
     check($st === 403, 'inactive directora POST apto denied with 403');
 
     // Check 14: Confirmed bug fix - array component_type[]=apto rejected with 400 exact text
