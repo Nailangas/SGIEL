@@ -5284,22 +5284,33 @@ body.operational-shell {
   font-size: 0.84rem;
   color: var(--text);
 }
-.audit-filter-field .form-control {
-  margin: 0;
+.audit-filter-field .form-control,
+.audit-filter-field input.form-control,
+.audit-filter-field select.form-control {
+  margin: 0 !important;
   width: 100%;
-  min-height: 40px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0.5rem 0.75rem;
+  line-height: 1.25;
+  font-size: 0.9rem;
+  border-radius: 10px;
   box-sizing: border-box;
+}
+.audit-filter-field select.form-control {
+  padding-right: 2rem !important;
 }
 .audit-filter-actions {
   display: flex;
   gap: 0.55rem;
   align-items: center;
   justify-content: flex-end;
-  min-height: 40px;
+  min-height: 42px;
 }
 .audit-filter-actions .btn {
   margin: 0;
-  min-height: 40px;
+  height: 42px;
+  min-height: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
