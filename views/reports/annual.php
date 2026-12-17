@@ -44,54 +44,89 @@ if ($hasLayout) {
         border: none !important;
     }
 }
+.ra-header-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.9rem 1.15rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow-sm);
+}
+.ra-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.15rem;
+    align-items: start;
+}
+@media (min-width: 1024px) {
+    .ra-workspace--split {
+        grid-template-columns: minmax(340px, 0.9fr) minmax(0, 1.25fr);
+    }
+}
+.ra-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.15rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+}
+.ra-accordion {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.85rem;
+    margin-top: 0.75rem;
+}
+.ra-accordion summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.82rem;
+    color: var(--primary);
+}
 </style>
 
 <div>
-    <!-- Barra de estado compacta del Redactor Asistente -->
-    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.65rem; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 10px; padding: 0.65rem 1rem; margin-bottom: 1rem;">
-        <div style="font-size: 0.84rem; font-weight: 700; color: var(--text);">
-            <i class="fa-solid fa-shield-halved" style="color: var(--primary); margin-right: 0.35rem;" aria-hidden="true"></i>
-            Redactor Asistente · Datos anonimizados (Ley N° 25.326)
-        </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;">
-            <?php if ($activeIaModel !== ''): ?>
-                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.35rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9999px; padding: 0.24rem 0.65rem; font-size: 0.76rem; font-weight: 700; color: var(--text);">
-                    <i class="fa-solid fa-robot" aria-hidden="true"></i> <?= escape($activeIaModel) ?>
-                </span>
-            <?php endif; ?>
-            <?php if (!empty($ollamaStatus['online'])): ?>
-                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.35rem; background: var(--status-ok-bg); border: 1px solid var(--status-ok); border-radius: 9999px; padding: 0.24rem 0.7rem; font-size: 0.76rem; font-weight: 800; color: var(--status-ok-text);">
-                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Ollama Activo (<?= count($ollamaStatus['installed']) ?>)
-                </span>
-            <?php else: ?>
-                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.35rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9999px; padding: 0.24rem 0.7rem; font-size: 0.76rem; font-weight: 700; color: var(--text-muted);">
-                    <i class="fa-solid fa-microchip" aria-hidden="true"></i> Modo Offline listo
-                </span>
-            <?php endif; ?>
-        </div>
-    </div>
-
     <?php if ($error !== ''): ?>
-        <p class="alert alert-danger" role="alert" style="margin-bottom: 1.25rem;"><?= escape($error) ?></p>
+        <p class="alert alert-danger" role="alert" style="margin-bottom: 1rem;"><?= escape($error) ?></p>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-        <p class="alert <?= $usedFallbackNotice ? 'alert-warning annual-warning' : 'alert-success' ?>" role="status" style="margin-bottom: 1.25rem;"><?= escape($success) ?></p>
+        <p class="alert <?= $usedFallbackNotice ? 'alert-warning annual-warning' : 'alert-success' ?>" role="status" style="margin-bottom: 1rem;"><?= escape($success) ?></p>
     <?php endif; ?>
 
-    <!-- Paso 1: Selector de Ciclo, Plantilla Legal y Período -->
-    <div class="sgiel-card sgiel-card--accent-top" style="margin-bottom: 1.5rem;">
-        <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem;">
-            <span class="annual-step-badge">1</span>
-            <h2 class="annual-main" style="margin: 0; font-size: 1.08rem; font-weight: 800; color: var(--primary);">Elegí el Período y Plantilla Institucional</h2>
+    <!-- Cabecera única: Período, Plantilla, Estado IA y Documentos del Ciclo -->
+    <div class="ra-header-panel">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border);">
+            <div style="font-size: 0.84rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 0.4rem;">
+                <i class="fa-solid fa-feather-pointed" aria-hidden="true"></i>
+                Redactor Asistente
+                <span style="font-weight: 500; color: var(--text-muted); font-size: 0.78rem;">&middot; Datos anonimizados (Ley N° 25.326)</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center;">
+                <?php if ($activeIaModel !== ''): ?>
+                    <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.3rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9999px; padding: 0.2rem 0.6rem; font-size: 0.74rem; font-weight: 700; color: var(--text);">
+                        <i class="fa-solid fa-robot" aria-hidden="true"></i> <?= escape($activeIaModel) ?>
+                    </span>
+                <?php endif; ?>
+                <?php if (!empty($ollamaStatus['online'])): ?>
+                    <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.3rem; background: var(--status-ok-bg); border: 1px solid var(--status-ok); border-radius: 9999px; padding: 0.2rem 0.65rem; font-size: 0.74rem; font-weight: 800; color: var(--status-ok-text);">
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Ollama Activo (<?= count($ollamaStatus['installed']) ?>)
+                    </span>
+                <?php else: ?>
+                    <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.3rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9999px; padding: 0.2rem 0.65rem; font-size: 0.74rem; font-weight: 700; color: var(--text-muted);">
+                        <i class="fa-solid fa-microchip" aria-hidden="true"></i> Modo Offline listo
+                    </span>
+                <?php endif; ?>
+            </div>
         </div>
+
         <form method="get" action="<?= escape(BASE_PATH . $reportRouteBase) ?>" class="annual-grid-form">
-            <label class="annual-main" style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
-                Ciclo / Año:
-                <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required onchange="this.form.submit()" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
+            <label class="annual-main" style="margin: 0; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--text);">
+                Ciclo / Año
+                <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required onchange="this.form.submit()" style="margin: 0; padding: 0.48rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.88rem; background: var(--surface); color: var(--text);">
             </label>
-            <label class="annual-main" style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
-                Plantilla Institucional (6 Tipos):
-                <select id="sel-plantilla-nav" name="plantilla" onchange="window.toggleMonthSelector(this); this.form.submit();" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text); max-width: 100%;">
+            <label class="annual-main" style="margin: 0; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--text);">
+                Plantilla Institucional
+                <select id="sel-plantilla-nav" name="plantilla" onchange="window.toggleMonthSelector(this); this.form.submit();" style="margin: 0; padding: 0.48rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.88rem; background-color: var(--surface); color: var(--text); max-width: 100%;">
                     <?php foreach ($templatesCatalog as $tplKey => $tplInfo): ?>
                         <option value="<?= escape($tplKey) ?>"
                                 data-periodicidad="<?= escape($tplInfo['periodicidad']) ?>"
@@ -104,31 +139,33 @@ if ($hasLayout) {
                     <?php endforeach; ?>
                 </select>
             </label>
-            <label class="annual-main" id="wrap-mes-nav" style="margin: 0; display: <?= $templateMeta['periodicidad'] === 'Mensual' ? 'flex' : 'none' ?>; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
-                Mes (Informes EBY):
-                <select id="sel-mes-nav" name="mes" onchange="this.form.submit()" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text);">
+            <label class="annual-main" id="wrap-mes-nav" style="margin: 0; display: <?= $templateMeta['periodicidad'] === 'Mensual' ? 'flex' : 'none' ?>; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--text);">
+                Mes
+                <select id="sel-mes-nav" name="mes" onchange="this.form.submit()" style="margin: 0; padding: 0.48rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.88rem; background-color: var(--surface); color: var(--text);">
                     <?php foreach ($monthNames as $mNum => $mLabel): ?>
                         <option value="<?= (int)$mNum ?>" <?= ($month > 0 ? $month : (int)date('n')) === $mNum ? 'selected' : '' ?>><?= escape($mLabel) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
-            <button type="submit" class="btn btn-secondary" style="margin: 0; padding: 0.6rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;">
-                <i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar
+            <button type="submit" class="btn btn-secondary" style="margin: 0; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;">
+                <i class="fa-solid fa-rotate" aria-hidden="true"></i> Cargar
             </button>
         </form>
 
-        <div id="tpl-purpose-box" style="margin-top: 0.8rem; padding: 0.6rem 0.9rem; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); border-left: 4px solid var(--accent); font-size: 0.83rem; color: var(--text); line-height: 1.4;">
-            <span id="tpl-purpose-desc"><?= escape((string)($templateMeta['descripcion'] ?? '')) ?></span>
-            <span style="display: block; margin-top: 0.2rem; font-size: 0.78rem; color: var(--text-muted);">
-                <strong>Destinatario:</strong> <span id="tpl-purpose-dest"><?= escape($templateMeta['destinatario']) ?></span> &bull;
-                <strong>Normativa:</strong> <span id="tpl-purpose-norm"><?= escape($templateMeta['normativa']) ?></span>
-            </span>
+        <div id="tpl-purpose-box" style="margin-top: 0.65rem; font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;">
+            <div>
+                <span id="tpl-purpose-desc" style="color: var(--text);"><?= escape((string)($templateMeta['descripcion'] ?? '')) ?></span>
+                <span style="margin-left: 0.4rem; font-size: 0.76rem;">
+                    &bull; <strong>Dest.:</strong> <span id="tpl-purpose-dest"><?= escape($templateMeta['destinatario']) ?></span>
+                    &bull; <strong>Norma:</strong> <span id="tpl-purpose-norm"><?= escape($templateMeta['normativa']) ?></span>
+                </span>
+            </div>
         </div>
 
         <?php if (!empty($yearDocuments)): ?>
-        <div class="annual-help" style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; font-size: 0.82rem; color: var(--text-muted);">
-            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
-                <strong class="annual-main" style="color: var(--text);">Documentos <?= (int)$year ?>:</strong>
+        <details class="ra-accordion" style="margin-top: 0.65rem;">
+            <summary>Documentos guardados en <?= (int)$year ?> (<?= count($yearDocuments) ?>)</summary>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.55rem;">
                 <?php foreach ($yearDocuments as $yd):
                     $ydKey = AnnualReportAI::normalizeTemplate($yd['tipo_plantilla'] ?? null);
                     $ydMonth = (int)($yd['periodo_mes'] ?? 0);
@@ -139,12 +176,12 @@ if ($hasLayout) {
                     $ydUrl = BASE_PATH . $reportRouteBase . '?anio=' . (int)$year . '&plantilla=' . urlencode($ydKey) . '&mes=' . $ydMonth;
                     $isCurrent = ($ydKey === $templateKey && $ydMonth === $month);
                 ?>
-                    <a class="annual-badge" href="<?= escape($ydUrl) ?>" style="text-decoration: none; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid <?= $isCurrent ? 'var(--primary)' : 'var(--border)' ?>; background: <?= $isCurrent ? 'var(--status-ok-bg)' : 'var(--surface-alt)' ?>; color: <?= $isCurrent ? 'var(--status-ok-text)' : 'var(--text)' ?>;">
+                    <a class="annual-badge" href="<?= escape($ydUrl) ?>" style="text-decoration: none; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid <?= $isCurrent ? 'var(--primary)' : 'var(--border)' ?>; background: <?= $isCurrent ? 'var(--status-ok-bg)' : 'var(--surface)' ?>; color: <?= $isCurrent ? 'var(--status-ok-text)' : 'var(--text)' ?>;">
                         <?= escape($ydShort) ?> &middot; <?= escape((string)$yd['estado_documento']) ?>
                     </a>
                 <?php endforeach; ?>
             </div>
-        </div>
+        </details>
         <?php endif; ?>
     </div>
 
@@ -152,50 +189,20 @@ if ($hasLayout) {
     $isQuantitativeReport = in_array($templateKey, ['eby_mensual_jardin', 'eby_mensual_cooperacion', 'memoria_anual_dgpjrp'], true);
     $supportsStatsTable = in_array($templateKey, ['eby_mensual_jardin', 'memoria_anual_dgpjrp'], true);
     $supportsEvidence = $isQuantitativeReport || $templateKey === 'acta_reunion_especial_dgpjrp';
+    $canGenerateSide = (!$report || !in_array($report['estado_documento'], ['Descartado', 'Aprobado Oficial'], true));
+    $splitWorkspace = ($canGenerateSide && $report !== null);
     ?>
-    <?php if ($isQuantitativeReport): ?>
-    <!-- Datos del período disponibles para el informe (colapsado y ordenado) -->
-    <details style="margin-bottom: 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1.15rem;">
-        <summary style="cursor: pointer; font-weight: 800; font-size: 0.92rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;">
-            <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
-            Resumen de datos del período disponibles para el informe (<?= escape($periodLabel) ?> · anonimizados)
-        </summary>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.65rem; margin-top: 0.85rem; font-size: 0.82rem; color: var(--text);">
-            <?php if ($supportsStatsTable): ?>
-            <div style="padding: 0.6rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
-                <strong>Infantes y Salas:</strong> <?= (int)$metrics['infantes_matriculados'] ?> matriculados<br>
-                <span style="color: var(--text-muted);"><?= (int)($metrics['espacios_activos'] ?? 0) ?> salas activas (<?= (int)($metrics['cupo_total_activo'] ?? 0) ?> cupos) · Sin sala: <?= (int)($metrics['infantes_sin_sala'] ?? 0) ?> · Espera FIFO: <?= (int)($metrics['lista_espera_pendiente'] ?? 0) ?></span>
-            </div>
-            <div style="padding: 0.6rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
-                <strong>Asistencia y Comedor:</strong> <?= escape((string)($metrics['presentismo_pct'] ?? 0)) ?>% presentismo<br>
-                <span style="color: var(--text-muted);"><?= (int)$metrics['raciones_comedor'] ?> raciones · <?= (int)$metrics['raciones_especiales'] ?> dietas especiales · <?= (int)($metrics['retiros_anticipados'] ?? 0) ?> retiros</span>
-            </div>
-            <div style="padding: 0.6rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
-                <strong>Salud Preventiva:</strong> <?= (int)($metrics['fichas_medicas'] ?? 0) ?> fichas · <?= (int)($metrics['derivaciones_caps23'] ?? 0) ?> CAPS 23<br>
-                <span style="color: var(--text-muted);">Vacunas: <?= (int)($metrics['vacunas_aplicadas'] ?? 0) ?> apl. / <?= (int)($metrics['vacunas_pendientes'] ?? 0) ?> pend. · Aptos: <?= (int)($metrics['aptos_vigentes'] ?? 0) ?> vig. / <?= (int)($metrics['aptos_vencidos'] ?? 0) ?> venc.</span>
-            </div>
-            <?php endif; ?>
-            <div style="padding: 0.6rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
-                <strong>Voluntariado y Gestión:</strong> <?= number_format((float)$metrics['horas_voluntarias'], 1) ?> hs<br>
-                <span style="color: var(--text-muted);"><?= (int)($metrics['voluntarios_activos'] ?? 0) ?> activos · <?= (int)($metrics['coberturas_turno'] ?? 0) ?> coberturas · <?= (int)($metrics['liquidaciones_emitidas'] ?? 0) ?> liquidaciones</span>
-            </div>
+
+    <?php if (!empty($checklistWarnings)): ?>
+        <div class="annual-warning" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.45); border-left: 4px solid #d97706; border-radius: 8px; padding: 0.65rem 1rem; margin-bottom: 1rem; font-size: 0.82rem;">
+            <strong style="display: inline-flex; align-items: center; gap: 0.35rem; margin-right: 0.4rem;"><i class="fa-solid fa-triangle-exclamation"></i> Checklist Preventivo:</strong>
+            <?php foreach ($checklistWarnings as $wIdx => $warn): ?>
+                <?= $wIdx > 0 ? ' &bull; ' : '' ?><span><strong><?= escape($warn['title']) ?>:</strong> <?= escape($warn['message']) ?></span>
+            <?php endforeach; ?>
         </div>
-    </details>
     <?php endif; ?>
 
-    <!-- Checklist Legal Preventivo (No bloqueante) -->
-    <?php if (!empty($checklistWarnings)): ?>
-        <div class="annual-warning" style="background: rgba(245, 158, 11, 0.12); border: 1.5px solid rgba(245, 158, 11, 0.45); border-left: 5px solid #d97706; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
-            <div class="annual-main" style="font-weight: 800; font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.45rem;">
-                <i class="fa-solid fa-triangle-exclamation"></i> Checklist Legal Preventivo (Verificaciones Previas No Bloqueantes)
-            </div>
-            <ul class="annual-help" style="margin: 0; padding-left: 1.25rem; font-size: 0.86rem; display: flex; flex-direction: column; gap: 0.35rem;">
-                <?php foreach ($checklistWarnings as $warn): ?>
-                    <li><strong><?= escape($warn['title']) ?>:</strong> <?= escape($warn['message']) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    <?php endif; ?>
+    <div class="ra-workspace <?= $splitWorkspace ? 'ra-workspace--split' : '' ?>">
 
     <!-- Generación disponible solamente antes de aprobación oficial o descarte -->
     <?php if (!$report || !in_array($report['estado_documento'], ['Descartado', 'Aprobado Oficial'], true)):
@@ -207,14 +214,14 @@ if ($hasLayout) {
             ? ((int)$report['incluir_cuadros_estadisticos'] === 1)
             : false;
     ?>
-        <div class="sgiel-card sgiel-card--accent-top" style="padding: 1.5rem 1.75rem; margin-bottom: 1.75rem;">
+        <div class="ra-panel">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
-                <h2 class="annual-main" style="color: var(--primary); font-size: 1.15rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.6rem;">
-                    <span class="annual-step-badge">2</span>
-                    <span>Redacción Asistida con IA Local — <?= escape($templateMeta['short_label']) ?></span>
+                <h2 class="annual-main" style="color: var(--primary); font-size: 1.02rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                    <span>Insumos y Asistencia IA</span>
                 </h2>
-                <span class="annual-badge" style="font-size: 0.78rem; font-weight: 700; color: var(--accent); background: var(--accent-light); border: 1px solid var(--border); padding: 0.22rem 0.65rem; border-radius: 9999px;">
-                    Período: <?= escape($periodLabel) ?>
+                <span class="annual-badge" style="font-size: 0.74rem; font-weight: 700; color: var(--accent); background: var(--accent-light); border: 1px solid var(--border); padding: 0.18rem 0.6rem; border-radius: 9999px;">
+                    <?= escape($periodLabel) ?>
                 </span>
             </div>
 
@@ -374,6 +381,59 @@ if ($hasLayout) {
                     </span>
                 </div>
             </form>
+
+            <?php if ($isQuantitativeReport): ?>
+            <details class="ra-accordion">
+                <summary><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Datos del período (<?= escape($periodLabel) ?> · anonimizados)</summary>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.5rem; margin-top: 0.65rem; font-size: 0.78rem; color: var(--text);">
+                    <?php if ($supportsStatsTable): ?>
+                    <div style="padding: 0.5rem 0.65rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
+                        <strong>Infantes y Salas:</strong> <?= (int)$metrics['infantes_matriculados'] ?> matriculados<br>
+                        <span style="color: var(--text-muted);"><?= (int)($metrics['espacios_activos'] ?? 0) ?> salas (<?= (int)($metrics['cupo_total_activo'] ?? 0) ?> cupos) · Sin sala: <?= (int)($metrics['infantes_sin_sala'] ?? 0) ?> · Espera: <?= (int)($metrics['lista_espera_pendiente'] ?? 0) ?></span>
+                    </div>
+                    <div style="padding: 0.5rem 0.65rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
+                        <strong>Asistencia y Comedor:</strong> <?= escape((string)($metrics['presentismo_pct'] ?? 0)) ?>%<br>
+                        <span style="color: var(--text-muted);"><?= (int)$metrics['raciones_comedor'] ?> raciones · <?= (int)$metrics['raciones_especiales'] ?> dietas · <?= (int)($metrics['retiros_anticipados'] ?? 0) ?> retiros</span>
+                    </div>
+                    <div style="padding: 0.5rem 0.65rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
+                        <strong>Salud Preventiva:</strong> <?= (int)($metrics['fichas_medicas'] ?? 0) ?> fichas · <?= (int)($metrics['derivaciones_caps23'] ?? 0) ?> CAPS 23<br>
+                        <span style="color: var(--text-muted);">Vac.: <?= (int)($metrics['vacunas_aplicadas'] ?? 0) ?>/<?= (int)($metrics['vacunas_pendientes'] ?? 0) ?> · Aptos: <?= (int)($metrics['aptos_vigentes'] ?? 0) ?>/<?= (int)($metrics['aptos_vencidos'] ?? 0) ?></span>
+                    </div>
+                    <?php endif; ?>
+                    <div style="padding: 0.5rem 0.65rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
+                        <strong>Voluntariado:</strong> <?= number_format((float)$metrics['horas_voluntarias'], 1) ?> hs<br>
+                        <span style="color: var(--text-muted);"><?= (int)($metrics['voluntarios_activos'] ?? 0) ?> activos · <?= (int)($metrics['coberturas_turno'] ?? 0) ?> coberturas · <?= (int)($metrics['liquidaciones_emitidas'] ?? 0) ?> liq.</span>
+                    </div>
+                </div>
+            </details>
+            <?php endif; ?>
+
+            <?php if ($report && $supportsEvidence && (int)($report['id_memoria'] ?? 0) > 0): ?>
+            <div style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid var(--border);">
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
+                    <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias?id=<?= (int)$report['id_memoria'] ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none; padding: 0.42rem 0.78rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem;">
+                        <i class="fa-solid fa-images text-sky-600"></i> Evidencias y Adjuntos
+                    </a>
+                    <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/incidencias?id=<?= (int)$report['id_memoria'] ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none; padding: 0.42rem 0.78rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem;">
+                        <i class="fa-solid fa-shield-halved text-purple-600"></i> Incidencias de seguros
+                    </a>
+                </div>
+                <?php if (in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)): ?>
+                <section aria-label="Incidencias seleccionadas" style="margin-top: 0.65rem; padding: 0.6rem 0.8rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.45rem;">
+                        <strong style="font-size: 0.82rem; color: var(--primary);"><i class="fa-solid fa-file-shield"></i> Incidencias seleccionadas</strong>
+                        <?php if ($report['estado_documento'] === 'Borrador Preliminar' && empty($incidentUnavailable)): ?>
+                            <button id="incident-insert" type="button" class="btn btn-secondary" onclick="window.insertSelectedIncidents()" style="margin: 0; padding: 0.3rem 0.65rem; font-size: 0.76rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                                <i class="fa-solid fa-plus"></i> Incorporar al texto
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                    <div id="incident-summaries" class="annual-main" style="white-space: pre-wrap; font-size: 0.8rem; color: var(--text); margin-top: 0.35rem;"><?= escape(implode("\n", $incidentSummaries ?? [])) ?></div>
+                    <p id="incident-status" role="status" class="annual-help" style="margin: 0.2rem 0 0; font-size: 0.76rem; color: var(--text-muted);"><?= !empty($incidentUnavailable) ? 'Incidencias no disponibles' : (empty($incidentSummaries) ? 'Ninguna seleccionada aún' : '') ?></p>
+                </section>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 
@@ -382,37 +442,11 @@ if ($hasLayout) {
         $draftTextValue = $report['texto_final_editado'] ?: $report['borrador_generado_ollama'];
         $pdfDownloadUrl = BASE_PATH . $reportRouteBase . '/pdf?id=' . (int)$report['id_memoria'] . '&anio=' . (int)$year . '&plantilla=' . urlencode($templateKey) . '&mes=' . (int)$month;
     ?>
-    <?php if ((int)($report['id_memoria'] ?? 0) > 0 && $supportsEvidence): ?>
-        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem;">
-            <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias?id=<?= (int)$report['id_memoria'] ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
-                <i class="fa-solid fa-images text-sky-600"></i> Evidencias y Adjuntos
-            </a>
-            <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/incidencias?id=<?= (int)$report['id_memoria'] ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
-                <i class="fa-solid fa-shield-halved text-purple-600"></i> Incidencias de seguros
-            </a>
-        </div>
-    <?php endif; ?>
-        <?php if ($supportsEvidence && in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)): ?>
-        <section aria-label="Incidencias seleccionadas" class="sgiel-card annual-surface" style="margin-bottom: 1.25rem; padding: 1rem 1.25rem;">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.45rem;">
-                <h2 class="annual-main" style="margin: 0; font-size: 0.98rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 0.45rem;">
-                    <i class="fa-solid fa-file-shield"></i> Incidencias seleccionadas
-                </h2>
-                <?php if ($report['estado_documento'] === 'Borrador Preliminar' && empty($incidentUnavailable)): ?>
-                    <button id="incident-insert" type="button" class="btn btn-secondary" onclick="window.insertSelectedIncidents()" style="margin: 0; padding: 0.42rem 0.85rem; font-size: 0.8rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
-                        <i class="fa-solid fa-plus"></i> Incorporar incidencias seleccionadas
-                    </button>
-                <?php endif; ?>
-            </div>
-            <div id="incident-summaries" class="annual-main" style="white-space: pre-wrap; font-size: 0.86rem; color: var(--text);"><?= escape(implode("\n", $incidentSummaries ?? [])) ?></div>
-            <p id="incident-status" role="status" class="annual-help" style="margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--text-muted);"><?= !empty($incidentUnavailable) ? 'Incidencias no disponibles' : (empty($incidentSummaries) ? 'No hay incidencias seleccionadas' : '') ?></p>
-        </section>
-        <?php endif; ?>
-        <div class="sgiel-card sgiel-card--accent-top annual-surface" style="margin-bottom: 1.75rem;">
-            <div class="sgiel-toolbar">
-                <h2 class="annual-main" style="color: var(--primary); font-size: 1.15rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.6rem;">
-                    <span class="annual-step-badge">3</span>
-                    <span>Documento Institucional y Revisión Humana</span>
+        <div class="ra-panel annual-surface">
+            <div class="sgiel-toolbar" style="margin-bottom: 0.85rem;">
+                <h2 class="annual-main" style="color: var(--primary); font-size: 1.02rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+                    <span>Documento Institucional y Revisión</span>
                 </h2>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                     <?php if ((int)($report['generado_fallback'] ?? 0) === 1): ?>
@@ -467,7 +501,7 @@ if ($hasLayout) {
                     <input type="hidden" name="tipo_plantilla" value="<?= escape($templateKey) ?>">
                     <input type="hidden" name="periodo_mes" value="<?= (int)$month ?>">
                     <label class="annual-main" style="display: block; font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">Editor del Documento (Borrador y Versión Final A4):
-                        <textarea id="txt-approve-final" name="texto_final" class="report-textarea watermark-ia" style="width: 100%; min-height: 290px; font-family: monospace; font-size: 0.94rem; line-height: 1.55; padding: 0.9rem; border: 1.5px solid var(--border); border-radius: 8px; background-color: var(--surface); color: var(--text);" oninput="window.syncReportDraftText(this.value, 'txt-save-draft')" required><?= escape($draftTextValue) ?></textarea>
+                        <textarea id="txt-approve-final" name="texto_final" class="report-textarea watermark-ia" style="width: 100%; min-height: 360px; font-family: monospace; font-size: 0.9rem; line-height: 1.55; padding: 0.85rem; border: 1px solid var(--border); border-radius: 8px; background-color: var(--surface); color: var(--text);" oninput="window.syncReportDraftText(this.value, 'txt-save-draft')" required><?= escape($draftTextValue) ?></textarea>
                     </label>
                     <p class="annual-help" style="font-size: 0.8rem; color: var(--text-muted); margin: 0.35rem 0 0.85rem;">Podés editar libremente y usar <strong>Guardar Borrador</strong> las veces que necesites. Para emitir el PDF oficial tildá la declaración de revisión humana.</p>
                     <label class="annual-main" style="display: flex; align-items: flex-start; gap: 0.6rem; margin-top: 0.75rem; font-weight: 700; color: var(--accent); background: var(--surface-alt); border: 1.5px solid var(--border); border-radius: 8px; padding: 0.9rem 1.1rem; cursor: pointer;">
@@ -583,28 +617,31 @@ if ($hasLayout) {
             <div class="" style="margin-top: 24px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 10px; color: #475569;">Documento sujeto a validación humana obligatoria · Confidencialidad Ley Nacional N° 25.326</div>
         </div>
     <?php endif; ?>
+    </div><!-- /.ra-workspace -->
 
     <?php if ($canDiscard): ?>
-        <section style="background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 1.75rem;">
-            <h2 class="annual-main" style="margin-top: 0; font-size: 1.1rem; color: var(--primary); font-weight: 800;">Copias oficiales anteriores</h2>
-            <?php if (($historyError ?? '') !== ''): ?>
-                <p role="alert" class="alert alert-danger"><?= escape($historyError) ?></p>
-            <?php elseif (empty($history)): ?>
-                <p class="annual-help" style="margin-bottom: 0; color: var(--text-muted); font-size: 0.9rem;">No hay copias oficiales anteriores.</p>
-            <?php else: ?>
-                <ul style="margin-bottom: 0; padding-left: 1.25rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.4rem;">
-                    <?php foreach ($history as $version):
-                        $histUid = (int)$version['actor_id'];
-                        $histActor = $annualUsersMap[$histUid] ?? ('Usuario #' . $histUid);
-                        $histAt = function_exists('format_datetime_ar') ? format_datetime_ar((string)$version['reopened_at']) : (string)$version['reopened_at'];
-                    ?>
-                        <li>Versión <?= (int)$version['version'] ?> — reapertura <?= escape($histAt) ?> por <?= escape($histActor) ?>. Motivo: <?= escape($version['reason']) ?>
-                            <a href="<?= escape(BASE_PATH . $reportRouteBase . '/version/pdf?id=' . (int)$version['id']) ?>" data-pdf-modal data-pdf-title="Copia Oficial Anterior PDF (<?= escape((string)$version['year']) ?>)" style="margin-left: 0.35rem; font-weight: 700;">Descargar copia oficial anterior PDF</a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
-        </section>
+        <details class="ra-accordion" style="margin-top: 1rem; margin-bottom: 1.25rem; background: var(--surface);" <?= (!empty($history) || ($historyError ?? '') !== '') ? 'open' : '' ?>>
+            <summary style="font-size: 0.88rem;"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Copias oficiales anteriores (<?= count($history ?? []) ?>)</summary>
+            <div style="margin-top: 0.65rem;">
+                <?php if (($historyError ?? '') !== ''): ?>
+                    <p role="alert" class="alert alert-danger" style="margin: 0;"><?= escape($historyError) ?></p>
+                <?php elseif (empty($history)): ?>
+                    <p class="annual-help" style="margin: 0; color: var(--text-muted); font-size: 0.84rem;">No hay copias oficiales anteriores.</p>
+                <?php else: ?>
+                    <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.84rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                        <?php foreach ($history as $version):
+                            $histUid = (int)$version['actor_id'];
+                            $histActor = $annualUsersMap[$histUid] ?? ('Usuario #' . $histUid);
+                            $histAt = function_exists('format_datetime_ar') ? format_datetime_ar((string)$version['reopened_at']) : (string)$version['reopened_at'];
+                        ?>
+                            <li>Versión <?= (int)$version['version'] ?> — reapertura <?= escape($histAt) ?> por <?= escape($histActor) ?>. Motivo: <?= escape($version['reason']) ?>
+                                <a href="<?= escape(BASE_PATH . $reportRouteBase . '/version/pdf?id=' . (int)$version['id']) ?>" data-pdf-modal data-pdf-title="Copia Oficial Anterior PDF (<?= escape((string)$version['year']) ?>)" style="margin-left: 0.35rem; font-weight: 700;">Descargar copia oficial anterior PDF</a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
+        </details>
     <?php endif; ?>
 </div>
 
