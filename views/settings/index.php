@@ -157,6 +157,41 @@ if ($rawModel === '' || ($rawModel === 'llama3' && !array_key_exists('llama3', $
                 </select>
                 <small class="sgiel-settings-field__help">Aplica a listados de auditoría y personal.</small>
             </div>
+
+            <div class="sgiel-settings-field">
+                <?php
+                $currentSessionIdle = (int) ($settings['sesion_inactividad_minutos'] ?? 60);
+                if ($currentSessionIdle < 5) {
+                    $currentSessionIdle = 60;
+                }
+                $knownSessionIdle = [
+                    15 => '15 min — Seguridad estricta',
+                    30 => '30 min — Uso compartido',
+                    60 => '60 min (1 hora — Recomendado)',
+                    120 => '120 min (2 horas)',
+                    240 => '240 min (4 horas)',
+                    480 => '480 min (8 horas — Jornada completa)',
+                ];
+                ?>
+                <label for="sesion_inactividad_minutos" class="sgiel-settings-field__label">
+                    <span class="sgiel-settings-field__label-text">
+                        <i class="fa-solid fa-user-clock sgiel-icon--accent" aria-hidden="true"></i> Tiempo de sesión iniciada
+                    </span>
+                    <span class="sgiel-tooltip-wrapper sgiel-tooltip-wrapper--right">
+                        <i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Tiempo de sesión iniciada"></i>
+                        <span class="sgiel-tooltip-content">Minutos de inactividad tras los cuales se cierra la sesión web automáticamente. Predeterminado: <strong>60 minutos</strong>.</span>
+                    </span>
+                </label>
+                <select id="sesion_inactividad_minutos" name="sesion_inactividad_minutos" class="form-control sgiel-select" required>
+                    <?php if (!array_key_exists($currentSessionIdle, $knownSessionIdle)): ?>
+                        <option value="<?= $currentSessionIdle ?>" selected><?= $currentSessionIdle ?> min — Personalizado</option>
+                    <?php endif; ?>
+                    <?php foreach ($knownSessionIdle as $sVal => $sLabel): ?>
+                        <option value="<?= $sVal ?>" <?= $currentSessionIdle === $sVal ? 'selected' : '' ?>><?= escape($sLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <small class="sgiel-settings-field__help">Cierra la sesión tras este tiempo sin actividad.</small>
+            </div>
         </div>
     </section>
 
