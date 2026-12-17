@@ -80,7 +80,9 @@ function snapshot(PDO $db): array {
     return $state;
 }
 function sessionState(): array {
-    return json_decode(file_get_contents($GLOBALS['dir'] . '/session.json'), true, 512, JSON_THROW_ON_ERROR);
+    $s = json_decode(file_get_contents($GLOBALS['dir'] . '/session.json'), true, 512, JSON_THROW_ON_ERROR);
+    unset($s['last_activity_at']);
+    return $s;
 }
 function safeDiagnostic(string $text): string {
     $home = (string)getenv('USERPROFILE');
@@ -284,7 +286,8 @@ try {
                 rejected($db, $label . ' ' . $method, $method, $uri, $method === 'POST' ? $post : [], 403, 'Acceso denegado.');
             } else {
                 $before = snapshot($db);
-                check(request($method, $uri, $method === 'POST' ? $post : []) === [303, '/login', ''], $label . ' ' . $method . ': exact redirect and empty body');
+                $expectedLogin = $method === 'GET' ? '/login?next=' . rawurlencode($uri) : '/login';
+                check(request($method, $uri, $method === 'POST' ? $post : []) === [303, $expectedLogin, ''], $label . ' ' . $method . ': exact redirect and empty body');
                 check(snapshot($db) === $before && sessionState() === [], $label . ' ' . $method . ': all rows, audit and sequences unchanged; rejected session destroyed');
             }
         }

@@ -10,22 +10,29 @@ $files = ['index.php', 'config/bootstrap.php', 'config/routes.php', 'public/styl
     'views/infants/custody.php', 'views/audit/index.php', 'middleware/AuthMiddleware.php', 'middleware/RolePreview.php', 'controllers/RolePreviewController.php',
     'tests/fixtures/assignment-history-schema.sql'];
 foreach ([
-    'Dni', 'InfantBirthDate', 'ExpiredMedicalAlert', 'RoomAttendanceOmissionAlert', 'WhatsAppContact', 'Usuario', 'LogAuditoria', 'ParametroSistema', 'PersonalVoluntario',
-    'PersonnelRegistration', 'PersonnelEditing', 'PersonnelPinReset', 'PersonnelWebAccountReset',
-    'PersonnelDeactivation', 'AuxiliaryAvailability', 'NoticeOfAbsence', 'RoomShiftAssignment', 'AssignmentHistory',
+    'Dni', 'AdminAccessPolicy', 'InfantBirthDate', 'ExpiredMedicalAlert', 'RoomAttendanceOmissionAlert', 'WhatsAppContact', 'Usuario', 'LogAuditoria', 'ParametroSistema', 'PersonalVoluntario',
+    'PersonnelRegistration', 'PersonnelEditing', 'PersonnelPinReset', 'PersonnelWebAccountReset', 'PersonnelWebCredentials',
+    'PersonnelDeactivation', 'PersonnelReactivation', 'AuxiliaryAvailability', 'NoticeOfAbsence', 'RoomShiftAssignment', 'AssignmentHistory',
     'KioskAttendance', 'KioskTerminal', 'WeeklyLiquidation', 'InfantCustody', 'DirectorPolicy',
-    'SpaceRegistry', 'TutorRegistry', 'TutorEditing', 'PedagogicalObservation', 'InfantEditing',
+    'SpaceRegistry', 'TutorRegistry', 'TutorEditing', 'TutorNotification', 'PedagogicalObservation', 'InfantEditing',
     'InfantRegistry', 'VacancyReservations', 'InfantMatriculation', 'InfantArchival',
     'MedicalRecord', 'InsurancePolicy', 'CronAutomations', 'AnnualReportAI', 'InfantAttendance',
+    'ProtectedEvidence', 'ReportIncidentSelection',
 ] as $name) $files[] = "models/$name.php";
 foreach ([
     'Auth', 'Dashboard', 'Audit', 'Settings', 'Personnel', 'PersonnelWebAccountReset',
     'PersonnelPinReset', 'NoticeOfAbsence', 'Availability', 'Assignment', 'Kiosk', 'Jornada',
-    'Liquidation', 'InfantCustody', 'Space', 'TutorEditing', 'Tutor', 'PedagogicalObservation',
+    'Liquidation', 'InfantCustody', 'Space', 'TutorEditing', 'Tutor', 'TutorNotification', 'PedagogicalObservation',
     'InfantEditing', 'Infant', 'InfantArchival', 'Matriculation', 'Medical', 'Insurance',
-    'AnnualReport', 'Attendance', 'PersonnelDeactivation', 'PersonnelEditing', 'PersonnelRegistration',
+    'AnnualReport', 'Attendance', 'PersonnelDeactivation', 'PersonnelReactivation', 'PersonnelEditing', 'PersonnelRegistration',
 ] as $name) $files[] = "controllers/{$name}Controller.php";
 $files[] = 'services/PdfService.php';
+$files[] = 'services/MailConfiguration.php';
+$files[] = 'services/KioskMailTransportFactory.php';
+$files[] = 'services/MailTransport.php';
+$files[] = 'services/EvidenceAppendix.php';
+$files[] = 'lib/EvidenceUpload.php';
+$files[] = 'lib/ReportEvidenceContext.php';
 // Real installed phone runtime for the dossier's unchanged AR phone fixture.
 // No PDF/CSV paths are exercised. Unexpected autoload requests fail closed.
 $phone = 'vendor/giggsey/libphonenumber-for-php-lite/';
@@ -127,17 +134,14 @@ try {
     [$afterStatus, $afterSnapshot] = request('GET', '/infantes/legajo?id=1');
     check($snapshotStatus === 200 && $afterStatus === 200 && $snapshot === $afterSnapshot && auditTotal() === $before, 'invalid inputs leave public dossier and total audit unchanged');
     login('admin');
-    $beforeDenied = auditTotal();
+    $beforeAdmin = auditTotal();
     [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-05-01&turno=Manana');
-    check($status === 403 && $body === 'Solo la Directora activa puede consultar custodia.' && auditTotal() === $beforeDenied, 'unlinked SuperAdmin denied without audit');
+    check($status === 200 && str_contains($body, 'Ana Auxiliar') && auditTotal() === $beforeAdmin + 1, 'SuperAdmin parity can inspect custody with audit');
     login('auxiliar');
     [$status, $body] = request('GET', '/infantes/custodia?id=1&fecha=2024-05-01&turno=Manana');
-    check($status === 403 && $body === 'Acceso denegado.', 'auxiliary denied');
-    login('admin');
-    check(auditTotal() === $beforeDenied + 2, 'auxiliary denial adds no audit beyond the two subsequent logins');
-    login('auxiliar');
+    check($status === 200 && str_contains($body, 'Ana Auxiliar'), 'Personal Pedagogico can consult custody');
     [$status, $body] = request('GET', '/infantes?dni=55555555');
-    check($status === 200 && str_contains($body, 'Nino, Nina') && str_contains($body, '/infantes/legajo?id=') && !str_contains($body, '/infantes/custodia'), 'existing CU18 search remains accessible to auxiliary without forensic link');
+    check($status === 200 && str_contains($body, 'Nino, Nina') && str_contains($body, '/infantes/legajo?id='), 'existing CU18 search remains accessible to auxiliary');
     [$status, $body] = request('GET', '/infantes/legajo?id=1');
     check($status === 200 && str_contains($body, 'Legajo Integral de Infante'), 'existing dossier remains accessible to auxiliary');
     login('directora');

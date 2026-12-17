@@ -365,7 +365,7 @@ final class SpaceRegistry
 
     private function hasTable(string $table): bool
     {
-        if (class_exists('Database')) {
+        if (class_exists('Database') && method_exists('Database', 'hasTable')) {
             return Database::hasTable($this->db, $table);
         }
         try {
