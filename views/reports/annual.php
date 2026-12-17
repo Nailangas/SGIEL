@@ -487,6 +487,8 @@ if ($hasLayout) {
                                 $attId = (int)$att['id'];
                                 $attUrl = BASE_PATH . $reportRouteBase . '/evidencias/descargar?id=' . (int)$report['id_memoria'] . '&adjunto=' . $attId;
                                 $isImg = str_starts_with((string)($att['mime'] ?? ''), 'image/');
+                                $attDate = is_string($att['created_at'] ?? null) ? substr($att['created_at'], 0, 10) : null;
+                                $attWeek = ($attDate && preg_match('/^\d{4}-(\d{2})-(\d{2})$/', $attDate, $adm)) ? min(5, (int)ceil(((int)$adm[2]) / 7)) : null;
                             ?>
                             <a href="<?= escape($attUrl) ?>" target="_blank" rel="noopener" style="display: flex; flex-direction: column; gap: 0.25rem; padding: 0.4rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; text-decoration: none; color: var(--text);">
                                 <?php if ($isImg): ?>
@@ -497,6 +499,9 @@ if ($hasLayout) {
                                     </div>
                                 <?php endif; ?>
                                 <span style="font-size: 0.7rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="<?= escape((string)$att['filename']) ?>"><?= escape((string)$att['filename']) ?></span>
+                                <?php if ($attWeek !== null): ?>
+                                    <span style="font-size: 0.65rem; color: var(--text-muted);">Semana <?= (int)$attWeek ?> &middot; <?= escape($adm[2] . '/' . $adm[1]) ?></span>
+                                <?php endif; ?>
                             </a>
                             <?php endforeach; ?>
                         </div>
