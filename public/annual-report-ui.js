@@ -329,3 +329,52 @@ window.openReopenApprovedModal = function(btn) {
             '<button type="submit" form="sgiel-reopen-modal-form" class="btn btn-primary" style="margin:0;background:#b45309;color:#ffffff;border:none;padding:0.52rem 1.15rem;font-weight:700;"><i class="fa-solid fa-rotate-left"></i> Confirmar Reapertura</button>'
     });
 };
+
+window.markMetricOverride = function (input) {
+    if (!input) return;
+    var box = input.closest('.ra-metric-box');
+    if (!box) return;
+    var realVal = input.getAttribute('data-real');
+    var modified = realVal !== null && String(input.value).trim() !== '' && Number(input.value) !== Number(realVal);
+    box.style.borderLeft = modified ? '3px solid var(--accent)' : '1px solid var(--border)';
+    var btn = box.querySelector('button');
+    if (btn) btn.style.display = modified ? '' : 'none';
+};
+
+window.restoreMetricOverride = function (btn) {
+    if (!btn) return;
+    var box = btn.closest('.ra-metric-box');
+    if (!box) return;
+    var input = box.querySelector('input[data-real]');
+    if (!input) return;
+    input.value = input.getAttribute('data-real') || '';
+    window.markMetricOverride(input);
+};
+
+window.previewLocalEvidenceFile = function (input) {
+    var wrap = document.getElementById('ra-local-preview');
+    var img = document.getElementById('ra-local-preview-img');
+    var nameEl = document.getElementById('ra-local-preview-name');
+    if (!wrap || !img || !nameEl) return;
+    var file = input && input.files && input.files[0];
+    if (!file) {
+        wrap.style.display = 'none';
+        img.style.display = 'none';
+        img.removeAttribute('src');
+        nameEl.textContent = '';
+        return;
+    }
+    wrap.style.display = 'flex';
+    nameEl.textContent = file.name + ' (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
+    if (file.type && file.type.indexOf('image/') === 0) {
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            img.src = e.target && e.target.result ? String(e.target.result) : '';
+            img.style.display = img.src ? 'block' : 'none';
+        };
+        reader.readAsDataURL(file);
+    } else {
+        img.style.display = 'none';
+        img.removeAttribute('src');
+    }
+};

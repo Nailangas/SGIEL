@@ -304,20 +304,101 @@ if ($hasLayout) {
                 </div>
                 <textarea id="txt-notas-crudas" name="notas_crudas" rows="5" placeholder="Pegá o escribí aquí tu relato libre en notas sueltas sobre actividades de Semana 1 a 5, articulaciones con CAPS N° 23, INTA, NENI 2007, Escuela N° 809, tareas de desmalezamiento o resoluciones del período. Evitá ingresar nombres propios o DNI de infantes o tutores." style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.9rem; line-height: 1.5; background: var(--surface); color: var(--text); margin-bottom: 1rem;"><?= escape($savedNotes) ?></textarea>
 
-                <!-- Switches de Bloques Opcionales (contextuales por plantilla) -->
+                <!-- Qué incluir y switches con referencia visual (Obligatorio / Recomendado / Opcional) -->
+                <?php
+                $templateBlocks = AnnualReportAI::defaultBlocksForTemplate($templateKey);
+                $savedBlocks = is_array($complementary['bloques_incluidos'] ?? null) ? $complementary['bloques_incluidos'] : null;
+                $savedOverrides = is_array($complementary['metricas_ajustadas'] ?? null) ? $complementary['metricas_ajustadas'] : [];
+                $badgeStyle = static function (string $lvl): string {
+                    if ($lvl === 'Obligatorio') return 'background: var(--status-ok-bg); color: var(--status-ok-text); border: 1px solid var(--status-ok);';
+                    if ($lvl === 'Recomendado') return 'background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc;';
+                    return 'background: var(--surface); color: var(--text-muted); border: 1px solid var(--border);';
+                };
+                ?>
                 <?php if ($isQuantitativeReport || $supportsStatsTable): ?>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem; margin-bottom: 1.15rem;">
-                    <label style="display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.75rem 0.9rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface-alt); cursor: pointer; font-size: 0.85rem; font-weight: 700;">
-                        <input type="checkbox" name="incluir_ddjj_polizas" value="1" <?= $checkedDdjj ? 'checked' : '' ?> style="margin-top: 0.15rem;">
-                        <span>Incluir DDJJ de Indemnidad y estado real de las 3 pólizas EBY</span>
-                    </label>
-                    <?php if ($supportsStatsTable): ?>
-                    <label style="display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.75rem 0.9rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface-alt); cursor: pointer; font-size: 0.85rem; font-weight: 700;">
-                        <input type="checkbox" name="incluir_cuadros_estadisticos" value="1" <?= $checkedMetrics ? 'checked' : '' ?> style="margin-top: 0.15rem;">
-                        <span>Incluir Cuadros Estadísticos Operativos (Opcional)</span>
-                    </label>
+                <div style="margin-bottom: 1rem; padding: 0.85rem 0.95rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
+                    <div style="font-size: 0.82rem; font-weight: 800; color: var(--primary); margin-bottom: 0.55rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem;">
+                        <span><i class="fa-solid fa-list-check" aria-hidden="true"></i> Qué información incluir en el documento</span>
+                        <span style="font-size: 0.72rem; font-weight: 500; color: var(--text-muted);">Ya vienen tildados los sugeridos según esta plantilla</span>
+                    </div>
+                    <?php if (!empty($templateBlocks)): ?>
+                        <input type="hidden" name="bloques_presentes" value="1">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.45rem; margin-bottom: 0.55rem;">
+                            <?php foreach ($templateBlocks as $blkKey => $blkMeta):
+                                $blkChecked = $savedBlocks !== null ? in_array($blkKey, $savedBlocks, true) : (bool)$blkMeta['default'];
+                            ?>
+                            <label style="display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; padding: 0.45rem 0.65rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 0.8rem; font-weight: 600;">
+                                <span style="display: inline-flex; align-items: center; gap: 0.45rem;">
+                                    <input type="checkbox" name="bloques_incluidos[]" value="<?= escape($blkKey) ?>" <?= $blkChecked ? 'checked' : '' ?>>
+                                    <span><?= escape($blkMeta['label']) ?></span>
+                                </span>
+                                <span style="font-size: 0.68rem; font-weight: 800; padding: 0.1rem 0.42rem; border-radius: 9999px; <?= $badgeStyle($blkMeta['level']) ?>"><?= escape($blkMeta['level']) ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
                     <?php endif; ?>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.45rem;">
+                        <label style="display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; padding: 0.45rem 0.65rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 0.8rem; font-weight: 600;">
+                            <span style="display: inline-flex; align-items: center; gap: 0.45rem;">
+                                <input type="checkbox" name="incluir_ddjj_polizas" value="1" <?= $checkedDdjj ? 'checked' : '' ?>>
+                                <span>DDJJ Pólizas EBY</span>
+                            </span>
+                            <?php $ddjjLevel = !empty($templateMeta['default_ddjj']) ? 'Obligatorio' : 'Opcional'; ?>
+                            <span style="font-size: 0.68rem; font-weight: 800; padding: 0.1rem 0.42rem; border-radius: 9999px; <?= $badgeStyle($ddjjLevel) ?>"><?= escape($ddjjLevel) ?></span>
+                        </label>
+                        <?php if ($supportsStatsTable): ?>
+                        <label style="display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; padding: 0.45rem 0.65rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 0.8rem; font-weight: 600;">
+                            <span style="display: inline-flex; align-items: center; gap: 0.45rem;">
+                                <input type="checkbox" name="incluir_cuadros_estadisticos" value="1" <?= $checkedMetrics ? 'checked' : '' ?>>
+                                <span>Cuadros Estadísticos</span>
+                            </span>
+                            <span style="font-size: 0.68rem; font-weight: 800; padding: 0.1rem 0.42rem; border-radius: 9999px; <?= $badgeStyle('Opcional') ?>">Opcional</span>
+                        </label>
+                        <?php endif; ?>
+                    </div>
                 </div>
+                <?php endif; ?>
+
+                <?php if ($isQuantitativeReport):
+                    $editableMetricsDef = [
+                        ['key' => 'infantes_matriculados', 'label' => 'Infantes matriculados', 'step' => '1', 'show' => $supportsStatsTable],
+                        ['key' => 'presentismo_pct', 'label' => 'Presentismo (%)', 'step' => '0.1', 'show' => $supportsStatsTable],
+                        ['key' => 'raciones_comedor', 'label' => 'Raciones comedor', 'step' => '1', 'show' => $supportsStatsTable],
+                        ['key' => 'raciones_especiales', 'label' => 'Dietas especiales', 'step' => '1', 'show' => $supportsStatsTable],
+                        ['key' => 'horas_voluntarias', 'label' => 'Horas voluntarias', 'step' => '0.5', 'show' => true],
+                        ['key' => 'voluntarios_activos', 'label' => 'Voluntarios activos', 'step' => '1', 'show' => true],
+                    ];
+                ?>
+                <details class="ra-accordion" style="margin-bottom: 0.9rem;" <?= !empty($savedOverrides) ? 'open' : '' ?>>
+                    <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i> Ajustar cifras solo para este informe (sin cambiar la base de datos)</summary>
+                    <p style="margin: 0.45rem 0 0.6rem; font-size: 0.76rem; color: var(--text-muted);">
+                        Si necesitás que el texto diga otra cifra (ej. 4 o 10 en lugar de 5), editala acá. Debajo queda guardado en gris el dato real de SGIEL.
+                    </p>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.5rem;">
+                        <?php foreach ($editableMetricsDef as $mDef): if (!$mDef['show']) continue;
+                            $mKey = $mDef['key'];
+                            $realVal = $metrics[$mKey] ?? 0;
+                            $hasOverride = array_key_exists($mKey, $savedOverrides);
+                            $effVal = $hasOverride ? $savedOverrides[$mKey] : $realVal;
+                        ?>
+                        <div class="ra-metric-box" style="padding: 0.45rem 0.6rem; background: var(--surface); border: 1px solid var(--border); <?= $hasOverride ? 'border-left: 3px solid var(--accent);' : '' ?> border-radius: 6px;">
+                            <label style="display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.76rem; font-weight: 700; color: var(--text);">
+                                <?= escape($mDef['label']) ?>
+                                <input type="number" step="<?= escape($mDef['step']) ?>" min="0"
+                                       name="metricas_ajustadas[<?= escape($mKey) ?>]"
+                                       value="<?= escape((string)$effVal) ?>"
+                                       data-real="<?= escape((string)$realVal) ?>"
+                                       onchange="window.markMetricOverride(this)"
+                                       style="padding: 0.32rem 0.45rem; border: 1px solid var(--border); border-radius: 5px; font-size: 0.84rem; background: var(--surface); color: var(--text);">
+                            </label>
+                            <div style="margin-top: 0.25rem; font-size: 0.71rem; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; gap: 0.25rem;">
+                                <span>Real SGIEL: <strong><?= escape((string)$realVal) ?></strong><?= $hasOverride ? ' (ajustado)' : '' ?></span>
+                                <button type="button" onclick="window.restoreMetricOverride(this)" style="border: none; background: none; color: var(--accent); font-size: 0.71rem; font-weight: 700; cursor: pointer; padding: 0; <?= $hasOverride ? '' : 'display:none;' ?>">Restaurar</button>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </details>
                 <?php endif; ?>
 
                 <?php if ($isQuantitativeReport): ?>
@@ -408,28 +489,76 @@ if ($hasLayout) {
             </details>
             <?php endif; ?>
 
-            <?php if ($report && $supportsEvidence && (int)($report['id_memoria'] ?? 0) > 0): ?>
-            <div style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid var(--border);">
-                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
-                    <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias?id=<?= (int)$report['id_memoria'] ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none; padding: 0.42rem 0.78rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem;">
-                        <i class="fa-solid fa-images text-sky-600"></i> Evidencias y Adjuntos
-                    </a>
-                    <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/incidencias?id=<?= (int)$report['id_memoria'] ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none; padding: 0.42rem 0.78rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem;">
-                        <i class="fa-solid fa-shield-halved text-purple-600"></i> Incidencias de seguros
-                    </a>
+            <?php if ($supportsEvidence): ?>
+            <div style="margin-top: 0.95rem; padding-top: 0.85rem; border-top: 1px solid var(--border);">
+                <div style="font-size: 0.84rem; font-weight: 800; color: var(--primary); margin-bottom: 0.55rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem;">
+                    <span><i class="fa-solid fa-images text-sky-600" aria-hidden="true"></i> Imágenes y Evidencias del Documento</span>
+                    <?php if ($report && (int)($report['id_memoria'] ?? 0) > 0): ?>
+                    <span style="display: inline-flex; gap: 0.4rem;">
+                        <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias?id=<?= (int)$report['id_memoria'] ?>" style="font-size: 0.75rem; font-weight: 700; color: var(--accent); text-decoration: none;">Gestor completo &rarr;</a>
+                        <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/incidencias?id=<?= (int)$report['id_memoria'] ?>" style="font-size: 0.75rem; font-weight: 700; color: var(--primary); text-decoration: none;">Incidencias de seguros &rarr;</a>
+                    </span>
+                    <?php endif; ?>
                 </div>
-                <?php if (in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)): ?>
-                <section aria-label="Incidencias seleccionadas" style="margin-top: 0.65rem; padding: 0.6rem 0.8rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
+
+                <?php if ($report && (int)($report['id_memoria'] ?? 0) > 0 && ($attachmentReportToken ?? '') !== ''): ?>
+                    <form method="post" action="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias/adjuntar?id=<?= (int)$report['id_memoria'] ?>" enctype="multipart/form-data" style="padding: 0.65rem 0.75rem; background: var(--surface-alt); border: 1px dashed var(--border); border-radius: 8px; margin-bottom: 0.65rem;">
+                        <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                        <input type="hidden" name="report_token" value="<?= escape((string)$attachmentReportToken) ?>">
+                        <input type="hidden" name="return_to" value="redactor">
+                        <input type="hidden" name="anio" value="<?= (int)$year ?>">
+                        <input type="hidden" name="tipo_plantilla" value="<?= escape($templateKey) ?>">
+                        <input type="hidden" name="periodo_mes" value="<?= (int)$month ?>">
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+                            <input id="ra-file-input" type="file" name="archivo" accept="image/jpeg,image/png,image/webp,application/pdf" required onchange="window.previewLocalEvidenceFile(this)" style="font-size: 0.78rem; max-width: 100%; flex: 1 1 190px;">
+                            <button type="submit" class="btn btn-secondary" style="margin: 0; padding: 0.38rem 0.75rem; font-size: 0.78rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                                <i class="fa-solid fa-upload"></i> Subir imagen / archivo
+                            </button>
+                        </div>
+                        <div id="ra-local-preview" style="display: none; margin-top: 0.5rem; align-items: center; gap: 0.6rem;">
+                            <img id="ra-local-preview-img" src="" alt="Vista previa" style="width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); display: none;">
+                            <span id="ra-local-preview-name" style="font-size: 0.76rem; color: var(--text-muted);"></span>
+                        </div>
+                    </form>
+
+                    <?php if (!empty($attachments)): ?>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 0.5rem; margin-bottom: 0.65rem;">
+                            <?php foreach ($attachments as $att):
+                                $attId = (int)$att['id'];
+                                $attUrl = BASE_PATH . $reportRouteBase . '/evidencias/descargar?id=' . (int)$report['id_memoria'] . '&adjunto=' . $attId;
+                                $isImg = str_starts_with((string)($att['mime'] ?? ''), 'image/');
+                            ?>
+                            <a href="<?= escape($attUrl) ?>" target="_blank" rel="noopener" style="display: flex; flex-direction: column; gap: 0.25rem; padding: 0.4rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; text-decoration: none; color: var(--text);">
+                                <?php if ($isImg): ?>
+                                    <img src="<?= escape($attUrl . '&inline=1') ?>" alt="<?= escape((string)$att['filename']) ?>" style="width: 100%; height: 68px; object-fit: cover; border-radius: 5px; background: var(--surface);">
+                                <?php else: ?>
+                                    <div style="width: 100%; height: 68px; display: flex; align-items: center; justify-content: center; border-radius: 5px; background: var(--surface); color: var(--danger); font-size: 1.4rem;">
+                                        <i class="fa-solid fa-file-pdf"></i>
+                                    </div>
+                                <?php endif; ?>
+                                <span style="font-size: 0.7rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="<?= escape((string)$att['filename']) ?>"><?= escape((string)$att['filename']) ?></span>
+                            </a>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php else: ?>
+                        <p style="margin: 0 0 0.5rem; font-size: 0.76rem; color: var(--text-muted);">Todavía no subiste imágenes ni archivos a este borrador.</p>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <p style="margin: 0; font-size: 0.76rem; color: var(--text-muted);">Generá primero el borrador para subir imágenes y ver su vista previa acá.</p>
+                <?php endif; ?>
+
+                <?php if ($report && in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)): ?>
+                <section aria-label="Incidencias seleccionadas" style="margin-top: 0.6rem; padding: 0.55rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.45rem;">
-                        <strong style="font-size: 0.82rem; color: var(--primary);"><i class="fa-solid fa-file-shield"></i> Incidencias seleccionadas</strong>
+                        <strong style="font-size: 0.8rem; color: var(--primary);"><i class="fa-solid fa-file-shield"></i> Incidencias seleccionadas</strong>
                         <?php if ($report['estado_documento'] === 'Borrador Preliminar' && empty($incidentUnavailable)): ?>
-                            <button id="incident-insert" type="button" class="btn btn-secondary" onclick="window.insertSelectedIncidents()" style="margin: 0; padding: 0.3rem 0.65rem; font-size: 0.76rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                            <button id="incident-insert" type="button" class="btn btn-secondary" onclick="window.insertSelectedIncidents()" style="margin: 0; padding: 0.28rem 0.6rem; font-size: 0.74rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
                                 <i class="fa-solid fa-plus"></i> Incorporar al texto
                             </button>
                         <?php endif; ?>
                     </div>
-                    <div id="incident-summaries" class="annual-main" style="white-space: pre-wrap; font-size: 0.8rem; color: var(--text); margin-top: 0.35rem;"><?= escape(implode("\n", $incidentSummaries ?? [])) ?></div>
-                    <p id="incident-status" role="status" class="annual-help" style="margin: 0.2rem 0 0; font-size: 0.76rem; color: var(--text-muted);"><?= !empty($incidentUnavailable) ? 'Incidencias no disponibles' : (empty($incidentSummaries) ? 'Ninguna seleccionada aún' : '') ?></p>
+                    <div id="incident-summaries" class="annual-main" style="white-space: pre-wrap; font-size: 0.78rem; color: var(--text); margin-top: 0.3rem;"><?= escape(implode("\n", $incidentSummaries ?? [])) ?></div>
+                    <p id="incident-status" role="status" class="annual-help" style="margin: 0.2rem 0 0; font-size: 0.74rem; color: var(--text-muted);"><?= !empty($incidentUnavailable) ? 'Incidencias no disponibles' : (empty($incidentSummaries) ? 'Ninguna seleccionada aún' : '') ?></p>
                 </section>
                 <?php endif; ?>
             </div>

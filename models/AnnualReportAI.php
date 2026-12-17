@@ -556,6 +556,65 @@ final class AnnualReportAI
         return $clean;
     }
 
+    /**
+     * Definición de bloques cuantitativos tildables por plantilla con su referencia de obligatoriedad.
+     *
+     * @return array<string, array{label:string, level:string, default:bool}>
+     */
+    public static function defaultBlocksForTemplate(string $templateKey): array
+    {
+        $key = self::normalizeTemplate($templateKey);
+        if ($key === 'eby_mensual_jardin') {
+            return [
+                'matricula_salas' => ['label' => 'Matrícula, Salas y Cupos', 'level' => 'Obligatorio', 'default' => true],
+                'asistencia_comedor' => ['label' => 'Asistencia, Comedor y Retiros', 'level' => 'Obligatorio', 'default' => true],
+                'salud_preventiva' => ['label' => 'Salud Preventiva, Vacunas y CAPS 23', 'level' => 'Recomendado', 'default' => true],
+                'voluntariado_gestion' => ['label' => 'Voluntariado, Horas y Liquidaciones', 'level' => 'Recomendado', 'default' => true],
+            ];
+        }
+        if ($key === 'eby_mensual_cooperacion') {
+            return [
+                'voluntariado_gestion' => ['label' => 'Voluntariado, Horas y Gestión', 'level' => 'Obligatorio', 'default' => true],
+                'asistencia_comedor' => ['label' => 'Asistencia y Comedor', 'level' => 'Opcional', 'default' => false],
+                'matricula_salas' => ['label' => 'Matrícula y Salas', 'level' => 'Opcional', 'default' => false],
+                'salud_preventiva' => ['label' => 'Salud Preventiva', 'level' => 'Opcional', 'default' => false],
+            ];
+        }
+        if ($key === 'memoria_anual_dgpjrp') {
+            return [
+                'matricula_salas' => ['label' => 'Matrícula, Salas y Cupos', 'level' => 'Obligatorio', 'default' => true],
+                'asistencia_comedor' => ['label' => 'Asistencia, Comedor y Retiros', 'level' => 'Obligatorio', 'default' => true],
+                'salud_preventiva' => ['label' => 'Salud Preventiva, Vacunas y CAPS 23', 'level' => 'Recomendado', 'default' => true],
+                'voluntariado_gestion' => ['label' => 'Voluntariado, Horas y Liquidaciones', 'level' => 'Obligatorio', 'default' => true],
+            ];
+        }
+        return [];
+    }
+
+    /**
+     * Aplica ajustes numéricos exclusivos de este documento sin modificar la base de datos real.
+     */
+    public static function applyReportOverrides(array $metrics, array $complementary): array
+    {
+        $overrides = $complementary['metricas_ajustadas'] ?? null;
+        if (!is_array($overrides)) {
+            return $metrics;
+        }
+        $intKeys = ['infantes_matriculados', 'raciones_comedor', 'raciones_especiales', 'voluntarios_activos'];
+        $floatKeys = ['presentismo_pct', 'horas_voluntarias'];
+        foreach ($intKeys as $k) {
+            if (isset($overrides[$k]) && is_numeric($overrides[$k]) && (int)$overrides[$k] >= 0) {
+                $metrics[$k] = (int)$overrides[$k];
+            }
+        }
+        foreach ($floatKeys as $k) {
+            if (isset($overrides[$k]) && is_numeric($overrides[$k]) && (float)$overrides[$k] >= 0) {
+                $metrics[$k] = round((float)$overrides[$k], 1);
+            }
+        }
+        return $metrics;
+    }
+
     public function generateDraftWithOllama(int $year, ?string $model = null, ?int $actorUserId = null, array $options = []): string
     {
         $hasLevel1 = $this->hasLevel1Columns();
@@ -590,8 +649,14 @@ final class AnnualReportAI
             ? $options['datos_complementarios']
             : [];
 
-        $metrics = $includeMetrics
-            ? $this->getMetrics($year, $tpl['periodicidad'] === 'Mensual' ? $month : null)
+        $hasExplicitBlocks = isset($complementary['bloques_incluidos']) && is_array($complementary['bloques_incluidos']);
+        $effectiveIncludeMetrics = $includeMetrics || ($hasExplicitBlocks && count($complementary['bloques_incluidos']) > 0);
+
+        $metrics = $effectiveIncludeMetrics
+            ? self::applyReportOverrides(
+                $this->getMetrics($year, $tpl['periodicidad'] === 'Mensual' ? $month : null),
+                $complementary
+            )
             : [
                 'anio' => $year,
                 'mes' => $tpl['periodicidad'] === 'Mensual' ? $month : null,
@@ -609,7 +674,7 @@ final class AnnualReportAI
             $periodLabel,
             $rawNotes,
             $includeDdjj,
-            $includeMetrics,
+            $effectiveIncludeMetrics,
             $metrics,
             $policiesSnapshot,
             $complementary,
@@ -681,7 +746,7 @@ final class AnnualReportAI
                 $periodLabel,
                 $rawNotes,
                 $includeDdjj,
-                $includeMetrics,
+                $effectiveIncludeMetrics,
                 $metrics,
                 $policiesSnapshot,
                 $complementary,
