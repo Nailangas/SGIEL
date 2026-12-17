@@ -77,10 +77,10 @@ try {
     define('BASE_PATH',''); require $root.'/config/bootstrap.php';
     ob_start();renderView('audit/pdf',['filters'=>$filters,'result'=>(new LogAuditoria($db))->history(['usuario'=>'','accion'=>'','desde'=>'','hasta'=>''],1,10)]);$markup=ob_get_clean();
     auditCheck(str_contains($markup,'&lt;script&gt;alert(1)&lt;/script&gt;') && str_contains($markup,'Actor &amp; &lt;tag&gt;') && !preg_match('~<(script|form|input|select|button|link)\b|https?://~i',$markup),'PDF safe escaped dedicated template');
-    for($i=57;$i<=300;$i++)$q->execute(['Cap',$i,'Bounded synthetic']);
+    for($i=57;$i<=1000;$i++)$q->execute(['Cap',$i,'Bounded synthetic']);
     $before=auditState($db);[$s,$boundary]=auditHttp($port,'/auditoria/pdf');auditCheck($s===200 && str_starts_with($boundary,'%PDF-') && auditState($db)===$before,'cap boundary allowed immutable');
     $q->execute(['Cap',1001,'Bounded synthetic']);
-    $before=auditState($db);[$s,$b]=auditHttp($port,'/auditoria/pdf');auditCheck($s===422 && $b==='La exportación de auditoría supera el límite de 300 registros. Acotá los filtros.' && auditState($db)===$before,'cap fails safely without mutations');
+    $before=auditState($db);[$s,$b]=auditHttp($port,'/auditoria/pdf');auditCheck($s===422 && $b==='La exportación de auditoría supera el límite de 1000 registros. Acotá los filtros.' && auditState($db)===$before,'cap fails safely without mutations');
     echo "PASS audit_pdf CHECKS=$checks FAILURES=0\n";
 } catch(Throwable $e){$exit=1;fwrite(STDERR,'FAIL audit_pdf CHECKS='.$checks.' '.$e->getMessage()."\n");}
 finally {

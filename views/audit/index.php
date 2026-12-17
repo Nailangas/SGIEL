@@ -163,7 +163,7 @@ $hasAuditFilters = ($filters['usuario'] ?? '') !== ''
     || ($filters['hasta'] ?? '') !== '';
 $auditPdfScope = $hasAuditFilters
     ? 'Exportando asientos según los filtros activos.'
-    : 'Sin filtros activos: exportando todos los asientos disponibles (hasta 300 registros).';
+    : 'Sin filtros activos: exportando todos los asientos disponibles (hasta 1000 registros).';
 ?>
 <div class="audit-toolbar">
     <div class="audit-toolbar__group">

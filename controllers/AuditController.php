@@ -24,7 +24,7 @@ final class AuditController
         $result = $this->audit->history($filters, 1, LogAuditoria::EXPORT_CAP + 1);
         if ($result['total'] > LogAuditoria::EXPORT_CAP || count($result['rows']) > LogAuditoria::EXPORT_CAP) {
             http_response_code(422);
-            echo 'La exportación de auditoría supera el límite de 300 registros. Acotá los filtros.';
+            echo 'La exportación de auditoría supera el límite de 1000 registros. Acotá los filtros.';
             return;
         }
         $attachment = ($_GET['inline'] ?? '') !== '1';

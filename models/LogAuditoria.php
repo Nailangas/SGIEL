@@ -6,7 +6,7 @@ final class LogAuditoria
     public function __construct(private PDO $db) {}
 
     public const PAGE_SIZES = [10, 20, 25, 50, 100];
-    public const EXPORT_CAP = 300;
+    public const EXPORT_CAP = 1000;
     public const CATEGORIES = [
         'forense' => ['custodia', 'consulta'],
         'batch' => ['cronjob', 'lote', 'batch', 'alerta', 'importar', 'generar borrador'],
