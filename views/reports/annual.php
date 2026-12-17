@@ -47,28 +47,25 @@ if ($hasLayout) {
 </style>
 
 <div>
-    <!-- Indicador de Motor IA y Arquitectura Nivel 1/2 -->
-    <div class="" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; background: linear-gradient(120deg, #1E4D2B 0%, #3b1c47 100%); color: #ffffff; border-radius: 10px; padding: 0.85rem 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-        <div style="display: flex; align-items: center; gap: 0.65rem;">
-            <i class="fa-solid fa-shield-halved text-amber-300" style="color: #fde047; font-size: 1.15rem;"></i>
-            <div>
-                <div style="font-weight: 800; font-size: 0.95rem;">Redactor Asistente Institucional</div>
-                <div class="" style="font-size: 0.78rem; color: rgba(255,255,255,0.88);">Informes EBY, Memorias Anuales, Actas y Circulares DGPJRP · Privacidad estricta Ley N° 25.326</div>
-            </div>
+    <!-- Barra de estado compacta del Redactor Asistente -->
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.65rem; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 10px; padding: 0.65rem 1rem; margin-bottom: 1rem;">
+        <div style="font-size: 0.84rem; font-weight: 700; color: var(--text);">
+            <i class="fa-solid fa-shield-halved" style="color: var(--primary); margin-right: 0.35rem;" aria-hidden="true"></i>
+            Redactor Asistente · Datos anonimizados (Ley N° 25.326)
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;">
             <?php if ($activeIaModel !== ''): ?>
-                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.35rem; background: rgba(134,239,172,0.16); border: 1px solid rgba(134,239,172,0.45); border-radius: 9999px; padding: 0.3rem 0.75rem; font-size: 0.78rem; font-weight: 800; color: #dcfce7;">
-                    <i class="fa-solid fa-robot"></i> Modelo activo: <?= escape($activeIaModel) ?>
+                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.35rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9999px; padding: 0.24rem 0.65rem; font-size: 0.76rem; font-weight: 700; color: var(--text);">
+                    <i class="fa-solid fa-robot" aria-hidden="true"></i> <?= escape($activeIaModel) ?>
                 </span>
             <?php endif; ?>
             <?php if (!empty($ollamaStatus['online'])): ?>
-                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(22,163,74,0.28); border: 1px solid rgba(134,239,172,0.6); border-radius: 9999px; padding: 0.3rem 0.85rem; font-size: 0.78rem; font-weight: 800; color: #dcfce7;">
-                    <i class="fa-solid fa-circle-check" style="color: #86efac;"></i> Ollama Local Activo (<?= count($ollamaStatus['installed']) ?> modelo<?= count($ollamaStatus['installed']) === 1 ? '' : 's' ?>)
+                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.35rem; background: var(--status-ok-bg); border: 1px solid var(--status-ok); border-radius: 9999px; padding: 0.24rem 0.7rem; font-size: 0.76rem; font-weight: 800; color: var(--status-ok-text);">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Ollama Activo (<?= count($ollamaStatus['installed']) ?>)
                 </span>
             <?php else: ?>
-                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); border-radius: 9999px; padding: 0.3rem 0.85rem; font-size: 0.78rem; font-weight: 700;">
-                    <i class="fa-solid fa-microchip" style="color: #86efac;"></i> Asistente de redacción local (Modo Offline listo)
+                <span class="annual-badge" style="display: inline-flex; align-items: center; gap: 0.35rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9999px; padding: 0.24rem 0.7rem; font-size: 0.76rem; font-weight: 700; color: var(--text-muted);">
+                    <i class="fa-solid fa-microchip" aria-hidden="true"></i> Modo Offline listo
                 </span>
             <?php endif; ?>
         </div>
@@ -90,11 +87,11 @@ if ($hasLayout) {
         <form method="get" action="<?= escape(BASE_PATH . $reportRouteBase) ?>" class="annual-grid-form">
             <label class="annual-main" style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
                 Ciclo / Año:
-                <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
+                <input type="number" name="anio" value="<?= (int)$year ?>" min="2020" max="2035" required onchange="this.form.submit()" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background: var(--surface); color: var(--text);">
             </label>
             <label class="annual-main" style="margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
-                Plantilla Legal Oficial (6 Tipos):
-                <select id="sel-plantilla-nav" name="plantilla" onchange="window.toggleMonthSelector(this)" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text); max-width: 100%;">
+                Plantilla Institucional (6 Tipos):
+                <select id="sel-plantilla-nav" name="plantilla" onchange="window.toggleMonthSelector(this); this.form.submit();" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text); max-width: 100%;">
                     <?php foreach ($templatesCatalog as $tplKey => $tplInfo): ?>
                         <option value="<?= escape($tplKey) ?>"
                                 data-periodicidad="<?= escape($tplInfo['periodicidad']) ?>"
@@ -109,33 +106,24 @@ if ($hasLayout) {
             </label>
             <label class="annual-main" id="wrap-mes-nav" style="margin: 0; display: <?= $templateMeta['periodicidad'] === 'Mensual' ? 'flex' : 'none' ?>; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--text);">
                 Mes (Informes EBY):
-                <select id="sel-mes-nav" name="mes" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text);">
+                <select id="sel-mes-nav" name="mes" onchange="this.form.submit()" style="margin: 0; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.92rem; background-color: var(--surface); color: var(--text);">
                     <?php foreach ($monthNames as $mNum => $mLabel): ?>
                         <option value="<?= (int)$mNum ?>" <?= ($month > 0 ? $month : (int)date('n')) === $mNum ? 'selected' : '' ?>><?= escape($mLabel) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
             <button type="submit" class="btn btn-secondary" style="margin: 0; padding: 0.6rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;">
-                <i class="fa-solid fa-folder-open text-purple-600"></i> Cargar Período y Plantilla
+                <i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar
             </button>
         </form>
 
-        <div id="tpl-purpose-box" style="margin-top: 0.9rem; padding: 0.7rem 0.95rem; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); border-left: 4px solid var(--accent); font-size: 0.85rem; color: var(--text); line-height: 1.45;">
-            <div><strong>¿Para qué sirve esta plantilla?</strong> <span id="tpl-purpose-desc"><?= escape((string)($templateMeta['descripcion'] ?? '')) ?></span></div>
-            <div style="margin-top: 0.25rem; font-size: 0.8rem; color: var(--text-muted);">
+        <div id="tpl-purpose-box" style="margin-top: 0.8rem; padding: 0.6rem 0.9rem; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); border-left: 4px solid var(--accent); font-size: 0.83rem; color: var(--text); line-height: 1.4;">
+            <span id="tpl-purpose-desc"><?= escape((string)($templateMeta['descripcion'] ?? '')) ?></span>
+            <span style="display: block; margin-top: 0.2rem; font-size: 0.78rem; color: var(--text-muted);">
                 <strong>Destinatario:</strong> <span id="tpl-purpose-dest"><?= escape($templateMeta['destinatario']) ?></span> &bull;
                 <strong>Normativa:</strong> <span id="tpl-purpose-norm"><?= escape($templateMeta['normativa']) ?></span>
-            </div>
+            </span>
         </div>
-
-        <details class="sgiel-accordion" style="margin-top: 0.75rem;">
-            <summary>Ver guía rápida de las 6 plantillas</summary>
-            <ul style="margin: 0.5rem 0 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; color: var(--text);">
-                <?php foreach ($templatesCatalog as $tplInfo): ?>
-                    <li><strong>[<?= escape($tplInfo['periodicidad']) ?>] <?= escape($tplInfo['short_label']) ?>:</strong> <?= escape((string)($tplInfo['descripcion'] ?? '')) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </details>
 
         <?php if (!empty($yearDocuments)): ?>
         <div class="annual-help" style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; font-size: 0.82rem; color: var(--text-muted);">
@@ -160,58 +148,40 @@ if ($hasLayout) {
         <?php endif; ?>
     </div>
 
-    <!-- Indicadores KPI Horizontales -->
-    <div style="margin-bottom: 1.5rem;">
-        <h2 class="annual-main" style="color: var(--primary); font-size: 1.12rem; font-weight: 800; margin-top: 0; margin-bottom: 0.85rem; display: flex; align-items: center; gap: 0.5rem;">
-            <i class="fa-solid fa-chart-line text-emerald-600"></i> Métricas Cuantitativas Anónimas (<?= escape($periodLabel) ?>)
-        </h2>
-        <div class="metrics-bar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
-            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); padding: 1.1rem; box-shadow: var(--shadow-sm);">
-                <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;"><i class="annual-help fa-solid fa-children text-green-600"></i> NIÑOS ATENDIDOS</div>
-                <div class="annual-main metric-val" style="font-size: 1.75rem; font-weight: 900; color: var(--primary); margin-top: 0.4rem;"><?= (int)$metrics['infantes_matriculados'] ?></div>
-                <div class="annual-help" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">Matrículas del ciclo <?= (int)$year ?></div>
+    <?php
+    $isQuantitativeReport = in_array($templateKey, ['eby_mensual_jardin', 'eby_mensual_cooperacion', 'memoria_anual_dgpjrp'], true);
+    $supportsStatsTable = in_array($templateKey, ['eby_mensual_jardin', 'memoria_anual_dgpjrp'], true);
+    $supportsEvidence = $isQuantitativeReport || $templateKey === 'acta_reunion_especial_dgpjrp';
+    ?>
+    <?php if ($isQuantitativeReport): ?>
+    <!-- Datos del período disponibles para el informe (colapsado y ordenado) -->
+    <details style="margin-bottom: 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1.15rem;">
+        <summary style="cursor: pointer; font-weight: 800; font-size: 0.92rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+            Resumen de datos del período disponibles para el informe (<?= escape($periodLabel) ?> · anonimizados)
+        </summary>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.65rem; margin-top: 0.85rem; font-size: 0.82rem; color: var(--text);">
+            <?php if ($supportsStatsTable): ?>
+            <div style="padding: 0.6rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
+                <strong>Infantes y Salas:</strong> <?= (int)$metrics['infantes_matriculados'] ?> matriculados<br>
+                <span style="color: var(--text-muted);"><?= (int)($metrics['espacios_activos'] ?? 0) ?> salas activas (<?= (int)($metrics['cupo_total_activo'] ?? 0) ?> cupos) · Sin sala: <?= (int)($metrics['infantes_sin_sala'] ?? 0) ?> · Espera FIFO: <?= (int)($metrics['lista_espera_pendiente'] ?? 0) ?></span>
             </div>
-            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid var(--accent); padding: 1.1rem; box-shadow: var(--shadow-sm);">
-                <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;"><i class="annual-help fa-solid fa-clock text-purple-600"></i> HORAS VOLUNTARIADO</div>
-                <div class="annual-main metric-val" style="font-size: 1.75rem; font-weight: 900; color: var(--accent); margin-top: 0.4rem;"><?= number_format((float)$metrics['horas_voluntarias'], 1) ?> hs</div>
-                <div class="annual-help" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">Jornadas computadas en el período</div>
+            <div style="padding: 0.6rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
+                <strong>Asistencia y Comedor:</strong> <?= escape((string)($metrics['presentismo_pct'] ?? 0)) ?>% presentismo<br>
+                <span style="color: var(--text-muted);"><?= (int)$metrics['raciones_comedor'] ?> raciones · <?= (int)$metrics['raciones_especiales'] ?> dietas especiales · <?= (int)($metrics['retiros_anticipados'] ?? 0) ?> retiros</span>
             </div>
-            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); padding: 1.1rem; box-shadow: var(--shadow-sm);">
-                <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;"><i class="annual-help fa-solid fa-utensils text-green-600"></i> RACIONES COMEDOR</div>
-                <div class="annual-main metric-val" style="font-size: 1.75rem; font-weight: 900; color: var(--primary); margin-top: 0.4rem;"><?= (int)$metrics['raciones_comedor'] ?></div>
-                <div class="annual-help" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">Almuerzos servidos</div>
+            <div style="padding: 0.6rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
+                <strong>Salud Preventiva:</strong> <?= (int)($metrics['fichas_medicas'] ?? 0) ?> fichas · <?= (int)($metrics['derivaciones_caps23'] ?? 0) ?> CAPS 23<br>
+                <span style="color: var(--text-muted);">Vacunas: <?= (int)($metrics['vacunas_aplicadas'] ?? 0) ?> apl. / <?= (int)($metrics['vacunas_pendientes'] ?? 0) ?> pend. · Aptos: <?= (int)($metrics['aptos_vigentes'] ?? 0) ?> vig. / <?= (int)($metrics['aptos_vencidos'] ?? 0) ?> venc.</span>
             </div>
-            <div class="metric-item" style="background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); border-top: 4px solid #d97706; padding: 1.1rem; box-shadow: var(--shadow-sm);">
-                <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;"><i class="annual-help fa-solid fa-wheat-awn-circle-exclamation text-amber-500"></i> DIETAS ESPECIALES</div>
-                <div class="annual-main metric-val" style="font-size: 1.75rem; font-weight: 900; color: #d97706; margin-top: 0.4rem;"><?= (int)$metrics['raciones_especiales'] ?></div>
-                <div class="annual-help" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">Menús adaptados por alergias</div>
+            <?php endif; ?>
+            <div style="padding: 0.6rem 0.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;">
+                <strong>Voluntariado y Gestión:</strong> <?= number_format((float)$metrics['horas_voluntarias'], 1) ?> hs<br>
+                <span style="color: var(--text-muted);"><?= (int)($metrics['voluntarios_activos'] ?? 0) ?> activos · <?= (int)($metrics['coberturas_turno'] ?? 0) ?> coberturas · <?= (int)($metrics['liquidaciones_emitidas'] ?? 0) ?> liquidaciones</span>
             </div>
         </div>
-
-        <details style="margin-top: 1rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.9rem;">
-            <summary style="cursor: pointer; font-weight: 700; font-size: 0.85rem; color: var(--primary);">
-                <i class="fa-solid fa-database mr-1"></i> Ver indicadores completos de la base de datos disponibles para la redacción (anonimizados)
-            </summary>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.65rem; margin-top: 0.75rem; font-size: 0.82rem; color: var(--text);">
-                <div style="padding: 0.55rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
-                    <strong>Salas y Cupos:</strong> <?= (int)($metrics['espacios_activos'] ?? 0) ?> activas (<?= (int)($metrics['cupo_total_activo'] ?? 0) ?> cupos)<br>
-                    <span style="color: var(--text-muted);">Sin sala: <?= (int)($metrics['infantes_sin_sala'] ?? 0) ?> · Espera FIFO: <?= (int)($metrics['lista_espera_pendiente'] ?? 0) ?></span>
-                </div>
-                <div style="padding: 0.55rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
-                    <strong>Asistencia en período:</strong> <?= escape((string)($metrics['presentismo_pct'] ?? 0)) ?>% presentismo<br>
-                    <span style="color: var(--text-muted);"><?= (int)($metrics['asistencias_presentes'] ?? 0) ?>/<?= (int)($metrics['asistencias_totales'] ?? 0) ?> presentes · <?= (int)($metrics['retiros_anticipados'] ?? 0) ?> retiros</span>
-                </div>
-                <div style="padding: 0.55rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
-                    <strong>Salud Preventiva:</strong> <?= (int)($metrics['fichas_medicas'] ?? 0) ?> fichas · <?= (int)($metrics['derivaciones_caps23'] ?? 0) ?> CAPS 23<br>
-                    <span style="color: var(--text-muted);">Vacunas: <?= (int)($metrics['vacunas_aplicadas'] ?? 0) ?> apl. / <?= (int)($metrics['vacunas_pendientes'] ?? 0) ?> pend. · Aptos: <?= (int)($metrics['aptos_vigentes'] ?? 0) ?> vig. / <?= (int)($metrics['aptos_vencidos'] ?? 0) ?> venc.</span>
-                </div>
-                <div style="padding: 0.55rem 0.7rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;">
-                    <strong>Equipo y Gestión:</strong> <?= (int)($metrics['voluntarios_activos'] ?? 0) ?> voluntarios · <?= (int)($metrics['coberturas_turno'] ?? 0) ?> coberturas<br>
-                    <span style="color: var(--text-muted);">Obs. pedagógicas: <?= (int)($metrics['observaciones_pedagogicas'] ?? 0) ?> · Liquidaciones: <?= (int)($metrics['liquidaciones_emitidas'] ?? 0) ?></span>
-                </div>
-            </div>
-        </details>
-    </div>
+    </details>
+    <?php endif; ?>
 
     <!-- Checklist Legal Preventivo (No bloqueante) -->
     <?php if (!empty($checklistWarnings)): ?>
@@ -327,19 +297,24 @@ if ($hasLayout) {
                 </div>
                 <textarea id="txt-notas-crudas" name="notas_crudas" rows="5" placeholder="Pegá o escribí aquí tu relato libre en notas sueltas sobre actividades de Semana 1 a 5, articulaciones con CAPS N° 23, INTA, NENI 2007, Escuela N° 809, tareas de desmalezamiento o resoluciones del período. Evitá ingresar nombres propios o DNI de infantes o tutores." style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.9rem; line-height: 1.5; background: var(--surface); color: var(--text); margin-bottom: 1rem;"><?= escape($savedNotes) ?></textarea>
 
-                <!-- Switches de Bloques Opcionales -->
+                <!-- Switches de Bloques Opcionales (contextuales por plantilla) -->
+                <?php if ($isQuantitativeReport || $supportsStatsTable): ?>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem; margin-bottom: 1.15rem;">
                     <label style="display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.75rem 0.9rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface-alt); cursor: pointer; font-size: 0.85rem; font-weight: 700;">
                         <input type="checkbox" name="incluir_ddjj_polizas" value="1" <?= $checkedDdjj ? 'checked' : '' ?> style="margin-top: 0.15rem;">
                         <span>Incluir DDJJ de Indemnidad y estado real de las 3 pólizas EBY</span>
                     </label>
+                    <?php if ($supportsStatsTable): ?>
                     <label style="display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.75rem 0.9rem; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface-alt); cursor: pointer; font-size: 0.85rem; font-weight: 700;">
                         <input type="checkbox" name="incluir_cuadros_estadisticos" value="1" <?= $checkedMetrics ? 'checked' : '' ?> style="margin-top: 0.15rem;">
                         <span>Incluir Cuadros Estadísticos Operativos (Opcional)</span>
                     </label>
+                    <?php endif; ?>
                 </div>
+                <?php endif; ?>
 
-                <!-- Referencia de Glosario Comunitario + Hook Evidencia EXIF (Colapsable para mantener el editor limpio) -->
+                <?php if ($isQuantitativeReport): ?>
+                <!-- Referencia de Glosario Comunitario + Hook Evidencia EXIF (solo informes EBY y Memoria) -->
                 <details class="sgiel-callout" style="margin-bottom: 1.15rem;">
                     <summary style="cursor: pointer; font-weight: 700; font-size: 0.84rem; color: var(--primary); list-style: revert;">
                         <i class="fa-solid fa-book-open mr-1"></i> Ver Glosario Comunitario Barrio A-4 y Evidencia Fotográfica
@@ -364,13 +339,11 @@ if ($hasLayout) {
                             </div>
                             <p class="annual-help" style="margin: 0; font-size: 0.76rem; color: var(--text-muted); line-height: 1.45;">
                                 Clasifica automáticamente imágenes adjuntas por fecha EXIF <code>DateTimeOriginal</code> o fecha de carga (Semanas 1 a 5).
-                                <?php if ($report && !empty($report['id_memoria'])): ?>
-                                    <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias?id=<?= (int)$report['id_memoria'] ?>" style="font-weight: 700; color: var(--primary); text-decoration: underline;">Abrir Galería Semanal EXIF</a>
-                                <?php endif; ?>
                             </p>
                         </div>
                     </div>
                 </details>
+                <?php endif; ?>
 
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
                     <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.65rem;">
@@ -409,7 +382,7 @@ if ($hasLayout) {
         $draftTextValue = $report['texto_final_editado'] ?: $report['borrador_generado_ollama'];
         $pdfDownloadUrl = BASE_PATH . $reportRouteBase . '/pdf?id=' . (int)$report['id_memoria'] . '&anio=' . (int)$year . '&plantilla=' . urlencode($templateKey) . '&mes=' . (int)$month;
     ?>
-    <?php if ((int)($report['id_memoria'] ?? 0) > 0): ?>
+    <?php if ((int)($report['id_memoria'] ?? 0) > 0 && $supportsEvidence): ?>
         <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem;">
             <a href="<?= escape(BASE_PATH . $reportRouteBase) ?>/evidencias?id=<?= (int)$report['id_memoria'] ?>" class="btn btn-secondary" style="margin: 0; text-decoration: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
                 <i class="fa-solid fa-images text-sky-600"></i> Evidencias y Adjuntos
@@ -419,7 +392,7 @@ if ($hasLayout) {
             </a>
         </div>
     <?php endif; ?>
-        <?php if (in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)): ?>
+        <?php if ($supportsEvidence && in_array($report['estado_documento'], ['Borrador Preliminar', 'Aprobado Oficial'], true)): ?>
         <section aria-label="Incidencias seleccionadas" class="sgiel-card annual-surface" style="margin-bottom: 1.25rem; padding: 1rem 1.25rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.45rem;">
                 <h2 class="annual-main" style="margin: 0; font-size: 0.98rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 0.45rem;">
