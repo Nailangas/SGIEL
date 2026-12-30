@@ -15,7 +15,7 @@ $loader=new Composer\Autoload\ClassLoader();
 $loader->addPsr4('libphonenumber\\',$repo.'/vendor/giggsey/libphonenumber-for-php-lite/src');
 $loader->addPsr4('Symfony\\Polyfill\\Mbstring\\',$repo.'/vendor/symfony/polyfill-mbstring');
 $loader->register(); require_once $repo.'/vendor/symfony/polyfill-mbstring/bootstrap.php';
-foreach (['Usuario','LogAuditoria','WhatsAppContact','PersonalVoluntario','PersonnelRegistration','PersonnelWebCredentials','PersonnelEditing','PersonnelWebAccountReset','DirectorPolicy'] as $name) require_once $repo.'/models/'.$name.'.php';
+foreach (['Usuario','LogAuditoria','WhatsAppContact','PersonalVoluntario','PersonnelRegistration','PersonnelWebCredentials','PersonnelEditing','PersonnelWebAccountReset','AdminAccessPolicy'] as $name) require_once $repo.'/models/'.$name.'.php';
 foreach (['AuthController','PersonnelRegistrationController','PersonnelEditingController','PersonnelWebAccountResetController'] as $name) require_once $repo.'/controllers/'.$name.'.php';
 require_once $repo.'/middleware/AuthMiddleware.php';
 $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH); $method=$_SERVER['REQUEST_METHOD'];
@@ -32,8 +32,8 @@ match($action) {
     'personnelSave'=>(new PersonnelRegistrationController(new PersonnelRegistration($db)))->save($user),
     'personnelEdit'=>(new PersonnelEditingController(new PersonnelEditing($db)))->handle($user),
     'personnelUpdate'=>(new PersonnelEditingController(new PersonnelEditing($db)))->handle($user,true),
-    'personnelWebReset'=>(new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db),new DirectorPolicy($db)))->handle($user),
-    'personnelWebResetSave'=>(new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db),new DirectorPolicy($db)))->handle($user,true),
+    'personnelWebReset'=>(new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db),new AdminAccessPolicy($db)))->handle($user),
+    'personnelWebResetSave'=>(new PersonnelWebAccountResetController(new PersonnelWebAccountReset($db),new AdminAccessPolicy($db)))->handle($user,true),
     'changePassword'=>$auth->changePassword($user), 'changePasswordSave'=>$auth->changePassword($user,true),
 };
 function escape(string $value): string { return htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); }

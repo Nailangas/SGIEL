@@ -87,8 +87,9 @@ final class SyntheticPersonCompletion
             $q=$this->db->prepare('SELECT COUNT(*) FROM synthetic_demo_audit WHERE provenance = ? AND digest = ?');
             $q->execute(['DEMO SYNTHETIC — not clinical truth journal '.hash('sha256',$data),$entry['digest']??'']);
             if ((int)$q->fetchColumn()!==1) throw new RuntimeException('Uncommitted or invalid journal');
-            $q->execute(['DEMO SYNTHETIC recovery',$entry['id']]);
-            if ((int)$q->fetchColumn()!==0) throw new RuntimeException('Already recovered');
+            $qRec=$this->db->prepare('SELECT COUNT(*) FROM synthetic_demo_audit WHERE provenance = ? AND digest = ?');
+            $qRec->execute(['DEMO SYNTHETIC recovery',$entry['id']]);
+            if ((int)$qRec->fetchColumn()!==0) throw new RuntimeException('Already recovered');
             foreach ($entry['cells'] as $cell) {
                 $table=$cell['table']??''; $field=$cell['field']??'';
                 if (!isset(self::FIELDS[$table]) || !in_array($field,array_slice(self::FIELDS[$table],1),true) || !array_key_exists('before',$cell) || !array_key_exists('after',$cell) || !isset($cell['id']) || $this->row($table,$cell['id'])[$field]!==$cell['after']) throw new RuntimeException('Cell drift');

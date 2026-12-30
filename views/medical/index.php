@@ -54,14 +54,6 @@ if ($hasLayout) {
     <a href="<?= escape(BASE_PATH) ?>/infantes?contexto=medica" class="btn btn-secondary" style="margin: 0; padding: 0.4rem 0.85rem; font-size: 0.85rem;"><i class="fa-solid fa-arrow-left mr-1"></i> Cambiar de infante</a>
 </div>
 
-<style>
-    .med-section { background: var(--surface); padding: 1.15rem 1.35rem; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); margin-bottom: 1rem; box-shadow: var(--shadow-sm); }
-    .med-badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 0.86em; }
-    .badge-red { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); }
-    .badge-green { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success); }
-    .med-empty-state { margin: 0; padding: 0.65rem 0.9rem; border-radius: 8px; background: var(--surface-alt); border: 1px dashed var(--border); color: var(--text); font-size: 0.88rem; }
-</style>
-
     <h2 style="color: var(--primary); font-weight: 800; margin-bottom: 1.25rem;"><i class="fa-solid fa-notes-medical mr-1"></i> Infante: <?= escape($r['infante']['apellido'] . ', ' . $r['infante']['nombre']) ?> (DNI <?= escape($r['infante']['dni']) ?>)</h2>
 
     <?php if ($error !== ''): ?>

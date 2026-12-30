@@ -5,6 +5,7 @@ final class ParametroSistema
 {
     public const VACANTE_HORAS = 72;
     public const TEMPORAL_CODE_DEFAULT_MINUTES = 10;
+    public const SESSION_IDLE_DEFAULT_MINUTES = 60;
     public const BASE_OLLAMA_MODELS = [
         'llama3.1:8b' => 'Redacción y asistencia general (Recomendado)',
         'qwen2.5:7b' => 'Análisis numérico y estadísticas',
@@ -116,26 +117,37 @@ final class ParametroSistema
         $row['alerta_seguro_dias'] ??= 7;
         $row['comedor_corte_turno_hora'] ??= '13:00';
         $row['fichaje_codigo_vigencia_minutos'] = self::temporalCodeMinutes($this->db);
+        $row['sesion_inactividad_minutos'] = self::sessionIdleMinutes($this->db);
         if ($row['tarifa_hora'] !== null) $row['tarifa_hora'] = number_format((float) $row['tarifa_hora'], 2, '.', '');
         return $row;
     }
 
     public static function temporalCodeMinutes(PDO $db): int
     {
+        return self::extraInt($db, 'fichaje_codigo_vigencia_minutos', 1, 60, self::TEMPORAL_CODE_DEFAULT_MINUTES);
+    }
+
+    public static function sessionIdleMinutes(PDO $db): int
+    {
+        return self::extraInt($db, 'sesion_inactividad_minutos', 5, 1440, self::SESSION_IDLE_DEFAULT_MINUTES);
+    }
+
+    private static function extraInt(PDO $db, string $key, int $min, int $max, int $default): int
+    {
         try {
             $stmt = $db->prepare('SELECT valor FROM parametro_operativo_extra WHERE clave = ?');
-            $stmt->execute(['fichaje_codigo_vigencia_minutos']);
+            $stmt->execute([$key]);
             $val = $stmt->fetchColumn();
             if ($val !== false && is_numeric($val)) {
-                $mins = (int)$val;
-                if ($mins >= 1 && $mins <= 60) {
-                    return $mins;
+                $intVal = (int)$val;
+                if ($intVal >= $min && $intVal <= $max) {
+                    return $intVal;
                 }
             }
         } catch (Throwable) {
             // Tabla opcional aún no creada; usar valor por defecto sin fallar en esquemas previos.
         }
-        return self::TEMPORAL_CODE_DEFAULT_MINUTES;
+        return $default;
     }
 
     /**
@@ -231,6 +243,13 @@ final class ParametroSistema
             }
             $values['fichaje_codigo_vigencia_minutos'] = (int)trim($rawMin);
         }
+        if (array_key_exists('sesion_inactividad_minutos', $input)) {
+            $rawIdle = $input['sesion_inactividad_minutos'];
+            if (!is_string($rawIdle) || !preg_match('/^[1-9][0-9]{0,3}$/D', trim($rawIdle)) || (int)trim($rawIdle) < 5 || (int)trim($rawIdle) > 1440) {
+                throw new InvalidArgumentException();
+            }
+            $values['sesion_inactividad_minutos'] = (int)trim($rawIdle);
+        }
         return $values;
     }
 
@@ -247,6 +266,12 @@ final class ParametroSistema
             $extraMinutes = $values['fichaje_codigo_vigencia_minutos'];
             unset($values['fichaje_codigo_vigencia_minutos']);
             if (!is_int($extraMinutes) || $extraMinutes < 1 || $extraMinutes > 60) throw new InvalidArgumentException();
+        }
+        $sessionIdleMinutes = null;
+        if (array_key_exists('sesion_inactividad_minutos', $values)) {
+            $sessionIdleMinutes = $values['sesion_inactividad_minutos'];
+            unset($values['sesion_inactividad_minutos']);
+            if (!is_int($sessionIdleMinutes) || $sessionIdleMinutes < 5 || $sessionIdleMinutes > 1440) throw new InvalidArgumentException();
         }
         $this->db->beginTransaction();
         try {
@@ -275,8 +300,9 @@ final class ParametroSistema
                 if ($before !== ($value === null ? null : (string) $value)) $changed = true;
             }
             $extraChanged = ($extraMinutes !== null && $extraMinutes !== (int)($old['fichaje_codigo_vigencia_minutos'] ?? self::TEMPORAL_CODE_DEFAULT_MINUTES));
-            if (!$changed && !$extraChanged) { $this->db->commit(); return true; }
-            if ($extraChanged) {
+            $idleChanged = ($sessionIdleMinutes !== null && $sessionIdleMinutes !== (int)($old['sesion_inactividad_minutos'] ?? self::SESSION_IDLE_DEFAULT_MINUTES));
+            if (!$changed && !$extraChanged && !$idleChanged) { $this->db->commit(); return true; }
+            if ($extraChanged || $idleChanged) {
                 $extraReady = false;
                 try {
                     $this->db->query('SELECT 1 FROM parametro_operativo_extra LIMIT 1');
@@ -286,10 +312,18 @@ final class ParametroSistema
                 if (!$extraReady) {
                     $this->db->exec('CREATE TABLE IF NOT EXISTS parametro_operativo_extra (clave VARCHAR(64) PRIMARY KEY, valor VARCHAR(64) NOT NULL)');
                 }
-                $del = $this->db->prepare('DELETE FROM parametro_operativo_extra WHERE clave = ?');
-                $del->execute(['fichaje_codigo_vigencia_minutos']);
-                $ins = $this->db->prepare('INSERT INTO parametro_operativo_extra (clave, valor) VALUES (?, ?)');
-                $ins->execute(['fichaje_codigo_vigencia_minutos', (string)$extraMinutes]);
+                $saveExtra = function (string $clave, string $valor): void {
+                    $del = $this->db->prepare('DELETE FROM parametro_operativo_extra WHERE clave = ?');
+                    $del->execute([$clave]);
+                    $ins = $this->db->prepare('INSERT INTO parametro_operativo_extra (clave, valor) VALUES (?, ?)');
+                    $ins->execute([$clave, $valor]);
+                };
+                if ($extraChanged) {
+                    $saveExtra('fichaje_codigo_vigencia_minutos', (string)$extraMinutes);
+                }
+                if ($idleChanged) {
+                    $saveExtra('sesion_inactividad_minutos', (string)$sessionIdleMinutes);
+                }
             }
             $assign = implode(', ', array_map(static fn($key) => "$key=:$key", self::FIELDS));
             $update = $this->db->prepare('UPDATE parametro_sistema SET ' . $assign . ', version=version+1 WHERE id=1 AND version=:version');
@@ -300,6 +334,10 @@ final class ParametroSistema
             if ($extraChanged) {
                 $auditAntes['fichaje_codigo_vigencia_minutos'] = (int)($old['fichaje_codigo_vigencia_minutos'] ?? self::TEMPORAL_CODE_DEFAULT_MINUTES);
                 $auditDespues['fichaje_codigo_vigencia_minutos'] = $extraMinutes;
+            }
+            if ($idleChanged) {
+                $auditAntes['sesion_inactividad_minutos'] = (int)($old['sesion_inactividad_minutos'] ?? self::SESSION_IDLE_DEFAULT_MINUTES);
+                $auditDespues['sesion_inactividad_minutos'] = $sessionIdleMinutes;
             }
             $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario,accion,tabla_afectada,id_registro_afectado,detalle_cambio,ip_origen) VALUES (?, ?, ?, 1, ?, ?)');
             $audit->execute([$userId, 'Modificar Parametros', 'parametro_sistema', json_encode(['antes' => $auditAntes, 'despues' => $auditDespues], JSON_THROW_ON_ERROR), $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1']);

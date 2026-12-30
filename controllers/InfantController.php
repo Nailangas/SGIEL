@@ -80,7 +80,9 @@ final class InfantController
         if ($dob !== '' && $dob !== '0000-00-00') {
             try {
                 $dossier['edad'] = (new DateTimeImmutable($dob))->diff(new DateTimeImmutable('today'))->y;
-            } catch (Throwable) {}
+            } catch (Throwable $e) {
+                error_log('SGIEL InfantController dob parse: ' . $e->getMessage());
+            }
         }
         $dossier['alergias'] = [];
         $dossier['tiene_apto'] = false;
@@ -97,7 +99,9 @@ final class InfantController
                 $qva = $this->db->prepare("SELECT COUNT(*) FROM vacuna_infante WHERE id_ficha = ?");
                 $qva->execute([$idFicha]);
                 $dossier['tiene_vacunas'] = ((int)$qva->fetchColumn()) > 0;
-            } catch (Throwable) {}
+            } catch (Throwable $e) {
+                error_log('SGIEL InfantController medical summary: ' . $e->getMessage());
+            }
         }
         $attachment = ($_GET['inline'] ?? '') !== '1';
         $filename = 'ficha_infante_' . preg_replace('/[^0-9A-Za-z_-]/', '', (string)($dossier['dni'] ?? $id)) . '.pdf';

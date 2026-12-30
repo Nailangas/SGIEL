@@ -50,6 +50,29 @@ final class AnnualReportController
             }
         }
 
+        $attachments = [];
+        $attachmentReportToken = '';
+        if ($report && (int)($report['id_memoria'] ?? 0) > 0) {
+            foreach ([
+                dirname(__DIR__) . '/lib/EvidenceUpload.php',
+                dirname(__DIR__) . '/lib/ReportEvidenceContext.php',
+                dirname(__DIR__) . '/models/ReportAttachment.php',
+            ] as $attDep) {
+                if (is_file($attDep)) require_once $attDep;
+            }
+        }
+        if ($report && (int)($report['id_memoria'] ?? 0) > 0 && class_exists('ReportAttachment')) {
+            try {
+                $attModel = new ReportAttachment($this->db);
+                $attSnap = $attModel->selectionSnapshot((int)$report['id_memoria'], (int)$user['id_usuario']);
+                $attachmentReportToken = (string)($attSnap['report_token'] ?? '');
+                $attachments = $attModel->listMetadata((int)$report['id_memoria'], (int)$user['id_usuario']);
+            } catch (Throwable) {
+                $attachments = [];
+                $attachmentReportToken = '';
+            }
+        }
+
         $complementary = [];
         if ($report && !empty($report['datos_complementarios_json'])) {
             $decoded = json_decode((string)$report['datos_complementarios_json'], true);
@@ -101,6 +124,8 @@ final class AnnualReportController
             'policiesSummary' => $policiesSummary,
             'incidentSummaries' => $incidentSummaries,
             'incidentUnavailable' => $incidentUnavailable,
+            'attachments' => $attachments,
+            'attachmentReportToken' => $attachmentReportToken,
             'complementary' => $complementary,
             'checklistWarnings' => $checklistWarnings,
             'yearDocuments' => $yearDocuments,
@@ -130,6 +155,18 @@ final class AnnualReportController
             'nomina_asistentes' => trim((string)($_POST['nomina_asistentes'] ?? '')),
         ];
         $complementary = array_filter($complementary, static fn(string $v): bool => $v !== '');
+
+        if (isset($_POST['bloques_presentes']) && $_POST['bloques_presentes'] === '1') {
+            $allowedBlocks = array_keys(AnnualReportAI::defaultBlocksForTemplate($templateKey));
+            $postedBlocks = is_array($_POST['bloques_incluidos'] ?? null) ? $_POST['bloques_incluidos'] : [];
+            $selectedBlocks = [];
+            foreach ($postedBlocks as $b) {
+                if (is_string($b) && in_array($b, $allowedBlocks, true)) {
+                    $selectedBlocks[] = $b;
+                }
+            }
+            $complementary['bloques_incluidos'] = array_values(array_unique($selectedBlocks));
+        }
 
         $options = [
             'tipo_plantilla' => $templateKey,

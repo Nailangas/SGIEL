@@ -31,7 +31,9 @@ final class DashboardController
                         $horariosTurno['Manana'] = "{$mIn} a {$mFin} hs";
                         $horariosTurno['Tarde'] = "{$tIn} a {$tFin} hs";
                     }
-                } catch (Throwable) {}
+                } catch (Throwable $e) {
+                    error_log('SGIEL DashboardController horariosTurno: ' . $e->getMessage());
+                }
 
                 try {
                     $qCustodia = $this->db->prepare(
@@ -284,7 +286,9 @@ final class DashboardController
                 if ($dVal !== false && (int)$dVal > 0) {
                     $alertDays = (int)$dVal;
                 }
-            } catch (Throwable) {}
+            } catch (Throwable $e) {
+                error_log('SGIEL DashboardController alertDays: ' . $e->getMessage());
+            }
             $limitDate = date('Y-m-d', strtotime('+' . $alertDays . ' days'));
             $stmtPol = $this->db->prepare(
                 "SELECT COUNT(*)
@@ -298,7 +302,9 @@ final class DashboardController
             $urgenciasHoy['inasistencias_revision'] = (int)$this->db->query(
                 "SELECT COUNT(*) FROM aviso_inasistencia WHERE estado = 'Cancelación Pendiente de Revisión'"
             )->fetchColumn();
-        } catch (Throwable) {}
+        } catch (Throwable $e) {
+            error_log('SGIEL DashboardController urgenciasHoy: ' . $e->getMessage());
+        }
 
         renderView('dashboard/index', [
             'user' => $user,
@@ -382,7 +388,9 @@ final class DashboardController
                 $full = trim((string)($p['apellido'] ?? '') . ', ' . (string)($p['nombre'] ?? ''), ', ');
                 $matchBirthday($p['fecha_nacimiento'] ?? null, $full, (string)($p['funcion_operativa'] ?? 'Personal'));
             }
-        } catch (Throwable) {}
+        } catch (Throwable $e) {
+            error_log('SGIEL DashboardController personalBirthdays: ' . $e->getMessage());
+        }
 
         try {
             $qInf = $this->db->query(
@@ -398,7 +406,9 @@ final class DashboardController
                 $full = trim((string)($inf['apellido'] ?? '') . ', ' . (string)($inf['nombre'] ?? ''), ', ');
                 $matchBirthday($inf['fecha_nacimiento'] ?? null, $full, 'Infante · ' . (string)($inf['sala'] ?? ''));
             }
-        } catch (Throwable) {}
+        } catch (Throwable $e) {
+            error_log('SGIEL DashboardController infantBirthdays: ' . $e->getMessage());
+        }
 
         $startStr = $start->format('Y-m-d');
         $endStr = $end->format('Y-m-d');
@@ -420,7 +430,9 @@ final class DashboardController
                     ];
                 }
             }
-        } catch (Throwable) {}
+        } catch (Throwable $e) {
+            error_log('SGIEL DashboardController policyExpiries: ' . $e->getMessage());
+        }
 
         try {
             $qAptos = $this->db->prepare(
@@ -443,7 +455,9 @@ final class DashboardController
                     ];
                 }
             }
-        } catch (Throwable) {}
+        } catch (Throwable $e) {
+            error_log('SGIEL DashboardController medicalExpiries: ' . $e->getMessage());
+        }
 
         require_once __DIR__ . '/../models/ChildActivityCalendar.php';
         try {

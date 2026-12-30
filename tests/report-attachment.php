@@ -66,11 +66,11 @@ $db->beginTransaction(); reject($db,fn()=>$m->saveSelection(1,1,[],$current['rep
 $m->saveSelection(1,1,[],$current['report_token'],$current['selection_token']); check($m->selectionSnapshot(1,1)['selected']===[],'explicitly clear selection');
 reject($db,fn()=>$m->get(3,1,1),OutOfBoundsException::class);
 foreach (['UPDATE report_attachment SET filename=\'x\' WHERE id=1','DELETE FROM report_attachment WHERE id=1'] as $sql) reject($db,fn()=>$db->exec($sql),PDOException::class);
-for($i=3;$i<10;$i++) $m->store(1,1,'a.pdf',$pdf,$s['report_token']);
+for($i=3;$i<15;$i++) $m->store(1,1,'a.pdf',$pdf,$s['report_token']);
 reject($db,fn()=>$m->store(1,1,'a.pdf',$pdf,$s['report_token']),OverflowException::class);
 $audit=json_encode($db->query('SELECT * FROM log_auditoria')->fetchAll()); check(!str_contains($audit,'a.pdf') && !str_contains($audit,'Synthetic evidence'),'audit excludes filename and payload');
 foreach ([3,99] as $actor) { reject($db,fn()=>$m->get(1,$actor,1),UnexpectedValueException::class); reject($db,fn()=>$m->listMetadata(1,$actor),UnexpectedValueException::class); }
-$db->exec("UPDATE memoria_anual_ia SET estado_documento='Aprobado Oficial' WHERE id_memoria=1"); check($m->get(1,1,1)['payload']===$pdf && count($m->listMetadata(1,1))===10,'approved report readable');
+$db->exec("UPDATE memoria_anual_ia SET estado_documento='Aprobado Oficial' WHERE id_memoria=1"); check($m->get(1,1,1)['payload']===$pdf && count($m->listMetadata(1,1))===15,'approved report readable');
 $db->exec("UPDATE memoria_anual_ia SET estado_documento='Borrador Preliminar' WHERE id_memoria=1");
 $other=(new ReportEvidence($db))->snapshot(3,1); $boundary=$pdf.str_repeat(' ',5242880-strlen($pdf)); $boundaryId=$m->store(3,1,'boundary.pdf',$boundary,$other['report_token']); check($m->get(3,1,$boundaryId)['payload']===$boundary,'5 MiB accepted');
 $beforeRow=$db->query('SELECT * FROM memoria_anual_ia WHERE id_memoria=1')->fetch(PDO::FETCH_ASSOC);

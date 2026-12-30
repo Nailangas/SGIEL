@@ -57,6 +57,9 @@
                 Vence a las <?= escape(date('H:i:s', (int)$info['expires_at'])) ?>
             </p>
             <form method="post" action="<?= escape(BASE_PATH) ?>/fichaje/confirmar-celular">
+                <?php if (function_exists('csrfToken')): ?>
+                    <input type="hidden" name="csrf" value="<?= escape(csrfToken()) ?>">
+                <?php endif; ?>
                 <input type="hidden" name="token" value="<?= escape((string)$token) ?>">
                 <button type="submit" class="kiosk-submit">
                     <i class="fa-solid fa-check" aria-hidden="true"></i> Sí, soy yo — Confirmar fichaje

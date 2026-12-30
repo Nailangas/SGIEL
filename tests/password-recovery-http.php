@@ -54,7 +54,7 @@ try {
  check(str_contains($uniform,'name="dni" value="00000001"') && !str_contains($uniform,'1@example.test'),'DNI retained escaped without JavaScript or explicit API email echoed');
  $dom=new DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">'.$success); $xpath=new DOMXPath($dom);
  $status=$xpath->query('//*[@role="status"]');
- check($status->length===1 && trim($status->item(0)->textContent)==='Se envió un código al correo 1***@example.test' && str_contains($status->item(0)->getAttribute('style'),'font-weight: 700'),'confirmed mask actually rendered prominently in reset status');
+ check($status->length===1 && trim($status->item(0)->textContent)==='Se envió un código al correo 1***@example.test' && str_contains($status->item(0)->getAttribute('class'),'reset-notice'),'confirmed mask actually rendered prominently in reset status');
  preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$readMail(),$m); $code=$m[0];
  check(!str_contains($uniform,$code),'no code rendered');
  check(str_contains($uniform,'storage/mail_outbox/') && str_contains($uniform,'Solo entorno local'),'constant local operator notice');
@@ -78,7 +78,7 @@ try {
  [$s,$b]=$http('/login'); check($s===200 && str_contains($b,'Iniciar sesión') && str_contains($b,'role="status"'),'one-time flash');
  [$s,$b]=$http('/login'); check(!str_contains($b,'role="status"'),'flash consumed');
  [$s,$b]=$http('/restablecer-contrasena','POST',$reset); check($s===422 && str_contains($b,'El código ingresado es inválido o ha expirado'),'single use');
- [$s,$b,$h]=$http('/'); check($s===303 && in_array('Location: /login',$h,true),'no auto login');
+ [$s,$b,$h]=$http('/'); check($s===303 && in_array('Location: /login?next=%2F',$h,true),'no auto login');
  file_put_contents($dir.'/clock','3000'); $http('/recuperar-contrasena','POST',$request); preg_match('/(?<![0-9])[0-9]{6}(?![0-9])/',$readMail(),$m);
  file_put_contents($dir.'/clock','3900'); [$s,$b]=$http('/restablecer-contrasena','POST',array_replace($reset,['code'=>$m[0]])); check($s===422 && str_contains($b,'El código ingresado es inválido o ha expirado'),'expired');
  [$s,$b]=$http('/restablecer-contrasena','POST',array_replace($reset,['dni'=>'"><script>alert(1)</script>'])); check(!str_contains($b,'<script>alert(1)</script>') && str_contains($b,'&quot;&gt;&lt;script&gt;'),'escaped identity');
@@ -90,7 +90,7 @@ try {
   check(!str_contains($uniform,$otp[0]) && !str_contains(file_get_contents($dir.'/stderr'),$otp[0]),'every delivered OTP absent from response and logs');
  }
  [$s,$b]=$http('/storage/mail_outbox/example.eml'); check($s===404 && !str_contains($b,$code),'outbox unavailable through front controller');
- foreach(['/logout','/cambiar-contrasena','/personal/pin','/personal/restablecer-cuenta'] as $p) { [$s,$b,$h]=$http($p,$p==='/logout'?'POST':'GET'); check($s===303 && in_array('Location: /login',$h,true),'sibling unauthenticated '.$p); }
+ foreach(['/logout','/cambiar-contrasena','/personal/pin','/personal/restablecer-cuenta'] as $p) { $expectedLoc = ($p === '/logout' || $p === '/cambiar-contrasena') ? 'Location: /login' : 'Location: /login?next=' . rawurlencode($p); [$s,$b,$h]=$http($p,$p==='/logout'?'POST':'GET'); check($s===303 && in_array($expectedLoc,$h,true),'sibling unauthenticated '.$p); }
  [$s,$b]=$http('/login','POST'); check($s===403 && $b==='Solicitud inválida.','preserve login csrf');
  $before=$db->query('SELECT * FROM usuario ORDER BY id_usuario')->fetchAll(PDO::FETCH_ASSOC); $files=glob($dir.'/mail_outbox/*.eml');
  foreach ([' 00000001','00000001 ',"00000001\n",'0000001','000000001','０００００００１'] as $dni) {

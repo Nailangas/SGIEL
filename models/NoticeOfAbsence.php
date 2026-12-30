@@ -18,7 +18,7 @@ final class NoticeOfAbsence
             "SELECT a.id_auxiliar, p.nombre, p.apellido
              FROM auxiliar_sala a
              JOIN personal_voluntario p ON p.id_voluntario = a.id_voluntario
-             WHERE p.id_usuario = ? AND p.activo = 1 AND p.funcion_operativa = 'Auxiliar de Sala'"
+             WHERE p.id_usuario = ? AND p.activo = 1 AND p.funcion_operativa IN ('Auxiliar de Sala', 'Directora')"
         );
         $query->execute([$userId]);
         return $query->fetch(PDO::FETCH_ASSOC) ?: null;

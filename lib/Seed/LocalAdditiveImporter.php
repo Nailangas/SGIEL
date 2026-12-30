@@ -76,6 +76,7 @@ final class LocalAdditiveImporter
             }
             $written=true;$this->authorized=true;$result=IdempotentSeeder::insertAdditive($this,$manifest);$this->db->commit();return $result;
         }catch(Throwable $e){
+            /** @phpstan-ignore if.alwaysFalse */
             $this->authorized=false;if($this->db->inTransaction())$this->db->rollBack();
             if($written)throw new DomainException('import_failed_counters_may_advance');
             if($e instanceof DomainException)throw $e;

@@ -12,15 +12,6 @@ if ($hasLayout) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tablero de Comedor y Raciones — SGIEL</title>
     <link rel="stylesheet" href="<?= escape(BASE_PATH) ?>/public/style.css">
-    <style>
-        .k-metrics { display: flex; gap: 20px; margin-bottom: 30px; }
-        .k-card { flex: 1; padding: 20px; border-radius: 8px; text-align: center; color: white; }
-        .k-num { font-size: 2.5em; font-weight: bold; margin: 5px 0; }
-        .card-green { background: #1E4D2B; }
-        .card-emerald { background: #117A65; }
-        .card-orange { background: #4A235A; }
-        .allergy-alert { border-left: 6px solid #4A235A; background: #fadbd8; padding: 12px; margin-bottom: 10px; border-radius: 4px; }
-    </style>
 </head>
 <body>
 <main>

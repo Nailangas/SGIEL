@@ -77,7 +77,7 @@ CREATE TABLE poliza_seguro_version (id_version INTEGER PRIMARY KEY AUTOINCREMENT
         [$code,$html]=$request('/seguros/editar?id=1&accion='.$query); $other=$form($html);
         check($code===200 && $other['accion']===$action && $other['fecha_vencimiento']==='2020-12-31','GET action preserves existing dates '.$action);
     }
-    foreach ([0,2,3] as $actor) foreach ([null,$post] as $body) $reject('/seguros/editar?id=1&accion=actualizar',$body,$actor,$actor===2 ? [403,'Acceso denegado.',''] : [303,'','/login']);
+    foreach ([0,2,3] as $actor) foreach ([null,$post] as $body) $reject('/seguros/editar?id=1&accion=actualizar',$body,$actor,$actor===2 ? [403,'Acceso denegado.',''] : [303,'',$body===null ? '/login?next=' . rawurlencode('/seguros/editar?id=1&accion=actualizar') : '/login']);
     foreach (['id','accion','revision','csrf','compania_aseguradora'] as $key) {
         $bad=$post; $bad[$key]=['bad'];
         $reject('/seguros/editar',$bad,1,$key==='csrf' ? [403,'Solicitud inválida.',''] : [400,'Datos incompletos.','']);
@@ -114,7 +114,7 @@ CREATE TABLE poliza_seguro_version (id_version INTEGER PRIMARY KEY AUTOINCREMENT
     $reject('/seguros/editar',$post,1,[409,'La póliza cambió. Recargue e intente nuevamente.','']);
     [$code,$history]=$request('/seguros/editar?id=1&accion=renovar'); $renew=$form($history);
     check($code===200 && str_contains($history,'Baseline') && str_contains($history,'capturada') && str_contains($history,'A&lt;script&gt;') && str_contains($history,'B&lt;b&gt;') && !str_contains($history,'A<script>') && !str_contains($history,'&quot;id_poliza&quot;'),'history fields escaped no raw JSON or invented baseline date');
-    foreach ([0,2,3] as $actor) $reject('/seguros/editar?id=1&accion=actualizar',null,$actor,$actor===2 ? [403,'Acceso denegado.',''] : [303,'','/login']);
+    foreach ([0,2,3] as $actor) $reject('/seguros/editar?id=1&accion=actualizar',null,$actor,$actor===2 ? [403,'Acceso denegado.',''] : [303,'','/login?next=' . rawurlencode('/seguros/editar?id=1&accion=actualizar')]);
     $renew['fecha_vigencia_desde']='2021-01-01'; $renew['fecha_vencimiento']='2021-12-31';
     $assertChange($renew,'Renovar','Vigente');
     $before=$state(); $create=['csrf'=>'fixture-csrf','numero_poliza'=>'NEW','compania_aseguradora'=>'C','tipo_cobertura'=>'Edilicio EBY','fecha_vigencia_desde'=>'2026-01-01','fecha_vencimiento'=>'2026-12-31'];

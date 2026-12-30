@@ -19,9 +19,9 @@ function checkCatalogue(bool $condition, string $message): void {
     echo "PASS $message\n";
 }
 $empty = renderInsurance([]);
-checkCatalogue(str_contains($empty, '<h2>Catálogo orientativo</h2>'), 'guide heading');
+checkCatalogue(str_contains($empty, 'id="insurance-catalogue"') && str_contains($empty, 'Catálogo orientativo'), 'guide heading');
 checkCatalogue(str_contains($empty, 'Detalle de Pólizas Registradas') && str_contains($empty, 'No hay pólizas de seguro registradas en el sistema.'), 'separate empty registered policies');
-preg_match('~<section aria-labelledby="insurance-catalogue"[^>]*>(.*?)</section>~s', $empty, $match);
+preg_match('~<details class="sgiel-accordion"[^>]*>(.*?)</details>~s', $empty, $match);
 $guide = $match[1] ?? '';
 foreach (['Coberturas para consultar', 'Responsabilidad civil', 'Accidentes personales', 'niños', 'voluntarios', 'incendio', 'responsabilidad locativa', 'robo', 'Salidas y traslados', 'extensión territorial', 'actividades', 'Si existe personal en relación de dependencia', 'Esta guía no acredita contratación, vigencia ni cobertura de un siniestro.', 'Para establecimientos comprendidos', 'Ordenanza III - N° 229', 'artículo 19'] as $text) {
     checkCatalogue(str_contains($guide, $text), "guide includes $text");

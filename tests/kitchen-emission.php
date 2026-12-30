@@ -261,7 +261,7 @@ try {
     check(str_contains($body, 'TOTAL INFANTES PRESENTES'), 'preview displays metrics');
     preg_match('/<section class="card" aria-labelledby="k-roster-heading".*?<\/section>/s', $body, $rosterMatch);
     $rosterHtml = $rosterMatch[0] ?? '';
-    check(str_contains($rosterHtml, 'Fecha: 2026-05-10') && str_contains($rosterHtml, 'Turno: Mañana'), 'HTTP roster shows selected date and shift');
+    check((str_contains($rosterHtml, 'Fecha: 10/05/2026') || str_contains($rosterHtml, 'Fecha: 2026-05-10')) && str_contains($rosterHtml, 'Turno: Mañana'), 'HTTP roster shows selected date and shift');
     check(substr_count($rosterHtml, 'Pérez, Mateo') === 1 && substr_count($rosterHtml, 'Gómez, Lucía') === 1, 'HTTP roster includes both children exactly once despite multiple allergies');
     check((bool)preg_match('/Pérez, Mateo<\/td><td>Sala Cuna<\/td><td>Especial/', $rosterHtml) && (bool)preg_match('/Gómez, Lucía<\/td><td>Sala Cuna<\/td><td>Común/', $rosterHtml), 'HTTP roster shows room and menu classification');
     $ordCount = (int)$dbProbe->query('SELECT COUNT(*) FROM orden_comedor')->fetchColumn();

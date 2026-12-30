@@ -70,7 +70,8 @@ foreach ([$html, $empty] as $rendered) {
     checkPresentation($numbers[1] === ['9', '6', '3'], 'supplied integer totals remain unchanged');
     checkPresentation(str_contains($rendered, 'method="get" action="/test/comedor"') && str_contains($rendered, 'method="post" action="/test/comedor/emitir"') && str_contains($rendered, 'name="csrf" value="synthetic-csrf"') && str_contains($rendered, 'name="fecha" value="2026-01-02"') && str_contains($rendered, 'value="Manana" selected'), 'existing consult/emission forms and selections remain');
 }
-checkPresentation(str_contains($html, '.k-diet-alert') && str_contains($html, '@media print') && str_contains($html, 'break-inside: avoid'), 'view includes scoped printable card styles');
+$styleCss = (string)file_get_contents(dirname(__DIR__) . '/public/style.css');
+checkPresentation(str_contains($html, 'k-diet-alert') && str_contains($styleCss, '.k-diet-alert') && str_contains($styleCss, '@media print') && str_contains($styleCss, 'break-inside: avoid'), 'view includes scoped printable card styles');
 $rosterHtml = renderKitchen([], [
     ['nombre' => 'Ana <x>', 'apellido' => 'Uno', 'nombre_espacio' => 'Sala & A', 'especial' => 0],
     ['nombre' => 'Beto', 'apellido' => 'Dos', 'nombre_espacio' => 'Sala B', 'especial' => 1],

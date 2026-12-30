@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../models/CronAutomations.php';
 require_once __DIR__ . '/../middleware/AuthMiddleware.php';
 function escape(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+if (!function_exists('csrfToken')) { function csrfToken(): string { return 'fixture'; } }
 function renderView(string $view, array $data = []): void { extract($data); require __DIR__ . '/../views/' . $view . '.php'; }
 if (!function_exists('format_date_ar')) {
     function format_date_ar(?string $date): string {

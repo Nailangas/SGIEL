@@ -52,7 +52,7 @@ foreach (['anonymous' => null, 'directora' => $directora, 'preview' => $previewU
         $_SERVER['REQUEST_METHOD'] = $method; $_POST = ['csrf'=>'valid', 'role'=>'SuperAdmin']; $_GET = ['id'=>'1'];
         $calls = 0; $before = $snapshot(); http_response_code(200); ob_start();
         (new LiquidationPaymentController(static function () use ($db, &$calls): PDO { $calls++; return $db; }))->$action();
-        $body = ob_get_clean(); $allowed = $label === 'admin';
+        $body = ob_get_clean(); $allowed = in_array($label, ['admin', 'directora'], true);
         if (http_response_code() !== ($allowed ? 503 : 403) || $body !== ($allowed ? 'Esquema de pagos no disponible.' : 'Acceso denegado.') || $calls !== ($allowed ? 1 : 0) || $snapshot() !== $before) $failures[] = "actual user $label $action guard or state";
     }
 }
@@ -117,7 +117,7 @@ try {
         };
         foreach ([
             ['GET', '/liquidacion/pagos?id=1', 'admin', 503, 'Esquema de pagos no disponible.'],
-            ['GET', '/liquidacion/pagos?id=1', 'directora', 403, 'Acceso denegado.'],
+            ['GET', '/liquidacion/pagos?id=1', 'directora', 503, 'Esquema de pagos no disponible.'],
             ['POST', '/liquidacion/pagos/registrar', 'admin', 503, 'Esquema de pagos no disponible.'],
             ['POST', '/liquidacion/pagos/anular', 'admin', 503, 'Esquema de pagos no disponible.'],
             ['POST', '/liquidacion/pagos/registrar', 'preview', 403, 'Acceso denegado.'],
@@ -142,7 +142,7 @@ $recentLiquidations = [['id_liquidacion'=>'42', 'apellido'=>'A', 'nombre'=>'B', 
 foreach (['admin'=>$admin, 'directora'=>$directora, 'preview'=>$previewUser] as $label => $candidate) {
     $GLOBALS['fixture_user'] = $candidate; ob_start(); require dirname(__DIR__) . '/views/liquidation/index.php'; $html = ob_get_clean();
     $has = str_contains($html, 'href="/sgiel&amp;x/liquidacion/pagos?id=42"');
-    if ($has !== ($label === 'admin')) $failures[] = "history link visibility or prefixed URL $label";
+    if ($has !== in_array($label, ['admin', 'directora'], true)) $failures[] = "history link visibility or prefixed URL $label";
 }
 if ($failures) {
     foreach ($failures as $failure) fwrite(STDERR, "FAIL: $failure\n");

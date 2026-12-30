@@ -12,6 +12,9 @@ La prioridad de producción es: variables SMTP si `SGIEL_MAIL_HOST` no está vac
 
 La persona usuaria confirmó que funciona tras corregir la visibilidad de Apache; una autoprueba anterior fue aceptada y recibida. No identificó una entrada o salida concreta y esto no sustituye la verificación independiente ni una revisión nativa con veredicto. Véase [evidencia](evidencias/kiosk-temporary-pin.md).
 
+> **Nota operativa importante (`bin/test-mail.php` vs aplicación real):**  
+> El script CLI `bin/test-mail.php` lee **únicamente** `config/mail.local.php` (pensado para Mailpit local en `127.0.0.1:1025`), por lo que puede imprimir `SUCCESS: Mail test submitted.` enviando a Mailpit sin salir a Internet. En cambio, la **aplicación web real** (`config/bootstrap.php`) resuelve el transporte mediante `MailConfiguration::production()` (que prioriza `config/mail-path.php` → archivo externo como `C:/laragon/etc/sgiel/mail.php`). Para probar un envío SMTP real desde CLI usando la configuración productiva vigente, se debe usar `MailConfiguration::production()` con `MailTransport`. Verificado el 2026-12-16 con envío real vía `smtp.gmail.com` confirmado en bandeja de destino.
+
 ## Registro histórico de preparación y pruebas
 
 Lo siguiente conserva procedimientos y resultados de cortes anteriores, **no instrucciones operativas vigentes**. Los ejemplos antiguos de rutas dentro del proyecto, bootstrap desconectado, OTP pendiente o ausencia de entrega describen exclusivamente sus etapas.

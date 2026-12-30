@@ -76,7 +76,7 @@ if (PHP_SAPI === 'cli-server') {
 $dir=sys_get_temp_dir().'/sgiel-aux-kitchen-'.bin2hex(random_bytes(8)); mkdir($dir,0700);
 $db=new PDO('sqlite:'.$dir.'/fixture.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $db->exec("CREATE TABLE rol(id_rol INTEGER,nombre_rol TEXT); INSERT INTO rol VALUES(1,'Directora'),(2,'Auxiliar de Sala');
-CREATE TABLE usuario(id_usuario INTEGER,id_rol INTEGER,activo INTEGER,password_hash TEXT,debe_cambiar_password INTEGER,username TEXT); INSERT INTO usuario VALUES(1,1,1,'synthetic-hash',0,'director'),(2,2,1,'synthetic-hash',0,'aux'),(3,1,1,'synthetic-hash',0,'inactive-director'),(4,1,1,'synthetic-hash',0,'wrong-function');
+CREATE TABLE usuario(id_usuario INTEGER,id_rol INTEGER,activo INTEGER,password_hash TEXT,debe_cambiar_password INTEGER,username TEXT); INSERT INTO usuario VALUES(1,1,1,'synthetic-hash',0,'director'),(2,2,1,'synthetic-hash',0,'aux'),(3,2,1,'synthetic-hash',0,'inactive-director'),(4,2,1,'synthetic-hash',0,'wrong-function');
 CREATE TABLE personal_voluntario(id_voluntario INTEGER,id_usuario INTEGER,funcion_operativa TEXT,activo INTEGER); INSERT INTO personal_voluntario VALUES(1,1,'Directora',1),(2,2,'Auxiliar de Sala',1),(3,3,'Directora',0),(4,4,'Auxiliar de Sala',1);
 CREATE TABLE auxiliar_sala(id_auxiliar INTEGER,id_voluntario INTEGER); INSERT INTO auxiliar_sala VALUES(1,1),(2,2);
 CREATE TABLE espacio_formativo(id_espacio INTEGER,nombre_espacio TEXT); INSERT INTO espacio_formativo VALUES(1,'ForeignRoom'),(2,'OwnRoom');

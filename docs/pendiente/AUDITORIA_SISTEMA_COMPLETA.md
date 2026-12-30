@@ -40,8 +40,29 @@
 
 | Prioridad | Ítem | Descripción y Referencia |
 | :---: | :--- | :--- |
-| **Alta** | Cierre de auditoría UX S8/T12 y revisión PDF | Completar validación visual de PDFs generados con Dompdf y recorridos pendientes en [`evidencias/ux-current-checkpoint.md`](../evidencias/ux-current-checkpoint.md). |
-| **Alta** | Validación SMTP institucional y cron productivo | Verificar entrega SMTP real (CU-03 / CU-13) y programación de `bin/cron.php` en servidor destino. |
-| **Resuelto** | Análisis estático PHPStan Nivel 5 | Ejecución verificada el 2026-12-09 (`phpstan analyse --no-progress`): **`[OK] No errors`** (exit 0). |
-| **Resuelto** | Suite unitaria PHPUnit 11.5.58 | Ejecución verificada el 2026-12-09 (`phpunit --no-coverage`): **`OK (22 tests, 144 assertions)`**. |
+| **Alta** | Cierre de auditoría UX S8/T12 y revisión PDF | Completar validación visual de PDFs generados con Dompdf y recorridos CRUD pendientes en [`evidencias/ux-current-checkpoint.md`](../evidencias/ux-current-checkpoint.md). (Recorrido Playwright en Apache local con cuenta `Directora` sobre 20 rutas desktop/móvil y `/calendario-infantil` verificado sin errores JS ni desbordamiento el 2026-12-16). |
+| **Resuelto** | SMTP institucional y cron en este equipo | Envío SMTP real verificado vía `smtp.gmail.com` (`2026-12-16`). Tarea `\SGIEL-Cron-Nocturno` (`bin/cron.php`) **Habilitada y Listo** en este host (última ejecución `16/12/2026 00:15:01`, resultado `0`); **solo requiere reprogramación si se migra a otro servidor o hosting** (ver [`cron-windows.md`](../cron-windows.md)). |
+| **Resuelto** | MySQL nativo (`sgiel_app` + `049`/`050`) y `pdftotext` | Usuario dedicado `sgiel_app@127.0.0.1` configurado en `config/local.php`; tablas `049` y `050` presentes y registradas en `schema_migrations`; pruebas PDF (`28/28`, `10/10`, `44/44`) verificadas con `pdftotext.exe` de Laragon. |
+| **Resuelto** | Análisis estático PHPStan Nivel 5 | Ejecución verificada el 2026-12-16 (`composer analyse`) incluyendo `models/`, `controllers/`, `services/`, `middleware/` y `lib/`: **`[OK] No errors`** (exit 0). |
+| **Resuelto** | Suite unitaria PHPUnit 11.5.58 | Ejecución verificada el 2026-12-16 (`phpunit --no-coverage`): **`OK (22 tests, 144 assertions)`**. |
+| **Resuelto** | Endurecimiento Kiosco, vistas de error y desacoplamiento JS/CSS | Corregidos token mágico inicial de 24 bytes y validación de host en Kiosco, CSRF en formularios de Kiosco, retiro de `/prototipo` público, creación de `views/errors/404.php` y `500.php`, y extracción de JS/CSS inline de pantallas principales a `public/`. |
 | **Baja** | Evolución Fase 2 M12 | Implementar dictado por voz `es-AR`, galería semanal EXIF (Semanas 1–5) y adaptador multi-proveedor IA (ganchos preparados en UI). |
+
+---
+
+## 4. Plan de Trabajo para Cierre Total (Módulo por Módulo)
+
+- [x] **Fase 0 — Entorno y base local:** usuario MySQL `sgiel_app` en `config/local.php`, migraciones `049`/`050` registradas en `schema_migrations`, `pdftotext` verificado y árbol Git limpio en `feat/simulacion-integral`.
+- [x] **M1 (Acceso, RBAC, Parámetros y Auditoría):** recuperación real por SMTP verificada (`smtp.gmail.com` confirmado en bandeja el 2026-12-16), `/auditoria/pdf` limitado a `300` registros y probado en vivo (`200 OK`, `%PDF-`), y `password-recovery-http.php` (`155/155 PASS`).
+- [x] **M2 (Personal Voluntario):** rutas `/personal`, `/personal/alta`, `/personal/editar`, `/personal/baja`, `/personal/pin`, `/personal/restablecer-cuenta` y `/personal/exportar-pdf` verificadas en vivo (`200 OK`, desktop/móvil, `pdftotext` limpio) y `personnel-account-lifecycle-acceptance.php` (`24/24 PASS`).
+- [x] **M3 (Disponibilidad, Ausencias y Custodia):** rutas `/ausencias/revision`, `/asignaciones`, y `/disponibilidad` + `/ausencias` (vía `/vista-rol` con `Directora` vinculada a `auxiliar_sala`, corregido en `AuxiliaryAvailability` y `NoticeOfAbsence`) verificadas en vivo (`200 OK`, desktop/móvil, `0` errores JS).
+- [x] **M4 (Terminal de Fichaje y Jornadas):** `/terminal`, `/jornadas/inconclusas` (`200 OK`, desktop/móvil, `0` errores JS), `/fichaje` sin terminal (`403` limpio), y suites `kiosk-email-verification` (`13/13`), `kiosk-temporary-pin` (`41/41`), `ui01-markup` (`50/50`), `cron-mvp-acceptance` (`38/38`) y `jornada-regularization-contract` (`86/86`) en verde.
+- [x] **M5 (Liquidación, Recibo PDF y Pagos):** `/liquidacion`, `/liquidacion/recibo?id=45` (`200 OK`), `/liquidacion/recibo?id=45&pdf=1` (`200 OK`, `%PDF-`), `/liquidacion/pagos` (`403` esperado para `Directora`), `pdf01-receipt.php` (`10/10 PASS`) y `liquidation-payment-routing.php` (`PASS`). *(Prueba interactiva de `/liquidacion/pagos` con `SuperAdmin` `naila.lesiw` disponible en sesión propia).*
+- [ ] **M6 (Tutores, Infantes, Espacios y Calendario):** ABM real de tutor/infante/sala, edición real en `/calendario-infantil` y definición final sobre espacios físicos (`Sala 1–6` y `Huerta`).
+- [ ] **M7 (Espera FIFO, Matrículas y Asistencia):** recorrido móvil (`390px`) de asistencia, retiros anticipados, lotes y expiración/promoción FIFO (`120 h`).
+- [ ] **M8 (Expediente Clínico 3FN):** verificación en navegador de aislamiento Ley N° 25.326 entre `Directora` (`/infantes/medica`) y `Personal Pedagógico` (`/salud-preventiva` y `/infantes/observaciones`).
+- [ ] **M9 (Comedor):** emisión real de orden con alergias activas y revisión visual de `/comedor/pdf`.
+- [ ] **M10 (Seguros, Adjuntos e Incidencias):** prueba real de carga/descarga de adjuntos (hasta 5 MiB, tope 15 por propietario), incidencias y previsualización CSP en móvil.
+- [ ] **M11 (Alertas Preventivas y WhatsApp):** disparo real de `/alertas/ejecutar`, resolución en lote, enlaces `wa.me` y ejecución programada de `bin/cron.php`.
+- [ ] **M12 (Dashboards, Redactor Asistente y Consultor):** prueba real con Ollama activo en `/redactor-asistente` (borrador → aprobación → PDF A4 → reapertura) y `/consultor`.
+- [ ] **Cierre Global:** validar cadena de migraciones limpia desde cero (resolviendo colisión histórica en `003`), correr batería completa (`composer analyse`, `phpunit`, `run-all.php`, `test:e2e-browser`, `test:browser`), mergear `feat/simulacion-integral` → `main` y publicar en remoto.

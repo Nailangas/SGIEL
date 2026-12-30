@@ -40,12 +40,12 @@ final class EvidenceAppendix
             $q=$this->db->prepare('SELECT attachment_id FROM report_attachment_selection WHERE report_id=? AND epoch=? ORDER BY attachment_id'.$lock);
             $q->execute([$reportId,$epoch]); $directIds=$q->fetchAll(PDO::FETCH_COLUMN);
             $items=[];
-            $policy=$this->db->prepare('SELECT a.filename,a.mime,a.payload FROM insurance_policy_attachment a JOIN poliza_seguro p ON p.id_poliza=a.policy_id WHERE a.id=?'.$lock);
+            $policy=$this->db->prepare('SELECT a.* FROM insurance_policy_attachment a JOIN poliza_seguro p ON p.id_poliza=a.policy_id WHERE a.id=?'.$lock);
             foreach ($policyIds as $id) {
                 $auth->authorizeAttachment((int)$id,$actor); $policy->execute([$id]); $row=$policy->fetch(PDO::FETCH_ASSOC);
                 if (!$row) throw new InvalidArgumentException('Selección inválida.'); $items[]=$row;
             }
-            $direct=$this->db->prepare('SELECT filename,mime,payload FROM report_attachment WHERE id=? AND report_id=? AND epoch=?'.$lock);
+            $direct=$this->db->prepare('SELECT * FROM report_attachment WHERE id=? AND report_id=? AND epoch=?'.$lock);
             foreach ($directIds as $id) {
                 $direct->execute([$id,$reportId,$epoch]); $row=$direct->fetch(PDO::FETCH_ASSOC);
                 if (!$row) throw new InvalidArgumentException('Selección inválida.'); $items[]=$row;
@@ -60,14 +60,66 @@ final class EvidenceAppendix
         }
     }
 
+    public static function extractPhotoDate(string $bytes, ?string $fallbackDate = null): ?string
+    {
+        if (function_exists('exif_read_data') && str_starts_with($bytes, "\xff\xd8\xff")) {
+            $exif = @exif_read_data('data://image/jpeg;base64,' . base64_encode($bytes), 'EXIF', true);
+            $raw = $exif['EXIF']['DateTimeOriginal'] ?? $exif['EXIF']['DateTimeDigitized'] ?? $exif['IFD0']['DateTime'] ?? null;
+            if (is_string($raw) && preg_match('/^(\d{4}):(\d{2}):(\d{2})/', $raw, $m)) {
+                return "{$m[1]}-{$m[2]}-{$m[3]}";
+            }
+        }
+        if (is_string($fallbackDate) && preg_match('/^(\d{4}-\d{2}-\d{2})/', $fallbackDate, $m)) {
+            return $m[1];
+        }
+        return null;
+    }
+
+    public static function weekOfMonth(?string $date): ?int
+    {
+        if ($date !== null && preg_match('/^\d{4}-\d{2}-(\d{2})/', $date, $m)) {
+            $day = max(1, min(31, (int)$m[1]));
+            return min(5, (int)ceil($day / 7));
+        }
+        return null;
+    }
+
     private function render(array $items): string
     {
         if (!$items) return '';
-        $html='<section><h2>Anexo de evidencias</h2>'; $pixels=0;
-        foreach ($items as $item) {
+        $enriched = [];
+        foreach ($items as $idx => $item) {
+            $bytes = is_resource($item['payload']) ? stream_get_contents($item['payload']) : (string)$item['payload'];
+            $item['payload'] = $bytes;
+            $photoDate = self::extractPhotoDate($bytes, isset($item['created_at']) ? (string)$item['created_at'] : null);
+            $item['_date'] = $photoDate;
+            $item['_week'] = self::weekOfMonth($photoDate);
+            $item['_idx'] = $idx;
+            $enriched[] = $item;
+        }
+        usort($enriched, static function (array $a, array $b): int {
+            $wa = $a['_week'] ?? 99;
+            $wb = $b['_week'] ?? 99;
+            if ($wa !== $wb) return $wa <=> $wb;
+            $da = $a['_date'] ?? '9999-99-99';
+            $db = $b['_date'] ?? '9999-99-99';
+            if ($da !== $db) return strcmp($da, $db);
+            return $a['_idx'] <=> $b['_idx'];
+        });
+
+        $html='<section><h2>Anexo de evidencias</h2>'; $pixels=0; $currentWeek = null;
+        foreach ($enriched as $item) {
+            if ($item['_week'] !== null && $item['_week'] !== $currentWeek) {
+                $currentWeek = $item['_week'];
+                $html .= '<h3>Semana ' . (int)$currentWeek . '</h3>';
+            }
             $name=htmlspecialchars($item['filename'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-            $bytes=is_resource($item['payload']) ? stream_get_contents($item['payload']) : $item['payload'];
-            $html.='<div><p>'.$name.'</p>';
+            $dateSuffix = '';
+            if ($item['_date'] !== null && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $item['_date'], $dm)) {
+                $dateSuffix = ' (' . $dm[3] . '/' . $dm[2] . '/' . $dm[1] . ')';
+            }
+            $bytes=$item['payload'];
+            $html.='<div><p>'.$name.$dateSuffix.'</p>';
             if ($item['mime']==='application/pdf' && str_starts_with($bytes,'%PDF-')) {
                 $html.='<p>Documento PDF adjunto disponible en el sistema</p>';
             } else {

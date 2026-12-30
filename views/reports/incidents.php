@@ -8,22 +8,6 @@ require dirname(__DIR__) . '/layout/nav.php';
 $editable = $snapshot['status'] === 'Borrador Preliminar';
 $reportRouteBase = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/redactor-asistente') ? '/redactor-asistente' : (str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual');
 ?>
-<style>
-.rinc-shell { max-width: 1060px; margin: 0 auto; padding: 1.5rem 1.25rem 2.5rem; }
-.rinc-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.15rem; }
-.rinc-title { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--text, #0f172a); }
-.rinc-sub { margin: .35rem 0 0; color: var(--muted, #475569); font-size: .9rem; }
-.rinc-banner { padding: .8rem 1rem; border-radius: 10px; border: 1px solid rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.08); color: var(--text, #0f172a); margin-bottom: 1rem; font-size: .9rem; }
-.rinc-warn { padding: .8rem 1rem; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.38); background: rgba(239, 68, 68, 0.10); color: #b91c1c; margin-bottom: 1rem; font-size: .9rem; font-weight: 600; }
-.rinc-card { background: var(--surface, #ffffff); border: 1px solid var(--border, #e2e8f0); border-radius: 14px; padding: 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
-.rinc-list { list-style: none; padding: 0; margin: 0 0 1.1rem; display: flex; flex-direction: column; gap: .65rem; }
-.rinc-item { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .85rem; padding: .8rem .95rem; border-radius: 10px; border: 1px solid var(--border, #e2e8f0); background: var(--bg, #f8fafc); font-size: .9rem; color: var(--text, #0f172a); }
-.rinc-badge { display: inline-flex; align-items: center; padding: .18rem .55rem; border-radius: 999px; font-size: .76rem; font-weight: 600; }
-.rinc-badge-in { background: rgba(16, 185, 129, 0.14); color: #047857; border: 1px solid rgba(16, 185, 129, 0.35); }
-.rinc-badge-out { background: rgba(245, 158, 11, 0.14); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35); }
-.rinc-summary { width: 100%; box-sizing: border-box; padding: .75rem .9rem; border-radius: 10px; border: 1px solid var(--border, #cbd5e1); background: var(--bg, #f8fafc); color: var(--text, #0f172a); font-family: inherit; font-size: .9rem; line-height: 1.5; }
-body.dark-mode .rinc-warn, [data-theme="dark"] .rinc-warn { color: #fecaca; }
-</style>
 
 <main class="rinc-shell">
     <div class="rinc-header">

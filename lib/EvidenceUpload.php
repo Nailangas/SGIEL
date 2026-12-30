@@ -5,6 +5,7 @@ final class EvidenceUpload
 {
     public const MAX_IMAGE_DIMENSION = 12000;
     public const MAX_IMAGE_PIXELS = 64000000;
+    public const MAX_ATTACHMENTS_PER_OWNER = 15;
 
     public static function validate(string $filename, string $bytes): string
     {

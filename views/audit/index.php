@@ -49,8 +49,8 @@ $classifyAction = static function (string $action): array {
     </div>
 
     <form id="audit-filters" method="get" action="<?= escape(BASE_PATH) ?>/auditoria">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.85rem; align-items: end;">
-            <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
+        <div class="audit-filter-grid">
+            <label class="audit-filter-field">
                 Usuario exacto
                 <?php
                 $selectedUser = (string)($filters['usuario'] ?? '');
@@ -59,7 +59,7 @@ $classifyAction = static function (string $action): array {
                     $userOptions[] = $selectedUser;
                 }
                 ?>
-                <select name="usuario" class="form-control" style="margin: 0;">
+                <select name="usuario" class="form-control">
                     <option value="">Todos los usuarios</option>
                     <?php foreach ($userOptions as $uOpt): ?>
                     <option value="<?= escape((string)$uOpt) ?>" <?= $selectedUser === (string)$uOpt ? 'selected' : '' ?>><?= escape((string)$uOpt) ?></option>
@@ -67,7 +67,28 @@ $classifyAction = static function (string $action): array {
                 </select>
             </label>
 
-            <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
+            <label class="audit-filter-field">
+                Categoría
+                <?php
+                $selectedCat = (string)($filters['categoria'] ?? '');
+                $categoryOptions = [
+                    'sesion' => 'Sesión',
+                    'alta' => 'Alta',
+                    'modificacion' => 'Modificación',
+                    'seguridad' => 'Baja / Seguridad',
+                    'batch' => 'Proceso Batch',
+                    'forense' => 'Consulta Forense',
+                ];
+                ?>
+                <select name="categoria" class="form-control">
+                    <option value="">Todas las categorías</option>
+                    <?php foreach ($categoryOptions as $cKey => $cLabel): ?>
+                    <option value="<?= escape($cKey) ?>" <?= $selectedCat === $cKey ? 'selected' : '' ?>><?= escape($cLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+
+            <label class="audit-filter-field">
                 Acción exacta
                 <?php
                 $selectedAction = (string)($filters['accion'] ?? '');
@@ -76,7 +97,7 @@ $classifyAction = static function (string $action): array {
                     $actionOptions[] = $selectedAction;
                 }
                 ?>
-                <select name="accion" class="form-control" style="margin: 0;">
+                <select name="accion" class="form-control">
                     <option value="">Todas las acciones</option>
                     <?php foreach ($actionOptions as $aOpt): ?>
                     <option value="<?= escape((string)$aOpt) ?>" <?= $selectedAction === (string)$aOpt ? 'selected' : '' ?>><?= escape((string)$aOpt) ?></option>
@@ -84,7 +105,7 @@ $classifyAction = static function (string $action): array {
                 </select>
             </label>
 
-            <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
+            <label class="audit-filter-field">
                 Entidad afectada
                 <?php
                 $selectedEntity = (string)($filters['entidad'] ?? '');
@@ -93,7 +114,7 @@ $classifyAction = static function (string $action): array {
                     $entityOptions[] = $selectedEntity;
                 }
                 ?>
-                <select name="entidad" class="form-control" style="margin: 0;">
+                <select name="entidad" class="form-control">
                     <option value="">Todas las entidades</option>
                     <?php foreach ($entityOptions as $entityName): ?>
                     <option value="<?= escape((string)$entityName) ?>" <?= $selectedEntity === (string)$entityName ? 'selected' : '' ?>><?= escape((string)$entityName) ?></option>
@@ -101,21 +122,32 @@ $classifyAction = static function (string $action): array {
                 </select>
             </label>
 
-            <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
+            <label class="audit-filter-field">
+                Período rápido
+                <?php $selectedPeriod = (string)($filters['periodo'] ?? ''); ?>
+                <select id="audit-period-preset" name="periodo" class="form-control">
+                    <option value="">Personalizado / Todos</option>
+                    <option value="hoy" <?= $selectedPeriod === 'hoy' ? 'selected' : '' ?>>Hoy</option>
+                    <option value="7d" <?= $selectedPeriod === '7d' ? 'selected' : '' ?>>Últimos 7 días</option>
+                    <option value="mes" <?= $selectedPeriod === 'mes' ? 'selected' : '' ?>>Este mes</option>
+                </select>
+            </label>
+
+            <label class="audit-filter-field">
                 Desde
-                <input type="date" name="desde" value="<?= escape($filters['desde'] ?? '') ?>" class="form-control" style="margin: 0;">
+                <input type="date" id="audit-desde" name="desde" value="<?= escape($filters['desde'] ?? '') ?>" class="form-control">
             </label>
 
-            <label style="font-weight: 700; font-size: 0.84rem; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; margin: 0;">
+            <label class="audit-filter-field">
                 Hasta
-                <input type="date" name="hasta" value="<?= escape($filters['hasta'] ?? '') ?>" class="form-control" style="margin: 0;">
+                <input type="date" id="audit-hasta" name="hasta" value="<?= escape($filters['hasta'] ?? '') ?>" class="form-control">
             </label>
 
-            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-                <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; padding: 0.58rem 1.1rem; font-weight: 700; border-radius: 10px; margin: 0;">
-                    <i class="fa-solid fa-magnifying-glass"></i> Filtrar
+            <div class="audit-filter-actions">
+                <button type="submit" class="btn btn-accent" style="background-color: #4A235A; color: #ffffff; font-weight: 700; border-radius: 10px;">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Filtrar
                 </button>
-                <a href="<?= escape(BASE_PATH . '/auditoria?per_page=' . $result['limit']) ?>" class="btn btn-secondary" style="padding: 0.58rem 0.9rem; font-weight: 700; border-radius: 10px; text-decoration: none; margin: 0;">Limpiar</a>
+                <a href="<?= escape(BASE_PATH . '/auditoria?per_page=' . $result['limit']) ?>" class="btn btn-secondary" style="font-weight: 700; border-radius: 10px; text-decoration: none;">Limpiar</a>
             </div>
         </div>
     </form>
@@ -125,19 +157,21 @@ $classifyAction = static function (string $action): array {
 $hasAuditFilters = ($filters['usuario'] ?? '') !== ''
     || ($filters['accion'] ?? '') !== ''
     || ($filters['entidad'] ?? '') !== ''
+    || ($filters['categoria'] ?? '') !== ''
+    || ($filters['periodo'] ?? '') !== ''
     || ($filters['desde'] ?? '') !== ''
     || ($filters['hasta'] ?? '') !== '';
 $auditPdfScope = $hasAuditFilters
     ? 'Exportando asientos según los filtros activos.'
     : 'Sin filtros activos: exportando todos los asientos disponibles (hasta 1000 registros).';
 ?>
-<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.85rem;">
-    <div style="display: inline-flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+<div class="audit-toolbar">
+    <div class="audit-toolbar__group">
         <span class="badge" style="background: #eaf2eb; color: #1E4D2B; font-weight: 800; padding: 0.35rem 0.8rem; border: 1px solid #c7e1ce; border-radius: 9999px;">
             Total: <?= (int)$result['total'] ?> · Página <?= (int)$page ?>
         </span>
         <label style="margin: 0; font-size: 0.82rem; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 0.4rem;">
-            <i class="fa-solid fa-list-ol"></i> Filas por página:
+            <i class="fa-solid fa-list-ol" aria-hidden="true"></i> Filas por página:
             <select id="audit-page-size" name="per_page" form="audit-filters" class="form-control" style="width: auto; min-width: 72px; padding: 0.28rem 2rem 0.28rem 0.6rem; margin: 0; font-size: 0.82rem; border-radius: 8px;">
                 <?php
                 $pageSizes = class_exists('LogAuditoria') ? LogAuditoria::PAGE_SIZES : [10, 20, 25, 50, 100];
@@ -148,9 +182,9 @@ $auditPdfScope = $hasAuditFilters
             </select>
         </label>
     </div>
-    <div style="display: inline-flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
+    <div class="audit-toolbar__group">
         <p id="audit-scroll-hint" style="margin: 0; font-size: 0.82rem; color: var(--text-muted); font-weight: 500;">
-            <i class="fa-regular fa-eye"></i> Hacé clic en <strong>Ver detalle</strong> para inspeccionar el asiento técnico completo.
+            <i class="fa-regular fa-eye" aria-hidden="true"></i> Hacé clic en <strong>Ver detalle</strong> para inspeccionar el asiento técnico completo.
         </p>
         <a class="btn btn-secondary" href="<?= escape(BASE_PATH . '/auditoria/pdf?' . http_build_query($filters)) ?>" data-pdf-modal data-pdf-title="Historial de Auditoría Inmutable" data-pdf-scope="<?= escape($auditPdfScope) ?>" style="padding: 0.46rem 0.9rem; font-weight: 700; border-radius: 9px; margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none;">
             <i class="fa-solid fa-file-pdf text-red-600" aria-hidden="true"></i> Exportar PDF
@@ -263,11 +297,42 @@ $auditPdfScope = $hasAuditFilters
 
 <script type="text/javascript">
 (function() {
+    var auditForm = document.getElementById('audit-filters');
     var pageSizeSelect = document.getElementById('audit-page-size');
     if (pageSizeSelect) {
         pageSizeSelect.addEventListener('change', function() {
-            var form = document.getElementById('audit-filters');
-            if (form) form.submit();
+            if (auditForm) auditForm.submit();
+        });
+    }
+    var periodSel = document.getElementById('audit-period-preset');
+    var desdeIn = document.getElementById('audit-desde');
+    var hastaIn = document.getElementById('audit-hasta');
+    function fmtIso(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    if (periodSel && desdeIn && hastaIn) {
+        periodSel.addEventListener('change', function() {
+            var v = periodSel.value;
+            var now = new Date();
+            if (v === 'hoy') {
+                desdeIn.value = fmtIso(now);
+                hastaIn.value = fmtIso(now);
+            } else if (v === '7d') {
+                var d7 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+                desdeIn.value = fmtIso(d7);
+                hastaIn.value = fmtIso(now);
+            } else if (v === 'mes') {
+                var m1 = new Date(now.getFullYear(), now.getMonth(), 1);
+                desdeIn.value = fmtIso(m1);
+                hastaIn.value = fmtIso(now);
+            } else {
+                desdeIn.value = '';
+                hastaIn.value = '';
+            }
+            if (auditForm) auditForm.submit();
+        });
+        [desdeIn, hastaIn].forEach(function(inp) {
+            inp.addEventListener('change', function() { periodSel.value = ''; });
         });
     }
 

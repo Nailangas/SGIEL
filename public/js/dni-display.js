@@ -32,9 +32,16 @@
     function attach(input) {
         if (input._dniDisplay) return;
         input._dniDisplay = true;
-        input.maxLength = 10;
+        var minDigits = parseInt(input.getAttribute ? (input.getAttribute('data-dni-min') || '') : '', 10);
+        var maxDigits = parseInt(input.getAttribute ? (input.getAttribute('data-dni-max') || '') : '', 10);
+        if (!(minDigits >= 1 && minDigits <= 15)) minDigits = 8;
+        if (!(maxDigits >= minDigits && maxDigits <= 15)) maxDigits = Math.max(8, minDigits);
+        var maxDots = Math.floor((maxDigits - 1) / 3);
+        input.maxLength = maxDigits + maxDots;
         input.removeAttribute('minlength');
-        input.pattern = '(?:[0-9]{8}|[0-9]{2}\\.[0-9]{3}\\.[0-9]{3})';
+        input.pattern = (minDigits === 8 && maxDigits === 8)
+            ? '(?:[0-9]{8}|[0-9]{2}\\.[0-9]{3}\\.[0-9]{3})'
+            : '[0-9.]{' + minDigits + ',' + (maxDigits + maxDots) + '}';
         function update() {
             var original = input.value, start = input.selectionStart, end = input.selectionEnd;
             var formatted = format(original);
@@ -59,9 +66,11 @@
             }
         });
         input.addEventListener('input', update);
-        input.form.addEventListener('formdata', function (event) {
-            if (!input.disabled && input.name) event.formData.set(input.name, raw(input.value));
-        });
+        if (input.form) {
+            input.form.addEventListener('formdata', function (event) {
+                if (!input.disabled && input.name) event.formData.set(input.name, raw(input.value));
+            });
+        }
         update();
     }
     return {format: format, attach: attach};

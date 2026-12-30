@@ -46,7 +46,20 @@ final class ReportAttachmentController
         if ($limit>0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0)>$limit) { http_response_code(413); echo 'La solicitud supera el tamaño permitido.'; return; }
         if (!validCsrf()) { http_response_code(403); echo 'Solicitud inválida.'; return; }
         try {
-            $id=$this->id('id'); $token=$_POST['report_token'] ?? null; $file=$_FILES['archivo'] ?? null;
+            $isRedactorReturn = ($_POST['return_to'] ?? '') === 'redactor';
+            if (($_GET['id'] ?? null) === '0' && $isRedactorReturn) {
+                $rYear = (int)($_POST['anio'] ?? date('Y'));
+                $rTpl = is_string($_POST['tipo_plantilla'] ?? null) ? $_POST['tipo_plantilla'] : 'memoria_anual_dgpjrp';
+                $rMes = (int)($_POST['periodo_mes'] ?? 0);
+                if (!class_exists('AnnualReportAI') && is_file(dirname(__DIR__) . '/models/AnnualReportAI.php')) {
+                    require_once dirname(__DIR__) . '/models/AnnualReportAI.php';
+                }
+                $id = (new AnnualReportAI(Database::getConexion()))->ensureDraftPlaceholder($rYear, $rTpl, $rMes);
+                $token = (string)($this->model->selectionSnapshot($id, (int)$user['id_usuario'])['report_token'] ?? '');
+            } else {
+                $id=$this->id('id'); $token=$_POST['report_token'] ?? null;
+            }
+            $file=$_FILES['archivo'] ?? null;
             if (!is_string($token) || !is_array($file) || !is_int($file['error'] ?? null) || $file['error']!==UPLOAD_ERR_OK
                 || !is_string($file['name'] ?? null) || !is_string($file['tmp_name'] ?? null)
                 || !is_int($file['size'] ?? null) || $file['size']<1 || $file['size']>5242880
@@ -54,7 +67,17 @@ final class ReportAttachmentController
             $bytes=file_get_contents($file['tmp_name']);
             if (!is_string($bytes) || strlen($bytes)!==$file['size']) throw new InvalidArgumentException('Archivo inválido.');
             $this->model->store($id,(int)$user['id_usuario'],$file['name'],$bytes,$token);
-            redirectTo((str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/redactor-asistente') ? '/redactor-asistente' : (str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual')).'/evidencias?id='.$id);
+            $baseRoute = str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/redactor-asistente') ? '/redactor-asistente' : (str_contains((string)($_SERVER['REQUEST_URI'] ?? ''), '/secretario-redactor') ? '/secretario-redactor' : '/memoria-anual');
+            if (($_POST['return_to'] ?? '') === 'redactor') {
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    $_SESSION['rep_success'] = 'Imagen / archivo adjuntado correctamente al documento.';
+                }
+                $rYear = (int)($_POST['anio'] ?? date('Y'));
+                $rTpl = is_string($_POST['tipo_plantilla'] ?? null) ? $_POST['tipo_plantilla'] : '';
+                $rMes = (int)($_POST['periodo_mes'] ?? 0);
+                redirectTo($baseRoute . '?anio=' . $rYear . ($rTpl !== '' ? '&plantilla=' . urlencode($rTpl) : '') . '&mes=' . $rMes);
+            }
+            redirectTo($baseRoute.'/evidencias?id='.$id);
         } catch (DomainException $e) {
             http_response_code(409);
             echo 'El informe cambió o no es editable. Archivo: '.escape($file['name']).'. Volvé a seleccionar el archivo antes de intentar nuevamente.';
@@ -67,7 +90,9 @@ final class ReportAttachmentController
             $name=(string)$row['filename']; $fallback=preg_replace('/[^A-Za-z0-9._-]/','_',$name);
             header('X-Content-Type-Options: nosniff'); header('Content-Type: '.$row['mime']);
             header('Content-Length: '.strlen($row['payload']));
-            header('Content-Disposition: attachment; filename="'.$fallback.'"; filename*=UTF-8\'\''.rawurlencode($name));
+            $isInlineImage = ($_GET['inline'] ?? '') === '1' && str_starts_with((string)$row['mime'], 'image/');
+            $disposition = $isInlineImage ? 'inline' : 'attachment';
+            header('Content-Disposition: '.$disposition.'; filename="'.$fallback.'"; filename*=UTF-8\'\''.rawurlencode($name));
             echo $row['payload'];
         } catch (Throwable $e) { $this->failure($e); }
     }

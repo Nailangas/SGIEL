@@ -192,6 +192,9 @@ final class AnnualReportAI
 
     private function hasTable(string $table): bool
     {
+        if (class_exists('Database')) {
+            return Database::hasTable($this->db, $table);
+        }
         if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
             $q = $this->db->prepare("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name = ?");
             $q->execute([$table]);
@@ -553,6 +556,41 @@ final class AnnualReportAI
         return $clean;
     }
 
+    /**
+     * Definición de bloques cuantitativos tildables por plantilla con su referencia de obligatoriedad.
+     *
+     * @return array<string, array{label:string, level:string, default:bool}>
+     */
+    public static function defaultBlocksForTemplate(string $templateKey): array
+    {
+        $key = self::normalizeTemplate($templateKey);
+        if ($key === 'eby_mensual_jardin') {
+            return [
+                'matricula_salas' => ['label' => 'Matrícula, Salas y Cupos', 'level' => 'Obligatorio', 'default' => true],
+                'asistencia_comedor' => ['label' => 'Asistencia, Comedor y Retiros', 'level' => 'Obligatorio', 'default' => true],
+                'salud_preventiva' => ['label' => 'Salud Preventiva, Vacunas y CAPS 23', 'level' => 'Recomendado', 'default' => true],
+                'voluntariado_gestion' => ['label' => 'Voluntariado, Horas y Liquidaciones', 'level' => 'Recomendado', 'default' => true],
+            ];
+        }
+        if ($key === 'eby_mensual_cooperacion') {
+            return [
+                'voluntariado_gestion' => ['label' => 'Voluntariado, Horas y Gestión', 'level' => 'Obligatorio', 'default' => true],
+                'asistencia_comedor' => ['label' => 'Asistencia y Comedor', 'level' => 'Opcional', 'default' => false],
+                'matricula_salas' => ['label' => 'Matrícula y Salas', 'level' => 'Opcional', 'default' => false],
+                'salud_preventiva' => ['label' => 'Salud Preventiva', 'level' => 'Opcional', 'default' => false],
+            ];
+        }
+        if ($key === 'memoria_anual_dgpjrp') {
+            return [
+                'matricula_salas' => ['label' => 'Matrícula, Salas y Cupos', 'level' => 'Obligatorio', 'default' => true],
+                'asistencia_comedor' => ['label' => 'Asistencia, Comedor y Retiros', 'level' => 'Obligatorio', 'default' => true],
+                'salud_preventiva' => ['label' => 'Salud Preventiva, Vacunas y CAPS 23', 'level' => 'Recomendado', 'default' => true],
+                'voluntariado_gestion' => ['label' => 'Voluntariado, Horas y Liquidaciones', 'level' => 'Obligatorio', 'default' => true],
+            ];
+        }
+        return [];
+    }
+
     public function generateDraftWithOllama(int $year, ?string $model = null, ?int $actorUserId = null, array $options = []): string
     {
         $hasLevel1 = $this->hasLevel1Columns();
@@ -587,7 +625,10 @@ final class AnnualReportAI
             ? $options['datos_complementarios']
             : [];
 
-        $metrics = $includeMetrics
+        $hasExplicitBlocks = isset($complementary['bloques_incluidos']) && is_array($complementary['bloques_incluidos']);
+        $effectiveIncludeMetrics = $includeMetrics || ($hasExplicitBlocks && count($complementary['bloques_incluidos']) > 0);
+
+        $metrics = $effectiveIncludeMetrics
             ? $this->getMetrics($year, $tpl['periodicidad'] === 'Mensual' ? $month : null)
             : [
                 'anio' => $year,
@@ -606,7 +647,7 @@ final class AnnualReportAI
             $periodLabel,
             $rawNotes,
             $includeDdjj,
-            $includeMetrics,
+            $effectiveIncludeMetrics,
             $metrics,
             $policiesSnapshot,
             $complementary,
@@ -678,7 +719,7 @@ final class AnnualReportAI
                 $periodLabel,
                 $rawNotes,
                 $includeDdjj,
-                $includeMetrics,
+                $effectiveIncludeMetrics,
                 $metrics,
                 $policiesSnapshot,
                 $complementary,
@@ -851,6 +892,7 @@ final class AnnualReportAI
 
         $parts = [];
         $parts[] = "(A) ROL Y DIRECTIVAS DE PLANTILLA\n" .
+            "- PRIORIDAD DE CORRECCIÓN HUMANA: Si en las 'Notas Crudas / Relato Libre' la Directora aclara, modifica o corrige alguna cifra operativa (por ejemplo cantidad de asistentes, raciones, voluntarios u horas), priorizá y usá esa cifra indicada en sus notas por encima del conteo automático del sistema.\n" .
             "Actúa como Secretario Administrativo Institucional de la Fundación 'Esperanza de Luz' (Barrio A-4, Posadas, Misiones — Personería Jurídica A-3288, Jardín Maternal 'Rayito de Luz' y Huerta Educativa).\n" .
             "Documento solicitado: {$tpl['label']}\n" .
             "Destinatario oficial: {$tpl['destinatario']}\n" .
@@ -1198,6 +1240,9 @@ final class AnnualReportAI
 
     private function lockSuffix(): string
     {
+        if (class_exists('Database')) {
+            return Database::forUpdateClause($this->db);
+        }
         return $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
     }
 
@@ -1357,6 +1402,33 @@ final class AnnualReportAI
         $q = $this->db->prepare('SELECT * FROM annual_report_reopenings WHERE id = ?');
         $q->execute([$id]);
         return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function ensureDraftPlaceholder(int $year, string $templateKey, int $month): int
+    {
+        $existing = $this->getDocument($year, $templateKey, $month);
+        if ($existing) {
+            return (int)$existing['id_memoria'];
+        }
+        $normalizedTpl = self::normalizeTemplate($templateKey);
+        $normalizedMonth = self::normalizeMonth($normalizedTpl, $month);
+        $periodLabel = self::formatPeriodLabel($year, $normalizedTpl, $normalizedMonth);
+        if ($this->hasLevel1Columns()) {
+            $ins = $this->db->prepare(
+                'INSERT INTO memoria_anual_ia
+                 (anio_ejercicio, tipo_plantilla, periodo_mes, periodo_etiqueta, prompt_metricas_anonimas,
+                  generado_fallback, borrador_generado_ollama, estado_documento)
+                 VALUES (?, ?, ?, ?, "", 1, "", "Borrador Preliminar")'
+            );
+            $ins->execute([$year, $normalizedTpl, $normalizedMonth, $periodLabel]);
+        } else {
+            $ins = $this->db->prepare(
+                'INSERT INTO memoria_anual_ia (anio_ejercicio, prompt_metricas_anonimas, borrador_generado_ollama, estado_documento)
+                 VALUES (?, "", "", "Borrador Preliminar")'
+            );
+            $ins->execute([$year]);
+        }
+        return (int)$this->db->lastInsertId();
     }
 
     public function getDocument(int $year, string $templateKey = 'memoria_anual_dgpjrp', int $month = 0): ?array

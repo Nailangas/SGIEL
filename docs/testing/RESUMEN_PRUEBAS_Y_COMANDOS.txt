@@ -166,6 +166,8 @@ Nota: Si "php" o "composer" no están en tu PATH, usá la ruta de Laragon:
 
 [A] Suite completa (Unitarias + HTTP + Integración + E2E + PDF):
     php tests/run-all.php
+    (Nota: las 4 pruebas de extracción PDF requieren `pdftotext` en el PATH;
+     `access-module-acceptance` requiere entorno MySQL nativo accesible.)
 
 [B] Flujo E2E HTTP/PHP individual (sin navegador, sobre SQLite temporal):
     php tests/e2e-autonomous-flow.php
@@ -174,10 +176,10 @@ Nota: Si "php" o "composer" no están en tu PATH, usá la ruta de Laragon:
     php tests/priority3-integrated-acceptance.php
 
 [D] Pruebas Unitarias PHPUnit:
-    php vendor/phpunit/phpunit/phpunit --no-coverage
+    php vendor/bin/phpunit --no-coverage
 
-[E] Análisis Estático PHPStan (Nivel 5):
-    php vendor/phpstan/phpstan/phpstan analyse --no-progress --memory-limit=256M
+[E] Análisis Estático PHPStan (Nivel 5: models, controllers, services, middleware, lib):
+    php vendor/bin/phpstan analyse --no-progress --memory-limit=256M
     (o con Composer: composer analyse)
 
 [F] Pruebas de Navegador Real / E2E UI con Playwright (Chromium):

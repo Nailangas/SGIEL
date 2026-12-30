@@ -32,4 +32,22 @@ final class Database
         }
         return self::$instancia;
     }
+
+    public static function forUpdateClause(PDO $db): string
+    {
+        return $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+    }
+
+    public static function hasTable(PDO $db, string $table): bool
+    {
+        $driver = (string)$db->getAttribute(PDO::ATTR_DRIVER_NAME);
+        if ($driver === 'sqlite') {
+            $stmt = $db->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+            $stmt->execute([$table]);
+            return $stmt->fetchColumn() !== false;
+        }
+        $stmt = $db->prepare('SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?');
+        $stmt->execute([$table]);
+        return $stmt->fetchColumn() !== false;
+    }
 }

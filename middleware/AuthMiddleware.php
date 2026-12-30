@@ -9,6 +9,20 @@ final class AuthMiddleware
     {
         $id = $_SESSION['user_id'] ?? null;
         if (!is_int($id)) $this->redirectToLogin();
+        $idleMinutes = 60;
+        if (class_exists('ParametroSistema') && class_exists('Database')) {
+            try {
+                $idleMinutes = ParametroSistema::sessionIdleMinutes(Database::getConexion());
+            } catch (Throwable) {
+                $idleMinutes = ParametroSistema::SESSION_IDLE_DEFAULT_MINUTES;
+            }
+        }
+        $nowTs = time();
+        if (isset($_SESSION['last_activity_at']) && ($nowTs - (int)$_SESSION['last_activity_at']) > ($idleMinutes * 60)) {
+            destroyWebSession();
+            $this->redirectToLogin();
+        }
+        $_SESSION['last_activity_at'] = $nowTs;
         $user = $this->users->byId($id);
         $binding = $_SESSION['password_binding'] ?? null;
         if (!$user || (int)$user['activo'] !== 1 || $user['role'] === null || !is_string($binding)

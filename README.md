@@ -7,7 +7,8 @@ Es un proyecto académico en evolución. Que una función aparezca en el código
 ## ¿Qué permite hacer?
 
 - Consultar y gestionar información de personal, infantes, tutores y salas, según los permisos disponibles.
-- Registrar asistencia, asignaciones de custodia y otras actividades institucionales; consultar alertas y reportes.
+- Registrar asistencia, asignaciones de custodia, calendario infantil editable (`/calendario-infantil`) y otras actividades institucionales; consultar alertas y reportes.
+- Registrar pagos operativos sobre liquidaciones emitidas (`/liquidacion/pagos`, reservado a `SuperAdmin`) y adjuntos probatorios en seguros e informes.
 - Preparar borradores con el **Redactor Asistente**. Su resultado requiere revisión humana antes de cualquier uso oficial.
 - Usar el **Consultor Asistente**, destinado a Dirección, para consultar la guía y datos autorizados en modo de lectura. Para responder necesita Ollama instalado, configurado y con el servicio disponible; su conversación es temporal y se borra al salir o recargar la página.
 
@@ -30,7 +31,7 @@ Las dependencias declaradas están en [composer.json](composer.json) y [package.
    composer install --no-interaction --prefer-dist --no-plugins --no-scripts
    ```
 
-2. Preparar una base de datos en un entorno controlado. [`database/schema.sql`](database/schema.sql) está pensado para una base vacía: no lo importes sobre tablas con datos. Para una instalación existente, un administrador debe comprobar el estado, contar con un respaldo recuperable y revisar las migraciones aplicables; no ejecutarlas todas a ciegas. La [guía de base de datos](docs/evidencias/despliegue-base-datos.md) conserva procedimientos y evidencia por etapas, algunos históricos, no una instrucción para repetirlos.
+2. Preparar una base de datos en un entorno controlado. [`database/schema.sql`](database/schema.sql) está pensado para una base vacía: no lo importes sobre tablas con datos. Para una instalación existente, un administrador debe comprobar el estado, contar con un respaldo recuperable y revisar las migraciones incrementales aplicables (incluyendo las recientes `049_calendario_actividad_infantil.sql` y `050_liquidation_payments.sql`); no ejecutarlas todas a ciegas. La [guía de base de datos](docs/evidencias/despliegue-base-datos.md) conserva procedimientos y evidencia por etapas, algunos históricos, no una instrucción para repetirlos.
 3. Configurar la conexión mediante `SGIEL_DB_HOST`, `SGIEL_DB_PORT`, `SGIEL_DB_NAME`, `SGIEL_DB_USER` y `SGIEL_DB_PASSWORD`. Se requiere una cuenta dedicada distinta de `root` y una contraseña no vacía. Como alternativa local, [`config/Database.php`](config/Database.php) admite `config/local.php`; las variables de entorno tienen prioridad. Mantén ese archivo y las credenciales fuera del repositorio. La cuenta inicial de acceso a la aplicación necesita un procedimiento administrativo revisado; no se proporcionan credenciales predeterminadas.
 4. Revisar los permisos mínimos de la cuenta de ejecución y la configuración necesaria para los módulos habilitados. El arranque web no prepara ni certifica el esquema, los permisos o la seguridad del despliegue.
 
@@ -60,15 +61,22 @@ Con las dependencias PHP instaladas, el proyecto declara estas comprobaciones:
 ```sh
 composer test:phone
 composer analyse
+php vendor/bin/phpunit --no-coverage
 ```
 
-La primera ejecuta la prueba de teléfonos; la segunda ejecuta PHPStan. Para navegador, `npm run test:browser` requiere las dependencias y el entorno descritos en [package.json](package.json) y el plan de pruebas. Otras suites pueden necesitar servicios, extensiones o bases aisladas con permisos específicos: revisa sus requisitos antes de ejecutarlas. No se afirma que todas pasen en cualquier entorno.
+- `composer test:phone` ejecuta la prueba de teléfonos.
+- `composer analyse` ejecuta PHPStan Nivel 5 sobre `models/`, `controllers/`, `services/`, `middleware/` y `lib/`.
+- `php vendor/bin/phpunit --no-coverage` ejecuta la suite unitaria PHPUnit (22 tests).
+- Para navegador, `npm run test:e2e-browser` (18 rutas + Dark Mode en Chromium sobre SQLite aislado) y `npm run test:browser` requieren Node.js y Playwright configurados en [package.json](package.json).
+- `php tests/run-all.php` ejecuta la suite orquestada de 30 pruebas (las pruebas de PDF requieren `pdftotext` en el `PATH` y la fase nativa requiere MySQL).
+
+Otras suites pueden necesitar servicios, extensiones o bases aisladas con permisos específicos: revisa sus requisitos antes de ejecutarlas. No se afirma que todas pasen en cualquier entorno.
 
 ## Límites y seguridad
 
-El diagnóstico real documentado observó 12 visitas HTTP 200 y dos consultas del Consultor con HTTP 200. La presencia de fuentes no certifica su pertinencia ni la exactitud de las respuestas o los conteos. Esa prueba no cubre todos los recorridos ni sustituye la aceptación visual y operativa humana. Consulta sus [condiciones y límites](docs/evidencias/system-live-acceptance.md).
+El diagnóstico real documentado inicialmente observó 12 visitas HTTP 200 y dos consultas del Consultor con HTTP 200 (ver [condiciones y límites](docs/evidencias/system-live-acceptance.md)). En la verificación posterior sobre instancia local Apache/Laragon con cuenta `Directora` se recorrieron también 20 rutas en escritorio y móvil sin errores JavaScript ni desbordamientos horizontales; no obstante, esa comprobación no cubre todos los recorridos CRUD ni sustituye la aceptación visual y operativa humana completa ni la revisión visual de PDFs.
 
-El sistema maneja datos personales, sanitarios y administrativos. No publiques credenciales, respaldos, volcados ni capturas identificables. Antes de exponer una instalación, revisa accesos, HTTPS, sesiones, permisos y protección de archivos privados. Los controles existentes no constituyen una certificación de seguridad o cumplimiento. El calendario tampoco debe tomarse como certificación oficial de feriados; consulta las fuentes oficiales correspondientes.
+El sistema incluye endurecimiento en puntos de entrada (retiro de rutas de prototipo públicas, páginas de error `404`/`500` dedicadas, tokens CSRF en formularios del kiosco y separación de scripts/estilos de vistas hacia `public/`), pero maneja datos personales, sanitarios y administrativos. No publiques credenciales, respaldos, volcados ni capturas identificables. Antes de exponer una instalación, revisa accesos, HTTPS, sesiones, permisos y protección de archivos privados. Los controles existentes no constituyen una certificación de seguridad o cumplimiento. El calendario tampoco debe tomarse como certificación oficial de feriados; consulta las fuentes oficiales correspondientes.
 
 ## Licencia
 

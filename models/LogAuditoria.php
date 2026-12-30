@@ -7,6 +7,13 @@ final class LogAuditoria
 
     public const PAGE_SIZES = [10, 20, 25, 50, 100];
     public const EXPORT_CAP = 1000;
+    public const CATEGORIES = [
+        'forense' => ['custodia', 'consulta'],
+        'batch' => ['cronjob', 'lote', 'batch', 'alerta', 'importar', 'generar borrador'],
+        'seguridad' => ['baja', 'descartar', 'regenerar', 'recuperar', 'restablecer', 'cambiar contraseña', 'anular'],
+        'modificacion' => ['modificar', 'actualizar', 'regularizar', 'regularizacion', 'renovar', 'guardar', 'salida', 'cancelar'],
+        'sesion' => ['sesion', 'sesión'],
+    ];
 
     public function defaultPageSize(): int
     {
@@ -39,6 +46,28 @@ final class LogAuditoria
         if (($filters['hasta'] ?? '') !== '') {
             $where[] = 'l.fecha_hora < :hasta';
             $params['hasta'] = (new DateTimeImmutable($filters['hasta']))->modify('+1 day')->format('Y-m-d') . ' 00:00:00';
+        }
+        $cat = (string)($filters['categoria'] ?? '');
+        if ($cat !== '') {
+            if (isset(self::CATEGORIES[$cat])) {
+                $likes = [];
+                foreach (self::CATEGORIES[$cat] as $idx => $kw) {
+                    $pKey = "cat_{$cat}_{$idx}";
+                    $likes[] = "LOWER(l.accion) LIKE :{$pKey}";
+                    $params[$pKey] = '%' . $kw . '%';
+                }
+                $where[] = '(' . implode(' OR ', $likes) . ')';
+            } elseif ($cat === 'alta') {
+                $likes = [];
+                foreach (self::CATEGORIES as $cKey => $kws) {
+                    foreach ($kws as $idx => $kw) {
+                        $pKey = "cat_alta_{$cKey}_{$idx}";
+                        $likes[] = "LOWER(l.accion) LIKE :{$pKey}";
+                        $params[$pKey] = '%' . $kw . '%';
+                    }
+                }
+                $where[] = 'NOT (' . implode(' OR ', $likes) . ')';
+            }
         }
         $withRole = $this->hasRolTable();
         $from = ' FROM log_auditoria l LEFT JOIN usuario u ON u.id_usuario = l.id_usuario'

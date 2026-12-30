@@ -25,7 +25,8 @@ check($xp->query('.//a[contains(@class,"btn-personnel-ficha") and .//i[contains(
 check($xp->query('.//a[@title="Editar datos" and @href="/personal/editar?id=1"]',$rows->item(0))->length===1,'edit action');
 check($xp->query('.//a[@title="Dar de baja" and @href="/personal/baja?id=1"]',$rows->item(0))->length===1,'deactivate action');
 $btn=$xp->query('.//a[contains(@class,"btn-personnel-ficha")]',$rows->item(0))->item(0);$payload=json_decode($btn->getAttribute('data-personnel-payload'),true);check(isset($payload['availability_html']) && str_contains($payload['availability_html'],'M·T') && ($payload['web_eligible']??false),'modal payload same calendar and eligibility');
-check(str_contains($html,'ficha-btn-pin') && str_contains($html,'Restablecer cuenta web') && str_contains($html,'Editar datos'),'modal controls retained');
+$persJs = file_get_contents(dirname(__DIR__) . '/public/personnel-ui.js');
+check(str_contains($html . $persJs,'ficha-btn-pin') && str_contains($html . $persJs,'Restablecer cuenta web') && str_contains($html . $persJs,'Editar datos'),'modal controls retained');
 foreach (['Domingo Manana', 'Lunes Noche', ' , , ', '<script>alert(1)</script>'] as $invalid) {
     check(personnelAvailabilityPills($invalid) === '<span class="badge personnel-availability-empty">No cargada</span>', 'invalid availability is empty: '.$invalid);
 }

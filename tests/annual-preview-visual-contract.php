@@ -3,9 +3,10 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $css = file_get_contents($root . '/public/style.css');
 $annual = file_get_contents($root . '/views/reports/annual.php');
-$previewStart = strpos($annual, 'window.previewDraftInModal = function()');
-$previewEnd = strpos($annual, 'window.printCurrentDraftA4 = function()', $previewStart ?: 0);
-$preview = $previewStart !== false && $previewEnd !== false ? substr($annual, $previewStart, $previewEnd - $previewStart) : '';
+$annualJs = file_get_contents($root . '/public/annual-report-ui.js');
+$previewStart = strpos($annualJs, 'window.previewDraftInModal = function()');
+$previewEnd = strpos($annualJs, 'window.printCurrentDraftA4 = function()', $previewStart ?: 0);
+$preview = $previewStart !== false && $previewEnd !== false ? substr($annualJs, $previewStart, $previewEnd - $previewStart) : '';
 $checks = [
     'generated modal preview has themeable colors' => $preview !== '' && str_contains($preview, 'annual-preview-surface') && str_contains($preview, 'annual-preview-help') && !preg_match('/color\s*:\s*(?:#(?:1e293b|334155|000(?:000)?|64748b)\b|inherit\b)/i', $preview),
     'annual dark theme scope' => str_contains($css, 'body.dark-mode #sgiel-m12-root') && str_contains($css, '[data-theme="dark"] #sgiel-m12-root'),

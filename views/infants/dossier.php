@@ -11,40 +11,6 @@ if ($hasLayout) {
 <h1>Legajo Integral de Infante</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
 
-<style>
-    .dossier-toolbar {
-        display: flex; justify-content: space-between; align-items: center;
-        flex-wrap: wrap; gap: 0.65rem; margin-bottom: 1.25rem;
-    }
-    .dossier-btn-group {
-        display: inline-flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;
-    }
-    .dossier-btn-group .btn {
-        margin: 0; padding: 0.42rem 0.82rem; font-size: 0.84rem;
-    }
-    .dossier-box { background: var(--surface); padding: 22px; border: 1.5px solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-lg); margin-bottom: 20px; box-shadow: var(--shadow); }
-    .dossier-title { border-bottom: 2px solid var(--border); padding-bottom: 8px; color: var(--accent); font-size: 1.25rem; font-weight: 800; margin-top: 0; }
-    .badge-active { background: var(--success-bg); color: var(--success-text); padding: 4px 10px; border-radius: 9999px; font-weight: 800; border: 1px solid var(--success); font-size: 0.8rem; display: inline-flex; align-items: center; }
-    .dossier-email-box {
-        margin-top: 0.85rem; background: var(--surface-alt); border: 1px solid var(--border);
-        border-radius: var(--radius); padding: 0.85rem 1rem;
-    }
-    .dossier-email-box summary {
-        cursor: pointer; font-weight: 700; color: var(--primary);
-    }
-    .dossier-email-box label {
-        color: var(--text); font-weight: 600; font-size: 0.88rem; margin: 0;
-    }
-    .dossier-email-box input[type="email"],
-    .dossier-email-box input[type="text"],
-    .dossier-email-box textarea {
-        width: 100%; margin-top: 0.3rem; padding: 0.55rem 0.75rem;
-        background: var(--surface); color: var(--text);
-        border: 1.5px solid var(--border); border-radius: var(--radius);
-        font-family: inherit; font-size: 0.92rem;
-    }
-</style>
-
 <div class="dossier-toolbar">
     <div class="dossier-btn-group">
         <a href="<?= escape(BASE_PATH) ?>/infantes" class="btn btn-secondary">&larr; Padrón de Infantes</a>

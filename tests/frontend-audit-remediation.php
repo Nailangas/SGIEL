@@ -90,17 +90,20 @@ check(str_contains($tutorCtrl, "\$_SESSION['mat_success']") && str_contains($tut
 // 7. JS Reuse, CSRF & De-cluttered views
 check(str_contains($uiJs, 'escapeHtml: escapeHtml') && str_contains($uiJs, 'copyText: copyText') && str_contains($uiJs, 'openTutorEmailModal: openTutorEmailModal'), 'sgiel-ui.js exports shared escapeHtml, copyText and openTutorEmailModal');
 $persView = file_get_contents($root . '/views/personnel/index.php');
-check(!str_contains($persView, 'function openWebResetModal'), 'personnel/index removes dead openWebResetModal');
+$persJs = file_get_contents($root . '/public/personnel-ui.js');
+check(str_contains($persView, '/public/personnel-ui.js') && !str_contains($persView . $persJs, 'function openWebResetModal'), 'personnel/index loads external personnel-ui.js and removes dead openWebResetModal');
 foreach (['pin', 'editar', 'baja', 'reactivar', 'reactivar-lote'] as $action) {
     $pattern = '~<form\\b[^>]*method="post"[^>]*action="[^>]*?/personal/' . preg_quote($action, '~') . '[^>]*>.*?</form>~s';
-    check(preg_match($pattern, $persView, $match) === 1 && str_contains($match[0], '<input type="hidden" name="csrf" value="\' + esc(csrfVal) + \'">'), "personnel modal $action includes CSRF in its own POST form");
+    check(preg_match($pattern, $persJs, $match) === 1 && str_contains($match[0], '<input type="hidden" name="csrf" value="\' + esc(csrfVal) + \'">'), "personnel modal $action includes CSRF in its own POST form");
 }
-preg_match_all('~<form\\b[^>]*method="post"~', $persView, $postForms);
+preg_match_all('~<form\\b[^>]*method="post"~', $persJs, $postForms);
 check(count($postForms[0]) === 5, 'all personnel modal POST actions are covered');
 $infView = file_get_contents($root . '/views/infants/index.php');
-check(str_contains($infView, 'fa-notes-medical') && str_contains($infView, 'sgiel-pagination') && str_contains($infView, 'openTutorEmailModal') && !str_contains($infView, '>🩺<'), 'infants/index uses FontAwesome icons, styled pagination, and shared tutor email modal');
+$infJs = file_get_contents($root . '/public/infants-ui.js');
+check(str_contains($infView, 'fa-notes-medical') && str_contains($infView, 'sgiel-pagination') && str_contains($infView, '/public/infants-ui.js') && str_contains($infJs, 'openTutorEmailModal') && !str_contains($infView, '>🩺<'), 'infants/index uses FontAwesome icons, styled pagination, and shared tutor email modal');
 $annualView = file_get_contents($root . '/views/reports/annual.php');
-check(substr_count($annualView, 'class="report-textarea watermark-ia"') === 1 && str_contains($annualView, 'id="txt-save-draft" name="texto_final"') && str_contains($annualView, 'esc(snapshot)'), 'reports/annual uses a single visible editor and escapes reopen modal inputs');
+$annualJs = file_get_contents($root . '/public/annual-report-ui.js');
+check(substr_count($annualView, 'class="report-textarea watermark-ia"') === 1 && str_contains($annualView, 'id="txt-save-draft" name="texto_final"') && str_contains($annualView, '/public/annual-report-ui.js') && str_contains($annualJs, 'esc(snapshot)'), 'reports/annual uses a single visible editor and escapes reopen modal inputs');
 $attView = file_get_contents($root . '/views/attendance/index.php');
 check(str_contains($attView, 'class="sgiel-table-wrap"') && str_contains($attView, 'aria-label="Retiros y presencia física" class="sgiel-card"'), 'attendance view wraps table for mobile scroll and styles departures section');
 check(!str_contains($nav, '(M1)') && !str_contains($nav, '(CU-06)') && !str_contains($nav, '(RN-09)'), 'nav removes internal spec jargon');

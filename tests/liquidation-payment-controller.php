@@ -58,9 +58,9 @@ if (($argv[1] ?? '') === 'fixture') {
                 $before=$snapshot(); http_response_code(200); ob_start(); $controller->$action(); $actual=ob_get_clean();
                 $results[] = http_response_code()===$status && $actual===$body && $before===$snapshot();
             }
-            foreach (['anonymous', 'Directora', 'method'] as $denial) {
+            foreach (['anonymous', 'Auxiliar de Sala', 'method'] as $denial) {
                 $_SESSION = $denial === 'anonymous' ? [] : ['user_id'=>7];
-                $GLOBALS['fixture_role'] = $denial === 'Directora' ? 'Directora' : 'SuperAdmin';
+                $GLOBALS['fixture_role'] = $denial === 'Auxiliar de Sala' ? 'Auxiliar de Sala' : 'SuperAdmin';
                 $_SERVER['REQUEST_METHOD'] = $denial === 'method' ? 'GET' : 'POST'; $_POST = $base;
                 $before=$snapshot(); http_response_code(200); ob_start(); $controller->register(); $actual=ob_get_clean();
                 $results[] = http_response_code() === ($denial === 'method' ? 405 : 403) && $actual === ($denial === 'method' ? 'Método no permitido.' : 'Acceso denegado.') && $before === $snapshot();
@@ -139,7 +139,7 @@ function fixtureRequest(string $query, string $method): array {
 }
 $cases = [];
 foreach (['view', 'register', 'cancel'] as $action) {
-    foreach (['anonymous', 'Directora', 'preview', 'missing'] as $role) $cases[] = [$action, $role, $action === 'view' ? 'GET' : 'POST', 'valid', 'ready', 403, 'Acceso denegado.', 0];
+    foreach (['anonymous', 'Auxiliar de Sala', 'preview', 'missing'] as $role) $cases[] = [$action, $role, $action === 'view' ? 'GET' : 'POST', 'valid', 'ready', 403, 'Acceso denegado.', 0];
     $cases[] = [$action, 'SuperAdmin', $action === 'view' ? 'POST' : 'GET', 'valid', 'ready', 405, 'Método no permitido.', 0];
     if ($action !== 'view') $cases[] = [$action, 'SuperAdmin', 'POST', 'invalid', 'ready', 403, 'Solicitud inválida.', 0];
     foreach (['payment' => 1, 'cancellation' => 2] as $schema => $attempts) $cases[] = [$action, 'SuperAdmin', $action === 'view' ? 'GET' : 'POST', 'valid', $schema, 503, 'Esquema de pagos no disponible.', $attempts];

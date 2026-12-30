@@ -79,17 +79,17 @@ try {
     foreach (["UPDATE insurance_policy_attachment SET filename='x' WHERE id=1",'DELETE FROM insurance_policy_attachment WHERE id=1'] as $sql) rejected($db,fn()=>$db->exec($sql),PDOException::class,'immutable');
     $db->exec("CREATE TRIGGER fail_test_audit BEFORE INSERT ON log_auditoria FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test'");
     rejected($db,fn()=>$model->store(2,1,'a.pdf',$pdf),PDOException::class,'audit_rollback'); $db->exec('DROP TRIGGER fail_test_audit');
-    for ($i=3;$i<9;$i++) $model->store(1,1,'a.pdf',$pdf);
-    $before=snapshot($db); verify(count($before['insurance_policy_attachment'])===9 && count($before['log_auditoria'])===9,'race_initial');
+    for ($i=3;$i<14;$i++) $model->store(1,1,'a.pdf',$pdf);
+    $before=snapshot($db); verify(count($before['insurance_policy_attachment'])===14 && count($before['log_auditoria'])===14,'race_initial');
     for ($i=0;$i<2;$i++) $workers[]=launch([PHP_BINARY,dirname(__DIR__).'/tests/fixtures/protected-evidence-mysql-worker.php',(string)$port,$root,(string)$serverId,(string)$i],$root,'worker'.$i,$env);
     $deadline=microtime(true)+30;
     while (!is_file($root.'/ready0') || !is_file($root.'/ready1')) { foreach ($workers as $worker) if (!proc_get_status($worker)['running']) throw new RuntimeException('worker_start'); if (microtime(true)>$deadline) throw new RuntimeException('worker_ready_timeout'); usleep(20000); }
     if (file_put_contents($root.'/go','1')!==1) throw new RuntimeException('barrier');
     $codes=[]; foreach ($workers as $i=>$worker) { $codes[]=waitProcess($worker,microtime(true)+30); proc_close($worker); unset($workers[$i]); }
     sort($codes); verify($codes===[0,10],'race_exit_codes');
-    $after=snapshot($db); verify(count($after['insurance_policy_attachment'])===10 && count($after['log_auditoria'])===10,'race_counts');
-    verify(array_slice($after['insurance_policy_attachment'],0,9)===$before['insurance_policy_attachment'] && array_slice($after['log_auditoria'],0,9)===$before['log_auditoria'] && $after['rol']===$before['rol'] && $after['usuario']===$before['usuario'] && $after['poliza_seguro']===$before['poliza_seguro'],'race_preserves_rows');
-    $attachment=$after['insurance_policy_attachment'][9]; $audit=$after['log_auditoria'][9];
+    $after=snapshot($db); verify(count($after['insurance_policy_attachment'])===15 && count($after['log_auditoria'])===15,'race_counts');
+    verify(array_slice($after['insurance_policy_attachment'],0,14)===$before['insurance_policy_attachment'] && array_slice($after['log_auditoria'],0,14)===$before['log_auditoria'] && $after['rol']===$before['rol'] && $after['usuario']===$before['usuario'] && $after['poliza_seguro']===$before['poliza_seguro'],'race_preserves_rows');
+    $attachment=$after['insurance_policy_attachment'][14]; $audit=$after['log_auditoria'][14];
     verify((int)$attachment['policy_id']===1 && (int)$attachment['actor_id']===1 && $attachment['payload']===$pdf && (int)$audit['id_usuario']===1 && (int)$audit['id_registro_afectado']===(int)$attachment['id'] && $audit['accion']==='Adjuntar evidencia' && $audit['tabla_afectada']==='insurance_policy_attachment' && json_decode($audit['detalle_cambio'],true)===['policy_id'=>1],'race_new_rows');
     rejected($db,fn()=>$model->store(1,1,'a.pdf',$pdf),OverflowException::class,'full_policy');
     $model=null; $exit=0;

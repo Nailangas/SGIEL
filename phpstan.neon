@@ -6,11 +6,11 @@ parameters:
         - controllers
         - services
         - middleware
+        - lib
     scanFiles:
         - config/bootstrap.php
         - config/Database.php
-    scanDirectories:
-        - lib
+        - database/preflight/ghibli_local_import.php
     ignoreErrors:
         - '#Constant BASE_PATH not found#'
     tmpDir: storage/phpstan

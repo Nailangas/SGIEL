@@ -159,7 +159,7 @@ final class KioskController
             $now = $this->nowTs();
             $expiresAt = $now + self::VERIFICATION_WINDOW_SECONDS;
             $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-            $magicToken = bin2hex(random_bytes(12));
+            $magicToken = bin2hex(random_bytes(24));
             $this->model->createVerificationToken((int)$vol['id_voluntario'], $code, $magicToken, $expiresAt, 'kiosk_otp');
             $confirmUrl = self::buildMobileConfirmUrl($magicToken);
             $transport = $this->mailFactory !== null ? ($this->mailFactory)() : mailTransport();
@@ -355,6 +355,14 @@ final class KioskController
     public function cancelVerification(): void
     {
         if (!$this->authorized()) return;
+        $pending = $_SESSION['kiosk_pending_verification'] ?? null;
+        if (is_array($pending)) {
+            $csrf = (string)($_POST['kiosk_csrf'] ?? '');
+            if ($csrf === '' || !hash_equals((string)($pending['csrf'] ?? ''), $csrf)) {
+                $this->punchError(403, 'Solicitud inválida.');
+                return;
+            }
+        }
         unset($_SESSION['kiosk_pending_verification']);
         $_SESSION['kiosk_notice'] = 'Terminal liberada para el próximo fichaje. Si ya pediste el correo, ingresá tu PIN en la terminal.';
         redirectTo('/fichaje');
@@ -364,6 +372,10 @@ final class KioskController
     public function requestEmailCode(): void
     {
         if (!$this->authorized()) return;
+        if (function_exists('validCsrf') && !validCsrf()) {
+            $this->punchError(403, 'Solicitud inválida.');
+            return;
+        }
         $dni = trim((string)($_POST['dni'] ?? ''));
         try {
             $vol = $this->model->findActiveVolunteerByDni($dni);
@@ -377,7 +389,7 @@ final class KioskController
             $windowSeconds = $minutes * 60;
             $expiresAt = $now + $windowSeconds;
             $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-            $magicToken = bin2hex(random_bytes(12));
+            $magicToken = bin2hex(random_bytes(24));
 
             $tokenId = $this->model->createVerificationToken((int)$vol['id_voluntario'], $code, $magicToken, $expiresAt, 'email_code');
             try {
@@ -425,6 +437,10 @@ final class KioskController
     public function punchWithCode(): void
     {
         if (!$this->authorized()) return;
+        if (function_exists('validCsrf') && !validCsrf()) {
+            $this->punchError(403, 'Solicitud inválida.');
+            return;
+        }
         $dni = trim((string)($_POST['dni'] ?? ''));
         $code = trim((string)($_POST['otp_code'] ?? ''));
         try {
@@ -453,6 +469,16 @@ final class KioskController
 
     public function mobileConfirmPost(): void
     {
+        if (function_exists('validCsrf') && !validCsrf()) {
+            http_response_code(403);
+            renderView('kiosk/confirm_mobile', [
+                'token' => '',
+                'info' => null,
+                'result' => null,
+                'error' => 'Solicitud inválida. Recargá el enlace desde tu correo e intentá nuevamente.',
+            ]);
+            return;
+        }
         $token = trim((string)($_POST['token'] ?? ''));
         try {
             $confirmed = $this->model->confirmMobilePunch($token, $this->nowTs());
@@ -474,10 +500,12 @@ final class KioskController
 
     public static function buildMobileConfirmUrl(string $rawMagicToken): string
     {
-        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+        $https = function_exists('isHttpsRequest')
+            ? isHttpsRequest()
+            : (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off');
         $scheme = $https ? 'https' : 'http';
-        $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $rawHost = trim((string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+        $host = preg_match('/\A[a-z0-9.\-\[\]:]+(?::[0-9]{1,5})?\z/i', $rawHost) === 1 ? $rawHost : 'localhost';
         // Si se accede vía localhost/127.0.0.1, intentar resolver la IP LAN para que funcione en la misma red Wi-Fi.
         if (preg_match('/\A(?:localhost|127\.0\.0\.1)(:[0-9]+)?\z/i', $host, $m)) {
             $port = $m[1] ?? '';

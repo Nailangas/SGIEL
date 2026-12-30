@@ -84,7 +84,9 @@ function snapshot(PDO $db): array {
     return $state;
 }
 function sessionState(): array {
-    return json_decode(file_get_contents($GLOBALS['dir'] . '/session.json'), true, 512, JSON_THROW_ON_ERROR);
+    $s = json_decode(file_get_contents($GLOBALS['dir'] . '/session.json'), true, 512, JSON_THROW_ON_ERROR);
+    unset($s['last_activity_at']);
+    return $s;
 }
 function request(string $method, string $uri, array $data = []): array {
     global $dir, $ownedRoot, $fixtureName, $ownershipNonce, $root;

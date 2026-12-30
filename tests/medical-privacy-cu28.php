@@ -41,7 +41,7 @@ try {
     }
     $r = requestAs(1, 'SuperAdmin');
     check($r['status'] === 200 && $r['unchanged'], 'active Directora SuperAdmin full response with unchanged stored state');
-    foreach (['SECRET_BASIC','SECRET_INACTIVE','SECRET_PENDING','SECRET_APPLIED','SECRET_APTO','SECRET_DIAGNOSIS','SECRET_INDICATIONS','Actualizar Datos Basales','+ Registrar Apto Físico'] as $field) {
+    foreach (['SECRET_BASIC','SECRET_INACTIVE','SECRET_PENDING','SECRET_APPLIED','SECRET_APTO','SECRET_DIAGNOSIS','SECRET_INDICATIONS','Actualizar Datos Basales','Registrar Apto Físico'] as $field) {
         check(str_contains($r['body'], $field), "Director preserves $field");
     }
     check($r['dossier']['nivel'] === 'completo' && $r['dossier']['aptos'][0]['observaciones'] === 'SECRET_APTO', 'Director dossier still complete');
