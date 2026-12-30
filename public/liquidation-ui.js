@@ -171,21 +171,4 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // 3. Vista previa en modal del recibo emitido ("Ver")
-    document.querySelectorAll('.btn-liq-receipt').forEach(function(link) {
-        link.addEventListener('click', function(e) {
-            if (!window.SGIELModal) return;
-            e.preventDefault();
-            var url = link.getAttribute('href') || '';
-            var title = link.getAttribute('data-receipt-title') || 'Recibo de Liquidación';
-            window.SGIELModal.open({
-                title: title,
-                subtitle: 'Comprobante interno inmutable',
-                badge: 'Emitido',
-                size: 'lg',
-                bodyHtml: '<iframe src="' + esc(url) + '" title="' + esc(title) + '" style="width:100%;height:65vh;border:1px solid var(--border);border-radius:10px;background:#fff;"></iframe>',
-                footerHtml: '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="btn btn-secondary" style="margin:0;text-decoration:none;"><i class="fa-solid fa-up-right-from-square mr-1"></i> Abrir aparte</a><button type="button" class="btn btn-secondary" data-sgiel-modal-close style="margin:0;">Cerrar</button>'
-            });
-        });
-    });
 });

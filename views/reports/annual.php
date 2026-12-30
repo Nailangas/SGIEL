@@ -27,64 +27,6 @@ if ($hasLayout) {
 <h1 style="color: #1E4D2B; font-weight: 800; font-size: 1.6rem; margin-top: 0; margin-bottom: 0.5rem;">Redactor Asistente <span class="sgiel-tooltip-wrapper"><i class="fa-solid fa-circle-question sgiel-tooltip-trigger" tabindex="0" aria-label="Ayuda sobre Redactor Asistente"></i><span class="sgiel-tooltip-content">Genera borradores con Ollama local (o fallback offline) usando métricas anonimizadas de toda la base de datos (Ley N° 25.326). Requiere revisión humana antes de exportar PDF oficial.</span></span></h1><a href="<?= escape(BASE_PATH) ?>/" style="color: #4A235A; text-decoration: none; font-weight: 600; font-size: 0.9rem;">&larr; Volver al Inicio</a>
 <?php } ?>
 
-<style>
-@media print {
-    body * { visibility: hidden !important; }
-    #sgiel-a4-print-sheet, #sgiel-a4-print-sheet * { visibility: visible !important; }
-    #sgiel-a4-print-sheet {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 1.2cm !important;
-        background: #ffffff !important;
-        color: #111827 !important;
-        box-shadow: none !important;
-        border: none !important;
-    }
-}
-.ra-header-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 0.9rem 1.15rem;
-    margin-bottom: 1rem;
-    box-shadow: var(--shadow-sm);
-}
-.ra-workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.15rem;
-    align-items: start;
-}
-@media (min-width: 1024px) {
-    .ra-workspace--split {
-        grid-template-columns: minmax(340px, 0.9fr) minmax(0, 1.25fr);
-    }
-}
-.ra-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.15rem 1.25rem;
-    box-shadow: var(--shadow-sm);
-}
-.ra-accordion {
-    background: var(--surface-alt);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.6rem 0.85rem;
-    margin-top: 0.75rem;
-}
-.ra-accordion summary {
-    cursor: pointer;
-    font-weight: 700;
-    font-size: 0.82rem;
-    color: var(--primary);
-}
-</style>
-
 <div>
     <?php if ($error !== ''): ?>
         <p class="alert alert-danger" role="alert" style="margin-bottom: 1rem;"><?= escape($error) ?></p>

@@ -13,30 +13,6 @@ if ($hasLayout) {
 <body><main>
 <h1>Padrón institucional de infantes</h1><a href="<?= escape(BASE_PATH) ?>/">Inicio</a>
 <?php } ?>
-<style>
-    .infant-missing-room-badge {
-        display: inline-flex; align-items: center; gap: 0.3rem;
-        padding: 0.22rem 0.55rem; border-radius: 999px;
-        background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;
-        font-weight: 700; font-size: 0.76rem; white-space: nowrap;
-    }
-    html.dark .infant-missing-room-badge, html.dark-mode .infant-missing-room-badge,
-    body.dark .infant-missing-room-badge, body.dark-mode .infant-missing-room-badge {
-        background: #451a03; color: #fde68a; border-color: #d97706;
-    }
-    .infant-assign-link {
-        display: inline-block; margin-left: 0.35rem; font-size: 0.78rem;
-        font-weight: 700; color: var(--primary); text-decoration: underline; white-space: nowrap;
-    }
-    .infant-row-actions {
-        display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: nowrap;
-    }
-    .infant-row-actions > .btn {
-        margin: 0; min-height: 32px; padding: 0.3rem 0.58rem;
-        font-size: 0.78rem; border-radius: 8px; flex-shrink: 0;
-        display: inline-flex; align-items: center; justify-content: center;
-    }
-</style>
 
 <?php if ($isMedicalContext): ?>
 <div style="background: linear-gradient(120deg, #117A65 0%, #0E6251 100%); color: #ffffff; border-radius: var(--radius-lg); padding: 1rem 1.35rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; box-shadow: var(--shadow);">

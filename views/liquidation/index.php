@@ -45,35 +45,6 @@ foreach ($volunteers as $v) {
 $totalVols = count($volunteers);
 $defaultFilter = ($countListos > 0 && empty($selectedId)) ? 'ready' : 'all';
 ?>
-<style>
-.liq-toolbar {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
-    gap: 0.85rem; margin-bottom: 0.9rem; padding: 0.85rem 1rem;
-    background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius);
-}
-.liq-summary-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
-.liq-filter-bar {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    gap: 0.75rem; margin-bottom: 0.9rem;
-}
-.liq-search-input {
-    min-width: 220px; flex: 1 1 240px; max-width: 340px; margin: 0 !important; min-height: 38px;
-}
-.liq-filter-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-.liq-pill {
-    padding: 0.36rem 0.78rem; border-radius: 999px; border: 1.5px solid var(--border);
-    background: var(--surface-alt); color: var(--text); font-size: 0.8rem; font-weight: 700;
-    cursor: pointer; transition: all 0.15s ease;
-}
-.liq-pill:hover { border-color: var(--primary); color: var(--primary); }
-.liq-pill.is-active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
-.liq-pill.is-alert.is-active { background: #dc2626; border-color: #dc2626; color: #ffffff; }
-.liq-blocked-banner {
-    background: var(--danger-bg); border: 1.5px solid var(--danger); border-left: 5px solid var(--danger);
-    border-radius: var(--radius); padding: 0.9rem 1.15rem; margin-bottom: 1.25rem;
-    display: flex; justify-content: space-between; align-items: center; gap: 0.85rem; flex-wrap: wrap;
-}
-</style>
 
     <?php if ($error !== ''): ?>
         <p role="alert" class="alert alert-danger"><?= escape($error) ?></p>
@@ -222,7 +193,7 @@ $defaultFilter = ($countListos > 0 && empty($selectedId)) ? 'ready' : 'all';
                                             <i class="fa-solid fa-calculator mr-1"></i> Liquidar
                                         </a>
                                     <?php elseif ($horasYaLiq > 0 && !empty(($periodReceipts ?? [])[$vId])): ?>
-                                        <a href="<?= escape(BASE_PATH . '/liquidacion/recibo?id=' . (int)$periodReceipts[$vId]) ?>" class="btn btn-secondary btn-liq-receipt" data-receipt-title="Recibo #<?= str_pad((string)$periodReceipts[$vId], 6, '0', STR_PAD_LEFT) ?>" style="margin: 0; padding: 0.35rem 0.8rem; font-size: 0.8rem; font-weight: 700; text-decoration: none; border-radius: 8px;">
+                                        <a href="<?= escape(BASE_PATH . '/liquidacion/recibo?id=' . (int)$periodReceipts[$vId] . '&pdf=1') ?>" class="btn btn-secondary" data-pdf-modal data-pdf-title="Recibo Interno de Liquidación #<?= str_pad((string)$periodReceipts[$vId], 6, '0', STR_PAD_LEFT) ?>" style="margin: 0; padding: 0.35rem 0.8rem; font-size: 0.8rem; font-weight: 700; text-decoration: none; border-radius: 8px;">
                                             <i class="fa-solid fa-receipt mr-1"></i> Ver Recibo
                                         </a>
                                     <?php else: ?>
