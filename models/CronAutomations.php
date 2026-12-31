@@ -279,10 +279,8 @@ final class CronAutomations
 
     private function isMissingTableOrColumn(PDOException $e): bool
     {
-        $code = (int)($e->errorInfo[1] ?? 0);
-        if ($code === 1054 || $code === 1146) return true;
-        $msg = $e->getMessage();
-        return str_contains($msg, 'no such table:') || str_contains($msg, 'no such column:');
+        require_once dirname(__DIR__) . '/lib/SqlPortability.php';
+        return SqlPortability::isMissingTableOrColumn($e);
     }
 
     private function hasJornadaIdentity(): bool

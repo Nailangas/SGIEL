@@ -168,6 +168,11 @@ final class AnnualReportController
             $complementary['bloques_incluidos'] = array_values(array_unique($selectedBlocks));
         }
 
+        $provider = is_string($_POST['ia_provider'] ?? null) ? strtolower(trim($_POST['ia_provider'])) : 'ollama';
+        if (!in_array($provider, ['ollama', 'openai_compatible', 'deterministic_offline'], true)) {
+            $provider = 'ollama';
+        }
+
         $options = [
             'tipo_plantilla' => $templateKey,
             'periodo_mes' => $month,
@@ -175,6 +180,7 @@ final class AnnualReportController
             'incluir_ddjj_polizas' => ($_POST['incluir_ddjj_polizas'] ?? '0') === '1',
             'incluir_cuadros_estadisticos' => ($_POST['incluir_cuadros_estadisticos'] ?? '0') === '1',
             'datos_complementarios' => $complementary,
+            'provider' => $provider,
         ];
 
         $modelOverride = is_string($_POST['ia_modelo_override'] ?? null) ? trim($_POST['ia_modelo_override']) : '';

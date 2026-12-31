@@ -2,6 +2,7 @@ parameters:
     level: 5
     treatPhpDocTypesAsCertain: false
     paths:
+        - index.php
         - models
         - controllers
         - services

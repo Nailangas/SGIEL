@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
+require_once dirname(__DIR__) . '/lib/Autoload.php';
+SgielAutoloader::register();
 require_once dirname(__DIR__) . '/models/WhatsAppContact.php';
 require_once __DIR__ . '/Database.php';
 require_once dirname(__DIR__) . '/models/Usuario.php';

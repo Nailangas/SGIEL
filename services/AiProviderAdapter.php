@@ -12,7 +12,7 @@ final class AiProviderAdapter
     public const PROVIDER_OPENAI_COMPATIBLE = 'openai_compatible';
     public const PROVIDER_OFFLINE = 'deterministic_offline';
 
-    /** @param ?Closure(string, string, array<string, string>, int): array{0: int, 1: string, 2: string} $httpTransport */
+    /** @param ?Closure(string, string, array<int, string>, int): array{0: int, 1: string, 2: string} $httpTransport */
     public function __construct(private ?Closure $httpTransport = null) {}
 
     /** @return array<string, array{key: string, label: string, requires_network: bool}> */

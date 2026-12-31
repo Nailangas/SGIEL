@@ -3,6 +3,15 @@
     "description": "SGIEL native PHP application",
     "type": "project",
     "license": "proprietary",
+    "autoload": {
+        "classmap": [
+            "controllers/",
+            "models/",
+            "services/",
+            "middleware/",
+            "lib/"
+        ]
+    },
     "require": {
         "php": "^8.2",
         "dompdf/dompdf": "^3.0",

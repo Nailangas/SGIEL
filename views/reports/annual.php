@@ -337,6 +337,18 @@ if ($hasLayout) {
                         <button type="submit" class="btn btn-primary" style="margin: 0; padding: 0.7rem 1.45rem; font-weight: 700; font-size: 0.92rem; display: inline-flex; align-items: center; gap: 0.5rem;">
                             <i class="fa-solid fa-microchip"></i> <?= $report ? 'Regenerar Borrador con IA Local' : 'Generar Borrador Preliminar con IA Local' ?>
                         </button>
+                        <label style="margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 700; color: var(--text);">
+                            Proveedor:
+                            <select name="ia_provider" style="margin: 0; padding: 0.45rem 0.65rem; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.84rem; background-color: var(--surface); color: var(--text);">
+                                <option value="ollama" selected>Ollama Local</option>
+                                <option value="openai_compatible">API Compatible OpenAI</option>
+                                <option value="deterministic_offline">Determinístico Offline</option>
+                            </select>
+                        </label>
+                        <label style="margin: 0; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; font-weight: 600; color: var(--text); cursor: pointer;">
+                            <input type="checkbox" name="modo_asincrono" value="1" style="margin: 0; width: auto;">
+                            Enviar a cola asíncrona
+                        </label>
                         <?php if (!empty($ollamaStatus['online']) && !empty($ollamaStatus['installed'])): ?>
                             <label style="margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 700; color: var(--text);">
                                 Modelo Ollama:
