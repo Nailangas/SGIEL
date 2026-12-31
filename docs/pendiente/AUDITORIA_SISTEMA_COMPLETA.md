@@ -26,8 +26,8 @@
 - **Impacto:** No debe modificarse el final de `database/schema.sql` sin actualizar el contrato de prueba; en despliegues limpios debe importarse `schema.sql` seguido de las migraciones incrementales correspondientes.
 
 ### 2.2. Atributos / Estados Preparados en SQL con Alcance Diferido (Prioridad: Media)
-1. **Deep links JWT en `auxiliar_sala`:** Las columnas `token_deeplink_jwt` y `expiracion_jwt` existen en `schema.sql`, pero el flujo actual de CU-10/CU-13 opera mediante sesión web y PIN temporal en terminal autorizada (`/fichaje`).
-2. **Cola asíncrona en `memoria_anual_ia`:** El `ENUM` `estado_documento` contempla `'En Cola Asincrona'`, aunque CU-42 ejecuta de forma síncrona con timeout configurable (`ia_timeout_segundos`) y fallback determinístico offline.
+1. **Deep links JWT en `auxiliar_sala` (Implementado en capa de servicio):** Las columnas `token_deeplink_jwt` y `expiracion_jwt` cuentan ahora con [`services/AuxiliaryDeepLinkService.php`](../../services/AuxiliaryDeepLinkService.php) (`issue`, `verifyAndResolve`, `revoke` con firma `HS256`, TTL configurable y verificación contra BD); el flujo web operativo de CU-10/CU-13 continúa usando sesión web y PIN temporal en `/fichaje`.
+2. **Cola asíncrona en `memoria_anual_ia` (Implementado):** El estado `'En Cola Asincrona'` cuenta ahora con [`AnnualReportAI::enqueueAsyncGeneration`](../../models/AnnualReportAI.php), [`AnnualReportAI::processAsyncQueue`](../../models/AnnualReportAI.php), soporte opcional `modo_asincrono=1` en [`AnnualReportController::generate`](../../controllers/AnnualReportController.php) y drenado automático en [`CronAutomations::processAnnualReportQueue`](../../models/CronAutomations.php), manteniendo la ejecución síncrona con fallback determinístico como comportamiento por defecto.
 3. **Columnas de compatibilidad heredadas:** `alergia_infante` conserva `menu_sustituto_obligatorio`/`gravedad` junto a `menu_sustituto_indicado`/`severidad`; `apto_fisico` conserva `resultado`/`medico_firmante` (proyectados por la vista `certificado_apto_fisico`); `vacuna_infante` conserva `vacuna`/`efector`/`estado`.
 
 ### 2.3. Rutas Auxiliares y Funcionales Adicionales en `config/routes.php` (Prioridad: Baja)
@@ -40,13 +40,13 @@
 
 | Prioridad | Ítem | Descripción y Referencia |
 | :---: | :--- | :--- |
-| **Alta** | Cierre de auditoría UX S8/T12 y revisión PDF | Completar validación visual de PDFs generados con Dompdf y recorridos CRUD pendientes en [`evidencias/ux-current-checkpoint.md`](../evidencias/ux-current-checkpoint.md). (Recorrido Playwright en Apache local con cuenta `Directora` sobre 20 rutas desktop/móvil y `/calendario-infantil` verificado sin errores JS ni desbordamiento el 2026-12-16). |
+| **Alta** | Cierre de auditoría UX S8/T12 y revisión PDF | Validación visual de los 5 PDFs principales con Dompdf (`receipt`, `kitchen`, `personnel`, `audit`, `annual`) verificada página por página (`2026-12-31`, `urgent-defense-pdfs.php` `20/20 PASS`) y flujo interactivo `/liquidacion/pagos` (registro + anulación + responsive `1366px`/`390px`) verificado en Chromium aislado junto con `e2e-browser-walkthrough.cjs` (`18 rutas + Dark Mode`). Queda únicamente la validación operativa humana final sobre instancia Apache/MySQL viva (ver [`evidencias/ux-current-checkpoint.md`](../evidencias/ux-current-checkpoint.md)). |
 | **Resuelto** | SMTP institucional y cron en este equipo | Envío SMTP real verificado vía `smtp.gmail.com` (`2026-12-16`). Tarea `\SGIEL-Cron-Nocturno` (`bin/cron.php`) **Habilitada y Listo** en este host (última ejecución `16/12/2026 00:15:01`, resultado `0`); **solo requiere reprogramación si se migra a otro servidor o hosting** (ver [`cron-windows.md`](../cron-windows.md)). |
 | **Resuelto** | MySQL nativo (`sgiel_app` + `049`/`050`) y `pdftotext` | Usuario dedicado `sgiel_app@127.0.0.1` configurado en `config/local.php`; tablas `049` y `050` presentes y registradas en `schema_migrations`; pruebas PDF (`28/28`, `10/10`, `44/44`) verificadas con `pdftotext.exe` de Laragon. |
 | **Resuelto** | Análisis estático PHPStan Nivel 5 | Ejecución verificada el 2026-12-16 (`composer analyse`) incluyendo `models/`, `controllers/`, `services/`, `middleware/` y `lib/`: **`[OK] No errors`** (exit 0). |
 | **Resuelto** | Suite unitaria PHPUnit 11.5.58 | Ejecución verificada el 2026-12-16 (`phpunit --no-coverage`): **`OK (22 tests, 144 assertions)`**. |
 | **Resuelto** | Endurecimiento Kiosco, vistas de error y desacoplamiento JS/CSS | Corregidos token mágico inicial de 24 bytes y validación de host en Kiosco, CSRF en formularios de Kiosco, retiro de `/prototipo` público, creación de `views/errors/404.php` y `500.php`, y extracción de JS/CSS inline de pantallas principales a `public/`. |
-| **Baja** | Evolución Fase 2 M12 | Implementar dictado por voz `es-AR`, galería semanal EXIF (Semanas 1–5) y adaptador multi-proveedor IA (ganchos preparados en UI). |
+| **Resuelto** | Evolución Fase 2 M12 | Dictado por voz `es-AR` (`public/annual-report-ui.js` / `views/reports/annual.php`), galería semanal EXIF (Semanas 1–5) y adaptador multi-proveedor IA ([`services/AiProviderAdapter.php`](../../services/AiProviderAdapter.php) integrado en [`AnnualReportAI`](../../models/AnnualReportAI.php), verificado en `AiProviderAdapterTest` `4/4 PASS`). |
 
 ---
 

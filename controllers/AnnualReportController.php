@@ -183,17 +183,22 @@ final class AnnualReportController
         }
 
         try {
-            $this->model->generateDraftWithOllama($year, $modelOverride, (int)$user['id_usuario'], $options);
             $label = AnnualReportAI::TEMPLATES[$templateKey]['short_label'];
-            if ($this->model->didLastGenerationUseFallback()) {
-                $_SESSION['rep_fallback'] = true;
-                $reason = $this->model->lastOllamaDiagnostic();
-                $_SESSION['rep_success'] = "Se generó un borrador determinístico offline ({$label} — {$year}) porque Ollama no completó la solicitud"
-                    . ($reason !== '' ? ": {$reason}" : '.');
+            if (($_POST['modo_asincrono'] ?? '0') === '1') {
+                $this->model->enqueueAsyncGeneration($year, (int)$user['id_usuario'], $options);
+                $_SESSION['rep_success'] = "Solicitud de {$label} ({$year}) enviada a Cola Asíncrona para su generación en segundo plano.";
             } else {
-                $usedModel = $this->model->lastUsedIaModel();
-                $_SESSION['rep_success'] = "Borrador de {$label} ({$year}) generado exitosamente con Ollama Local"
-                    . ($usedModel !== '' ? " (modelo: {$usedModel})" : '') . '.';
+                $this->model->generateDraftWithOllama($year, $modelOverride, (int)$user['id_usuario'], $options);
+                if ($this->model->didLastGenerationUseFallback()) {
+                    $_SESSION['rep_fallback'] = true;
+                    $reason = $this->model->lastOllamaDiagnostic();
+                    $_SESSION['rep_success'] = "Se generó un borrador determinístico offline ({$label} — {$year}) porque Ollama no completó la solicitud"
+                        . ($reason !== '' ? ": {$reason}" : '.');
+                } else {
+                    $usedModel = $this->model->lastUsedIaModel();
+                    $_SESSION['rep_success'] = "Borrador de {$label} ({$year}) generado exitosamente con Ollama Local"
+                        . ($usedModel !== '' ? " (modelo: {$usedModel})" : '') . '.';
+                }
             }
         } catch (Exception $e) {
             $_SESSION['rep_error'] = $e->getMessage();

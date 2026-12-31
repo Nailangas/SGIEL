@@ -18,17 +18,22 @@ final class CronAutomations
             $r51 = $this->checkRoomAttendanceOmissions();
             $r39 = $this->checkRepeatedAbsences();
             $r41 = $this->expireWaitlistVacancies();
+            $r42 = $this->processAnnualReportQueue();
 
             // Record execution audit
             $audit = $this->db->prepare('INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen) VALUES (?, ?, ?, ?, ?, ?)');
-            $detail = json_encode([
+            $payload = [
                 'cu40_inconclusas' => $r40,
                 'cu38_seguros_alertas' => $r38,
                 'cu50_aptos_vencidos_alertas' => $r50,
                 'cu51_omisiones_asistencia_alertas' => $r51,
                 'cu39_inasistencias_alertas' => $r39,
                 'cu41_vacantes_expiradas' => $r41,
-            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            ];
+            if ($r42 > 0) {
+                $payload['cu42_cola_ia_procesados'] = $r42;
+            }
+            $detail = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             $actorId = 1;
             try {
                 $foundActor = $this->db->query(
@@ -301,5 +306,23 @@ final class CronAutomations
         } catch (Throwable) {
             return false;
         }
+    }
+
+    /** CU-42: Procesa borradores pendientes en estado 'En Cola Asincrona'. */
+    public function processAnnualReportQueue(int $limit = 5): int
+    {
+        try {
+            $queued = (int)$this->db->query(
+                "SELECT COUNT(*) FROM memoria_anual_ia WHERE estado_documento = 'En Cola Asincrona'"
+            )->fetchColumn();
+        } catch (Throwable) {
+            return 0;
+        }
+        if ($queued === 0) {
+            return 0;
+        }
+        require_once __DIR__ . '/AnnualReportAI.php';
+        $result = (new AnnualReportAI($this->db))->processAsyncQueue($limit);
+        return $result['processed'];
     }
 }

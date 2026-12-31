@@ -673,9 +673,23 @@ final class AnnualReportAI
             return json_encode($data, JSON_THROW_ON_ERROR);
         };
 
+        $provider = is_string($options['provider'] ?? null) ? strtolower(trim($options['provider'])) : 'ollama';
         $httpCode = 200;
         $errno = 0;
-        if ($this->transport !== null) {
+        $response = false;
+        $err = '';
+
+        if ($provider !== 'ollama' && $this->transport === null) {
+            require_once dirname(__DIR__) . '/services/AiProviderAdapter.php';
+            $adapter = new AiProviderAdapter();
+            $adapterConfig = is_array($options['provider_config'] ?? null) ? $options['provider_config'] : [];
+            $res = $adapter->generate($provider, $prompt, (string)$model, $timeout, $adapterConfig);
+            if ($res['ok'] && $res['text'] !== '') {
+                $response = json_encode(['response' => $res['text']], JSON_THROW_ON_ERROR);
+            } else {
+                $err = $res['error'] !== '' ? $res['error'] : 'Proveedor IA no disponible';
+            }
+        } elseif ($this->transport !== null) {
             $payload = $encodePayload((string)$model, false);
             [$response, $err] = ($this->transport)($payload, $timeout);
         } else {
@@ -1472,5 +1486,172 @@ final class AnnualReportAI
         $q = $this->db->prepare('SELECT * FROM memoria_anual_ia WHERE anio_ejercicio = ?');
         $q->execute([$year]);
         return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /**
+     * Encola la generación de un borrador en estado 'En Cola Asincrona' para
+     * procesamiento diferido (vía cron o worker).
+     */
+    public function enqueueAsyncGeneration(int $year, ?int $actorUserId = null, array $options = []): int
+    {
+        $hasLevel1 = $this->hasLevel1Columns();
+        $templateKey = self::normalizeTemplate($options['tipo_plantilla'] ?? null);
+        $tpl = self::TEMPLATES[$templateKey];
+        $month = self::normalizeMonth($templateKey, (int)($options['periodo_mes'] ?? 0));
+        $periodLabel = self::formatPeriodLabel($year, $templateKey, $month);
+
+        $this->assertNoDiscardedReport($year, false, $templateKey, $month);
+        $existing = $hasLevel1
+            ? $this->getDocument($year, $templateKey, $month)
+            : $this->getReport($year);
+
+        if ($existing && $existing['estado_documento'] === 'Aprobado Oficial') {
+            throw new DomainException('La memoria oficial requiere reapertura auditada.');
+        }
+
+        $rawNotes = trim((string)($options['notas_crudas'] ?? ''));
+        $includeDdjj = array_key_exists('incluir_ddjj_polizas', $options)
+            ? (bool)$options['incluir_ddjj_polizas']
+            : (bool)$tpl['default_ddjj'];
+        $includeMetrics = (bool)($options['incluir_cuadros_estadisticos'] ?? false);
+        $complementary = is_array($options['datos_complementarios'] ?? null)
+            ? $options['datos_complementarios']
+            : [];
+        $complementaryJson = $complementary !== []
+            ? json_encode($complementary, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+            : null;
+
+        if ($existing) {
+            $idMemoria = (int)$existing['id_memoria'];
+            if ($hasLevel1) {
+                $upd = $this->db->prepare(
+                    'UPDATE memoria_anual_ia
+                     SET periodo_etiqueta = ?, notas_crudas = ?, incluir_ddjj_polizas = ?,
+                         incluir_cuadros_estadisticos = ?, datos_complementarios_json = ?,
+                         estado_documento = "En Cola Asincrona", declaracion_revision_humana = 0,
+                         aprobado_por_directora = NULL, fecha_hora_aprobacion = NULL
+                     WHERE id_memoria = ? AND estado_documento <> "Descartado"'
+                );
+                $upd->execute([
+                    $periodLabel,
+                    $rawNotes !== '' ? $rawNotes : null,
+                    $includeDdjj ? 1 : 0,
+                    $includeMetrics ? 1 : 0,
+                    $complementaryJson,
+                    $idMemoria,
+                ]);
+            } else {
+                $upd = $this->db->prepare(
+                    'UPDATE memoria_anual_ia
+                     SET estado_documento = "En Cola Asincrona", declaracion_revision_humana = 0
+                     WHERE id_memoria = ? AND estado_documento <> "Descartado"'
+                );
+                $upd->execute([$idMemoria]);
+            }
+        } else {
+            if ($hasLevel1) {
+                $ins = $this->db->prepare(
+                    'INSERT INTO memoria_anual_ia
+                     (anio_ejercicio, tipo_plantilla, periodo_mes, periodo_etiqueta, prompt_metricas_anonimas,
+                      notas_crudas, incluir_ddjj_polizas, incluir_cuadros_estadisticos, datos_complementarios_json,
+                      generado_fallback, borrador_generado_ollama, estado_documento)
+                     VALUES (?, ?, ?, ?, "", ?, ?, ?, ?, 0, "", "En Cola Asincrona")'
+                );
+                $ins->execute([
+                    $year,
+                    $templateKey,
+                    $month,
+                    $periodLabel,
+                    $rawNotes !== '' ? $rawNotes : null,
+                    $includeDdjj ? 1 : 0,
+                    $includeMetrics ? 1 : 0,
+                    $complementaryJson,
+                ]);
+            } else {
+                $ins = $this->db->prepare(
+                    'INSERT INTO memoria_anual_ia (anio_ejercicio, prompt_metricas_anonimas, borrador_generado_ollama, estado_documento)
+                     VALUES (?, "", "", "En Cola Asincrona")'
+                );
+                $ins->execute([$year]);
+            }
+            $idMemoria = (int)$this->db->lastInsertId();
+        }
+
+        if ($actorUserId !== null && $actorUserId > 0) {
+            $audit = $this->db->prepare(
+                'INSERT INTO log_auditoria (id_usuario, accion, tabla_afectada, id_registro_afectado, detalle_cambio, ip_origen)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $audit->execute([
+                $actorUserId,
+                'Encolar Borrador Memoria IA',
+                'memoria_anual_ia',
+                $idMemoria,
+                json_encode([
+                    'anio' => $year,
+                    'tipo_plantilla' => $templateKey,
+                    'periodo_mes' => $month,
+                    'estado_documento' => 'En Cola Asincrona',
+                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+            ]);
+        }
+
+        return $idMemoria;
+    }
+
+    /**
+     * Procesa documentos pendientes en 'En Cola Asincrona' y los transiciona a 'Borrador Preliminar'.
+     *
+     * @return array{processed: int, completed_ids: list<int>, failed: array<int, string>}
+     */
+    public function processAsyncQueue(int $limit = 5, ?string $modelOverride = null): array
+    {
+        $limit = max(1, min(50, $limit));
+        $hasLevel1 = $this->hasLevel1Columns();
+        $q = $this->db->prepare(
+            'SELECT * FROM memoria_anual_ia WHERE estado_documento = ? ORDER BY id_memoria ASC LIMIT ' . $limit
+        );
+        $q->execute(['En Cola Asincrona']);
+        $rows = $q->fetchAll(PDO::FETCH_ASSOC);
+
+        $completedIds = [];
+        $failed = [];
+
+        foreach ($rows as $row) {
+            $idMemoria = (int)$row['id_memoria'];
+            $year = (int)$row['anio_ejercicio'];
+            $options = [];
+            if ($hasLevel1) {
+                $complementary = [];
+                if (!empty($row['datos_complementarios_json'])) {
+                    $decoded = json_decode((string)$row['datos_complementarios_json'], true);
+                    if (is_array($decoded)) {
+                        $complementary = $decoded;
+                    }
+                }
+                $options = [
+                    'tipo_plantilla' => (string)($row['tipo_plantilla'] ?? 'memoria_anual_dgpjrp'),
+                    'periodo_mes' => (int)($row['periodo_mes'] ?? 0),
+                    'notas_crudas' => (string)($row['notas_crudas'] ?? ''),
+                    'incluir_ddjj_polizas' => (int)($row['incluir_ddjj_polizas'] ?? 0) === 1,
+                    'incluir_cuadros_estadisticos' => (int)($row['incluir_cuadros_estadisticos'] ?? 0) === 1,
+                    'datos_complementarios' => $complementary,
+                ];
+            }
+
+            try {
+                $this->generateDraftWithOllama($year, $modelOverride, null, $options);
+                $completedIds[] = $idMemoria;
+            } catch (Throwable $e) {
+                $failed[$idMemoria] = $e->getMessage();
+            }
+        }
+
+        return [
+            'processed' => count($completedIds),
+            'completed_ids' => $completedIds,
+            'failed' => $failed,
+        ];
     }
 }
