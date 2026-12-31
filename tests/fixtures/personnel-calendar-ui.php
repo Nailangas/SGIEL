@@ -3,6 +3,7 @@ declare(strict_types=1);
 define('BASE_PATH', '');
 function csrfToken(): string { return 'fixture-token'; }
 function escape($s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+require dirname(__DIR__, 2) . '/vendor/autoload.php';
 require dirname(__DIR__, 2) . '/models/PersonalVoluntario.php';
 require dirname(__DIR__, 2) . '/models/WhatsAppContact.php';
 // The view's optional metadata helper receives synthetic data only; no database is opened.

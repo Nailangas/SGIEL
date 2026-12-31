@@ -3,7 +3,11 @@ declare(strict_types=1);
 
 function batchFixture(PDO $db): void
 {
-    $db->exec("CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER);
+    $db->exec("CREATE TABLE rol (id_rol INTEGER PRIMARY KEY, nombre_rol TEXT);
+    INSERT INTO rol VALUES (1,'SuperAdmin'),(2,'Personal Pedagogico');
+    CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY, id_rol INTEGER, activo INTEGER);
+    INSERT INTO usuario VALUES (1,1,1),(2,2,1),(3,1,0),(4,1,1);
+    CREATE TABLE personal_voluntario (id_voluntario INTEGER PRIMARY KEY, id_usuario INTEGER, funcion_operativa TEXT, activo INTEGER);
     INSERT INTO personal_voluntario VALUES (1,1,'Directora',1),(2,2,'Auxiliar',1),(3,3,'Directora',0),(4,4,'Administracion',1);
     CREATE TABLE parametro_sistema (id INTEGER PRIMARY KEY, vacante_horas INTEGER); INSERT INTO parametro_sistema VALUES (1,48);
     CREATE TABLE espacio_formativo (id_espacio INTEGER PRIMARY KEY, nombre_espacio TEXT, turno TEXT, activo INTEGER, cupo_maximo INTEGER, cupo_disponible INTEGER);
@@ -35,6 +39,9 @@ function csrfToken(): string { return 'fixture-csrf'; }
 function validCsrf(): bool { return is_string($_POST['csrf'] ?? null) && hash_equals(csrfToken(), $_POST['csrf']); }
 function renderView(string $view, array $data): void { global $root; extract($data, EXTR_SKIP); require $root . '/views/' . $view . '.php'; }
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if (str_starts_with((string)$path, '/public/') && is_file($root . $path)) {
+    return false;
+}
 if ($path === '/fixture/state') {
     $state = [];
     foreach (['personal_voluntario','parametro_sistema','espacio_formativo','tutor_responsable','infante','matricula','lista_espera','log_auditoria','ficha_medica','asistencia_infante','asignacion_sala_turno','sqlite_sequence'] as $table) $state[$table] = $db->query('SELECT * FROM ' . $table . ' ORDER BY rowid')->fetchAll(PDO::FETCH_ASSOC);
@@ -60,12 +67,13 @@ if (!isset($routes[$path][$_SERVER['REQUEST_METHOD']])) { http_response_code(405
 [$action,$roles] = $routes[$path][$_SERVER['REQUEST_METHOD']];
 $actor = (int)($_SERVER['HTTP_X_ACTOR'] ?? 1);
 if (!$actor) { header('Location: /login', true, 303); return; }
-$role = in_array($actor,[1,2,3],true) ? 'Personal Pedagogico' : 'SuperAdmin';
+$role = (getenv('BATCH_NAVIGATION_FIXTURE') === '1' && $actor === 1) ? 'SuperAdmin' : (in_array($actor,[1,2,3],true) ? 'Personal Pedagogico' : 'SuperAdmin');
 if (!in_array($role,$roles,true)) { http_response_code(403); exit('Acceso denegado.'); }
 try {
+    require_once $root . '/models/AdminAccessPolicy.php';
     require_once $root . '/models/InfantBatch.php';
     require_once $root . '/controllers/InfantBatchController.php';
-    $controller = new InfantBatchController(new InfantBatch($db, new DateTimeImmutable('2026-06-01 10:00:00')), new DirectorPolicy($db));
+    $controller = new InfantBatchController(new InfantBatch($db, new DateTimeImmutable('2026-06-01 10:00:00')), new AdminAccessPolicy($db));
     match ($action) {
         'infantBatch' => $controller->handle(['id_usuario'=>$actor]),
         'infantBatchSave' => $controller->handle(['id_usuario'=>$actor],true),

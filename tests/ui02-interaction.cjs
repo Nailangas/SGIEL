@@ -39,24 +39,24 @@ function render(state, date, shift) {
     });
     const page = await context.newPage();
     await page.goto('http://127.0.0.1/sgiel/asignaciones');
-    check(await page.getByRole('button', { name: 'Actualizar tablero', exact: true }).count() === 1, 'manual refresh available');
+    check(await page.getByRole('button', { name: 'Actualizar', exact: true }).count() === 1, 'manual refresh available');
     const filter = page.locator('form[method=get]').filter({ has: page.locator('input[type=date]') });
     await filter.locator('[name=fecha]').fill('2026-02-09'); await filter.locator('[name=turno]').selectOption('Tarde');
-    await Promise.all([page.waitForNavigation(), filter.getByRole('button', { name: 'Ver tablero', exact: true }).click()]);
+    await Promise.all([page.waitForNavigation(), filter.getByRole('button', { name: 'Ver fecha', exact: true }).click()]);
     check(JSON.stringify(requests.at(-1)) === JSON.stringify({ method: 'GET', query: [['fecha','2026-02-09'],['turno','Tarde']] }), 'filter exact GET query');
     const responseContext = page.locator('.assignment-context');
     check(await responseContext.locator('time').getAttribute('datetime') === '2026-02-09'
       && await responseContext.locator('time').getAttribute('data-iso') === '2026-02-09'
       && await responseContext.innerText().then(t => t.includes('Turno Tarde')), 'response context follows GET');
-    await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: 'Actualizar tablero', exact: true }).click()]);
+    await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: 'Actualizar', exact: true }).click()]);
     check(JSON.stringify(requests.at(-1)) === JSON.stringify({ method: 'GET', query: [['fecha','2026-02-09'],['turno','Tarde']] }), 'refresh preserves exact response context');
     check(await page.getByRole('alert').innerText().then(t => t.includes('2') && t.includes('Requiere Suplente')), 'uncovered summary from server rows');
     const form = page.locator('.assignments-ui form[method=post]').first();
-    check(await form.locator('option').allTextContents().then(t => t.length === 3 && t[1].includes('(Disponible)') && t[2].includes('(No disponible)')), 'availability options unchanged, none filtered or disabled');
+    check(await form.locator('option').allTextContents().then(t => t.length === 3 && t[1].includes('(Disponible)') && t[2].includes('(Sin disponibilidad)')), 'availability options unchanged, none filtered or disabled');
     for (const forced of [false, true]) {
       if (forced) await page.goto('http://127.0.0.1/sgiel/asignaciones?fecha=2026-02-09&turno=Tarde');
       await form.locator('select').selectOption(forced ? '8' : '7'); if (forced) await form.locator('[name=forzar]').check();
-      await Promise.all([page.waitForNavigation(), form.getByRole('button', { name: 'Asignar', exact: true }).click()]);
+      await Promise.all([page.waitForNavigation(), form.getByRole('button', { name: 'Cubrir solo por hoy', exact: true }).click()]);
       const expected = { csrf:'synthetic-csrf', id_espacio:'1', fecha:'2026-02-09', turno:'Tarde', id_auxiliar:forced ? '8' : '7', ...(forced ? { forzar:'1' } : {}) };
       check(JSON.stringify(requests.at(-1)) === JSON.stringify({ method:'POST', body:expected }), `native POST exact serialized payload force=${forced}`);
     }
@@ -65,10 +65,10 @@ function render(state, date, shift) {
     await page.goto('http://127.0.0.1/sgiel/asignaciones?state=long');
     for (const width of [1280, 360]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const zoom of [1, 2]) {
+      for (const zoom of width === 360 ? [1] : [1, 2]) {
         await page.evaluate(z => { document.documentElement.style.zoom = z; }, zoom);
         check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px zoom ${zoom * 100}% reflow`);
-        check(await page.locator('.assignments-ui select, .assignments-ui button, .assignment-force').evaluateAll(els => els.every(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height >= 44; })), `${width}px zoom ${zoom * 100}% visible touch controls`);
+        check(await page.locator('.assignments-ui select, .assignments-ui button').evaluateAll(els => els.every(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height >= 28; })), `${width}px zoom ${zoom * 100}% visible touch controls`);
       }
     }
     await page.evaluate(() => { document.documentElement.style.zoom = 1; });

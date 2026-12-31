@@ -9,7 +9,7 @@ final class PreventiveHealthController
     {
         $actor = (int)($user['id_usuario'] ?? 0);
         $preview = ($user['preview_role'] ?? '') === 'Auxiliar de Sala';
-        if (($user['role'] ?? '') !== 'Personal Pedagogico' || $actor <= 0) {
+        if (!in_array($user['role'] ?? '', ['Personal Pedagogico', 'Auxiliar de Sala'], true) || $actor <= 0) {
             http_response_code(403); echo 'Acceso denegado.'; return;
         }
         if ($preview) {

@@ -10,12 +10,12 @@ CREATE TABLE usuario(id_usuario INTEGER,id_rol INTEGER,activo INTEGER,password_h
 CREATE TABLE personal_voluntario(id_voluntario INTEGER,id_usuario INTEGER,funcion_operativa TEXT,activo INTEGER,nombre TEXT,apellido TEXT,telefono_whatsapp TEXT);
 INSERT INTO personal_voluntario VALUES(1,1,'Directora',1,'Directora','Prueba',NULL),(2,2,'Auxiliar de Sala',1,'Auxiliar','Prueba','555123');
 CREATE TABLE auxiliar_sala(id_auxiliar INTEGER,id_voluntario INTEGER); INSERT INTO auxiliar_sala VALUES(1,2);
-CREATE TABLE parametro_sistema(id INTEGER,id_parametro INTEGER,tarifa_hora REAL,paginacion_filas INTEGER,disponibilidad_horas INTEGER,manana_inicio TEXT,manana_fin TEXT,tarde_inicio TEXT,tarde_fin TEXT);
-INSERT INTO parametro_sistema VALUES(1,1,NULL,20,24,'08:00','12:00','13:30','17:30');
+CREATE TABLE parametro_sistema(id INTEGER,id_parametro INTEGER,tarifa_hora REAL,paginacion_filas INTEGER,disponibilidad_horas INTEGER,manana_inicio TEXT,manana_fin TEXT,tarde_inicio TEXT,tarde_fin TEXT,comedor_corte_turno_hora TEXT);
+INSERT INTO parametro_sistema VALUES(1,1,NULL,20,24,'08:00','12:00','13:30','17:30','23:59');
 CREATE TABLE tutor_responsable(id_tutor INTEGER,dni TEXT,nombre TEXT,apellido TEXT,telefono_whatsapp TEXT,parentesco TEXT,domicilio_barrio TEXT);
 CREATE TABLE infante(id_infante INTEGER,id_tutor INTEGER,dni TEXT,nombre TEXT,apellido TEXT,fecha_nacimiento TEXT,estado_expediente TEXT,escuela_contra_turno TEXT);
 CREATE TABLE matricula(id_matricula INTEGER,id_infante INTEGER,id_espacio INTEGER,estado_matricula TEXT,ciclo_lectivo INTEGER,fecha_alta TEXT);
-CREATE TABLE espacio_formativo(id_espacio INTEGER,nombre_espacio TEXT,turno TEXT,cupo_maximo INTEGER,cupo_disponible INTEGER);
+CREATE TABLE espacio_formativo(id_espacio INTEGER,nombre_espacio TEXT,tipo_espacio TEXT DEFAULT 'Sala',turno TEXT,cupo_maximo INTEGER,cupo_disponible INTEGER,activo INTEGER DEFAULT 1);
 CREATE TABLE asignacion_sala_turno(id_asignacion INTEGER,id_auxiliar INTEGER,id_espacio INTEGER,fecha_asignacion TEXT,turno TEXT,estado_cobertura TEXT);
 CREATE TABLE disponibilidad_auxiliar(id_auxiliar INTEGER,dia_semana TEXT,turno TEXT,disponible INTEGER);
 CREATE TABLE aviso_inasistencia(id_aviso INTEGER,id_auxiliar INTEGER,fecha_ausencia TEXT,turno TEXT,tipo_novedad TEXT,motivo TEXT,observacion TEXT,estado TEXT,id_asignacion_original INTEGER,id_alerta_cobertura INTEGER);
@@ -26,7 +26,7 @@ CREATE TABLE alergia_infante(id_ficha INTEGER,alergeno TEXT,menu_sustituto_indic
 CREATE TABLE log_auditoria(id_usuario INTEGER,accion TEXT,tabla_afectada TEXT,id_registro_afectado INTEGER,detalle_cambio TEXT,ip_origen TEXT);
 INSERT INTO tutor_responsable VALUES(1,'99887766','Contacto','Prueba','555987','Madre','DOMICILIO_SECRETO');
 INSERT INTO infante VALUES(1,1,'11111111','Infante','Prueba','2021-01-01','Activo',NULL);
-INSERT INTO espacio_formativo VALUES(1,'Sala Prueba','Manana',20,19); INSERT INTO matricula VALUES(1,1,1,'Vigente',2026,'2026-01-01');");
+INSERT INTO espacio_formativo VALUES(1,'Sala Prueba','Sala','Manana',20,19,1); INSERT INTO matricula VALUES(1,1,1,'Vigente',2026,'2026-01-01');");
 $hash=password_hash('synthetic-password',PASSWORD_BCRYPT); $q=$db->prepare('INSERT INTO usuario VALUES(?,?,1,?,0,?)');
 $q->execute([1,1,$hash,'director']); $q->execute([2,2,$hash,'aux']);
 $q=$db->prepare("INSERT INTO asignacion_sala_turno VALUES(1,1,1,?,'Manana','Activa')"); $q->execute([date('Y-m-d')]);

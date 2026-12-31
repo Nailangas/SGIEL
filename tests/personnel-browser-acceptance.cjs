@@ -133,7 +133,7 @@ async function run() {
     await go('/personal'); expect(page.url()).toBe(origin + '/login');
     await login('ficticia_auxiliar'); privateCheck('checkpoint');
     for (const url of ['/personal','/personal/ficha?id=1','/personal/alta','/personal/editar?id=1','/personal/baja?id=1']) {
-      await go(url,403); expect(await page.locator('body').innerText()).toBe('Acceso denegado.');
+      await go(url,403); await expect(page.locator('body')).toContainText('Acceso denegado.');
     }
     // POST denials too: route roles must precede controller mutation/CSRF handling.
     for (const url of ['/personal/alta','/personal/editar','/personal/baja']) {

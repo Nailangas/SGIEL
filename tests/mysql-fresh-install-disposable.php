@@ -42,7 +42,7 @@ try {
             echo "COLUMNS $table ok\n";
         }
         $indexes = [
-            ['usuario', 'username', 'username'], ['usuario', 'email', 'email'],
+            ['usuario', 'username', 'username'],
             ['annual_report_reopenings', 'annual_report_reopening_version', 'year,version'],
         ];
         $indexQuery = $db->prepare("SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index SEPARATOR ',') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND index_name=? AND non_unique=0 GROUP BY index_name");

@@ -212,15 +212,20 @@ final class SystemAlert
     {
         $absences = 0;
         $alerts = 0;
-        try {
-            $absences = (int)$db->query("SELECT COUNT(*) FROM aviso_inasistencia WHERE estado = 'Cancelación Pendiente de Revisión'")->fetchColumn();
-        } catch (Throwable $e) {
-            error_log('SGIEL navPendingCounts absences: ' . $e->getMessage());
+        $hasTable = static fn (string $table): bool => !class_exists('Database') || Database::hasTable($db, $table);
+        if ($hasTable('aviso_inasistencia')) {
+            try {
+                $absences = (int)$db->query("SELECT COUNT(*) FROM aviso_inasistencia WHERE estado = 'Cancelación Pendiente de Revisión'")->fetchColumn();
+            } catch (Throwable $e) {
+                error_log('SGIEL navPendingCounts absences: ' . $e->getMessage());
+            }
         }
-        try {
-            $alerts = (int)$db->query('SELECT COUNT(*) FROM alerta_sistema WHERE leida = 0')->fetchColumn();
-        } catch (Throwable $e) {
-            error_log('SGIEL navPendingCounts alerts: ' . $e->getMessage());
+        if ($hasTable('alerta_sistema')) {
+            try {
+                $alerts = (int)$db->query('SELECT COUNT(*) FROM alerta_sistema WHERE leida = 0')->fetchColumn();
+            } catch (Throwable $e) {
+                error_log('SGIEL navPendingCounts alerts: ' . $e->getMessage());
+            }
         }
         return ['absences' => $absences, 'alerts' => $alerts];
     }

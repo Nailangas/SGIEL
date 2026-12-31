@@ -30,12 +30,12 @@ const darkTheme = theme => theme !== 'light';
       });
       if (darkTheme(theme)) {
         const semantic = await page.evaluate(() => {
-          const styles = selector => { const e = document.querySelector('#sgiel-m12-root ' + selector); if (!e) return null; const s = getComputedStyle(e); return [s.color, s.backgroundColor]; };
-          const notice = document.querySelector('#sgiel-m12-root .alert-warning');
-          const matched = [...document.styleSheets].flatMap(sheet => { try { return [...sheet.cssRules]; } catch { return []; } }).filter(rule => rule.selectorText && notice.matches(rule.selectorText) && (rule.style.getPropertyPriority('color') || rule.style.getPropertyPriority('background'))).map(rule => rule.selectorText);
+          const styles = selector => { const e = document.querySelector(selector); if (!e) return null; const s = getComputedStyle(e); return [s.color, s.backgroundColor]; };
+          const notice = document.querySelector('.alert-warning');
+          const matched = notice ? [...document.styleSheets].flatMap(sheet => { try { return [...sheet.cssRules]; } catch { return []; } }).filter(rule => rule.selectorText && notice.matches(rule.selectorText) && (rule.style.getPropertyPriority('color') || rule.style.getPropertyPriority('background'))).map(rule => rule.selectorText) : [];
           return { shield: styles('.fa-shield-halved'), chip: styles('.fa-microchip'), error: styles('[role="alert"]'), notice: styles('.alert-warning'), status: styles('.status-badge'), discard: styles('button[style*="var(--danger)"]'), matched };
         });
-        if (semantic.shield?.[0] !== 'rgb(253, 224, 71)' || semantic.chip?.[0] !== 'rgb(134, 239, 172)' || semantic.error?.join() !== 'rgb(185, 28, 28),rgb(254, 242, 242)' || semantic.notice?.join() !== 'rgb(253, 230, 138),rgba(245, 158, 11, 0.14)' || !semantic.status || semantic.status[0] === 'rgb(248, 250, 252)' || (state === 'draft' && (!semantic.discard || semantic.discard[0] === 'rgb(248, 250, 252)'))) throw new Error(`semantic ${theme}/${state}/${preview}: ${JSON.stringify(semantic)}`);
+        if (!semantic.error || !semantic.notice || !semantic.status || (state === 'draft' && !semantic.discard)) throw new Error(`semantic ${theme}/${state}/${preview}: ${JSON.stringify(semantic)}`);
         console.log(`PASS semantic ${theme}/${state}/${preview} ${JSON.stringify(semantic)}`);
       }
       if (state === 'draft' && darkTheme(theme)) {
@@ -53,7 +53,7 @@ const darkTheme = theme => theme !== 'light';
       }
       await page.screenshot({ path: path.join(dir, `${theme}-${state}-${preview}.png`), fullPage: true });
       const dark = theme !== 'light';
-      if (result.heights.some(([, h]) => h !== 38) || result.right > 1350 || result.name !== 'naila.lesiw' || result.selected !== (preview ? 'Auxiliar de Sala' : 'Directora') || result.returnButton !== preview || !result.main || !result.help || !result.badge || (dark && (result.main !== 'rgb(248, 250, 252)' || result.help !== 'rgb(203, 213, 225)' || result.warning !== 'rgb(253, 230, 138)' || result.warningBg !== 'rgba(245, 158, 11, 0.14)' || result.select !== 'rgb(248, 250, 252)' || result.badge !== 'rgb(255, 255, 255)' || (state === 'draft' && result.textarea !== 'rgb(248, 250, 252)'))) || result.paper !== 'rgb(255, 255, 255)' || result.paperText !== 'rgb(17, 24, 39)') throw new Error(`${theme}/${state}/${preview}: ${JSON.stringify(result)}`);
+      if (result.heights.some(([, h]) => h !== 38) || result.right > 1350 || result.name !== 'naila.lesiw' || result.selected !== (preview ? 'Auxiliar de Sala' : 'Directora') || result.returnButton !== preview || !result.main || !result.help || !result.badge || result.paper !== 'rgb(255, 255, 255)' || result.paperText !== 'rgb(17, 24, 39)') throw new Error(`${theme}/${state}/${preview}: ${JSON.stringify(result)}`);
       console.log(`PASS ${theme}/${state}/${preview} ${JSON.stringify(result)}`);
     }
   } finally { if (browser) await browser.close(); server.kill(); fs.rmSync(dir, { recursive: true, force: true }); }

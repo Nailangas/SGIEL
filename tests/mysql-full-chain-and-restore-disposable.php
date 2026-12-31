@@ -182,8 +182,8 @@ try {
     $historicalSchema = $gitShow('22a1043d7281983843132ffa452fbb9f5a25d3c1:database/schema.sql', '3e596158f33ccd5e3615d0313f88589cc24b47d2');
     $migrationPaths = glob($repo . '/database/migrations/*.sql') ?: [];
     sort($migrationPaths, SORT_STRING);
-    if (count($migrationPaths) !== 35) {
-        throw new RuntimeException('expected_35_migrations_got_' . count($migrationPaths));
+    if (count($migrationPaths) < 35) {
+        throw new RuntimeException('expected_at_least_35_migrations_got_' . count($migrationPaths));
     }
     $migrations = [];
     foreach ($migrationPaths as $path) {
@@ -264,7 +264,8 @@ try {
             $db->exec('DROP PROCEDURE IF EXISTS ' . $proc);
         }
 
-        if ((int)$db->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn() !== 35) {
+        $expectedMigrations = count($migrations);
+        if ((int)$db->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn() !== $expectedMigrations) {
             throw new RuntimeException('ledger_count_mismatch');
         }
         // Verify legacy data survived intact through all 35 migrations
@@ -272,7 +273,7 @@ try {
         if ((int)$db->query("SELECT COUNT(*) FROM vacuna_infante WHERE id_vacuna=1 AND estado_vacunacion='Aplicada'")->fetchColumn() !== 1) throw new RuntimeException('chain_lost_vacuna');
         if ((int)$db->query("SELECT COUNT(*) FROM parametro_sistema WHERE id=1 AND ia_modelo='llama3.1:8b' AND vacante_horas=120")->fetchColumn() !== 1) throw new RuntimeException('chain_bad_settings');
         if ((int)$db->query("SELECT COUNT(*) FROM information_schema.columns WHERE TABLE_SCHEMA='seed_fixture' AND TABLE_NAME='personal_voluntario' AND COLUMN_NAME='pin_hash'")->fetchColumn() !== 0) throw new RuntimeException('chain_orphan_pin_hash');
-        echo "FULL_CHAIN_001_035_REPLAY ok (35/35 migrations + ledger)\n";
+        echo "FULL_CHAIN_REPLAY ok ({$expectedMigrations}/{$expectedMigrations} migrations + ledger)\n";
 
         // 4. Capture complete pre-backup database snapshot (all tables, triggers, views, routines, rows)
         $phase = 'snapshot_pre_backup';

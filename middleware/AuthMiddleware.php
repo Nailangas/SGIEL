@@ -41,9 +41,12 @@ final class AuthMiddleware
             $user = $this->preview->effectiveUser($user);
         }
         $adminRoles = ['SuperAdmin', 'Directora'];
+        $auxRoles = ['Personal Pedagogico', 'Auxiliar de Sala'];
         $adminAliasAllowed = in_array($user['role'], $adminRoles, true)
             && (in_array('SuperAdmin', $roles, true) || in_array('Directora', $roles, true));
-        if (!in_array($user['role'], $roles, true) && !$adminAliasAllowed) {
+        $auxAliasAllowed = in_array($user['role'], $auxRoles, true)
+            && (in_array('Personal Pedagogico', $roles, true) || in_array('Auxiliar de Sala', $roles, true));
+        if (!in_array($user['role'], $roles, true) && !$adminAliasAllowed && !$auxAliasAllowed) {
             $this->denyRole();
         }
         return $user;

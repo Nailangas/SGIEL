@@ -11,7 +11,8 @@ final class AttendanceController
         $spaceId = filter_input(INPUT_GET, 'id_espacio', FILTER_VALIDATE_INT) ?: null;
         $shift = $_GET['turno'] ?? null;
         $today = date('Y-m-d');
-        if ($role === 'Personal Pedagogico') {
+        $isAux = in_array($role, ['Personal Pedagogico', 'Auxiliar de Sala'], true);
+        if ($isAux) {
             $actor = $this->db->prepare("SELECT 1 FROM personal_voluntario WHERE id_usuario = ? AND activo = 1 AND funcion_operativa = 'Auxiliar de Sala'");
             $actor->execute([(int)$user['id_usuario']]);
             if (!$actor->fetchColumn()) { AuthMiddleware::renderAccessDenied(); return; }
@@ -21,7 +22,7 @@ final class AttendanceController
         $selectedSpace = null;
         $custody = null;
         $admin = in_array($role, ['SuperAdmin', 'Directora'], true);
-        if ($admin || ($role === 'Personal Pedagogico' && $spaceId !== null)) {
+        if ($admin || ($isAux && $spaceId !== null)) {
             if ($shift !== null && !in_array($shift, ['Manana', 'Tarde'], true)) {
                 http_response_code(400);
                 echo 'Turno inválido.';
@@ -61,7 +62,7 @@ final class AttendanceController
             return;
         }
 
-        if ($role === 'Personal Pedagogico' && !$spacesOverview) {
+        if ($isAux && !$spacesOverview) {
             $spacesOverview = $this->model->allSpacesOverview($today);
         }
         $rosterSpace = $selectedSpace ?? $custody;

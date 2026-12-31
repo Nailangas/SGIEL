@@ -21,7 +21,9 @@ if ($kind === 'personnel') {
 }
 file_put_contents("$root/views/layout/header.php", '<!doctype html><html><head><meta charset="utf-8"></head><body><main>');
 file_put_contents("$root/views/layout/nav.php", '');
-file_put_contents("$root/views/layout/footer.php", '</main></body></html>');
+$jsFile = $kind === 'personnel' ? "$repo/public/personnel-ui.js" : "$repo/public/infants-ui.js";
+$js = is_file($jsFile) ? '<script>' . file_get_contents($jsFile) . '</script>' : '';
+file_put_contents("$root/views/layout/footer.php", "</main>{$js}</body></html>");
 define('BASE_PATH', '');
 function escape($v): string { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function csrfToken(): string { return str_repeat('a', 64); }
